@@ -348,6 +348,40 @@ Lines:
    # 0.21.2: the scene ran out with nobody spotted.
    Scene_Clear:
       - "Scene near %place% is clear. Suspect is gone."
+   # 0.23.0: a K9 handler releases the dog on the suspect.
+   K9_Attack:
+      - "Release the dog! Get him, boy!"
+      - "K9 going in!"
+   # 0.23.0: the dog has the suspect's scent and is tracking.
+   K9_Track:
+      - "Dog's got the scent. Find him, boy!"
+   # 0.23.0: the dog has found the suspect; %distance% and %direction% are from the handler.
+   K9_Found:
+      - "Dog's barking, %distance% blocks %direction%! He's there!"
+   # 0.23.0: the handler recalls the dog.
+   K9_Recall:
+      - "Here, boy! Come back!"
+   # 0.23.0: the dog is back with its handler.
+   K9_Back:
+      - "Dog's back with me."
+   # 0.23.0: the dog has not come back in time; the squad fans out.
+   K9_Overdue:
+      - "My dog's not answering! Fan out, find him!"
+   # 0.23.0: the dog was shot or downed.
+   K9_Down:
+      - "They got the dog! K9 down!"
+   # 0.23.0: the helicopter goes on station; %place% is where it is orbiting.
+   Chopper_Up:
+      - "Air One on station over %place%."
+   # 0.23.0: the helicopter spots the suspect; %place% is where he was seen.
+   Chopper_Spotted:
+      - "Air One: spotlight on the suspect near %place%!"
+   # 0.23.0: the helicopter lost the suspect under cover.
+   Chopper_Lost:
+      - "Air One: lost him under cover."
+   # 0.23.0: the helicopter is shot down.
+   Chopper_Down:
+      - "Air One is going down! Air One is down!"
 
 # 0.20.0: format of a line a gang mate relays to you; %name% is the lookout and %line% the line.
 Lookout_Format: "&8[Lookout %name%] &r%line%"
