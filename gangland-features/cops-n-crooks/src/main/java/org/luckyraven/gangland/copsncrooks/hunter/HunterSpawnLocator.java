@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.hunter;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
@@ -8,6 +9,11 @@ import org.luckyraven.keystone.npc.entity.EntitySpawnerPoint;
 import org.luckyraven.keystone.npc.entity.SpawnConfigProvider;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 
+import java.lang.reflect.Array;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.function.Supplier;
 
 /**
@@ -30,7 +36,7 @@ public final class HunterSpawnLocator extends EntitySpawner<HunterSpawnLocator.N
 	/** {@code hunters.yml} distances over the cops spawn provider, which answers everything else. */
 	public static final class Config implements SpawnConfigProvider {
 
-		private final Supplier<HunterSettings>      settings;
+		private final Supplier<HunterSettings>       settings;
 		private final Supplier<SpawnConfigProvider> cops;
 
 		public Config(Supplier<HunterSettings> settings, Supplier<SpawnConfigProvider> cops) {
@@ -40,67 +46,67 @@ public final class HunterSpawnLocator extends EntitySpawner<HunterSpawnLocator.N
 
 		@Override
 		public double getMinSpawnDistance() {
-			throw new UnsupportedOperationException("TDD stub");
+			return settings.get().spawn().minDistance();
 		}
 
 		@Override
 		public double getMaxSpawnDistance() {
-			throw new UnsupportedOperationException("TDD stub");
+			return settings.get().spawn().maxDistance();
 		}
 
 		@Override
 		public double getPhase1MinDistance() {
-			throw new UnsupportedOperationException("TDD stub");
+			return settings.get().spawn().phase1MinDistance();
 		}
 
 		@Override
 		public double getSpawnRadiusShrinkStep() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getSpawnRadiusShrinkStep();
 		}
 
 		@Override
 		public int getVerticalSearchRange() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getVerticalSearchRange();
 		}
 
 		@Override
 		public int getSpawnYOffset() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getSpawnYOffset();
 		}
 
 		@Override
 		public double getMaxSpawnYDiff() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getMaxSpawnYDiff();
 		}
 
 		@Override
 		public double getSpawnerMaxYDiff() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getSpawnerMaxYDiff();
 		}
 
 		@Override
 		public int getMinOpenHorizontalSides() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getMinOpenHorizontalSides();
 		}
 
 		@Override
 		public double getSpawnerPreferenceRadius() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getSpawnerPreferenceRadius();
 		}
 
 		@Override
 		public double getVisibilityCheckDistance() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getVisibilityCheckDistance();
 		}
 
 		@Override
 		public int getSpawnPhase1Attempts() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getSpawnPhase1Attempts();
 		}
 
 		@Override
 		public int getSpawnPhase2Attempts() {
-			throw new UnsupportedOperationException("TDD stub");
+			return cops.get().getSpawnPhase2Attempts();
 		}
 	}
 
@@ -113,22 +119,47 @@ public final class HunterSpawnLocator extends EntitySpawner<HunterSpawnLocator.N
 	 * {@code BeanLifecycle} calls of {@link EntitySpawner} (initialize, reload, clear) are harmless.
 	 */
 	public static HunterSpawnLocator create(Supplier<HunterSettings> settings, Supplier<SpawnConfigProvider> cops) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new HunterSpawnLocator(new Config(settings, cops), noOpRepository());
 	}
 
 	/** A spot Min_Distance..Max_Distance from the target, out of every player's sight; null when none. */
 	@Nullable
 	public Location locate(Player target) {
-		throw new UnsupportedOperationException("TDD stub");
+		return findHiddenSpawnLocation(target, loc -> true);
 	}
 
 	/** Whether the spot is out of sight of every online player. */
 	public boolean unseenByAll(Location at) {
-		throw new UnsupportedOperationException("TDD stub");
+		for (Player player : Bukkit.getOnlinePlayers()) {
+			if (!isOutOfSight(at, player)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Override
 	protected NoPoint createSpawnerPoint(int id, Location location) {
 		return new NoPoint(id, location);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static IRepository<NoPoint> noOpRepository() {
+		return (IRepository<NoPoint>) Proxy.newProxyInstance(IRepository.class.getClassLoader(),
+		                                                     new Class<?>[]{IRepository.class},
+		                                                     (proxy, method, args) -> emptyAnswer(method.getReturnType()));
+	}
+
+	/** An empty collection for any collection type, zero/false for a primitive, else null (void, objects). */
+	@Nullable
+	private static Object emptyAnswer(Class<?> returnType) {
+		if (Collection.class.isAssignableFrom(returnType)) {
+			// ponytail: only List- and Set-compatible return types; a concrete exotic collection would ClassCastException
+			return returnType.isAssignableFrom(ArrayList.class) ? new ArrayList<>() : new HashSet<>();
+		}
+		if (returnType.isPrimitive() && returnType != void.class) {
+			return Array.get(Array.newInstance(returnType, 1), 0);
+		}
+		return null;
 	}
 }
