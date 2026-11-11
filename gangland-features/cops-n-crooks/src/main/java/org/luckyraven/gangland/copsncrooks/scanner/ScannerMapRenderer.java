@@ -30,8 +30,8 @@ import java.util.function.Supplier;
 
 /**
  * Contextual map renderer: a minimap centred on the holder with blue cop pointers, a red search circle while he is
- * being searched for green hideout pointers and white chopper pointers. The projection and the cursor list are pure ({@link #build}); the
- * {@link #render} method only copies a {@link MapSnapshot} onto the canvas.
+ * being searched for, plus green hideout pointers and white chopper pointers. The projection and the cursor list are
+ * pure ({@link #build}); the {@link #render} method only copies a {@link MapSnapshot} onto the canvas.
  *
  * @since 0.20.0
  */

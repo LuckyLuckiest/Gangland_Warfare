@@ -57,7 +57,7 @@ public interface CopConfigProvider extends NpcNavigationConfig, SpawnConfigProvi
 					// 0.21.2: each silence and scene line is one announcement
 					Map.entry("Officer_Report", 5000L), Map.entry("Radio_Check", 0L), Map.entry("Officer_Missing", 0L),
 					Map.entry("Scene_Found", 0L), Map.entry("Scene_Suspect", 0L), Map.entry("Scene_Clear", 0L),
-					// 0.23.0 K9, chopper and mounted lines (milliseconds; cops.yml Cooldown_Ticks x50)
+					// 0.23.0 K9 and chopper lines (milliseconds; cops.yml Cooldown_Ticks x50)
 					Map.entry("K9_Attack", 10000L), Map.entry("K9_Track", 10000L), Map.entry("K9_Found", 5000L),
 					Map.entry("K9_Recall", 10000L), Map.entry("K9_Back", 0L), Map.entry("K9_Overdue", 0L),
 					Map.entry("K9_Down", 0L), Map.entry("Chopper_Up", 30000L), Map.entry("Chopper_Spotted", 10000L),

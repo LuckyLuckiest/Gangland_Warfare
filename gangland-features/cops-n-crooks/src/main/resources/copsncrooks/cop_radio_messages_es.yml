@@ -297,7 +297,7 @@ Lines:
       - "Air One en posición sobre %place%."
    # 0.23.0: el helicóptero localiza al sospechoso; %place% es donde lo vieron.
    Chopper_Spotted:
-      - "Air One: reflector sobre el sospechoso cerca de %place%!"
+      - "¡Air One: reflector sobre el sospechoso cerca de %place%!"
    # 0.23.0: el helicóptero perdió al sospechoso bajo una cobertura.
    Chopper_Lost:
       - "Air One: lo perdimos bajo una cobertura."
