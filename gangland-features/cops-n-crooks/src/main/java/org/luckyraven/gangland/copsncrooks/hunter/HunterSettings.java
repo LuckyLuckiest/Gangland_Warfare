@@ -1,14 +1,21 @@
 package org.luckyraven.gangland.copsncrooks.hunter;
 
+import lombok.CustomLog;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.keystone.exception.PluginException;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileLoader;
 import org.luckyraven.keystone.persistence.FileManager;
+import org.luckyraven.keystone.persistence.config.ConfigReport;
+import org.luckyraven.keystone.persistence.config.FileHandlerReader;
 import org.luckyraven.keystone.persistence.config.NodeReader;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -35,8 +42,11 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 	public record Spawn(double minDistance, double maxDistance, double phase1MinDistance) {
 	}
 
-	/** TDD stub: a neutral value; the shipped values arrive with the green wave. */
-	public static final HunterSettings DEFAULT = new HunterSettings(false, "", List.of(), new Spawn(0, 0, 0), 0, 0, 0);
+	/** The shipped {@code hunters.yml} values. */
+	public static final HunterSettings DEFAULT = new HunterSettings(true, "bounty_hunter",
+	                                                                List.of(new Tier(1000, 2), new Tier(4000, 3),
+	                                                                        new Tier(12000, 4)),
+	                                                                new Spawn(60.0, 90.0, 70.0), 600, 180, 4.0);
 
 	public HunterSettings {
 		tiers = tiers == null ? List.of() : List.copyOf(tiers);
@@ -44,16 +54,60 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 
 	/** Reads the file root ({@code Hunters} below it); a null root, or a missing block or key, is the default. */
 	public static HunterSettings parse(@Nullable NodeReader fileRoot) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (fileRoot == null) return DEFAULT;
+
+		NodeReader block = fileRoot.get("Hunters").asMapping().reader();
+		if (block == null) return DEFAULT;
+
+		return new HunterSettings(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
+		                          block.get("Type").asString().orDefault(DEFAULT.type()),
+		                          parseTiers(block.get("Tiers").asMapping().reader()),
+		                          parseSpawn(block.get("Spawn").asMapping().reader()),
+		                          block.get("Cooldown_Seconds").asInt().min(0).orDefault(DEFAULT.cooldownSeconds()),
+		                          block.get("Give_Up_Seconds").asInt().min(0).orDefault(DEFAULT.giveUpSeconds()),
+		                          block.get("Capture_Radius").asDouble().min(0).orDefault(DEFAULT.captureRadius()));
+	}
+
+	private static List<Tier> parseTiers(@Nullable NodeReader block) {
+		if (block == null) return DEFAULT.tiers();
+
+		List<Tier> tiers = new ArrayList<>();
+		for (String key : block.keys()) {
+			NodeReader tier = block.get(key).asMapping().reader();
+			if (tier == null) continue;
+
+			tiers.add(new Tier(tier.get("Bounty").asInt().min(0).orDefault(0),
+			                   tier.get("Size").asInt().min(0).orDefault(0)));
+		}
+		return tiers;
+	}
+
+	private static Spawn parseSpawn(@Nullable NodeReader block) {
+		if (block == null) return DEFAULT.spawn();
+
+		return new Spawn(block.get("Min_Distance").asDouble().min(0).orDefault(DEFAULT.spawn().minDistance()),
+		                 block.get("Max_Distance").asDouble().min(0).orDefault(DEFAULT.spawn().maxDistance()),
+		                 block.get("Phase1_Min_Distance").asDouble().min(0)
+		                      .orDefault(DEFAULT.spawn().phase1MinDistance()));
 	}
 
 	/** The posse size for {@code heat}: the size of the highest tier whose bounty it reaches; 0 below the lowest. */
 	public int sizeFor(BigDecimal heat) {
-		throw new UnsupportedOperationException("TDD stub");
+		Tier best = null;
+		for (Tier tier : tiers) {
+			boolean reached = heat.compareTo(BigDecimal.valueOf(tier.bounty())) >= 0;
+			if (reached && (best == null || tier.bounty() > best.bounty())) best = tier;
+		}
+		return best == null ? 0 : best.size();
 	}
 
 	/** Loads {@code copsncrooks/hunters.yml}; {@link #get()} is never null. */
+	@CustomLog
 	public static final class Loader extends FileLoader<HunterSettings> {
+
+		private static final String FILE_NAME = "hunters";
+
+		private volatile HunterSettings loaded = DEFAULT;
 
 		public Loader(JavaPlugin plugin, FileManager fileManager) {
 			super(plugin, false, null, fileManager);
@@ -61,22 +115,36 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 
 		/** The current settings, never null. */
 		public HunterSettings get() {
-			throw new UnsupportedOperationException("TDD stub");
+			return loaded;
 		}
 
 		@Override
 		public void clear() {
-			throw new UnsupportedOperationException("TDD stub");
+			loaded = DEFAULT;
 		}
 
 		@Override
 		protected void loadData(Consumer<HunterSettings> consumer, FileManager fileManager) {
-			throw new UnsupportedOperationException("TDD stub");
+			FileHandler handler;
+			try {
+				fileManager.checkFileLoaded(FILE_NAME);
+				handler = Objects.requireNonNull(fileManager.getFile(FILE_NAME));
+			} catch (IOException exception) {
+				throw new PluginException(exception);
+			}
+
+			ConfigReport report = new ConfigReport();
+			NodeReader   root   = FileHandlerReader.read(handler, report);
+			loaded = HunterSettings.parse(root);
+			if (!report.isEmpty()) report.log(log);
+			if (consumer != null) {
+				consumer.accept(loaded);
+			}
 		}
 
 		@Override
 		protected FileHandler resolvePrimaryHandler(FileManager fileManager) {
-			throw new UnsupportedOperationException("TDD stub");
+			return fileManager.getFile(FILE_NAME);
 		}
 	}
 }
