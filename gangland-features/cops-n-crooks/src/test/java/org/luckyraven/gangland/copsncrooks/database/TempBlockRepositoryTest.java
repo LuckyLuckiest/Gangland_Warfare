@@ -24,6 +24,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -149,20 +150,22 @@ class TempBlockRepositoryTest {
 	void deleteThenAutosaveDoesNotResurrect() {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			List<Runnable>      queued = new ArrayList<>();
+			AtomicInteger       done   = new AtomicInteger();
 			TempBlockRepository live   = liveRepository(bukkit, queued, backend);
-			TempBlockRow        gone   = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
+			TempBlockRow        gone   =row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
 			TempBlockRow        kept   = row(2L, 1L, "world", 2, 64, 1, "minecraft:dirt");
 			live.setDataSupplier(() -> List.of(kept));
 
 			live.save(gone);
 			live.save(kept);
 			live.delete(gone);
-			live.saveAllFromMemory();
+			live.saveAllFromMemory(done::incrementAndGet);   // the production autosave: RepositoryRegistry.saveAll -> saveAllFromMemory(countDown)
 
 			Collection<TempBlockRow> loaded = live.loadAll();
 			assertEquals(1, loaded.size());
 			assertEquals(2L, loaded.iterator().next().id());
-			assertTrue(queued.isEmpty());
+			assertTrue(queued.isEmpty(), "the registry autosave must not queue an async write either");
+			assertEquals(1, done.get(), "the countdown callback ran once, after the write");
 		}
 	}
 
@@ -171,7 +174,9 @@ class TempBlockRepositoryTest {
 	void autosaveOffMainThreadHopsToMainThread() {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			List<Runnable>      mainQueue = new ArrayList<>();
-			TempBlockRepository live      = liveRepository(bukkit, new ArrayList<>(), backend);
+			List<Runnable>      asyncQueue = new ArrayList<>();
+			AtomicInteger       done      = new AtomicInteger();
+			TempBlockRepository live      = liveRepository(bukkit, asyncQueue, backend);
 			TempBlockRow        row       = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
 			live.setDataSupplier(() -> List.of(row));
 			doAnswer(invocation -> {
@@ -180,15 +185,18 @@ class TempBlockRepositoryTest {
 			}).when(bukkit.scheduler()).runTask(any(Plugin.class), any(Runnable.class));
 			bukkit.statics().when(Bukkit::isPrimaryThread).thenReturn(false);
 
-			live.saveAllFromMemory();
+			live.saveAllFromMemory(done::incrementAndGet);   // the production autosave overload
 
 			assertEquals(1, mainQueue.size(), "the snapshot of the rows is taken on the main thread");
 			assertTrue(live.loadAll().isEmpty(), "nothing is written from the foreign thread");
+			assertEquals(0, done.get(), "the countdown waits for the write");
 
 			bukkit.statics().when(Bukkit::isPrimaryThread).thenReturn(true);
 			mainQueue.get(0).run();
 
 			assertEquals(1, live.loadAll().size());
+			assertEquals(1, done.get(), "the countdown callback ran once, after the write");
+			assertTrue(asyncQueue.isEmpty(), "the write itself is never queued async");
 		}
 	}
 
@@ -200,11 +208,14 @@ class TempBlockRepositoryTest {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			TempBlockRepository live = liveRepository(bukkit, new ArrayList<>(), brokenBackend);
 			TempBlockRow        row  = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
+			AtomicInteger       done = new AtomicInteger();
 			live.setDataSupplier(() -> List.of(row));
 
 			assertThrows(IllegalStateException.class, () -> live.save(row));
 			assertThrows(IllegalStateException.class, () -> live.delete(row));
-			assertDoesNotThrow(() -> live.saveAllFromMemory(), "the autosave of other repositories must go on");
+			assertDoesNotThrow(() -> live.saveAllFromMemory(done::incrementAndGet),
+			                   "the autosave of other repositories must go on");
+			assertEquals(1, done.get(), "the registry counts down even on failure");
 		}
 	}
 }
