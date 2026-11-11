@@ -59,6 +59,20 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	private static final String HEAD_TAG  = "head";
 	private static final String DATA_TAG  = "data";
 
+	/** Opens an anvil for a click; swapped in tests because {@code AnvilGUI} needs a live server. */
+	@FunctionalInterface
+	public interface AnvilLauncher {
+
+		void open(JavaPlugin plugin, Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
+	}
+
+	/** {@code null} = the real AnvilGUI path. TDD stub: nothing reads it yet. */
+	private static volatile AnvilLauncher anvilLauncher;
+
+	public static void setAnvilLauncher(@Nullable AnvilLauncher launcher) {
+		anvilLauncher = launcher;
+	}
+
 	/**
 	 * Replaces the deleted {@code settings.yml} {@code Inventory:} block (CUT gate — the block and its
 	 * {@code Settings} getters were deleted outright, per the plan, rather than migrated). These are the exact
