@@ -783,6 +783,27 @@ class InventoryParserRoundTripTest {
 	}
 
 	@Test
+	@DisplayName("the shipped board rows render a player head and carry %posted% (bounties) / %stars% (wanted)")
+	void shippedBoardPages_rowTemplateContent() {
+		for (String page : List.of("phone_bounty_list", "phone_wanted_list")) {
+			Path file = RESOURCES.resolve(page + ".yml");
+			assertTrue(Files.exists(file), page + ".yml must ship");
+			org.bukkit.configuration.file.YamlConfiguration yaml =
+					org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile());
+			String base = "Information.Item_Template.";
+			assertEquals("PLAYER_HEAD", yaml.getString(base + "Item.Type"), page + " row shows a player head");
+			assertEquals("%player%", yaml.getString(base + "Item.Data"), page + " head belongs to the row's player");
+			String text = yaml.getString(base + "Name", "") + " " + String.join(" ", yaml.getStringList(base + "Lore"));
+			assertTrue(text.contains("%player%") || yaml.getString(base + "Name", "").contains("%player%"),
+			           page + " names the player");
+			String field = page.equals("phone_bounty_list") ? "%posted%" : "%stars%";
+			assertTrue(text.contains(field), page + " row Name/Lore must show " + field + ": " + text);
+			assertEquals("%player% ", yaml.getString(base + "OnClick.Inventory.Text"),
+			             page + " anvil text is the name plus one trailing space");
+		}
+	}
+
+	@Test
 	@DisplayName("the shipped board pages keep a clickable Back arrow that returns to phone_bounty")
 	void shippedBoardPages_backReturnsToPhoneBounty() throws IOException {
 		registerNavigationTarget("phone_bounty");
@@ -823,6 +844,8 @@ class InventoryParserRoundTripTest {
 			menu.dispatchClick(clickEvent(menu, 21), player);
 			verify(player, times(2)).openInventory(any(Inventory.class));
 
+			// Unregister the first target so only phone_wanted_list can answer the slot 23 click.
+			definitionStore.inventories().remove("phone_bounty_list");
 			try {
 				registerNavigationTarget("phone_wanted_list");
 			} catch (IOException e) {
