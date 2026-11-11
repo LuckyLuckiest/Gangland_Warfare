@@ -22,42 +22,52 @@ public final class HunterSquads implements FactionSquads {
 	private final UUID         targetId;
 	private final Location     tip;
 	private final LongSupplier clock;
+	private       NpcSquad     squad;
+	private       long         lastSightingAt;
 
 	public HunterSquads(UUID targetId, Location tip, LongSupplier clock) {
-		this.targetId = targetId;
-		this.tip      = tip;
-		this.clock    = clock;
+		this.targetId       = targetId;
+		this.tip            = tip;
+		this.clock          = clock;
+		this.lastSightingAt = clock.getAsLong();
 	}
 
 	/** The one squad: created with {@code reportTip(tip)} on first use, so {@code hasFreshSighting()} is false. */
 	public NpcSquad squad() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (squad == null) {
+			squad = new NpcSquad();
+			squad.reportTip(tip);
+		}
+		return squad;
 	}
 
 	/** {@code "hunters:" + targetId}: never empty, so a hunter's squad never merges with a street squad. */
 	@Override
 	public String scope() {
-		throw new UnsupportedOperationException("TDD stub");
+		return "hunters:" + targetId;
 	}
 
 	/** The posse squad, with {@code npc} joined to it; it never reports a sighting from the live position. */
 	@Override
 	public NpcSquad squadFor(CivilianNpc npc, LivingEntity target) {
-		throw new UnsupportedOperationException("TDD stub");
+		NpcSquad posse = squad();
+
+		npc.joinSquad(posse, targetId);
+		return posse;
 	}
 
 	/** A hunter saw the target now: the give-up clock restarts. */
 	public void noteSighting() {
-		throw new UnsupportedOperationException("TDD stub");
+		lastSightingAt = clock.getAsLong();
 	}
 
 	/** Milliseconds since the later of creation and the last {@link #noteSighting()}. */
 	public long silentMillis() {
-		throw new UnsupportedOperationException("TDD stub");
+		return clock.getAsLong() - lastSightingAt;
 	}
 
 	/** Whether {@link #silentMillis()} is over {@code giveUpMillis}. */
 	public boolean gaveUp(long giveUpMillis) {
-		throw new UnsupportedOperationException("TDD stub");
+		return silentMillis() > giveUpMillis;
 	}
 }
