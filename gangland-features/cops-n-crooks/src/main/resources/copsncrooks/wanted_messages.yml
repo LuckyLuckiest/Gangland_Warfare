@@ -71,6 +71,8 @@ Hud:
       Drop_Known_Face: "&eThey know your face, one star at a time"
       # AUTO: one star after a narrow escape; the next timer is quicker
       Drop_Narrow: "&aThat was close, they are losing you"
+   # A police chopper sees you from above: get under a roof
+   Chopper_Overhead: "&e⚠ Chopper overhead. Get under a roof."
 
 # What an arrest costs
 Charge_Sheet:
@@ -112,6 +114,10 @@ Crimes:
    Spotted: "Spotted by the cops"
    # The star card's text when no crime is on record, for example a sign or an admin raise
    Unknown_Crime: "Reported crime"
+   # A stolen horse, on the charge sheet and the star card
+   Horse_Theft: "Horse theft"
+   # Shot down a police chopper
+   Chopper_Down: "Shooting down a police chopper"
 
 # 0.21.0: the surrender, busted, lockpick, crew-heat, rescue, pursuit report and breaking news lines
 Surrender:
@@ -155,6 +161,8 @@ Pursuit_Report:
    Peak: "&7Peak: %stars%"
    # How many cops went down; %count% is how many
    Cops_Down: "&7Cops down: &f%count%"
+   # How many police choppers went down; %count% is how many
+   Choppers_Down: "&7Choppers downed: &f%count%"
    # How many times you were cuffed; %count% is how many
    Busts: "&7Times cuffed: &f%count%"
    # The cost to the city; %money_symbol% and %amount% are the cost

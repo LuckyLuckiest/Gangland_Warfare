@@ -10,6 +10,7 @@ import org.luckyraven.gangland.core.wanted.Wanted;
 import org.luckyraven.gangland.core.wanted.WantedCause;
 import org.luckyraven.gangland.file.configuration.Settings;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,8 +50,8 @@ public final class PursuitReport {
 	}
 
 	/**
-	 * Header, Ending, Duration, Peak, Cops_Down, Busts, Cost; {@code heat} is the sum of the chase's ledger crimes. Later
-	 * releases append lines (Clean getaway XP).
+	 * Header, Ending, Duration, Peak, Cops_Down, Choppers_Down (only when positive), Busts, Cost; {@code heat} is the sum of
+	 * the chase's ledger crimes. Later releases append lines (Clean getaway XP).
 	 */
 	public static List<String> lines(ChaseArc arc, WantedCause cause, @Nullable ArrestOrigin origin, double heat,
 	                                 PursuitReportSettings settings, WantedMessages messages, long now) {
@@ -59,15 +60,19 @@ public final class PursuitReport {
 		double cost  = settings.perCopDown() * arc.copsDown() + settings.perHeat() * heat;
 		// ponytail: whole-dollar grouped figure, not Settings.formatAmount (compact 6.5K) - the rundown shows the full sum.
 
-		return List.of(
-				messages.format(Key.REPORT_HEADER, Map.of()),
-				messages.format(Key.REPORT_ENDING,
-				                Map.of("ending", messages.format(ending(cause, origin), Map.of()))),
-				messages.format(Key.REPORT_DURATION, Map.of("time", WantedMessages.duration(seconds))),
-				messages.format(Key.REPORT_PEAK, Map.of("stars", Wanted.buildStars(arc.peak(), MAX_STARS))),
-				messages.format(Key.REPORT_COPS_DOWN, Map.of("count", String.valueOf(arc.copsDown()))),
-				messages.format(Key.REPORT_BUSTS, Map.of("count", String.valueOf(arc.busts()))),
-				messages.format(Key.REPORT_COST, Map.of("money_symbol", Settings.getMoneySymbol(), "amount",
-				                                        String.format(Locale.ROOT, "%,d", Math.round(cost)))));
+		List<String> lines = new ArrayList<>();
+		lines.add(messages.format(Key.REPORT_HEADER, Map.of()));
+		lines.add(messages.format(Key.REPORT_ENDING,
+		                          Map.of("ending", messages.format(ending(cause, origin), Map.of()))));
+		lines.add(messages.format(Key.REPORT_DURATION, Map.of("time", WantedMessages.duration(seconds))));
+		lines.add(messages.format(Key.REPORT_PEAK, Map.of("stars", Wanted.buildStars(arc.peak(), MAX_STARS))));
+		lines.add(messages.format(Key.REPORT_COPS_DOWN, Map.of("count", String.valueOf(arc.copsDown()))));
+		if (arc.choppersDown() > 0) {
+			lines.add(messages.format(Key.REPORT_CHOPPERS_DOWN, Map.of("count", String.valueOf(arc.choppersDown()))));
+		}
+		lines.add(messages.format(Key.REPORT_BUSTS, Map.of("count", String.valueOf(arc.busts()))));
+		lines.add(messages.format(Key.REPORT_COST, Map.of("money_symbol", Settings.getMoneySymbol(), "amount",
+		                                                  String.format(Locale.ROOT, "%,d", Math.round(cost)))));
+		return lines;
 	}
 }

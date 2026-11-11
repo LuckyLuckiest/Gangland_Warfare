@@ -81,6 +81,10 @@ Wanted:
          Jailbreak: 450
          # 0.20.0 fleeing a traffic stop (published by patrol pull-overs)
          Evading_Police: 100
+         # 0.23.0 stealing a horse
+         Horse_Theft: 60
+         # 0.23.0 shooting a police chopper out of the sky
+         Chopper_Down: 250
 
    # Losing the cops takes stars away.
    Evasion:
