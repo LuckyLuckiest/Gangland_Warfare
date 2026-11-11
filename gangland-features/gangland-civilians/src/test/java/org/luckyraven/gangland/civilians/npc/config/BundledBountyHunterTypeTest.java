@@ -13,7 +13,6 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,13 +45,7 @@ class BundledBountyHunterTypeTest {
 		CivilianTypeConfig type   = hunter(yaml(), report);
 
 		assertNotNull(type, "Types.bounty_hunter is missing from npc/civilians.yml");
-		assertTrue(type.hostile());
-		assertEquals("bounty_hunter", type.faction());
-		assertEquals(1, type.weaponNamePool().size() + type.weaponPool().size(), "a one-entry Weapon_Pool");
-		assertEquals(0.0, type.drops().experience());
-		assertTrue(type.drops().itemEntries().isEmpty(), "no item drops");
-		assertTrue(type.ai().combatEnabled());
-		assertTrue(!type.ai().wanderEnabled(), "a wandering hunter would drift off the walk to the tip");
+		BountyHunterShape.assertShape(type);
 		assertTrue(report.issues().stream().noneMatch(issue -> issue.path() != null && issue.path().contains("bounty_hunter")),
 		           () -> "bounty_hunter keys left unread or invalid: " + report.issues());
 	}

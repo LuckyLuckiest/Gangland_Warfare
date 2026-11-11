@@ -6,7 +6,10 @@ import org.luckyraven.keystone.npc.entity.SpawnConfigProvider;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -65,5 +68,22 @@ class HunterSpawnConfigTest {
 		assertEquals(40.0, config.getMaxSpawnDistance());
 		assertEquals(35.0, config.getPhase1MinDistance());
 		assertEquals(5, config.getVerticalSearchRange());
+	}
+
+	@Test
+	@DisplayName("create(): the bean survives the BeanLifecycle calls (initialize, reload, clear) with its no-op repository, and owns no spawner points")
+	void createdLocatorSurvivesItsLifecycle() {
+		HunterSpawnLocator locator = HunterSpawnLocator.create(() -> HunterSettingsTest.SHIPPED, () -> cops);
+
+		assertNotNull(locator);
+		assertDoesNotThrow(() -> {
+			locator.onInitialize(true);
+			locator.reloadSpawners();
+			locator.onPreClear();
+			locator.onClear();
+			locator.onInitialize(false);
+		}, "the repository proxy must answer loadAll() with an empty collection, not null");
+		assertTrue(locator.getSpawnerIds().isEmpty());
+		assertTrue(locator.getSpawners().isEmpty());
 	}
 }

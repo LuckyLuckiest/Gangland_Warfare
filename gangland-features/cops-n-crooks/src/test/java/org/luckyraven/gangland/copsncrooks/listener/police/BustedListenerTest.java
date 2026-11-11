@@ -719,4 +719,22 @@ class BustedListenerTest {
 
 		verify(capture, org.mockito.Mockito.times(1)).capture(player, captor);
 	}
+
+	@Test
+	@DisplayName("0.22.0 D-H2: Busted.Enabled false switches the hunter capture off too: a lethal hit with a posse member in radius is not cancelled")
+	void hunterCaptureBehindBustedGate() {
+		when(wanted.getWantedLevel(victimId)).thenReturn(0);
+		CivilianNpc captor = captor();
+
+		EntityDamageEvent control = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(control);
+		verify(control).setCancelled(true);
+
+		when(settings.isBustedEnabled()).thenReturn(false);
+		EntityDamageEvent off = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(off);
+
+		verify(off, never()).setCancelled(true);
+		verify(capture, org.mockito.Mockito.times(1)).capture(player, captor);
+	}
 }

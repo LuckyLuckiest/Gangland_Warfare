@@ -24,12 +24,13 @@ class HunterSettingsTest {
 	                                                                 new HunterSettings.Tier(12000, 4)),
 	                                                         new HunterSettings.Spawn(60.0, 90.0, 70.0), 600, 180, 4.0);
 
+	/** Parses {@code yaml}; the caller asserts the report AFTER {@code HunterSettings.parse} has read the keys. */
+	static NodeReader read(String yaml, ConfigReport report) {
+		return NodeReader.of(new ConfigParser().parse(Path.of("hunters.yml"), new StringReader(yaml), report).root(), report);
+	}
+
 	static NodeReader read(String yaml) {
-		ConfigReport report = new ConfigReport();
-		NodeReader   root   = NodeReader.of(new ConfigParser().parse(Path.of("hunters.yml"), new StringReader(yaml), report)
-		                                                      .root(), report);
-		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
-		return root;
+		return read(yaml, new ConfigReport());
 	}
 
 	@Test
@@ -48,8 +49,10 @@ class HunterSettingsTest {
 	@Test
 	@DisplayName("a partial file keeps the default for every missing key")
 	void partialFileKeepsDefaults() {
-		HunterSettings parsed = HunterSettings.parse(read("Hunters:\n   Cooldown_Seconds: 30\n"));
+		ConfigReport   report = new ConfigReport();
+		HunterSettings parsed = HunterSettings.parse(read("Hunters:\n   Cooldown_Seconds: 30\n", report));
 
+		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
 		assertEquals(30, parsed.cooldownSeconds());
 		assertEquals(new HunterSettings(true, "bounty_hunter", SHIPPED.tiers(), SHIPPED.spawn(), 30, 180, 4.0), parsed);
 	}
@@ -77,8 +80,10 @@ class HunterSettingsTest {
 		                 Capture_Radius: 2.5
 		              """;
 
-		HunterSettings parsed = HunterSettings.parse(read(yaml));
+		ConfigReport   report = new ConfigReport();
+		HunterSettings parsed = HunterSettings.parse(read(yaml, report));
 
+		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
 		assertEquals(new HunterSettings(false, "gang_member",
 		                                List.of(new HunterSettings.Tier(50, 1), new HunterSettings.Tier(500, 5)),
 		                                new HunterSettings.Spawn(40.0, 55.0, 48.0), 12, 34, 2.5), parsed);

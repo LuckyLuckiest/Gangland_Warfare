@@ -108,6 +108,14 @@ public final class HunterSpawnLocator extends EntitySpawner<HunterSpawnLocator.N
 		super(config, repository);
 	}
 
+	/**
+	 * The bean factory: a locator over {@link Config} and a no-op repository (it owns no spawner points), so the
+	 * {@code BeanLifecycle} calls of {@link EntitySpawner} (initialize, reload, clear) are harmless.
+	 */
+	public static HunterSpawnLocator create(Supplier<HunterSettings> settings, Supplier<SpawnConfigProvider> cops) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	/** A spot Min_Distance..Max_Distance from the target, out of every player's sight; null when none. */
 	@Nullable
 	public Location locate(Player target) {

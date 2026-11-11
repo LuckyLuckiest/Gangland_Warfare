@@ -1,10 +1,13 @@
 package org.luckyraven.gangland.copsncrooks.hunter;
 
 import org.bukkit.Location;
+import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +23,7 @@ import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.keystone.npc.NpcSquad;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
+import org.luckyraven.keystone.npc.spi.NpcTargetFilter;
 import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
@@ -36,8 +40,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -76,6 +83,10 @@ class HunterDispatcherTest {
 		final CivilianSpawnManager       spawner    = mock(CivilianSpawnManager.class);
 		final NpcMarkManager             marks      = mock(NpcMarkManager.class);
 		final HunterMessages             messages   = mock(HunterMessages.class);
+		final JavaPlugin                 plugin     = mock(JavaPlugin.class);
+		final Server                     server     = mock(Server.class);
+		final BukkitScheduler            scheduler  = mock(BukkitScheduler.class);
+		final BukkitTask                 task       = mock(BukkitTask.class);
 		final List<CivilianNpc>          spawned    = new ArrayList<>();
 		final List<Player>               players    = new ArrayList<>();
 		final List<String>               told       = new ArrayList<>();
@@ -100,6 +111,9 @@ class HunterDispatcherTest {
 
 			enroll(player, bounty);
 
+			when(plugin.getServer()).thenReturn(server);
+			when(server.getScheduler()).thenReturn(scheduler);
+			when(scheduler.runTaskTimer(any(JavaPlugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
 			when(locator.locate(any())).thenAnswer(invocation -> spot.clone());
 			when(spawner.spawnCivilian(any(Location.class), eq("bounty_hunter"))).thenAnswer(invocation -> newHunter());
 			when(messages.format(any(), any())).thenAnswer(invocation -> invocation.getArgument(0, HunterMessages.Key.class)
@@ -108,7 +122,7 @@ class HunterDispatcherTest {
 			HunterDispatcher.Hooks hooks = new HunterDispatcher.Hooks(now::get, () -> citizens, () -> players,
 			                                                          (to, text) -> told.add(to.getName() + "|" + text),
 			                                                          log::add);
-			dispatcher = new HunterDispatcher(mock(JavaPlugin.class), () -> settings, reported, wanted, search,
+			dispatcher = new HunterDispatcher(plugin, () -> settings, reported, wanted, search,
 			                                  detainment, users, locator, spawner, marks, messages, hooks);
 
 			if (withTip) reported.report(id, tip);
@@ -749,4 +763,152 @@ class HunterDispatcherTest {
 		assertTrue(filter.getValue().isAttackable(rig.player), "the mark stays attackable");
 		assertNotNull(rig.squadsOf(hunter));
 	}
+
+	// ---- 0.22.0 r2: disarm on end, last-known steering, timer, other posses never capture, walk-off direction ----
+
+	/** Eve with a 4000 notoriety (a size-3 posse) 500 blocks from the rig's world origin, enrolled and with a tip. */
+	private static Player eve(Rig rig, UUID eveId) {
+		Player eve = mock(Player.class);
+		Bounty eveHeat = new Bounty(BigDecimal.valueOf(5), 1.0);
+		eveHeat.addNotoriety(BigDecimal.valueOf(4000));
+		when(eve.getUniqueId()).thenReturn(eveId);
+		when(eve.getName()).thenReturn("Eve");
+		when(eve.isOnline()).thenReturn(true);
+		when(eve.getWorld()).thenReturn(rig.world);
+		when(eve.getLocation()).thenReturn(new Location(rig.world, 500, 64, 500));
+		rig.enroll(eve, eveHeat);
+		rig.reported.report(eveId, new Location(rig.world, 510, 64, 500));
+		rig.players.add(eve);
+		return eve;
+	}
+
+	@Test
+	@DisplayName("endDisarmsPosse: after any ending that leaves the hunters standing, a hunter in COMBAT is back in IDLE with no target and its last filter rejects the mark")
+	void endDisarmsPosse() {
+		for (HunterDispatcher.End reason : List.of(HunterDispatcher.End.CAPTURE, HunterDispatcher.End.DEATH,
+																							HunterDispatcher.End.GAVE_UP, HunterDispatcher.End.STOOD_DOWN)) {
+			Rig rig = new Rig();
+			rig.tick();
+			CivilianNpc fighter = rig.spawned.get(0);
+			when(fighter.canSee(eq(rig.player), anyDouble())).thenReturn(true);
+			rig.seconds(30);
+			rig.tick();
+			verify(fighter).transitionTo(CivilianState.COMBAT);
+			when(fighter.getCurrentState()).thenReturn(CivilianState.COMBAT);
+
+			rig.dispatcher.end(rig.id, reason);
+
+			verify(fighter).setTargetPlayerId((UUID) null);
+			verify(fighter).transitionTo(CivilianState.IDLE);
+			for (CivilianNpc hunter : rig.spawned) {
+				ArgumentCaptor<NpcTargetFilter> filters = ArgumentCaptor.forClass(NpcTargetFilter.class);
+				verify(hunter, atLeast(2)).setTargetFilter(filters.capture());
+				NpcTargetFilter last = filters.getAllValues().get(filters.getAllValues().size() - 1);
+				assertFalse(last.isAttackable(rig.player), reason + ": an ended posse must not keep shooting the mark");
+			}
+		}
+	}
+
+	@Test
+	@DisplayName("lostSightWalksToLastKnown: once the sight is lost an idle hunter walks to where the mark was last SEEN, not back to the original tip and not to where he is now")
+	void lostSightWalksToLastKnown() {
+		Rig rig = new Rig();
+		rig.tick();
+		CivilianNpc hunter = rig.spawned.get(0);
+		rig.playerAt.setX(33);
+		when(hunter.canSee(eq(rig.player), anyDouble())).thenReturn(true);
+		rig.seconds(30);
+		rig.tick();
+		Location lastKnown = new Location(rig.world, 33, 64, 0);
+		assertEquals(lastKnown, rig.squadOf(hunter).lastKnownLocation());
+
+		when(hunter.canSee(eq(rig.player), anyDouble())).thenReturn(false);
+		rig.playerAt.setX(-50);
+		clearInvocations(hunter);
+		rig.seconds(5);
+		rig.tick();
+
+		verify(hunter, atLeastOnce()).navigateTo(lastKnown);
+		verify(hunter, never()).navigateTo(rig.tip);
+		verify(hunter, never()).navigateTo(new Location(rig.world, -50, 64, 0));
+	}
+
+	@Test
+	@DisplayName("onInitialize starts one 1 s (20 tick) SYNC timer whose body is the tick; onShutdown cancels it")
+	void oneSecondSyncTimer() {
+		Rig rig = new Rig();
+
+		rig.dispatcher.onInitialize(true);
+
+		ArgumentCaptor<Runnable> body = ArgumentCaptor.forClass(Runnable.class);
+		verify(rig.scheduler).runTaskTimer(eq(rig.plugin), body.capture(), eq(20L), eq(20L));
+		verify(rig.scheduler, never()).runTaskTimerAsynchronously(any(JavaPlugin.class), any(Runnable.class), anyLong(), anyLong());
+		body.getValue().run();
+		assertEquals(2, rig.spawned.size(), "the timer body must be the dispatcher tick");
+
+		rig.dispatcher.onShutdown();
+
+		verify(rig.task).cancel();
+	}
+
+	@Test
+	@DisplayName("reload: onPreClear cancels the timer and despawns the posses, the next onInitialize starts a fresh timer")
+	void reloadCancelsDespawnsAndRestartsTheTimer() {
+		Rig rig = new Rig();
+		rig.dispatcher.onInitialize(true);
+		rig.tick();
+
+		rig.dispatcher.onPreClear();
+
+		verify(rig.task).cancel();
+		assertFalse(rig.dispatcher.hasPosse(rig.id));
+		for (CivilianNpc hunter : rig.spawned) {
+			verify(hunter).destroy(any());
+		}
+
+		rig.dispatcher.onInitialize(false);
+
+		verify(rig.scheduler, times(2)).runTaskTimer(eq(rig.plugin), any(Runnable.class), eq(20L), eq(20L));
+	}
+
+	@Test
+	@DisplayName("otherPosseNeverCaptures: a hunter of ANOTHER player's posse standing beside the mark is no captor; only his own posse is")
+	void otherPosseNeverCaptures() {
+		Rig  rig   = new Rig();
+		UUID eveId = UUID.randomUUID();
+		eve(rig, eveId);
+		rig.tick();
+		assertEquals(5, rig.spawned.size(), "Bob 2 + Eve 3");
+		CivilianNpc bobsHunter = rig.spawned.get(0);
+		CivilianNpc evesHunter = rig.spawned.get(2);
+
+		when(evesHunter.getEntity().getLocation()).thenReturn(new Location(rig.world, 1.0, 64, 0));
+		assertNull(rig.dispatcher.captor(rig.player), "Eve's posse is not hunting Bob");
+
+		when(bobsHunter.getEntity().getLocation()).thenReturn(new Location(rig.world, 3.0, 64, 0));
+		assertSame(bobsHunter, rig.dispatcher.captor(rig.player), "control: his own posse member in radius captures");
+	}
+
+	@Test
+	@DisplayName("retiringHuntersWalkAwayFromTheMark: after an ending a hunter still in view walks AWAY from the mark (farther than where it stands), never back to the tip")
+	void retiringHuntersWalkAwayFromTheMark() {
+		Rig rig = new Rig();
+		rig.tick();
+		CivilianNpc hunter = rig.spawned.get(0);
+		when(rig.locator.unseenByAll(any())).thenReturn(false);
+		rig.dispatcher.end(rig.id, HunterDispatcher.End.GAVE_UP);
+		clearInvocations(hunter);
+
+		rig.seconds(1);
+		rig.tick();
+
+		ArgumentCaptor<Location> to = ArgumentCaptor.forClass(Location.class);
+		verify(hunter, atLeastOnce()).navigateTo(to.capture());
+		Location away = to.getValue();
+		assertEquals(rig.world, away.getWorld());
+		assertTrue(away.distance(rig.playerAt) > rig.spot.distance(rig.playerAt),
+							"the walk-off target " + away + " must be farther from the mark than the hunter's " + rig.spot);
+		verify(hunter, never()).navigateTo(rig.tip);
+	}
 }
+

@@ -100,6 +100,12 @@ public final class HunterDispatcher implements BeanLifecycle {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 
+	/** Starts the one-second SYNC tick timer (a reload starts it again after {@link #onPreClear()} cancelled it). */
+	@Override
+	public void onInitialize(boolean firstLoad) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	@Override
 	public void onShutdown() {
 		throw new UnsupportedOperationException("TDD stub");

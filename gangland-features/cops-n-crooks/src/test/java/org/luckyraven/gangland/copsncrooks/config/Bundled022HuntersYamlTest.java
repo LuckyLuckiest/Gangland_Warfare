@@ -85,11 +85,12 @@ class Bundled022HuntersYamlTest {
 			assertFalse(yaml.contains("§"), name + " carries a literal section sign");
 
 			List<String> undocumented = new ArrayList<>();
-			for (int i = 1; i < lines.size(); i++) {
+			// every named key, the first child of a mapping and the first line of the file included, has a comment
+			// line directly above it; only the numeric tier keys (1:, 2:, 3:) are exempt
+			for (int i = 0; i < lines.size(); i++) {
 				String line = lines.get(i);
 				if (!line.matches("\\s*[A-Z][A-Za-z0-9_]*:.*")) continue;
-				if (!lines.get(i - 1).strip().startsWith("#") && !lines.get(i - 1).matches("\\s*[A-Z][A-Za-z0-9_]*:\\s*")
-				    && !lines.get(i - 1).matches("\\s*\\d+:\\s*")) {
+				if (i == 0 || !lines.get(i - 1).strip().startsWith("#")) {
 					undocumented.add(line.strip());
 				}
 			}

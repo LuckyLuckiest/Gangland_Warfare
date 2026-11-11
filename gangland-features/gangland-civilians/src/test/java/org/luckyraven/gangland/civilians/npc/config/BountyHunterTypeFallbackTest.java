@@ -35,10 +35,7 @@ class BountyHunterTypeFallbackTest {
 		CivilianTypeConfig type   = config.types().get("bounty_hunter");
 
 		assertNotNull(type, "no in-code bounty_hunter fallback");
-		assertTrue(type.hostile());
-		assertEquals("bounty_hunter", type.faction());
-		assertEquals(0.0, type.drops().experience());
-		assertTrue(type.drops().itemEntries().isEmpty());
+		BountyHunterShape.assertShape(type);
 		assertTrue(config.types().containsKey("pedestrian"), "the file's own types are kept");
 	}
 

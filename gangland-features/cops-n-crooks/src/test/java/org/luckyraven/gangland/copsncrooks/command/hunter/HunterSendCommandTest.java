@@ -11,12 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterDispatcher;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
 import org.luckyraven.keystone.command.argument.Argument;
+import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.keystone.datastructure.Tree;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
@@ -133,5 +137,21 @@ class HunterSendCommandTest {
 
 		verify(console).sendMessage("SEND_USAGE");
 		verify(dispatcher, never()).dispatchNow(any());
+	}
+
+	@Test
+	@DisplayName("the <player> operand is one chained OptionalArgument that tab-completes the online player names")
+	void playerOperandCompletesOnlineNames() {
+		Player bob = onlinePlayer("Bob");
+		Player eve = onlinePlayer("Eve");
+		bukkit.statics().when(Bukkit::getOnlinePlayers).thenReturn(List.of(bob, eve));
+
+		var children = command.getNode().getChildren();
+
+		assertEquals(1, children.size(), "exactly one <player> operand under send");
+		assertInstanceOf(OptionalArgument.class, children.get(0).getData());
+		OptionalArgument operand = (OptionalArgument) children.get(0).getData();
+		assertTrue(operand.hasCustomStrings(), "no live suggestion source: tab completion offers nothing");
+		assertEquals(List.of("Bob", "Eve"), operand.getArgumentString(mock(CommandSender.class)));
 	}
 }
