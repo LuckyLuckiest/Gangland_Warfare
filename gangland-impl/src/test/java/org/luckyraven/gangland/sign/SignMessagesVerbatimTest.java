@@ -5,6 +5,9 @@ import org.bukkit.event.block.SignChangeEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.luckyraven.gangland.sign.handler.SignHandler;
 import org.luckyraven.gangland.sign.listener.SignCreation;
 import org.luckyraven.gangland.sign.model.ParsedSign;
@@ -14,6 +17,9 @@ import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
 import org.luckyraven.gangland.sign.service.SignFormatterService;
 import org.luckyraven.gangland.sign.service.SignInformation;
 import org.luckyraven.gangland.sign.service.SignInteraction;
+import org.luckyraven.gangland.sign.validation.AbstractSignValidator;
+
+import java.util.stream.Stream;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -117,6 +123,45 @@ class SignMessagesVerbatimTest {
 
 		verify(event).setCancelled(true);
 		verify(player).sendMessage("FAILED[The sign must have 4 lines!]");
+	}
+
+	private static Stream<Arguments> validatorReasons() {
+		return Stream.of(Arguments.of(new String[]{"glw-buy", "", "10", "1"}, "Content line cannot be empty (Line 2: '')"),
+		                 Arguments.of(new String[]{"glw-buy", "bad", "10", "1"}, "Invalid content: bad (Line 2: 'bad')"),
+		                 Arguments.of(new String[]{"glw-buy", "stone", "", "1"}, "Price cannot be empty (Line 3: '')"),
+		                 Arguments.of(new String[]{"glw-buy", "stone", "abc", "1"},
+		                              "Price must be a valid number (Line 3: 'abc')"),
+		                 Arguments.of(new String[]{"glw-buy", "stone", "-5", "1"},
+		                              "Price cannot be negative (Line 3: '-5')"),
+		                 Arguments.of(new String[]{"glw-buy", "stone", "10", ""}, "Amount cannot be empty (Line 4: '')"),
+		                 Arguments.of(new String[]{"glw-buy", "stone", "10", "0"},
+		                              "Amount must be positive (Line 4: '0')"),
+		                 Arguments.of(new String[]{"glw-buy", "stone", "10", "x"},
+		                              "Amount must be a valid integer (Line 4: 'x')"));
+	}
+
+	@ParameterizedTest(name = "{1}")
+	@MethodSource("validatorReasons")
+	@DisplayName("validatorReasonsVerbatim: AbstractSignValidator reasons and the ' (Line N: 'x')' suffix reach the player")
+	void validatorReasonsVerbatim(String[] lines, String reason) {
+		SignType type = new SignType("glw-buy", "BUY");
+		AbstractSignValidator validator = new AbstractSignValidator(type, "$") {
+			@Override
+			protected boolean isValidContent(String content) {
+				return !"bad".equals(content);
+			}
+		};
+		SignTypeDefinition definition = mock(SignTypeDefinition.class);
+		when(definition.getSignType()).thenReturn(type);
+		when(definition.getSignValidator()).thenReturn(validator);
+		registry.register(definition);
+		when(information.getMoneySymbol()).thenReturn("$");
+
+		SignChangeEvent event = changeEvent(lines);
+		new SignCreation(interaction, information).onSignCreate(event);
+
+		verify(event).setCancelled(true);
+		verify(player).sendMessage("FAILED[" + reason + "]");
 	}
 
 	private SignChangeEvent changeEvent(String... lines) {

@@ -40,8 +40,8 @@ import static org.mockito.Mockito.when;
  * definition; the interaction prefix is {@code glw-}; the typed key beats the generated key.
  *
  * <p>Car headers ({@code glw-car-buy}, {@code glw-car-sell}) come from gadget's {@code SignContributions} bean and are
- * not reachable from gangland-impl tests; gadget's {@code CarTradeSignCharacterisationTest} owns them (gap for the
- * sign-switch lane to keep covered).
+ * not reachable from gangland-impl tests; gadget's {@code CarSignHeaderCompatibilityTest} pins them through the real
+ * {@code CarSignContribution} (the sign-switch lane must keep it green).
  */
 @DisplayName("Sign headers - typed, generated and formatted forms resolve (GL-T1, P1/P2)")
 class SignHeaderCompatibilityTest {
