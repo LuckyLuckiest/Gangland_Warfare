@@ -15,28 +15,39 @@ public class CarSpikedEvent extends Event {
 
 	private static final HandlerList HANDLERS = new HandlerList();
 
+	private final Player driver;
+	private final Entity vehicle;
+	private final Location at;
+	private final double speedMultiplier;
+	private final int durabilityCost;
+
 	public CarSpikedEvent(Player driver, Entity vehicle, Location at, double speedMultiplier, int durabilityCost) {
 		super(false);
+		this.driver = driver;
+		this.vehicle = vehicle;
+		this.at = at.clone();
+		this.speedMultiplier = speedMultiplier;
+		this.durabilityCost = durabilityCost;
 	}
 
 	public Player getDriver() {
-		throw new UnsupportedOperationException("TDD stub");
+		return driver;
 	}
 
 	public Entity getVehicle() {
-		throw new UnsupportedOperationException("TDD stub");
+		return vehicle;
 	}
 
 	public Location getAt() {
-		throw new UnsupportedOperationException("TDD stub");
+		return at.clone();
 	}
 
 	public double getSpeedMultiplier() {
-		throw new UnsupportedOperationException("TDD stub");
+		return speedMultiplier;
 	}
 
 	public int getDurabilityCost() {
-		throw new UnsupportedOperationException("TDD stub");
+		return durabilityCost;
 	}
 
 	public static HandlerList getHandlerList() {
