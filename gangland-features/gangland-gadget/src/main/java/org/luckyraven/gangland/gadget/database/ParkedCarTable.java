@@ -24,6 +24,7 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		Attribute<Integer> durability  = new Attribute<>("durability", false, Integer.class);
 		Attribute<String>  placerUuid  = new Attribute<>("placer_uuid", false, String.class);
 		Attribute<String>  exhaustSide = new Attribute<>("exhaust_side", false, String.class);
+		Attribute<Double>  tyreMultiplier = new Attribute<>("tyre_multiplier", false, Double.class);
 
 		x.setDefaultValue(0D);
 		y.setDefaultValue(0D);
@@ -34,6 +35,9 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		durability.setDefaultValue(0);
 		placerUuid.setCanBeNull(true);
 		exhaustSide.setCanBeNull(true);
+		// nullable AND defaulted so ALTER ... ADD COLUMN works on deployed databases; NULL/absent loads as fresh tyres
+		tyreMultiplier.setDefaultValue(1.0);
+		tyreMultiplier.setCanBeNull(true);
 
 		this.addAttribute(id);
 		this.addAttribute(carId);
@@ -47,6 +51,7 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		this.addAttribute(durability);
 		this.addAttribute(placerUuid);
 		this.addAttribute(exhaustSide);
+		this.addAttribute(tyreMultiplier);
 	}
 
 	@Override
@@ -54,7 +59,8 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		return new Object[]{data.getDbId(), data.getCarId(), data.getWorld(), data.getX(), data.getY(), data.getZ(),
 		                    (double) data.getYaw(), data.getFuel(), data.getMaxFuel(), data.getDurability(),
 		                    data.getPlacerUUID() != null ? data.getPlacerUUID().toString() : null,
-		                    data.getExhaustSide() != null ? data.getExhaustSide().name() : null};
+		                    data.getExhaustSide() != null ? data.getExhaustSide().name() : null,
+		                    data.getTyreMultiplier()};
 	}
 
 	@Override
