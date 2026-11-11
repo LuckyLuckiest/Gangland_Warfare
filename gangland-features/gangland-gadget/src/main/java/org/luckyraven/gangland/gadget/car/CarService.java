@@ -677,6 +677,20 @@ public class CarService implements BeanLifecycle {
 	}
 
 	/**
+	 * Writes the flat-tyre multiplier (PDC {@code car_flat}) onto a car entity.
+	 */
+	public void markFlat(Entity entity, double multiplier) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * Re-applies the flat-tyre multiplier stored on the session's entity PDC (no flag = fresh tyres).
+	 */
+	public void applyStoredTyres(VehicleSession session) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
 	 * Returns {@code true} if the entity UUID belongs to a parked (undriven) vehicle.
 	 */
 	public boolean isParkedVehicle(UUID entityUUID) {
