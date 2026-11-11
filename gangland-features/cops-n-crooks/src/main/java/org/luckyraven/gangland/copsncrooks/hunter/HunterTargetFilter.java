@@ -3,6 +3,8 @@ package org.luckyraven.gangland.copsncrooks.hunter;
 import org.bukkit.entity.LivingEntity;
 import org.luckyraven.keystone.npc.spi.NpcTargetFilter;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -16,6 +18,7 @@ public final class HunterTargetFilter implements NpcTargetFilter {
 
 	private final UUID            markId;
 	private final NpcTargetFilter base;
+	private final Set<UUID>       attackers = new HashSet<>();
 
 	public HunterTargetFilter(UUID markId, NpcTargetFilter base) {
 		this.markId = markId;
@@ -24,11 +27,13 @@ public final class HunterTargetFilter implements NpcTargetFilter {
 
 	/** {@code attackerId} damaged this hunter: it may fight back. */
 	public void noteAttacker(UUID attackerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		attackers.add(attackerId);
 	}
 
 	@Override
 	public boolean isAttackable(LivingEntity target) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID id = target.getUniqueId();
+
+		return base.isAttackable(target) && (id.equals(markId) || attackers.contains(id));
 	}
 }
