@@ -1,0 +1,7 @@
+#   +------------------------------------------------------+   #
+# |                      File: jail.yml                      | #
+#   +------------------------------------------------------+   #
+#
+# Stub for the 0.22.0 jail rules. Keys are added by the chunk that reads them.
+Jail:
+   Enabled: true
