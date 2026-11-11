@@ -87,7 +87,7 @@ class YamlCiviliansConfigProviderTest {
 		try (InputStream in = Objects.requireNonNull(getClass().getClassLoader().getResourceAsStream("npc/civilians.yml"))) {
 			yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
-		assertEquals(3, occurrences(yaml, "\n      Faction: "));
+		assertEquals(4, occurrences(yaml, "\n      Faction: "));
 		assertEquals(3, occurrences(yaml, "\n            Alert_Range: "));
 		assertEquals(3, occurrences(yaml, "\n            Search_Seconds: "));
 
