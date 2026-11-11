@@ -37,7 +37,9 @@ public class CopsNCrooksYamlConfig {
 	 */
 	static final String[] FILES = {"cops", "cop_roles", "cop_radio_messages", "cop_radio_messages_es", "wanted",
 	                               "wanted_messages", "wanted_messages_es", "detainment", "setup", "commands",
-	                               "commands_es"};
+	                               "commands_es",
+	                               "record", "record_messages", "record_messages_es", "jail", "jail_messages", "jail_messages_es",
+	                               "transport", "transport_messages", "transport_messages_es", "gang_heat", "gang_heat_messages", "gang_heat_messages_es", "breakers"};
 
 	private final JavaPlugin plugin;
 

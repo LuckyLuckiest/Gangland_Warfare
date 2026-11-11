@@ -20,6 +20,12 @@ import org.luckyraven.gangland.copsncrooks.config.StandoffModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SurrenderModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.GangHeatModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.PayrollModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.BreakerModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.OverwatchModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SightModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerModuleConfig;
@@ -67,7 +73,9 @@ class CopsNCrooksModuleTest {
 				WitnessModuleConfig.class, DisguiseModuleConfig.class, PatrolModuleConfig.class,
 				TrackerModuleConfig.class, ScannerModuleConfig.class, SightModuleConfig.class,
 				OverwatchModuleConfig.class, ScannerMapModuleConfig.class,
-				BagModuleConfig.class, LookoutModuleConfig.class), registrations.configurations());
+				BagModuleConfig.class, LookoutModuleConfig.class, RecordModuleConfig.class,
+				JailModuleConfig.class, TransportModuleConfig.class, GangHeatModuleConfig.class,
+				PayrollModuleConfig.class, BreakerModuleConfig.class), registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
 		assertEquals(List.of(CopsNCrooksModule.REPOSITORY_PACKAGE), registrations.repositoryPackages());

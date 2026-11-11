@@ -25,7 +25,7 @@ class NewCommandsJsonEntriesTest {
 	void newEntriesPresentAndValid() throws IOException {
 		Map<String, String> usages = Map.of("record", "/glw record [player]", "record_pay",
 		                                    "/glw record pay [district]", "bail", "/glw bail <player>",
-		                                    "jail_volume", "/glw jail volume <jailId> <cells|quarry|yard>");
+		                                    "jail_volume", "/glw jail volume <jailId> <part>");
 		try (InputStream in = NewCommandsJsonEntriesTest.class.getResourceAsStream("/commands.json")) {
 			assertNotNull(in, "commands.json is not on the classpath");
 			JsonObject root = new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();

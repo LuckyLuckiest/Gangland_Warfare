@@ -124,7 +124,7 @@
 		"description": "Pays the bail of a jailed player."
 	},
 	"jail_volume": {
-		"usage": "/glw jail volume <jailId> <cells|quarry|yard>",
+		"usage": "/glw jail volume <jailId> <part>",
 		"description": "Saves your setup-wand selection as a part of the jail."
 	}
 }
