@@ -11,7 +11,9 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.luckyraven.gangland.copsncrooks.detainment.ArrestOrigin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
+import org.luckyraven.gangland.civilians.npc.npc.CivilianNpc;
 import org.luckyraven.gangland.copsncrooks.events.police.CuffedEvent;
+import org.luckyraven.gangland.copsncrooks.hunter.HunterCapture;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.DetainmentSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
@@ -56,10 +58,12 @@ public class BustedListener implements Listener {
 	private final CuffLockRegistry       cuffLockRegistry;
 	private final WantedClearContract    wantedClearContract;
 	private final WantedMessages         wantedMessages;
+	private final HunterCapture          hunterCapture;
 
 	public BustedListener(CopManager copManager, CopLoader copLoader, DetainmentService detainmentService,
 	                      DetainmentSettings detainmentSettings, CuffLockRegistry cuffLockRegistry,
-	                      WantedClearContract wantedClearContract, WantedMessages wantedMessages) {
+	                      WantedClearContract wantedClearContract, WantedMessages wantedMessages,
+	                      HunterCapture hunterCapture) {
 		this.copManager           = copManager;
 		this.copLoader            = copLoader;
 		this.detainmentService    = detainmentService;
@@ -67,6 +71,7 @@ public class BustedListener implements Listener {
 		this.cuffLockRegistry     = cuffLockRegistry;
 		this.wantedClearContract  = wantedClearContract;
 		this.wantedMessages       = wantedMessages;
+		this.hunterCapture        = hunterCapture;
 	}
 
 	// T-381: HIGH, so gadget NORMAL fall-cancel runs first and a protected landing is not busted.
