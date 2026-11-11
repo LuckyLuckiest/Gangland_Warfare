@@ -40,6 +40,7 @@ import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.sign.LegacySignRewriter;
+import org.luckyraven.gangland.data.wanted.BountyBoardSources;
 import org.luckyraven.gangland.data.wanted.ContactDesk;
 import org.luckyraven.gangland.sign.SignManager;
 import org.luckyraven.gangland.sign.bulk.BulkActionManager;
@@ -154,6 +155,7 @@ public class GameplayConfig {
 	                                                       ItemParser itemParser,
 	                                                       InventoryService inventoryService,
 	                                                       DependencyContainer container) {
+		BountyBoardSources board = new BountyBoardSources(() -> userManager.getUsers().values());
 		ItemSourceProvider itemSourceProvider = new ItemSourceProvider() {
 			// See GanglandPlaceholder's own contribution cache for why this is safe to cache forever once
 			// resolved: modules load once per start (Keystone's ModuleLoader), so the set of installed
@@ -162,6 +164,9 @@ public class GameplayConfig {
 
 			@Override
 			public java.util.List<ItemSourceEntry> getEntries(Player player, String source) {
+				if (board.supports(source)) {
+					return board.entries(player, source).stream().map(ItemSourceEntry::new).toList();
+				}
 				GangItemSourceContributions current = contributions;
 				if (current == null) {
 					current = GangItemSourceContributions.from(container);
@@ -187,7 +192,7 @@ public class GameplayConfig {
 
 		List<String> defaults = List.of("alliance_stat", "gang_info", "gang_stat", "gang_ranking", "player_profile", "phone",
 		                                "phone_banking", "phone_bounty", "phone_contacts", "phone_gang",
-		                                "phone_gang_search", "user_stat");
+		                                "phone_gang_search", "user_stat", "phone_bounty_list", "phone_wanted_list");
 
 		for (String name : defaults) {
 			loader.addExpectedFile(new FileHandler(gangland, name, "inventory", ".yml"));
