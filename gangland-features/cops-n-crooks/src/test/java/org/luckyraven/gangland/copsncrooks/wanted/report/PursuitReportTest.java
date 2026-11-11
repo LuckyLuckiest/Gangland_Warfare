@@ -165,4 +165,26 @@ class PursuitReportTest {
 
 		assertTrue(lines.get(3).contains("★★★★"), lines.get(3));
 	}
+
+	@Test
+	@DisplayName("0.23.0 the Choppers line shows only when one went down, after Cops down and before Cuffed; cost unchanged (D-23-22)")
+	void choppersLine_onlyWhenPositive() {
+		ChaseArc arc = startChase(4);
+		arcs.copDown(id);
+		arcs.bust(id);
+
+		List<String> without = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                           messages, arcs.now());
+		arcs.chopperDown(id);
+		List<String> with = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                        messages, arcs.now());
+
+		assertEquals(7, without.size());
+		assertTrue(without.stream().noneMatch(l -> plain(l).contains("Choppers")), without.toString());
+		assertEquals(8, with.size());
+		assertTrue(plain(with.get(4)).contains("Cops down"), with.get(4));
+		assertEquals("Choppers downed: 1", plain(with.get(5)));
+		assertTrue(plain(with.get(6)).contains("cuffed"), with.get(6));
+		assertEquals(without.get(6), with.get(7), "no per-chopper cost: the Cost line is the same");
+	}
 }
