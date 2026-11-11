@@ -86,14 +86,23 @@ public class BustedListener implements Listener {
 		if (DownedPlayerRegistry.isDowned(id)) return;
 		if (detainmentService.isRestrained(player)) return;
 		if (player.getHealth() - event.getFinalDamage() > 0) return;
-		int level = wantedClearContract.getWantedLevel(id);
-		if (level < 1) return;
 		if (SKIP_CAUSES.contains(event.getCause().name())) return;
 
-		CopNpc hunter = findHunter(player);
-		if (hunter == null) return;
+		// 0.22.0 P-HUNT-4: the cop branch is star-gated and wins; a posse member in range captures at any star level.
+		int level = wantedClearContract.getWantedLevel(id);
+		if (level >= 1) {
+			CopNpc hunter = findHunter(player);
+			if (hunter != null) {
+				bust(event, player, hunter, level);
+				return;
+			}
+		}
 
-		bust(event, player, hunter, level);
+		CivilianNpc captor = hunterCapture.captorOf(player);
+		if (captor == null) return;
+
+		event.setCancelled(true);
+		hunterCapture.capture(player, captor);
 	}
 
 	/**
