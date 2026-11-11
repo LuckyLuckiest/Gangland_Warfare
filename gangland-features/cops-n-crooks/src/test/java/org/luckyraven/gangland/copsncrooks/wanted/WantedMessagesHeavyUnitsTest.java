@@ -6,13 +6,20 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.luckyraven.gangland.copsncrooks.wanted.hud.HudFixtures;
+import org.luckyraven.keystone.persistence.config.ConfigParser;
+import org.luckyraven.keystone.persistence.config.ConfigReport;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,5 +110,36 @@ class WantedMessagesHeavyUnitsTest {
 				           .contains("Choppers downed: 2"));
 		assertTrue(plain(messages.format(key("HUD_CHOPPER_OVERHEAD"), Map.of()))
 				           .contains("Chopper overhead. Get under a roof."));
+	}
+
+	@Test
+	@DisplayName("both bundles parse with an empty ConfigReport and no top-level block appears twice (no shadowed Hud/Crimes/Pursuit_Report)")
+	void bundles_parseClean_noShadowedBlocks() throws IOException {
+		for (String resource : new String[]{"copsncrooks/wanted_messages.yml", "copsncrooks/wanted_messages_es.yml"}) {
+			String text;
+			try (InputStream in = WantedMessagesHeavyUnitsTest.class.getClassLoader().getResourceAsStream(resource)) {
+				assertNotNull(in, resource + " must ship in the module jar");
+				text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			}
+			ConfigReport report = new ConfigReport();
+			new ConfigParser().parse(Path.of(resource), new StringReader(text), report);
+			assertTrue(report.issues().isEmpty(), () -> resource + " issues: " + report.issues());
+
+			List<String> tops = new ArrayList<>();
+			for (String line : text.split("\\R")) {
+				if (line.matches("^[A-Za-z_]+:.*")) {
+					tops.add(line.substring(0, line.indexOf(':')));
+				}
+			}
+			Set<String> seen = new HashSet<>();
+			for (String top : tops) {
+				assertTrue(seen.add(top), resource + ": top-level block '" + top + "' appears twice");
+			}
+		}
+
+		YamlConfiguration en = load("copsncrooks/wanted_messages.yml");
+		assertTrue(en.isString("Hud.No_Cop_Search"), "Hud.No_Cop_Search was shadowed");
+		assertTrue(en.isString("Pursuit_Report.Cops_Down"), "Pursuit_Report.Cops_Down was shadowed");
+		assertTrue(en.isString("Crimes.Kill_Cop"), "Crimes.Kill_Cop was shadowed");
 	}
 }
