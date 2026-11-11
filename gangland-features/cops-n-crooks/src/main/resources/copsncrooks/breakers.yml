@@ -4,4 +4,5 @@
 #
 # Stub for the 0.22.0 breaker rules. Keys are added by the chunk that reads them.
 Breakers:
+   # Pursuit breakers: shoot a trigger, the structure falls (0.22.0).
    Enabled: true

@@ -4,4 +4,5 @@
 #
 # Stub for the 0.22.0 crime record. Keys are added by the chunk that reads them.
 Record:
+   # Criminal record and district bounties (0.22.0). Off = no record is written or read.
    Enabled: true

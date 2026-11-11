@@ -4,4 +4,5 @@
 #
 # Stub for the 0.22.0 transport rules. Keys are added by the chunk that reads them.
 Transport:
+   # Escorted prisoner transport to the station jail (0.22.0). Off = the 20 s timer.
    Enabled: true
