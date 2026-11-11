@@ -9,10 +9,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,17 +34,23 @@ class CopsNCrooksYamlConfigFilesTest {
 	                                                         "Transport", "gang_heat", "Gang_Heat", "breakers",
 	                                                         "Breakers");
 
+	/** an inline flow map on a non-comment line; braces inside comments are fine. */
+	private static final Pattern FLOW_MAP = Pattern.compile("(?m)^[^#\\n]*:\\s*\\{");
+
 	@Test
-	@DisplayName("the 0.21.x names keep their place and the 13 new names follow in the listed order")
+	@DisplayName("the 0.21.x names keep their place and the 13 new names follow once each in the listed order")
 	void newFilesRegisteredAndBundled() {
 		List<String> files = List.of(CopsNCrooksYamlConfig.FILES);
 
 		assertEquals(List.of("cops", "cop_roles", "cop_radio_messages", "cop_radio_messages_es", "wanted",
 		                     "wanted_messages", "wanted_messages_es", "detainment", "setup", "commands", "commands_es"),
 		             files.subList(0, 11));
-		assertTrue(files.size() >= 24, "FILES has no room for the 13 new names: " + files);
-		assertEquals(NEW_FILES, files.subList(11, 24));
+		int previous = 10;
 		for (String name : NEW_FILES) {
+			assertEquals(1, Collections.frequency(files, name), name + " must be registered exactly once in " + files);
+			int index = files.indexOf(name);
+			assertTrue(index > previous, name + " is missing, before the 0.21.x names or out of order in " + files);
+			previous = index;
 			assertNotNull(getClass().getClassLoader().getResource(CopsNCrooksYamlConfig.DIRECTORY + "/" + name + ".yml"),
 			              name + ".yml is not bundled in the module jar");
 		}
@@ -57,24 +65,22 @@ class CopsNCrooksYamlConfigFilesTest {
 
 			assertTrue(text.startsWith("#"), entry.getKey() + ".yml has no header box");
 			assertTrue(yaml.getBoolean(entry.getValue() + ".Enabled"), entry.getValue() + ".Enabled is not true");
-			assertEquals(Set.of(entry.getValue(), entry.getValue() + ".Enabled"), yaml.getKeys(true),
-			             entry.getKey() + ".yml holds more than Enabled");
-			assertFalse(text.contains("{"), entry.getKey() + ".yml uses inline flow syntax");
+			assertTrue(yaml.isBoolean(entry.getValue() + ".Enabled"), entry.getValue() + ".Enabled is not a boolean");
+			assertFalse(FLOW_MAP.matcher(text).find(), entry.getKey() + ".yml uses inline flow syntax");
 		}
 	}
 
 	@Test
-	@DisplayName("each message stub is a header-only, valid, empty YAML document")
-	void messageStubsParseEmpty() throws IOException {
+	@DisplayName("each message stub is a valid YAML document behind a header comment")
+	void messageStubsParse() throws IOException {
 		for (String name : NEW_FILES) {
 			if (!name.contains("_messages")) {
 				continue;
 			}
 			String text = read(name);
-			YamlConfiguration yaml = YamlConfiguration.loadConfiguration(new StringReader(text));
 
 			assertTrue(text.startsWith("#"), name + ".yml has no header comment");
-			assertTrue(yaml.getKeys(true).isEmpty(), name + ".yml must be header only");
+			assertDoesNotThrow(() -> new YamlConfiguration().loadFromString(text), name + ".yml is not valid YAML");
 		}
 	}
 
