@@ -35,6 +35,9 @@ import java.util.*;
 @CustomLog
 public class YamlCiviliansConfigProvider {
 
+	/** The posse type; a {@code civilians.yml} without it gets the in-code fallback (0.22.0). */
+	private static final String BOUNTY_HUNTER = "bounty_hunter";
+
 	private final CiviliansConfig config;
 
 	/** No {@code Fire_Rate_Multiplier}: one weapon tick per AI tick, the cadence before 1.13 moved guns onto server ticks. */
@@ -77,11 +80,9 @@ public class YamlCiviliansConfigProvider {
 		Map<String, CivilianTypeConfig> result = new LinkedHashMap<>();
 
 		MappingNode typesSection = reader.get("Types").asMapping().orNull();
-		if (typesSection == null) return result;
+		NodeReader  types        = typesSection != null ? NodeReader.of(typesSection, report) : null;
 
-		NodeReader types = NodeReader.of(typesSection, report);
-
-		for (String typeId : types.keys()) {
+		for (String typeId : types != null ? types.keys() : List.<String>of()) {
 			MappingNode typeNode = types.get(typeId).asMapping().required().orNull();
 			if (typeNode == null) continue;
 
@@ -123,7 +124,26 @@ public class YamlCiviliansConfigProvider {
 			                                          drops, ai, faction));
 		}
 
+		if (!result.containsKey(BOUNTY_HUNTER)) {
+			log.warn("civilians.yml has no Types." + BOUNTY_HUNTER + "; using the built-in hunter type");
+			result.put(BOUNTY_HUNTER, bountyHunterFallback());
+		}
+
 		return result;
+	}
+
+	/** The in-code hunter type, shaped like the shipped one: hostile, one pistol, combat on, no wander, 0 XP, no items. */
+	private CivilianTypeConfig bountyHunterFallback() {
+		CivilianAIBehaviorConfig ai = new CivilianAIBehaviorConfig(false, 10, false, 0, true, 4.0, 12.0, 20,
+		                                                           NpcDifficulty.NORMAL, 16.0, 20,
+		                                                           CivilianAIBehaviorConfig.DEFAULT_TACTICS,
+		                                                           NpcMeleeProfile.DEFAULT, defaultFireRateMultiplier,
+		                                                           RetreatSettings.DEFAULT, Map.of());
+
+		return new CivilianTypeConfig(BOUNTY_HUNTER, "&c&lBounty Hunter", EntityType.PLAYER, 25.0, true,
+		                              new CivilianWearableConfig("", "LEATHER_CHESTPLATE", "LEATHER_LEGGINGS", ""),
+		                              List.of(), List.of("pistol"), List.of(),
+		                              new CivilianDropConfig(Collections.emptyList(), 0), ai, BOUNTY_HUNTER);
 	}
 
 	private Map<String, CivilianGroupConfig> loadGroups(NodeReader reader, ConfigReport report) {
