@@ -391,6 +391,7 @@ Errors:
       User_Set_Bounty: "No estableciste una recompensa para este jugador."
       No_Bounty_Self: "No tienes una recompensa que pagar."
       Pay_No_Money: "Necesitas &c%money_symbol%%amount%&7 para pagar tu recompensa."
+      Self_Target: "No puedes poner una recompensa sobre ti mismo."
    Bank:
       Must_Create: "Debes crear un banco para continuar."
       Cannot_Create: "Fondos insuficientes para crear una &ccuenta bancaria&7."
