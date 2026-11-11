@@ -3,6 +3,8 @@ package org.luckyraven.gangland.copsncrooks.hunter;
 import org.bukkit.Location;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 
@@ -18,7 +20,8 @@ public final class LastReported {
 	public record Entry(Location location, long at) {
 	}
 
-	private final LongSupplier clock;
+	private final LongSupplier     clock;
+	private final Map<UUID, Entry> entries = new HashMap<>();
 
 	public LastReported(LongSupplier clock) {
 		this.clock = clock;
@@ -26,12 +29,12 @@ public final class LastReported {
 
 	/** Stores a copy of {@code where} (the caller's Location may move) stamped with the clock, replacing any earlier one. */
 	public void report(UUID playerId, Location where) {
-		throw new UnsupportedOperationException("TDD stub");
+		entries.put(playerId, new Entry(where.clone(), clock.getAsLong()));
 	}
 
 	/** The last reported spot of {@code playerId}, or {@code null} when none. */
 	@Nullable
 	public Entry get(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return entries.get(playerId);
 	}
 }

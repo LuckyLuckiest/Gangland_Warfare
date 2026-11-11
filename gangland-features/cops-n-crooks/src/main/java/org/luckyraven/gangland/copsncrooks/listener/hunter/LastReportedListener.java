@@ -24,6 +24,10 @@ public class LastReportedListener implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	public void onCrime(CrimeCommittedEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (event.isCancelled()) {
+			return;
+		}
+
+		lastReported.report(event.getPlayer().getUniqueId(), event.getLocation());
 	}
 }
