@@ -24,7 +24,7 @@ public record ChopperSettings(boolean enabled, int minLevel, int secondMinLevel,
 
 	public ChopperSettings {
 		minLevel = Math.min(5, Math.max(1, minLevel));
-		secondMinLevel = secondMinLevel == 0 ? 0 : Math.min(5, Math.max(minLevel, secondMinLevel));
+		secondMinLevel = secondMinLevel <= 0 ? 0 : Math.min(5, Math.max(minLevel, secondMinLevel));
 		above = Math.min(64.0, Math.max(8.0, above));
 		orbitRadius = Math.min(48.0, Math.max(0.0, orbitRadius));
 		orbitSeconds = Math.max(5.0, orbitSeconds);
