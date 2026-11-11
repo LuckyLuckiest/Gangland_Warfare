@@ -887,7 +887,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 
 	/**
 	 * 0.23.0 Cops.Chopper. An absent {@code Parts} list is the three DEFAULT parts; a present one is parsed and any part
-	 * outside the helicopter box is dropped with one warning (the record then copies whatever survives).
+	 * outside the helicopter box is dropped with one warning. If nothing survives (empty list or all dropped), the DEFAULT
+		 * parts are used so the chopper is never invisible.
 	 */
 	private ChopperSettings parseChopperSettings(@Nullable NodeReader cops, ConfigReport report) {
 		ChopperSettings defaults = ChopperSettings.DEFAULT;
@@ -895,7 +896,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		if (section == null) return defaults;
 		NodeReader chopperReader = NodeReader.of(section, report);
 		List<MappingNode> partSections = chopperReader.get("Parts").asList().ofMappings().orNull();
-		List<ChopperSettings.Part> parts = partSections == null ? defaults.parts() : parseChopperParts(partSections, report);
+		List<ChopperSettings.Part> parsed = partSections == null ? List.of() : parseChopperParts(partSections, report);
+		List<ChopperSettings.Part> parts  = parsed.isEmpty() ? defaults.parts() : parsed;
 		return new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
 		                           chopperReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
 		                           chopperReader.get("Second_Min_Level").asInt().orDefault(defaults.secondMinLevel()),
