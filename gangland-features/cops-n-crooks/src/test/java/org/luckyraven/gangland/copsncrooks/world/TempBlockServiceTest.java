@@ -194,6 +194,43 @@ class TempBlockServiceTest {
 	}
 
 	@Test
+	@DisplayName("a temp block a player broke (now air) still gets its original back at the due time (P-TB-5)")
+	void brokenTempBlock_originalStillComesBack() {
+		service.place("roadblock", changes(fence, 1), DELAY);
+		fx.setCurrent(1, 64, 0, "minecraft:air");   // the player broke the fence; the listener only stopped the drops
+		fx.clock.addAndGet(DELAY + 1);
+
+		service.tick();
+
+		assertEquals(TempBlockFixture.ORIGINAL, fx.currentOf(1, 64, 0));
+		assertTrue(repository.rows.isEmpty());
+		assertEquals(0, service.pendingBlocks());
+	}
+
+	@Test
+	@DisplayName("overlap: the newest set owns the block, so restoring the FIRST set leaves it and its row alone")
+	void overlap_restoreOfFirstSetLeavesTakenBlock() {
+		TempBlockSet first  = service.place("roadblock", changes(fence, 1, 2), DELAY);
+		TempBlockSet second = service.place("breaker", changes(tripwire, 2, 3), DELAY);
+		fx.events.clear();
+
+		service.restore(first);
+
+		assertEquals(TempBlockFixture.ORIGINAL, fx.currentOf(1, 64, 0), "block 1 was only in the first set");
+		assertEquals(tripwire.getAsString(), fx.currentOf(2, 64, 0), "block 2 now belongs to the second set");
+		assertEquals(1L, fx.writes().size(), fx.events.toString());
+		assertTrue(service.isTemporary(fx.block(2, 64, 0)));
+		assertEquals(2, repository.rows.size(), "rows of block 2 and 3 remain");
+
+		service.restore(second);
+
+		assertEquals(TempBlockFixture.ORIGINAL, fx.currentOf(2, 64, 0), "restore writes the FIRST original, never the fence");
+		assertEquals(TempBlockFixture.ORIGINAL, fx.currentOf(3, 64, 0));
+		assertTrue(repository.rows.isEmpty());
+		assertEquals(0, service.pendingBlocks());
+	}
+
+	@Test
 	@DisplayName("restore(set) restores now, forgets the rows; a second call writes nothing")
 	void earlyRestore_restoresAndForgetsSet() {
 		TempBlockSet set = service.place("roadblock", changes(fence, 1, 2), DELAY);

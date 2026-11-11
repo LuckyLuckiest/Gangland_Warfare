@@ -99,6 +99,11 @@ final class TempBlockFixture implements AutoCloseable {
 		failing.add(key(x, y, z));
 	}
 
+	/** Writes to that block work again. */
+	void healWrites(int x, int y, int z) {
+		failing.remove(key(x, y, z));
+	}
+
 	void unloadChunk(int chunkX, int chunkZ) {
 		unloaded.add(chunkX + "," + chunkZ);
 	}

@@ -81,6 +81,8 @@ class TempBlockRestoreOrderTest {
 	@Test
 	@DisplayName("a corrupt original_data string is isolated too: the other blocks still come back")
 	void corruptOriginalDoesNotStopOthers() {
+		fx.setCurrent(1, 64, 0, "minecraft:oak_fence");   // not stone: the asserts below prove a real write (J6)
+		fx.setCurrent(3, 64, 0, "minecraft:oak_fence");
 		repository.seed(row(1, 1, 0));
 		repository.seed(new TempBlockRow(2, 1L, new BlockKey("world", 2, 64, 0), "corrupt-data", "roadblock", 0));
 		repository.seed(row(3, 3, 0));
@@ -199,8 +201,9 @@ class TempBlockRestoreOrderTest {
 	@Test
 	@DisplayName("due sets come back in set id order")
 	void dueSetsRestoredInIdOrder() {
-		TempBlockSet first  = service.place("a", line(1, 2), DELAY);
-		TempBlockSet second = service.place("b", line(10, 2), DELAY);
+		// The FIRST set sits at the HIGHER x: a hash-order or x-order walk gives the opposite of set order (J2).
+		TempBlockSet first  = service.place("a", line(10, 2), DELAY);
+		TempBlockSet second = service.place("b", line(1, 2), DELAY);
 		assertTrue(first.id() < second.id());
 		fx.clock.addAndGet(DELAY + 1);
 		fx.events.clear();
@@ -209,10 +212,78 @@ class TempBlockRestoreOrderTest {
 
 		List<String> writes = fx.writes();
 		assertEquals(4, writes.size());
-		assertTrue(writes.get(0).startsWith("set:1,") || writes.get(0).startsWith("set:2,"), writes.toString());
-		assertTrue(writes.get(1).startsWith("set:1,") || writes.get(1).startsWith("set:2,"), writes.toString());
-		assertTrue(writes.get(2).startsWith("set:10,") || writes.get(2).startsWith("set:11,"), writes.toString());
-		assertTrue(writes.get(3).startsWith("set:10,") || writes.get(3).startsWith("set:11,"), writes.toString());
+		assertTrue(writes.get(0).startsWith("set:10,64,0:"), writes.toString());
+		assertTrue(writes.get(1).startsWith("set:11,64,0:"), writes.toString());
+		assertTrue(writes.get(2).startsWith("set:1,64,0:"), writes.toString());
+		assertTrue(writes.get(3).startsWith("set:2,64,0:"), writes.toString());
+	}
+
+	@Test
+	@DisplayName("a due row whose chunk is unloaded never uses the per-tick cap: the loaded rows behind it still come back")
+	void capPerTick_unloadedRowsDoNotStarve() {
+		service.place("roadblock", line(0, 250), DELAY);   // x 0..249, chunks 0..15
+		for (int chunkX = 0; chunkX <= 12; chunkX++) {
+			fx.unloadChunk(chunkX, 0);                     // x 0..207: the 208 OLDEST rows
+		}
+		fx.clock.addAndGet(DELAY + 1);
+		fx.events.clear();
+
+		service.tick();
+
+		assertEquals(42, restoredWrites(), "x 208..249 are loaded and must not wait behind 208 unloaded rows");
+		assertEquals(208, service.pendingBlocks());
+		assertEquals(208, repository.rows.size());
+	}
+
+	@Test
+	@DisplayName("200 old rows that keep failing never block the newer ones; a later restore still retries them")
+	void capPerTick_failingRowsDoNotStarve() {
+		TempBlockSet set = service.place("roadblock", line(0, 250), DELAY);
+		for (int x = 0; x < 200; x++) {
+			fx.failWrites(x, 64, 0);
+		}
+		fx.clock.addAndGet(DELAY + 1);
+		fx.events.clear();
+
+		service.tick();
+		assertEquals(0, restoredWrites(), "the 200 oldest rows all fail and use the whole cap");
+
+		service.tick();
+		assertEquals(50, restoredWrites(), "the failed rows are skipped by the tick for the session");
+		assertEquals(200, service.pendingBlocks());
+
+		service.tick();
+		assertEquals(50, restoredWrites());
+
+		for (int x = 0; x < 200; x++) {
+			fx.healWrites(x, 64, 0);
+		}
+		service.restore(set);
+
+		assertEquals(250, restoredWrites(), "an explicit restore retries the failed rows");
+		assertEquals(0, service.pendingBlocks());
+		assertTrue(repository.rows.isEmpty());
+	}
+
+	@Test
+	@DisplayName("chunk coordinates are floor-shifted: block (-1,-1) is chunk (-1,-1), never chunk (0,0)")
+	void chunkLoad_negativeCoordinates() {
+		Map<Location, BlockData> map = new LinkedHashMap<>();
+		map.put(fx.loc(-1, 64, -1), fence);
+		map.put(fx.loc(-17, 64, -16), fence);
+		service.place("roadblock", map, DELAY);
+
+		service.onChunkLoad("world", 0, 0);
+		assertEquals(2, repository.rows.size(), "chunk (0,0) holds neither block");
+
+		service.onChunkLoad("world", -1, -1);
+		assertEquals(TempBlockFixture.ORIGINAL, fx.currentOf(-1, 64, -1));
+		assertEquals("minecraft:oak_fence", fx.currentOf(-17, 64, -16));
+		assertEquals(1, repository.rows.size());
+
+		service.onChunkLoad("world", -2, -1);
+		assertEquals(TempBlockFixture.ORIGINAL, fx.currentOf(-17, 64, -16));
+		assertTrue(repository.rows.isEmpty());
 	}
 
 	@Test
