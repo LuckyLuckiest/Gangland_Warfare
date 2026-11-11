@@ -965,7 +965,7 @@ Cops:
    # 0.23.0
    # K9 dog: sent after you at Min_Level and up; the K9, Chopper and Mounted blocks are on by default
    K9:
-      # Turns the K9 dog off: no dogs and no scent tracking.
+      # true = dogs on; false = no dogs and no scent recording.
       Enabled: true
       # Lowest wanted level (1..5) that sends a dog after you.
       Min_Level: 2
@@ -981,25 +981,25 @@ Cops:
       Bark_Radius: 6.0
       # Seconds a scent trail lasts (5..300).
       Scent_Seconds: 60
-      # Seconds between the dog's checks while it tracks (>= 1).
+      # While the dog is out its handler checks on it this often, in seconds (>= 1).
       Check_Interval_Seconds: 5
-      # Seconds of tracking before the dog returns to its handler (>= Check_Interval_Seconds).
+      # A dog still answering but out this long (attack or track) is called back (>= Check_Interval_Seconds).
       Return_Seconds: 40
-      # Seconds before a dog that has not answered is overdue (>= Check_Interval_Seconds).
+      # A dog silent this long worries the party: they fan out and fight (>= Check_Interval_Seconds).
       Overdue_Seconds: 20
       # Radius in blocks (>= 0) around the handler within which the dog answers the call.
       Answer_Radius: 32.0
    # Police chopper: flies over a chase; one or two depending on the wanted level
    Chopper:
-      # Turns the police chopper off.
+      # true = chopper on; false = no chopper.
       Enabled: true
       # Lowest wanted level (1..5) that sends a chopper.
       Min_Level: 3
       # Wanted level (0 = never, else Min_Level..5) from which a second chopper comes.
       Second_Min_Level: 5
-      # Height above the ground in blocks (8..64).
+      # Blocks above the suspect's last known position (8..64).
       Above: 25.0
-      # Radius in blocks of the orbit around you (0..48; 0 = hover in place).
+      # Circle radius in blocks around that last known position (0..48; 0 = hover in place).
       Orbit_Radius: 12.0
       # Seconds for one orbit (>= 5).
       Orbit_Seconds: 30.0
@@ -1009,7 +1009,7 @@ Cops:
       Beam_Radius: 24.0
       # Hit points before the chopper goes down (>= 1).
       Hit_Points: 15
-      # Blocks the chopper gun reaches (>= 8).
+      # How far a player's Bartizan gun shot can hit the chopper, in blocks (>= 8).
       Gun_Range: 96.0
       # Seconds of search time bought when a chopper goes down (>= 0).
       Search_Time_Bought: 30
@@ -1030,7 +1030,7 @@ Cops:
            Forward: 0.0
            # true draws the part at a smaller scale
            Small: false
-         # Rotor-side part: gray concrete block raised and forward
+         # Tail part: small gray concrete behind the body (Forward -1.4)
          - Material: GRAY_CONCRETE
            # Resource-pack custom model data (0 = vanilla)
            Custom_Model_Data: 0
@@ -1056,13 +1056,13 @@ Cops:
            Small: false
    # Police horses: mounted cops, ridden by NPC cops of Min_Level and up
    Mounted:
-      # Turns the police horses off.
+      # true = mounted cops on; false = no mounted cops.
       Enabled: true
       # Lowest wanted level (1..5) that sends mounted cops.
       Min_Level: 2
       # Horse speed (0.1..3).
       Speed: 1.6
-      # Chance (0..1) that a horse knocks its rider off when hit.
+      # Chance (0..1) that a player's hit knocks the rider off.
       Knock_Off_Chance: 0.25
-      # Seconds (>= 10) a freed police horse stays free before it is no longer a police horse.
+      # A freed police horse nobody takes is removed after this many seconds (>= 10).
       Free_Horse_Seconds: 120
