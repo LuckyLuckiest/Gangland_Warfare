@@ -100,6 +100,10 @@ public class CopManager implements BeanLifecycle {
 	private final List<BiConsumer<CopNpc, Player>>             copAttackedHooks = new CopyOnWriteArrayList<>();
 	/** Beat-cop resolvers, asked in order after the group scan; see {@link #addCopResolver}. */
 	private final List<Function<Entity, @Nullable CopNpc>>     copResolvers     = new CopyOnWriteArrayList<>();
+	/** Police units that are no cop NPC (the K9 dog); see {@link #addPoliceUnit}. Never cleared on reload. */
+	private final List<Predicate<Entity>>                      policeUnits      = new CopyOnWriteArrayList<>();
+	/** Live air-unit locations per chased player (the chopper); see {@link #addAirUnitSource}. Never cleared on reload. */
+	private final List<Function<UUID, List<Location>>>         airUnitSources   = new CopyOnWriteArrayList<>();
 	/** Told when the cops stop hunting a player; see {@link #addCopAttackerReleaseHook}. */
 	private final List<Consumer<UUID>>                         attackerReleaseHooks = new CopyOnWriteArrayList<>();
 	/** The crime spot of the late report landing for a player right now, else null (0.21.2, T-543); see setter. */
@@ -779,36 +783,57 @@ public class CopManager implements BeanLifecycle {
 
 	/**
 	 * Registers a predicate naming police units that are not {@link CopNpc cops} (the K9 dog): {@link #isPoliceUnit}
-	 * and {@link #isManagedCop} answer for them, {@link #isCopNpc} never does. TDD stub.
+	 * and {@link #isManagedCop} answer for them, {@link #isCopNpc} never does.
 	 *
 	 * @since 0.23.0
 	 */
 	public void addPoliceUnit(Predicate<Entity> unit) {
-		throw new UnsupportedOperationException("TDD stub");
+		policeUnits.add(Objects.requireNonNull(unit, "unit"));
 	}
 
-	/** Whether a registered police-unit predicate names {@code entity}. TDD stub (neutral value). @since 0.23.0 */
+	/** Whether a registered police-unit predicate names {@code entity}; a throwing one is logged and skipped. @since 0.23.0 */
 	public boolean isPoliceUnit(Entity entity) {
+		for (Predicate<Entity> unit : policeUnits) {
+			try {
+				if (unit.test(entity)) return true;
+			} catch (RuntimeException exception) {
+				log.warn("police unit predicate failed: " + exception);
+			}
+		}
 		return false;
 	}
 
-	/** A cop NPC or a registered police unit: the kills that must never book Kill_Cop. TDD stub. @since 0.23.0 */
+	/** A cop NPC or a registered police unit: the kills that must never book Kill_Cop. @since 0.23.0 */
 	public boolean isManagedCop(Entity entity) {
-		return isCopNpc(entity);
+		return isCopNpc(entity) || isPoliceUnit(entity);
 	}
 
 	/**
-	 * Registers a source of live air-unit locations per chased player (the police chopper). TDD stub.
+	 * Registers a source of live air-unit locations per chased player (the police chopper).
 	 *
 	 * @since 0.23.0
 	 */
 	public void addAirUnitSource(Function<UUID, List<Location>> source) {
-		throw new UnsupportedOperationException("TDD stub");
+		airUnitSources.add(Objects.requireNonNull(source, "source"));
 	}
 
-	/** The air units of the chase of {@code playerId}: every source concatenated, never null. TDD stub. @since 0.23.0 */
+	/**
+	 * The air units of the chase of {@code playerId}: every source concatenated in registration order, never null; a
+	 * throwing source is logged and skipped.
+	 *
+	 * @since 0.23.0
+	 */
 	public List<Location> airUnitsOf(UUID playerId) {
-		return List.of();
+		List<Location> units = new ArrayList<>();
+		for (Function<UUID, List<Location>> source : airUnitSources) {
+			try {
+				List<Location> found = source.apply(playerId);
+				if (found != null) units.addAll(found);
+			} catch (RuntimeException exception) {
+				log.debug("air unit source failed: " + exception);
+			}
+		}
+		return units;
 	}
 
 	private @Nullable CopNpc resolveCop(Entity entity) {
