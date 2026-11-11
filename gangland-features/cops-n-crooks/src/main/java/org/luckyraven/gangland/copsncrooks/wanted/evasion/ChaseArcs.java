@@ -273,7 +273,8 @@ public final class ChaseArcs {
 
 	/** A police chopper the player shot down on this chase; no-op without an arc (0.23.0). */
 	public void chopperDown(UUID id) {
-		throw new UnsupportedOperationException("TDD stub");
+		ChaseArc arc = arcs.get(id);
+		if (arc != null) arc.choppersDown++;
 	}
 
 	/** A cop cuffed the player on this chase; no-op without an arc. */
