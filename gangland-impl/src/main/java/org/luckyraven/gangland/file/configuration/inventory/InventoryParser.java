@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.file.configuration.inventory;
 
+import org.luckyraven.gangland.menu.condition.ConditionalSlotData;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.block.Action;
@@ -170,7 +171,11 @@ final class InventoryParser {
 		ConfigurationSection onClickSection = templateSection.getConfigurationSection("OnClick");
 		if (onClickSection != null) {
 			String command = onClickSection.getString("Command");
-			if (command != null) inventoryData.setItemTemplateCommand(command);
+			if (command != null) {
+				inventoryData.setItemTemplateCommand(command);
+			} else if (ConditionalSlotParser.parseClickAction(onClickSection) instanceof ConditionalSlotData.AnvilAction anvil) {
+				inventoryData.setItemTemplateAnvil(anvil);
+			}
 		}
 	}
 
