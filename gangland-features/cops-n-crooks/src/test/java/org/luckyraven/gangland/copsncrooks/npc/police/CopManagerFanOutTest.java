@@ -63,10 +63,11 @@ class CopManagerFanOutTest {
 	}
 
 	@Test
-	@DisplayName("PURSUING and COMBAT cops of the target become forced COMBAT; GUARDING and RETURNING are untouched")
+	@DisplayName("every cop of the target except GUARDING and RETURNING becomes forced COMBAT (a deny-list, IDLE included)")
 	void pursuingAndCombat_becomeForcedCombat() {
 		CopNpc pursuing  = cop(CopState.PURSUING);
 		CopNpc fighting  = cop(CopState.COMBAT);
+		CopNpc idle      = cop(CopState.IDLE);
 		CopNpc guarding  = cop(CopState.GUARDING);
 		CopNpc returning = cop(CopState.RETURNING);
 
@@ -77,6 +78,9 @@ class CopManagerFanOutTest {
 		assertTrue(pursuing.isCombatForced());
 		assertEquals(CopState.COMBAT, fighting.getCurrentState());
 		assertTrue(fighting.isCombatForced());
+		// P-K9-6 is a deny-list (not GUARDING/RETURNING): a cop in any other state, IDLE here, joins the fight
+		assertEquals(CopState.COMBAT, idle.getCurrentState());
+		assertTrue(idle.isCombatForced());
 		assertEquals(CopState.GUARDING, guarding.getCurrentState());
 		assertFalse(guarding.isCombatForced());
 		assertEquals(CopState.RETURNING, returning.getCurrentState());
