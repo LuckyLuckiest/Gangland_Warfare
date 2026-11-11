@@ -1,0 +1,7 @@
+#   +------------------------------------------------------+   #
+# |                   File: transport.yml                    | #
+#   +------------------------------------------------------+   #
+#
+# Stub for the 0.22.0 transport rules. Keys are added by the chunk that reads them.
+Transport:
+   Enabled: true

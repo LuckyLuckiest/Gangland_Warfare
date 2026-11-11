@@ -1,0 +1,7 @@
+#   +------------------------------------------------------+   #
+# |                    File: breakers.yml                    | #
+#   +------------------------------------------------------+   #
+#
+# Stub for the 0.22.0 breaker rules. Keys are added by the chunk that reads them.
+Breakers:
+   Enabled: true
