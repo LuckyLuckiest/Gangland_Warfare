@@ -19,8 +19,8 @@ public final class Crimes {
 	public static final String STORE_ROBBERY = "Store_Robbery";
 	public static final String TRESPASS_RESTRICTED = "Trespass_Restricted";
 	public static final String EVADING_POLICE = "Evading_Police";
-	// 0.22.0 fnd (TDD stub: the green chunk sets "Jailbreak")
-	public static final String JAILBREAK = "";
+	// 0.22.0: matches the wanted.yml heat weight (450)
+	public static final String JAILBREAK = "Jailbreak";
 
 	private Crimes() {
 	}
