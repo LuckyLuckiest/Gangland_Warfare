@@ -759,12 +759,22 @@ public class CopManager implements BeanLifecycle {
 	}
 
 	/**
-	 * A unit the group sent out went silent: the party fans out from {@code spot} and fights. TDD stub.
+	 * A unit the group sent out went silent: the squad learns the spot (unless it has a fresh sighting) and, unless the
+	 * suspect is being searched for, the group is in cease-fire or a standoff runs, the party fans out and fights.
 	 *
 	 * @since 0.23.0
 	 */
 	public FanOut fanOutToAttack(CopGroup group, Location spot) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (spot != null && !group.getSquad().hasFreshSighting()) group.getSquad().reportTip(spot);
+
+		UUID target = group.getTargetPlayerId();
+		if (targetingManager.isSearching(target) || group.isCeaseFire() || group.isStandoff(copRadio.now())) {
+			return FanOut.TIP;
+		}
+
+		activeCombatAlerts.add(target);
+		forceCombat(group);
+		return FanOut.FIGHT;
 	}
 
 	/**
@@ -1443,6 +1453,11 @@ public class CopManager implements BeanLifecycle {
 
 	/** The suspect resisted: every cop still after him turns from cuffing to fighting. */
 	private void fightResisting(CopGroup group) {
+		forceCombat(group);
+	}
+
+	/** Every cop of the group still after its target (not guarding or walking home) turns to combat. */
+	private void forceCombat(CopGroup group) {
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
 			if (!cop.isValid() || !group.getTargetPlayerId().equals(cop.getTargetPlayerId())) continue;
 			CopState state = cop.getCurrentState();
