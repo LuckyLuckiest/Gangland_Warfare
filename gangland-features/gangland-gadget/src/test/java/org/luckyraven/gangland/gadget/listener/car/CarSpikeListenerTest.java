@@ -220,6 +220,21 @@ class CarSpikeListenerTest {
 	}
 
 	@Test
+	@DisplayName("fallbackSpikeDestroysSessionCar: session found via driver (uuid differs from event vehicle) -> destroyCar(session entity uuid, false)")
+	void fallbackSpikeDestroysSessionCar() {
+		UUID           sessionUuid = UUID.randomUUID();
+		UUID           eventUuid   = UUID.randomUUID();
+		Player         driver      = driver();
+		VehicleSession session     = drive(sessionUuid, driver, 30);
+
+		listener.onCarSpiked(spike(driver, vehicle(eventUuid), 0.5, 50));
+
+		assertEquals(0, session.getCurrentDurability());
+		verify(carService).destroyCar(sessionUuid, false);
+		verify(carService, never()).destroyCar(eventUuid, false);
+	}
+
+	@Test
 	@DisplayName("survivingSpikeDoesNotDestroyCar: durability left above zero -> destroyCar never called")
 	void survivingSpikeDoesNotDestroyCar() {
 		UUID   uuid   = UUID.randomUUID();
