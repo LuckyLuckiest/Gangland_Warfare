@@ -21,14 +21,18 @@ import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.keystone.bean.autowire.AutowireTarget;
+import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.luckyraven.keystone.util.ActionBarManager;
 import org.mockito.MockedStatic;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -200,5 +204,40 @@ class CarSpikeListenerTest {
 		listener.onCarSpiked(spike(null, vehicle(UUID.randomUUID()), 0.5, 50));
 
 		verify(carService, never()).markFlat(any(Entity.class), anyDouble());
+	}
+
+	@Test
+	@DisplayName("spikeThatEmptiesDurabilityDestroysCar: 30 durability, cost 50 -> destroyCar(uuid, false) like CarDamageMath")
+	void spikeThatEmptiesDurabilityDestroysCar() {
+		UUID           uuid    = UUID.randomUUID();
+		Player         driver  = driver();
+		VehicleSession session = drive(uuid, driver, 30);
+
+		listener.onCarSpiked(spike(driver, vehicle(uuid), 0.5, 50));
+
+		assertEquals(0, session.getCurrentDurability());
+		verify(carService).destroyCar(uuid, false);
+	}
+
+	@Test
+	@DisplayName("survivingSpikeDoesNotDestroyCar: durability left above zero -> destroyCar never called")
+	void survivingSpikeDoesNotDestroyCar() {
+		UUID   uuid   = UUID.randomUUID();
+		Player driver = driver();
+		drive(uuid, driver, 500);
+
+		listener.onCarSpiked(spike(driver, vehicle(uuid), 0.5, 50));
+
+		verify(carService, never()).destroyCar(any(UUID.class), org.mockito.ArgumentMatchers.anyBoolean());
+	}
+
+	@Test
+	@DisplayName("isScannedListener: @ListenerHandler plus @AutowireTarget naming CarService and TyreMessages")
+	void isScannedListener() {
+		assertNotNull(CarSpikeListener.class.getAnnotation(ListenerHandler.class),
+		              "without @ListenerHandler the listener is never registered");
+		AutowireTarget target = CarSpikeListener.class.getAnnotation(AutowireTarget.class);
+		assertNotNull(target);
+		assertEquals(Set.of(CarService.class, TyreMessages.class), Set.of(target.value()));
 	}
 }

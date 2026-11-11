@@ -56,6 +56,10 @@ class ParkedCarTyreColumnTest {
 		ParkedCarTable table = new ParkedCarTable();
 
 		assertTrue(table.getAttributes().containsKey("tyre_multiplier"));
+		// ALTER ... ADD COLUMN on a deployed database: a NOT NULL column needs a default, else the add fails.
+		var column = table.getAttributes().get("tyre_multiplier");
+		assertTrue(column.isCanBeNull() || Double.valueOf(1.0).equals(column.getDefaultValue()),
+		           "tyre_multiplier must be nullable or default to 1.0 so deployed databases can add it");
 	}
 
 	@Test

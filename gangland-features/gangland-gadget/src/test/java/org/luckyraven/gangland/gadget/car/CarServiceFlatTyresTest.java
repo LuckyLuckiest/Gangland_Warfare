@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -64,6 +65,7 @@ class CarServiceFlatTyresTest {
 	private Entity                       bukkitEntity;
 	private VehicleEntity                vehicleEntity;
 	private UUID                         entityUuid;
+	private JavaPlugin                   plugin;
 
 	@SuppressWarnings("unchecked")
 	@BeforeEach
@@ -74,7 +76,7 @@ class CarServiceFlatTyresTest {
 		repository      = mock(IRepository.class);
 		carManager      = mock(CarManager.class);
 
-		JavaPlugin plugin = mock(JavaPlugin.class);
+		plugin = mock(JavaPlugin.class);
 		when(plugin.getName()).thenReturn("Gangland");
 		flatKey = new NamespacedKey(plugin, "car_flat");
 
@@ -275,7 +277,76 @@ class CarServiceFlatTyresTest {
 
 		carService.reloadParkedVehicles();
 
+		assertEquals(1, carService.getParkedVehicles().size(), "the reload must have reached the record");
 		assertEquals(0.5, (Double) pdcStore.get(flatKey), 1e-9);
+	}
+
+	/** Stubs everything mountCar touches: boss bar, scheduler (the real movement task is created) and the driver. */
+	private Player mountingPlayer() {
+		if (bukkit == null) bukkit = BukkitStatics.install();
+		bukkit.statics()
+		      .when(() -> Bukkit.createBossBar(anyString(), any(BarColor.class), any(BarStyle.class)))
+		      .thenReturn(mock(BossBar.class));
+		bukkit.statics().when(Bukkit::getScheduler).thenReturn(mock(BukkitScheduler.class));
+
+		Player   driver   = mock(Player.class);
+		Location location = mock(Location.class);
+		when(driver.getUniqueId()).thenReturn(OWNER);
+		when(driver.getLocation()).thenReturn(location);
+		return driver;
+	}
+
+	private void parkedWaiting() {
+		carService.getParkedVehicles()
+		          .put(entityUuid, new ParkedVehicle(vehicleEntity, car(), OWNER, 10, 100, 400, ExhaustSide.LEFT));
+	}
+
+	@Test
+	@DisplayName("mountReappliesFlat: remounting a parked car whose entity carries car_flat starts a flat session")
+	void mountReappliesFlat() {
+		Player driver = mountingPlayer();
+		pdcStore.put(flatKey, 0.5);
+		parkedWaiting();
+
+		assertTrue(carService.mountCar(driver, entityUuid));
+
+		VehicleSession session = vehicleRegistry.getByEntity(entityUuid);
+		assertEquals(0.5, session.getSpeedMultiplier(), 1e-9);
+		assertTrue(session.isFlat());
+	}
+
+	@Test
+	@DisplayName("mountFreshCarStaysFresh: no car_flat on the entity -> multiplier 1.0, not flat")
+	void mountFreshCarStaysFresh() {
+		Player driver = mountingPlayer();
+		parkedWaiting();
+
+		assertTrue(carService.mountCar(driver, entityUuid));
+
+		VehicleSession session = vehicleRegistry.getByEntity(entityUuid);
+		assertEquals(1.0, session.getSpeedMultiplier(), 1e-9);
+		assertFalse(session.isFlat());
+	}
+
+	@Test
+	@DisplayName("mountRespawnKeepsFlat: a dead minecart respawned on mount gets car_flat back from the row")
+	void mountRespawnKeepsFlat() {
+		Player driver = mountingPlayer();
+		World  world  = mock(World.class);
+		bukkit.statics().when(() -> Bukkit.getWorld("world")).thenReturn(world);
+		when(bukkitEntity.isDead()).thenReturn(true);
+		when(vehicleEntity.isAlive()).thenReturn(true);
+		parkedWaiting();
+		ParkedCar record = new ParkedCar("db-1", "car", "world", 1, 64, 2, 0f, 10, 100, 400, OWNER, ExhaustSide.LEFT);
+		record.setTyreMultiplier(0.5);
+		carService.getParkedCarRecords().put(entityUuid, record);
+
+		assertTrue(carService.mountCar(driver, entityUuid));
+
+		assertEquals(0.5, (Double) pdcStore.get(flatKey), 1e-9);
+		VehicleSession session = vehicleRegistry.getByEntity(entityUuid);
+		assertEquals(0.5, session.getSpeedMultiplier(), 1e-9);
+		assertTrue(session.isFlat());
 	}
 
 	private JavaPlugin carServiceMockPlugin() {
