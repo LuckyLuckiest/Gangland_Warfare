@@ -43,7 +43,7 @@ public class ScannerMapRenderer extends MapRenderer {
 
 	/** What a pointer marks. */
 	public enum Kind {
-		COP, HIDEOUT
+		COP, HIDEOUT, CHOPPER
 	}
 
 	/** One map cursor: {@code x}/{@code y} are cursor units (-128..127, two per pixel), {@code direction} is 0..15. */
@@ -88,7 +88,7 @@ public class ScannerMapRenderer extends MapRenderer {
 
 	/** Pointers and circle for a map centred on {@code centre}; locations in another or no world are dropped. */
 	public static MapSnapshot build(Location centre, List<Location> cops, SearchZoneCache.Zone zone,
-	                                List<Location> hideouts, int blocksPerPixel) {
+	                                List<Location> hideouts, List<Location> choppers, int blocksPerPixel) {
 		List<Pointer> pointers = new ArrayList<>();
 		for (Location cop : cops) {
 			addPointer(pointers, Kind.COP, centre, cop, direction(cop.getYaw()), blocksPerPixel);
@@ -172,7 +172,7 @@ public class ScannerMapRenderer extends MapRenderer {
 	}
 
 	/** The {@code SCANNER_MAP} debug line. */
-	public static String debugLine(String player, int cops, boolean circle, int hideouts) {
+	public static String debugLine(String player, int cops, boolean circle, int hideouts, int choppers) {
 		return "SCANNER_MAP " + player + " cops=" + cops + " circle=" + circle + " hideouts=" + hideouts;
 	}
 
@@ -214,7 +214,7 @@ public class ScannerMapRenderer extends MapRenderer {
 		List<Location> cops     = copLocations(copManager.getCopsForPlayer(player.getUniqueId()));
 		List<Location> hideouts = config.showHideouts() ? hideoutCentres(regions.withTag("hideout"), world) : List.of();
 		SearchZoneCache.Zone zone = cache.get(player.getUniqueId());
-		MapSnapshot snapshot = build(centre, cops, zone, hideouts, config.blocksPerPixel());
+		MapSnapshot snapshot = build(centre, cops, zone, hideouts, List.of(), config.blocksPerPixel());
 
 		MapCursorCollection cursors = new MapCursorCollection();
 		for (Pointer pointer : snapshot.pointers()) {
@@ -233,7 +233,7 @@ public class ScannerMapRenderer extends MapRenderer {
 
 		if (now - state.lastDebugTick >= DEBUG_TICKS) {
 			state.lastDebugTick = now;
-			debugSink.accept(debugLine(player.getName(), cops.size(), !snapshot.circlePixels().isEmpty(), hideouts.size()));
+			debugSink.accept(debugLine(player.getName(), cops.size(), !snapshot.circlePixels().isEmpty(), hideouts.size(), 0));
 		}
 	}
 }

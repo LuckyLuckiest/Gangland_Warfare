@@ -388,6 +388,67 @@ class CopRadioMessagesTest {
 		return found;
 	}
 
+	/** 0.23.0: the eleven K9 and chopper kinds with the spec's English text (SPEC-0.23.0 sections 1-2). */
+	private static final Map<String, List<String>> LINES_0_23 = Map.ofEntries(
+			Map.entry("K9_Attack", List.of("Release the dog! Get him, boy!", "K9 going in!")),
+			Map.entry("K9_Track", List.of("Dog's got the scent. Find him, boy!")),
+			Map.entry("K9_Found", List.of("Dog's barking, %distance% blocks %direction%! He's there!")),
+			Map.entry("K9_Recall", List.of("Here, boy! Come back!")),
+			Map.entry("K9_Back", List.of("Dog's back with me.")),
+			Map.entry("K9_Overdue", List.of("My dog's not answering! Fan out, find him!")),
+			Map.entry("K9_Down", List.of("They got the dog! K9 down!")),
+			Map.entry("Chopper_Up", List.of("Air One on station over %place%.")),
+			Map.entry("Chopper_Spotted", List.of("Air One: spotlight on the suspect near %place%!")),
+			Map.entry("Chopper_Lost", List.of("Air One: lost him under cover.")),
+			Map.entry("Chopper_Down", List.of("Air One is going down! Air One is down!")));
+
+	@Test
+	@DisplayName("0.23.0 lane seam: with no yaml keys at all (and with an older file) each K9 and chopper kind is spoken from DEFAULT_LINES")
+	void heavyUnitKeys_haveDefaultLines() throws IOException {
+		CopRadioMessages noKeys = build("Lines: {}\n");
+		CopRadioMessages old    = build("""
+				Lines:
+				   Contact:
+				      - "Contact!"
+				""");
+
+		for (Map.Entry<String, List<String>> entry : LINES_0_23.entrySet()) {
+			assertEquals(entry.getValue(), noKeys.lines(entry.getKey()), "no code default for " + entry.getKey());
+			assertEquals(entry.getValue(), old.lines(entry.getKey()), "older file: " + entry.getKey());
+		}
+	}
+
+	@Test
+	@DisplayName("0.23.0 lane seam: both shipped files carry the eleven keys; English equals the code default, Spanish differs from it")
+	void heavyUnitKeys_shippedInBothFiles() throws IOException {
+		CopRadioMessages english = build(shipped("copsncrooks/cop_radio_messages.yml"));
+		CopRadioMessages spanish = build(shipped("copsncrooks/cop_radio_messages_es.yml"));
+
+		for (Map.Entry<String, List<String>> entry : LINES_0_23.entrySet()) {
+			String key = entry.getKey();
+			assertEquals(entry.getValue(), english.lines(key), "bundled English " + key);
+			assertFalse(spanish.lines(key).isEmpty(), "bundled Spanish " + key);
+			assertNotEquals(entry.getValue(), spanish.lines(key), "Spanish is translated, not copied: " + key);
+		}
+		// the placeholders the K9 and chopper lanes fill survive translation
+		assertTrue(spanish.lines("K9_Found").stream().allMatch(l -> l.contains("%distance%") && l.contains("%direction%")));
+		assertTrue(spanish.lines("Chopper_Up").stream().allMatch(l -> l.contains("%place%")));
+		assertTrue(spanish.lines("Chopper_Spotted").stream().allMatch(l -> l.contains("%place%")));
+	}
+
+	@Test
+	@DisplayName("0.23.0 lane seam: the keys sit at the end of Lines in both shipped files under a '# 0.23.0' comment")
+	void heavyUnitKeys_appendedUnderComment() throws IOException {
+		for (String resource : List.of("copsncrooks/cop_radio_messages.yml", "copsncrooks/cop_radio_messages_es.yml")) {
+			String yaml = shipped(resource);
+			int    mark = yaml.indexOf("# 0.23.0");
+			assertTrue(mark > 0, resource + " has no '# 0.23.0' comment");
+			for (String key : LINES_0_23.keySet()) {
+				assertTrue(yaml.indexOf("\n   " + key + ":", mark) > mark, resource + ": " + key + " is not under the comment");
+			}
+		}
+	}
+
 	private String shipped(String resource) throws IOException {
 		try (InputStream in = Objects.requireNonNull(getClass().getClassLoader().getResourceAsStream(resource))) {
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);

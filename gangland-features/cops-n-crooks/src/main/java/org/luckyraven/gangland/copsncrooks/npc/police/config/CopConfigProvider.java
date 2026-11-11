@@ -446,4 +446,19 @@ public interface CopConfigProvider extends NpcNavigationConfig, SpawnConfigProvi
 	default DisguiseSettings getDisguiseSettings() {
 		return DisguiseSettings.DEFAULT;
 	}
+
+	/** 0.23.0 block: the default when cops.yml omits it. TDD stub: green work is {@code return K9Settings.DEFAULT}. */
+	default K9Settings getK9Settings() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** 0.23.0 block: the default when cops.yml omits it. TDD stub: green work is {@code return ChopperSettings.DEFAULT}. */
+	default ChopperSettings getChopperSettings() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** 0.23.0 block: the default when cops.yml omits it. TDD stub: green work is {@code return MountedSettings.DEFAULT}. */
+	default MountedSettings getMountedSettings() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
 }

@@ -753,6 +753,54 @@ public class CopManager implements BeanLifecycle {
 		copResolvers.add(Objects.requireNonNull(resolver, "resolver"));
 	}
 
+	/** What {@link #fanOutToAttack} did: the party fights, or it only learned the spot. @since 0.23.0 */
+	public enum FanOut {
+		FIGHT, TIP
+	}
+
+	/**
+	 * A unit the group sent out went silent: the party fans out from {@code spot} and fights. TDD stub.
+	 *
+	 * @since 0.23.0
+	 */
+	public FanOut fanOutToAttack(CopGroup group, Location spot) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * Registers a predicate naming police units that are not {@link CopNpc cops} (the K9 dog): {@link #isPoliceUnit}
+	 * and {@link #isManagedCop} answer for them, {@link #isCopNpc} never does. TDD stub.
+	 *
+	 * @since 0.23.0
+	 */
+	public void addPoliceUnit(Predicate<Entity> unit) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** Whether a registered police-unit predicate names {@code entity}. TDD stub (neutral value). @since 0.23.0 */
+	public boolean isPoliceUnit(Entity entity) {
+		return false;
+	}
+
+	/** A cop NPC or a registered police unit: the kills that must never book Kill_Cop. TDD stub. @since 0.23.0 */
+	public boolean isManagedCop(Entity entity) {
+		return isCopNpc(entity);
+	}
+
+	/**
+	 * Registers a source of live air-unit locations per chased player (the police chopper). TDD stub.
+	 *
+	 * @since 0.23.0
+	 */
+	public void addAirUnitSource(Function<UUID, List<Location>> source) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** The air units of the chase of {@code playerId}: every source concatenated, never null. TDD stub. @since 0.23.0 */
+	public List<Location> airUnitsOf(UUID playerId) {
+		return List.of();
+	}
+
 	private @Nullable CopNpc resolveCop(Entity entity) {
 		for (Function<Entity, @Nullable CopNpc> resolver : copResolvers) {
 			try {
