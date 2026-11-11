@@ -110,5 +110,21 @@
 	"cop_setup_link": {
 		"usage": "/glw cop setup link <stationId> <jailId|none>",
 		"description": "Sets the jail a station books arrests into."
+	},
+	"record": {
+		"usage": "/glw record [player]",
+		"description": "Shows your criminal record: crimes and bounty per district."
+	},
+	"record_pay": {
+		"usage": "/glw record pay [district]",
+		"description": "Pays off your district bounty at a police station."
+	},
+	"bail": {
+		"usage": "/glw bail <player>",
+		"description": "Pays the bail of a jailed player."
+	},
+	"jail_volume": {
+		"usage": "/glw jail volume <jailId> <cells|quarry|yard>",
+		"description": "Saves your setup-wand selection as a part of the jail."
 	}
 }
