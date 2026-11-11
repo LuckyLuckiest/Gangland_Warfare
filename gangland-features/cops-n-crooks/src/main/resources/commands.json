@@ -110,5 +110,13 @@
 	"cop_setup_link": {
 		"usage": "/glw cop setup link <stationId> <jailId|none>",
 		"description": "Sets the jail a station books arrests into."
+	},
+	"hunter": {
+		"usage": "/glw hunter <send>",
+		"description": "Bounty hunter commands."
+	},
+	"hunter_send": {
+		"usage": "/glw hunter send <player>",
+		"description": "Sends a bounty hunter posse after a player now (admin test)."
 	}
 }
