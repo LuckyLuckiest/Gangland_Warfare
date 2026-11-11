@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 
 /**
  * Contextual map renderer: a minimap centred on the holder with blue cop pointers, a red search circle while he is
- * being searched for and green hideout pointers. The projection and the cursor list are pure ({@link #build}); the
+ * being searched for green hideout pointers and white chopper pointers. The projection and the cursor list are pure ({@link #build}); the
  * {@link #render} method only copies a {@link MapSnapshot} onto the canvas.
  *
  * @since 0.20.0
@@ -41,7 +41,7 @@ public class ScannerMapRenderer extends MapRenderer {
 	/** Canvas side in pixels. */
 	public static final int CANVAS = 128;
 
-	/** What a pointer marks. */
+	/** What a pointer marks: cops blue, hideouts green, air units (choppers) white. */
 	public enum Kind {
 		COP, HIDEOUT, CHOPPER
 	}
@@ -95,6 +95,9 @@ public class ScannerMapRenderer extends MapRenderer {
 		}
 		for (Location hideout : hideouts) {
 			addPointer(pointers, Kind.HIDEOUT, centre, hideout, (byte) 0, blocksPerPixel);
+		}
+		for (Location chopper : choppers) {
+			addPointer(pointers, Kind.CHOPPER, centre, chopper, direction(chopper.getYaw()), blocksPerPixel);
 		}
 		return new MapSnapshot(pointers, circlePixels(centre, zone, blocksPerPixel));
 	}
@@ -171,9 +174,10 @@ public class ScannerMapRenderer extends MapRenderer {
 		return locations;
 	}
 
-	/** The {@code SCANNER_MAP} debug line. */
+	/** The {@code SCANNER_MAP} debug line, with the count of chopper pointers drawn last. */
 	public static String debugLine(String player, int cops, boolean circle, int hideouts, int choppers) {
-		return "SCANNER_MAP " + player + " cops=" + cops + " circle=" + circle + " hideouts=" + hideouts;
+		return "SCANNER_MAP " + player + " cops=" + cops + " circle=" + circle + " hideouts=" + hideouts + " choppers="
+		       + choppers;
 	}
 
 	/** Redirects the throttled debug line (default: the module log). */
@@ -213,12 +217,17 @@ public class ScannerMapRenderer extends MapRenderer {
 		Location       centre   = player.getLocation();
 		List<Location> cops     = copLocations(copManager.getCopsForPlayer(player.getUniqueId()));
 		List<Location> hideouts = config.showHideouts() ? hideoutCentres(regions.withTag("hideout"), world) : List.of();
+		List<Location> choppers = Objects.requireNonNullElse(copManager.airUnitsOf(player.getUniqueId()), List.of());
 		SearchZoneCache.Zone zone = cache.get(player.getUniqueId());
-		MapSnapshot snapshot = build(centre, cops, zone, hideouts, List.of(), config.blocksPerPixel());
+		MapSnapshot snapshot = build(centre, cops, zone, hideouts, choppers, config.blocksPerPixel());
 
 		MapCursorCollection cursors = new MapCursorCollection();
 		for (Pointer pointer : snapshot.pointers()) {
-			MapCursor.Type type = pointer.kind() == Kind.COP ? MapCursor.Type.BLUE_POINTER : MapCursor.Type.GREEN_POINTER;
+			MapCursor.Type type = switch (pointer.kind()) {
+				case COP -> MapCursor.Type.BLUE_POINTER;
+				case HIDEOUT -> MapCursor.Type.GREEN_POINTER;
+				case CHOPPER -> MapCursor.Type.WHITE_POINTER;
+			};
 			cursors.addCursor(new MapCursor(pointer.x(), pointer.y(), pointer.direction(), type, true));
 		}
 		canvas.setCursors(cursors);
@@ -233,7 +242,7 @@ public class ScannerMapRenderer extends MapRenderer {
 
 		if (now - state.lastDebugTick >= DEBUG_TICKS) {
 			state.lastDebugTick = now;
-			debugSink.accept(debugLine(player.getName(), cops.size(), !snapshot.circlePixels().isEmpty(), hideouts.size(), 0));
+			debugSink.accept(debugLine(player.getName(), cops.size(), !snapshot.circlePixels().isEmpty(), hideouts.size(), choppers.size()));
 		}
 	}
 }
