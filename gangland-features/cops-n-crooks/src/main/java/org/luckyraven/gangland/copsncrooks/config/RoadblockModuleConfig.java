@@ -1,7 +1,10 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.World;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadFinder;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockService;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
@@ -47,6 +50,19 @@ public class RoadblockModuleConfig {
 	/** Registers the staff cops with the cop manager ({@code addCopResolver(service::staffCopOf)}). */
 	@PostConstruct
 	public void installRoadblocks() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * The live {@link RoadFinder.Terrain} over a world: a cell in an unloaded chunk reads as nothing (never forces a
+	 * load, Q-ROAD-7), material names are XMaterial names.
+	 */
+	static RoadFinder.Terrain terrainOf(World world) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** The block data of an XMaterial name, or {@code null} for a name the server does not know (Q-ROAD-6). */
+	static BlockData blockData(String name) {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 }

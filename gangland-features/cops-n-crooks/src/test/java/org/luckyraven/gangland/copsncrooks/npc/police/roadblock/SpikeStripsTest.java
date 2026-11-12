@@ -69,6 +69,20 @@ class SpikeStripsTest {
 	}
 
 	@Test
+	@DisplayName("the hit radius is 1 block from a strip block's centre: a segment 1.2 blocks past the last block misses, one 0.9 past hits")
+	void segmentNearMiss_radius() {
+		strips.add(strip(1, 140, RESTORE_AT));
+		// the last strip block is at z 2, its centre (140.5, 65.5, 2.5); the segments run along x at y 65.5
+		Location missFrom = new Location(world, 130.5, 65.5, 3.7);
+		Location missTo   = new Location(world, 150.5, 65.5, 3.7);
+		Location hitFrom  = new Location(world, 130.5, 65.5, 3.4);
+		Location hitTo    = new Location(world, 150.5, 65.5, 3.4);
+
+		assertFalse(strips.hit(car, missFrom, missTo, 1_000L), "1.2 blocks to the side");
+		assertTrue(strips.hit(car, hitFrom, hitTo, 1_000L), "0.9 blocks to the side");
+	}
+
+	@Test
 	@DisplayName("a segment that ends on the strip (within 1 block of a strip block) counts")
 	void segmentEndingOnTheStrip() {
 		strips.add(strip(1, 140, RESTORE_AT));

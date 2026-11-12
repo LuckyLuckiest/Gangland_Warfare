@@ -118,4 +118,18 @@ class RoadFinderTest {
 		assertEquals(List.of(), RoadFinder.line(road, 99.5, 0.5, 100.5, 65.0, 0.5, 40, 0, ROADS));
 		assertEquals(5, RoadFinder.line(road, 99.5, 0.5, 100.5, 65.0, 0.5, 40, 5, ROADS).size());
 	}
+
+	@Test
+	@DisplayName("the cells come in line order, end to end (staff spots are picked by index: ends first, then inward): 5 cells, neighbours differ by exactly one block")
+	void lineContiguousAcross() {
+		List<Cell> cells = RoadFinder.line(RoadTerrain.straight("GRAY_CONCRETE"), 99.5, 0.5, 100.5, 65.0, 0.5, 40, 5,
+		                                   List.of());
+
+		assertEquals(5, cells.size());
+		for (int i = 1; i < cells.size(); i++) {
+			Cell a = cells.get(i - 1);
+			Cell b = cells.get(i);
+			assertEquals(1, Math.abs(a.x() - b.x()) + Math.abs(a.z() - b.z()), "cells " + (i - 1) + " and " + i);
+		}
+	}
 }

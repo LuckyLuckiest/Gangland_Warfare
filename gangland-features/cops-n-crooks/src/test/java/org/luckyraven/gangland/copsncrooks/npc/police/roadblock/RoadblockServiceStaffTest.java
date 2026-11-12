@@ -14,6 +14,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -70,7 +71,19 @@ class RoadblockServiceStaffTest {
 		assertEquals(Decision.BARRIER, fx.drive(suspect));
 
 		verify(fx.spawner, times(2)).spawnAtLocation(any(), eq(3), eq(false));
-		assertEquals(List.of("141,65,-2", "141,65,2"), spawnCells());
+		assertEquals(Set.of("141,65,-2", "141,65,2"), Set.copyOf(spawnCells()));
+		assertEquals(2, spawnCells().size(), "no spot used twice");
+	}
+
+	@Test
+	@DisplayName("driving -x: the barrier is at x 259 and the staff stand on the far side, x 258, behind the two line ends")
+	void minusXHeading_staffBehindTheLine() {
+		assertEquals(Decision.BARRIER, fx.service.decide(suspect, fx.at(300.5, 0.5), fx.at(299.5, 0.5), 8.0));
+
+		assertEquals(Set.of("258,65,-2", "258,65,2"), Set.copyOf(spawnCells()));
+		assertEquals(2, spawnCells().size());
+		verify(fx.tempBlocks).place(eq("roadblock"), argThat(changes -> changes.size() == 5
+				&& changes.keySet().stream().allMatch(l -> l.getBlockX() == 259)), eq(60_000L));
 	}
 
 	@Test
@@ -107,14 +120,18 @@ class RoadblockServiceStaffTest {
 	void staffCopsKey_isTheCap() {
 		staffCops(1);
 		fx.drive(suspect);
-		assertEquals(List.of("141,65,-2"), spawnCells());
+		assertEquals(1, spawnCells().size());
+		assertTrue(Set.of("141,65,-2", "141,65,2").contains(spawnCells().get(0)), "an end first: " + spawnCells());
 
 		fx.advance(100_000L);
 		fx.spawned.clear();
 		fx.spawnedAt.clear();
 		staffCops(3);
 		fx.drive(suspect);
-		assertEquals(List.of("141,65,-2", "141,65,2", "141,65,-1"), spawnCells());
+		Set<String> three = Set.copyOf(spawnCells());
+		assertEquals(3, spawnCells().size());
+		assertTrue(three.containsAll(Set.of("141,65,-2", "141,65,2")), "both ends first: " + three);
+		assertTrue(three.contains("141,65,-1") != three.contains("141,65,1"), "then exactly one inward: " + three);
 
 		fx.advance(100_000L);
 		fx.spawnedAt.clear();

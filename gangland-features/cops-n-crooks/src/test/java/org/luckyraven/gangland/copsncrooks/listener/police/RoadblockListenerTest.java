@@ -46,8 +46,8 @@ class RoadblockListenerTest {
 	private static final RoadblockSettings SETTINGS = new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
 	                                                                        java.util.List.of(),
 	                                                                        new RoadblockSettings.Spike(4, 30, 5,
-	                                                                                                    "TRIPWIRE", 0.5,
-	                                                                                                    50, 60));
+	                                                                                                    "TRIPWIRE", 0.3,
+	                                                                                                    70, 60));
 
 	private BukkitStatics            bukkit;
 	private RoadblockService         service;
@@ -118,7 +118,7 @@ class RoadblockListenerTest {
 	}
 
 	@Test
-	@DisplayName("a strip crossed fires one CarSpikedEvent: the driver, the car, the move's end, multiplier 0.5, cost 50")
+	@DisplayName("a strip crossed fires one CarSpikedEvent: the driver, the car, the move's end, multiplier 0.3, cost 70")
 	void crossing_firesCarSpikedEvent() {
 		when(service.spikeHit(car, at(99.5), at(100.5))).thenReturn(true);
 
@@ -130,8 +130,8 @@ class RoadblockListenerTest {
 		assertSame(driver, event.getDriver());
 		assertSame(car, event.getVehicle());
 		assertEquals(at(100.5), event.getAt());
-		assertEquals(0.5, event.getSpeedMultiplier());
-		assertEquals(50, event.getDurabilityCost());
+		assertEquals(0.3, event.getSpeedMultiplier());
+		assertEquals(70, event.getDurabilityCost());
 	}
 
 	@Test

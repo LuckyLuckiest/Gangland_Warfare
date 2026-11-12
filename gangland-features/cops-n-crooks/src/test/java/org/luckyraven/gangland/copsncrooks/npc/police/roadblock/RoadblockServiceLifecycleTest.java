@@ -245,6 +245,21 @@ class RoadblockServiceLifecycleTest {
 	}
 
 	@Test
+	@DisplayName("Q-ROAD-9: a reload forgets the strips and the cooldowns (the laid TRIPWIRE stays until TempBlocks restores it, inert): the same move lays a fresh strip at once")
+	void reload_clearsStripsAndCooldowns() {
+		fx.service.onInitialize(true);
+		fx.stars = 4;
+		assertEquals(Decision.SPIKE, fx.drive(suspect));
+		assertEquals(1, fx.service.stripCount());
+		assertEquals(Decision.NONE, fx.drive(suspect), "control: the cooldown holds before the reload");
+
+		fx.service.onClear();
+
+		assertEquals(0, fx.service.stripCount());
+		assertEquals(Decision.SPIKE, fx.drive(suspect), "the cooldown went with the reload");
+	}
+
+	@Test
 	@DisplayName("onInitialize starts one repeating 20-tick task on the plugin that runs the sweep; a second start cancels the first")
 	void onInitialize_schedulesTheSweep() {
 		fx.service.onInitialize(true);

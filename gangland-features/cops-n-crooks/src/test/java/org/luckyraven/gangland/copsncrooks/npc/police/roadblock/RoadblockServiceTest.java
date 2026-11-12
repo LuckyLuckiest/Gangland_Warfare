@@ -255,4 +255,82 @@ class RoadblockServiceTest {
 
 		assertFalse(fx.service.spikeHit(car, fx.at(130.5, 0.5), fx.at(150.5, 0.5)));
 	}
+
+	@Test
+	@DisplayName("R6 pins the barrier SPOT, not just any view: only the line centre (column x 140) is watched, the car's own position is not -> nothing placed")
+	void watchedBarrierSpot_only() {
+		when(fx.spawner.watched(org.mockito.ArgumentMatchers.argThat(l -> l != null && l.getBlockX() == 140)))
+				.thenReturn(true);
+
+		assertEquals(Decision.NONE, fx.drive(suspect));
+		verify(fx.tempBlocks, never()).place(anyString(), anyMap(), anyLong());
+		verify(fx.spawner, never()).spawnAtLocation(any(), anyInt(), anyBoolean());
+	}
+
+	@Test
+	@DisplayName("R6 for the strip: only the strip centre (column x 130) is watched -> nothing placed, no strip")
+	void watchedStripSpot_only() {
+		fx.stars = 4;
+		when(fx.spawner.watched(org.mockito.ArgumentMatchers.argThat(l -> l != null && l.getBlockX() == 130)))
+				.thenReturn(true);
+
+		assertEquals(Decision.NONE, fx.drive(suspect));
+		verify(fx.tempBlocks, never()).place(anyString(), anyMap(), anyLong());
+		assertEquals(0, fx.service.stripCount());
+	}
+
+	/** Every number differs from the shipped one: Min_Stars 2, Distance 20, Width 3, Restore 30, Cooldown 20, spike Min_Stars 5, 15, 3, 15. */
+	private static final RoadblockSettings CUSTOM = new RoadblockSettings(true, 2, 6.0, 20, 3, "SPRUCE_FENCE", 30, 2, 20,
+	                                                                      RoadblockFixture.SHIPPED.roadMaterials(),
+	                                                                      new RoadblockSettings.Spike(5, 15, 3,
+	                                                                                                  "TRIPWIRE", 0.5, 50,
+	                                                                                                  15));
+
+	@Test
+	@DisplayName("custom barrier settings drive the service: 3 cells in column x 120, 30 s, 20 s cooldown; four stars is still a barrier below the spike's Min_Stars 5")
+	void customBarrierSettings_used() {
+		fx.settings = CUSTOM;
+		fx.stars    = 4;
+
+		assertEquals(Decision.BARRIER, fx.drive(suspect));
+
+		Map<Location, BlockData> changes = placedChanges("roadblock", 30_000L);
+		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(120, -1, 1)), java.util.Set.copyOf(cells(changes)));
+
+		fx.advance(19_999L);
+		assertEquals(Decision.NONE, fx.drive(suspect));
+		fx.advance(1L);
+		assertEquals(Decision.BARRIER, fx.drive(suspect));
+	}
+
+	@Test
+	@DisplayName("custom Min_Stars 2: one star is nothing, two stars is a barrier (shipped needs three)")
+	void customMinStars_used() {
+		fx.settings = CUSTOM;
+		fx.stars    = 1;
+		assertEquals(Decision.NONE, fx.drive(suspect));
+
+		fx.stars = 2;
+		assertEquals(Decision.BARRIER, fx.drive(suspect));
+	}
+
+	@Test
+	@DisplayName("custom spike settings drive the service: 3 TRIPWIRE in column x 115, 15 s; five stars lays it, the shared cooldown is the custom 20 s")
+	void customSpikeSettings_used() {
+		fx.settings = CUSTOM;
+		fx.stars    = 5;
+
+		assertEquals(Decision.SPIKE, fx.drive(suspect));
+
+		Map<Location, BlockData> changes = placedChanges("spike", 15_000L);
+		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(115, -1, 1)), java.util.Set.copyOf(cells(changes)));
+		for (BlockData blockData : changes.values()) {
+			assertSame(fx.data.get("TRIPWIRE"), blockData);
+		}
+
+		fx.advance(19_999L);
+		assertEquals(Decision.NONE, fx.drive(suspect));
+		fx.advance(1L);
+		assertEquals(Decision.SPIKE, fx.drive(suspect));
+	}
 }

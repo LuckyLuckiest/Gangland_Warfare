@@ -1,5 +1,9 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -7,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadFinder;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockService;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
@@ -24,11 +29,16 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -95,5 +105,47 @@ class RoadblockModuleConfigTest {
 		when(service.staffCopOf(entity)).thenReturn(staff);
 		assertSame(staff, resolver.getValue().apply(entity));
 		verify(service).staffCopOf(any());
+	}
+
+	@Test
+	@DisplayName("the live terrain reads a cell in an unloaded chunk as nothing and never asks the world for the block (Q-ROAD-7)")
+	void terrainOf_unloadedChunk_readsAsNothing() {
+		World world = mock(World.class);
+		when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(false);
+
+		RoadFinder.Terrain terrain = RoadblockModuleConfig.terrainOf(world);
+
+		assertFalse(terrain.solid(140, 64, 0));
+		assertTrue(terrain.air(140, 65, 0));
+		assertEquals("AIR", terrain.material(140, 64, 0));
+		verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+		verify(world, never()).getBlockAt(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("the live terrain names materials the XMaterial way: GRASS_PATH (1.16.5 API) reads as DIRT_PATH, so Road_Materials matches on every version")
+	void terrainOf_usesXMaterialNames() {
+		World world = mock(World.class);
+		Block path  = mock(Block.class);
+		Block air   = mock(Block.class);
+		when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+		when(path.getType()).thenReturn(Material.GRASS_PATH);
+		when(air.getType()).thenReturn(Material.AIR);
+		when(world.getBlockAt(140, 64, 0)).thenReturn(path);
+		when(world.getBlockAt(140, 65, 0)).thenReturn(air);
+
+		RoadFinder.Terrain terrain = RoadblockModuleConfig.terrainOf(world);
+
+		assertEquals("DIRT_PATH", terrain.material(140, 64, 0));
+		assertTrue(terrain.solid(140, 64, 0));
+		assertFalse(terrain.air(140, 64, 0));
+		assertTrue(terrain.air(140, 65, 0));
+		assertFalse(terrain.solid(140, 65, 0));
+	}
+
+	@Test
+	@DisplayName("a material name the server does not know has no block data (null), it does not throw (Q-ROAD-6)")
+	void blockData_unknownName_null() {
+		assertNull(RoadblockModuleConfig.blockData("NOT_A_BLOCK_AT_ALL"));
 	}
 }
