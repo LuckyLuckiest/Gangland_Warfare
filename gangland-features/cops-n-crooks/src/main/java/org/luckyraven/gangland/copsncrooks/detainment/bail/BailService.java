@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.detainment.bail;
 
+import lombok.CustomLog;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.copsncrooks.detainment.ArrestOrigin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
@@ -16,13 +17,23 @@ import org.luckyraven.keystone.cooldown.CooldownService;
 import org.luckyraven.keystone.cooldown.InMemoryCooldownService;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
  * Bail payment service. Charges the player's balance and routes successful releases through the {@link ReleasePipeline}
  * so seized items are restored.
  */
+@CustomLog
 public class BailService {
+
+	private static final String COOLDOWN_NAME = "bail_friend";
 
 	private final DetainmentService         detainmentService;
 	private final DetainmentRegistry        detainmentRegistry;
@@ -34,6 +45,8 @@ public class BailService {
 	private final Supplier<FriendBailSettings> friendSettings;
 	private final CooldownService           cooldowns;
 	private final Clock                     clock;
+	// ponytail: memory only, a restart resets the cap window (documented in detainment.yml)
+	private final Map<UUID, Deque<Instant>> friendBailsByTarget = new HashMap<>();
 
 	public BailService(DetainmentService detainmentService, DetainmentRegistry detainmentRegistry,
 	                   DetainmentCostsContract costs, DetainmentEconomyContract economy,
@@ -87,11 +100,64 @@ public class BailService {
 	}
 
 	/**
-	 * 0.22.0: {@code payer} pays the bail of the jailed {@code target} from his own wallet. TDD stub.
+	 * 0.22.0: {@code payer} pays the bail of the jailed {@code target} from his own wallet. Refusals and failed charges
+	 * stamp neither the payer's cooldown nor the target's cap.
 	 *
 	 * @since 0.22.0
 	 */
 	public BailResult tryPayBailFor(Player payer, Player target) {
-		throw new UnsupportedOperationException("TDD stub");
+		FriendBailSettings cfg = friendSettings.get();
+		if (!cfg.enabled()) return BailResult.DISABLED;
+		if (target != null && payer.getUniqueId().equals(target.getUniqueId())) return BailResult.SELF;
+		if (target == null || !target.isOnline()) return BailResult.TARGET_OFFLINE;
+		// CJ-40: the jailed check sits right before the charge, so a payer who lost a race to a release is not billed
+		if (!detainmentService.isJailed(target)) return BailResult.TARGET_NOT_JAILED;
+		if (detainmentService.isRestrained(payer)) return BailResult.PAYER_RESTRAINED;
+		if (cfg.cooldownSeconds() > 0 && cooldowns.isActive(payer.getUniqueId(), COOLDOWN_NAME)) {
+			return BailResult.COOLDOWN;
+		}
+
+		Duration window = Duration.ofHours(cfg.targetCapHours());
+		if (cfg.targetCap() > 0 && receivedWithin(target.getUniqueId(), window) >= cfg.targetCap()) {
+			return BailResult.TARGET_CAP;
+		}
+
+		double      cost   = computeCost(target);
+		ChargeResult result = economy.tryCharge(payer, cost);
+		log.info("BAIL friend {} -> {} cost={} result={}", payer.getName(), target.getName(), cost, result);
+		switch (result) {
+			case INSUFFICIENT_FUNDS:
+				return BailResult.INSUFFICIENT_FUNDS;
+			case ECONOMY_ERROR:
+				return BailResult.ECONOMY_ERROR;
+			case SUCCESS:
+			default:
+				break;
+		}
+
+		sounds.playBailSuccess(target);
+		releasePipeline.release(target, ReleaseReason.BAIL);
+		if (cfg.cooldownSeconds() > 0) {
+			cooldowns.start(payer.getUniqueId(), COOLDOWN_NAME, Duration.ofSeconds(cfg.cooldownSeconds()));
+		}
+		synchronized (friendBailsByTarget) {
+			friendBailsByTarget.computeIfAbsent(target.getUniqueId(), id -> new ArrayDeque<>()).addLast(clock.instant());
+		}
+		return BailResult.SUCCESS;
+	}
+
+	/** Friend bails the target received inside {@code window}; older stamps are dropped. */
+	private int receivedWithin(UUID target, Duration window) {
+		Instant cutoff = clock.instant().minus(window);
+		synchronized (friendBailsByTarget) {
+			Deque<Instant> stamps = friendBailsByTarget.get(target);
+			if (stamps == null) return 0;
+			stamps.removeIf(stamp -> !stamp.isAfter(cutoff));
+			if (stamps.isEmpty()) {
+				friendBailsByTarget.remove(target);
+				return 0;
+			}
+			return stamps.size();
+		}
 	}
 }
