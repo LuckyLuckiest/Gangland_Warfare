@@ -3,10 +3,13 @@ package org.luckyraven.gangland.copsncrooks.hunter.license;
 import lombok.CustomLog;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
+import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract.ChargeResult;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -33,13 +36,25 @@ public final class LicenseService implements BeanLifecycle {
 	public record Receipt(Result result, long expiresAt) {
 	}
 
+	private static final long DAY_MILLIS = 86_400_000L;
+
+	private final Supplier<HunterSettings.License> settings;
+	private final IRepository<HunterLicense>       repository;
+	private final DetainmentEconomyContract        economy;
+	private final LongSupplier                     clock;
+	private final Map<UUID, HunterLicense>         memory = new HashMap<>();
+
 	public LicenseService(Supplier<HunterSettings.License> settings, IRepository<HunterLicense> repository,
 	                      DetainmentEconomyContract economy, LongSupplier clock) {
+		this.settings = settings;
+		this.repository = repository;
+		this.economy = economy;
+		this.clock = clock;
 	}
 
 	/** {@code Hunters.License.Enabled}. */
 	public boolean enabled() {
-		throw new UnsupportedOperationException("TDD stub");
+		return settings.get().enabled();
 	}
 
 	/**
@@ -47,26 +62,58 @@ public final class LicenseService implements BeanLifecycle {
 	 * told the expiry and charged nothing.
 	 */
 	public Receipt buy(Player player) {
-		throw new UnsupportedOperationException("TDD stub");
+		HunterSettings.License license = settings.get();
+		if (!license.enabled()) {
+			return new Receipt(Result.DISABLED, 0);
+		}
+
+		UUID playerId = player.getUniqueId();
+		long now = clock.getAsLong();
+		HunterLicense existing = memory.get(playerId);
+		if (existing != null && now < existing.expiresAt()) {
+			return new Receipt(Result.ALREADY_LICENSED, existing.expiresAt());
+		}
+
+		if (license.price() > 0) {
+			ChargeResult charge = economy.tryCharge(player, license.price());
+			if (charge == ChargeResult.INSUFFICIENT_FUNDS) {
+				return new Receipt(Result.INSUFFICIENT_FUNDS, 0);
+			}
+			if (charge == ChargeResult.ECONOMY_ERROR) {
+				return new Receipt(Result.ECONOMY_ERROR, 0);
+			}
+		}
+
+		long expiresAt = now + license.days() * DAY_MILLIS;
+		HunterLicense row = new HunterLicense(playerId, expiresAt);
+		memory.put(playerId, row);
+		repository.save(row);
+		log.debug("LICENSE buy {} until={}", player.getName(), expiresAt);
+		return new Receipt(Result.BOUGHT, expiresAt);
 	}
 
 	/** Whether {@code playerId} holds a licence that has not run out. */
 	public boolean isLicensed(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		HunterLicense row = memory.get(playerId);
+		return row != null && clock.getAsLong() < row.expiresAt();
 	}
 
 	/** The expiry (epoch ms) of the player's licence; 0 when he has none or it ran out. */
 	public long expiresAt(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return isLicensed(playerId) ? memory.get(playerId).expiresAt() : 0;
 	}
 
 	@Override
 	public void onInitialize(boolean firstLoad) {
-		throw new UnsupportedOperationException("TDD stub");
+		memory.clear();
+		for (HunterLicense license : repository.loadAll()) {
+			memory.put(license.playerId(), license);
+		}
+		repository.setDataSupplier(memory::values);
 	}
 
 	@Override
 	public void onClear() {
-		throw new UnsupportedOperationException("TDD stub");
+		memory.clear();
 	}
 }
