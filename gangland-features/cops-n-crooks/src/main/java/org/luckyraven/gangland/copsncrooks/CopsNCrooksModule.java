@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import org.luckyraven.gangland.copsncrooks.config.BreachModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.BagModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ChaseModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.ChopperModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksFileConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
@@ -81,6 +82,7 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(ScannerMapModuleConfig.class)
 		         .configuration(BagModuleConfig.class)
 		         .configuration(LookoutModuleConfig.class)
+		         .configuration(ChopperModuleConfig.class) // 0.23.0 chopper
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);
