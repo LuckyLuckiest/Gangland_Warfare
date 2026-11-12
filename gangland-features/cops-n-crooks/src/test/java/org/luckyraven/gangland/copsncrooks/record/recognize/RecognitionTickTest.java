@@ -387,6 +387,17 @@ class RecognitionTickTest {
 		}
 
 		@Test
+		@DisplayName("a reload (onClear, then onInitialize(false)) cancels the old task and starts a new one")
+		void reloadRestartsTheTask() {
+			tick.onInitialize(true);
+			tick.onClear();
+			tick.onInitialize(false);
+
+			verify(scheduler, times(2)).runTaskTimer(eq(f.plugin), any(Runnable.class), eq(20L), eq(20L));
+			verify(task).cancel();
+		}
+
+		@Test
 		@DisplayName("onClear cancels the task and drops the cooldowns")
 		void clearCancelsAndDropsState() {
 			f.crime("Market", 150);

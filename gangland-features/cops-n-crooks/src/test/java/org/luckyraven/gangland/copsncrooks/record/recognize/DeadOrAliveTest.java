@@ -18,6 +18,7 @@ import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -133,6 +134,9 @@ class DeadOrAliveTest {
 	@Test
 	@DisplayName("only the target's own cops are flagged: another player's chase is untouched")
 	void otherPlayersCops_untouched() {
+		// Alex is online, wanted and in the same district, but his record holds nothing: his cops are reachable
+		Player alex = f.addPlayer(RecognizeFixture.ALEX, "Alex", 1.0, 3);
+		f.userOf(alex, 3);
 		CopNpc strangers = f.cop("Other", 3.0, f.world);
 		when(copManager.getCopsForPlayer(RecognizeFixture.ALEX)).thenReturn(List.of(strangers));
 
@@ -189,6 +193,68 @@ class DeadOrAliveTest {
 
 		verify(cop1, never()).setCombatForced(anyBoolean());
 		verify(cop2, never()).setCombatForced(anyBoolean());
+	}
+
+	@Test
+	@DisplayName("a standoff that begins after DoA raised the flags lowers exactly those flags, once")
+	void standoff_releasesTheFlagsItRaised() {
+		AtomicBoolean flag1 = RecognizeFixture.statefulFlag(cop1);
+		AtomicBoolean flag2 = RecognizeFixture.statefulFlag(cop2);
+		doa.tick();
+		assertTrue(flag1.get() && flag2.get(), "the rule raised both flags");
+
+		group(false, true);
+		doa.tick();
+		doa.tick();
+
+		assertFalse(flag1.get());
+		assertFalse(flag2.get());
+		verify(cop1, times(1)).setCombatForced(false);
+		verify(cop1, times(1)).setCombatForced(true);
+	}
+
+	@Test
+	@DisplayName("a flag another system raised (already true before DoA's first tick) is never lowered by a standoff")
+	void standoff_neverLowersAFlagItDidNotRaise() {
+		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
+		flag.set(true);
+		doa.tick();
+
+		group(false, true);
+		doa.tick();
+
+		assertTrue(flag.get());
+		verify(cop1, never()).setCombatForced(false);
+	}
+
+	@Test
+	@DisplayName("when the standoff ends the flags are raised again on the next tick")
+	void standoffEnds_reflags() {
+		AtomicBoolean flag  = RecognizeFixture.statefulFlag(cop1);
+		CopGroup      group = group(false, false);
+		doa.tick();
+		when(group.isStandoff(RADIO_NOW)).thenReturn(true);
+		doa.tick();
+		assertFalse(flag.get(), "released during the standoff");
+
+		when(group.isStandoff(RADIO_NOW)).thenReturn(false);
+		doa.tick();
+
+		assertTrue(flag.get());
+		verify(cop1, times(2)).setCombatForced(true);
+	}
+
+	@Test
+	@DisplayName("the release is standoff-only: a cease-fire after DoA lowers no flag (CombatBehavior and PursuingBehavior hold it)")
+	void ceaseFire_doesNotLowerFlags() {
+		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
+		doa.tick();
+
+		group(true, false);
+		doa.tick();
+
+		assertTrue(flag.get());
+		verify(cop1, never()).setCombatForced(false);
 	}
 
 	@Test
@@ -297,6 +363,17 @@ class DeadOrAliveTest {
 			verify(scheduler, times(1)).runTaskTimer(eq(f.plugin), any(Runnable.class), eq(20L), eq(20L));
 			verify(scheduler, never()).runTaskTimerAsynchronously(any(org.bukkit.plugin.Plugin.class), any(Runnable.class),
 			                                                      anyLong(), anyLong());
+		}
+
+		@Test
+		@DisplayName("a reload (onClear, then onInitialize(false)) cancels the old task and starts a new one")
+		void reloadRestartsTheTask() {
+			doa.onInitialize(true);
+			doa.onClear();
+			doa.onInitialize(false);
+
+			verify(scheduler, times(2)).runTaskTimer(eq(f.plugin), any(Runnable.class), eq(20L), eq(20L));
+			verify(task).cancel();
 		}
 
 		@Test

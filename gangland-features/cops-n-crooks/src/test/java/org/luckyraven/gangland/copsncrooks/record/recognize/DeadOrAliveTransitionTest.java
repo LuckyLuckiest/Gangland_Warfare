@@ -17,22 +17,18 @@ import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.behavior.CombatBehavior;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.behavior.PursuingBehavior;
-import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
 import org.luckyraven.gangland.npc.RetreatSettings;
 import org.luckyraven.keystone.npc.NpcSquad;
 import org.luckyraven.keystone.testkit.BukkitStatics;
-import org.mockito.Mockito;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -146,42 +142,28 @@ class DeadOrAliveTransitionTest {
 	}
 
 	@Test
-	@DisplayName("a standoff after DoA: no setCombatForced call during it, and the cop's behaviour matches a control run with Dead_Or_Alive switched off")
+	@DisplayName("a standoff after DoA: the flag DoA raised is lowered, no flag is raised again, and a cop in cuff range goes to CUFFING exactly like a control cop that never carried the flag")
 	void standoffAfterDoA_holds() {
 		doa.tick();
 		assertTrue(flag.get(), "the rule was live before the standoff");
+		CopNpc controlCop = chasingCop(f.player, group);
+		RecognizeFixture.statefulFlag(controlCop);
 		when(group.isStandoff(RADIO_NOW)).thenReturn(true);
 		clearInvocations(cop);
 
 		doa.tick();
 		doa.tick();
-		verify(cop, never()).setCombatForced(anyBoolean());
 
-		// control: the same cop and group with the rule switched off
-		RecognizeFixture control      = new RecognizeFixture();
-		CopGroup         controlGroup = mock(CopGroup.class);
-		when(controlGroup.getTargetPlayerId()).thenReturn(STEVE);
-		when(controlGroup.isStandoff(anyLong())).thenReturn(true);
-		CopNpc controlCop = chasingCop(control.player, controlGroup);
-		RecognizeFixture.statefulFlag(controlCop);
-		control.fx.settings = RecordFixture.with(true, 10.0, 1000, 0, 0.25, 1.0);
-		control.crime("Market", 1000);
-		RecognizeFixture.setLevel(control.wanted, 3);
-		CopManager controlManager = mock(CopManager.class);
-		when(controlManager.getCopsForPlayer(STEVE)).thenReturn(List.of(controlCop));
-		when(controlManager.groupOf(STEVE)).thenReturn(controlGroup);
-		clearInvocations(controlCop);
-		DeadOrAlive off = new DeadOrAlive(control.plugin, () -> control.online, control.users, control.fx.record,
-		                                  () -> control.fx.settings, control.messages, control.places, controlManager,
-		                                  () -> RADIO_NOW);
-		off.tick();
-		off.tick();
+		assertFalse(flag.get(), "the standoff lowered the flag DoA raised");
+		verify(cop, never()).setCombatForced(true);
+		clearInvocations(cop);
 
-		assertEquals(Mockito.mockingDetails(controlCop).getInvocations().stream()
-		                    .map(invocation -> invocation.getMethod().getName()).toList(),
-		             Mockito.mockingDetails(cop).getInvocations().stream()
-		                    .map(invocation -> invocation.getMethod().getName()).toList());
-		assertFalse(Mockito.mockingDetails(cop).getInvocations().stream()
-		                   .anyMatch(invocation -> invocation.getMethod().getName().equals("setCombatForced")));
+		pursuing.tick(cop);
+		pursuing.tick(controlCop);
+
+		verify(cop).transitionTo(CopState.CUFFING);
+		verify(cop, never()).transitionTo(CopState.COMBAT);
+		verify(controlCop).transitionTo(CopState.CUFFING);
+		verify(controlCop, never()).transitionTo(CopState.COMBAT);
 	}
 }
