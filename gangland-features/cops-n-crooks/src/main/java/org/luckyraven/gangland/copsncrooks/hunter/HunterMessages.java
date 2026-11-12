@@ -27,7 +27,29 @@ public class HunterMessages extends LocalizedModuleYaml {
 		SEND_SENT("Send_Sent", "&aBounty hunters are riding out after %player%."),
 		SEND_FAILED("Send_Failed", "&cNo bounty hunters could ride out after %player%."),
 		SEND_PLAYER_NOT_FOUND("Send_Player_Not_Found", "&cNo player named %player% is online."),
-		SEND_USAGE("Send_Usage", "&cUsage: /glw hunter send <player>");
+		SEND_USAGE("Send_Usage", "&cUsage: /glw hunter send <player>"),
+		// 0.22.0 licence (lane licence); the fallbacks are TDD stubs until the messages chunk fills them
+		LICENSE_BOUGHT("License_Bought", ""),
+		LICENSE_ACTIVE("License_Active", ""),
+		LICENSE_NO_FUNDS("License_No_Funds", ""),
+		LICENSE_DISABLED("License_Disabled", ""),
+		LICENSE_REQUIRED("License_Required", ""),
+		LICENSE_PLAYERS_ONLY("License_Players_Only", ""),
+		CONTRACT_TITLE("Contract_Title", ""),
+		CONTRACT_NONE("Contract_None_Available", ""),
+		CONTRACT_ENTRY_NAME("Contract_Entry_Name", ""),
+		CONTRACT_ENTRY_LORE("Contract_Entry_Lore", ""),
+		CONTRACT_TAKEN("Contract_Taken", ""),
+		CONTRACT_HAVE_ONE("Contract_Already_Have_One", ""),
+		CONTRACT_NOT_ELIGIBLE("Contract_Not_Eligible", ""),
+		CONTRACT_COOLDOWN("Contract_On_Cooldown", ""),
+		CONTRACT_EXPIRED("Contract_Expired", ""),
+		CONTRACT_ENDED("Contract_Ended", ""),
+		CONTRACT_COMPASS_NAME("Contract_Compass_Name", ""),
+		CAPTURE_PROGRESS("Capture_Progress", ""),
+		CAPTURE_DONE("Capture_Done", ""),
+		CAPTURE_FAILED("Capture_Failed", ""),
+		CAPTURE_PAYOUT("Capture_Payout", "");
 
 		public final String path;
 		public final String fallback;

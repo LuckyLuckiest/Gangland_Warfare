@@ -84,6 +84,16 @@ public class DetainmentRegistry implements BeanLifecycle {
 		detainmentRepository.save(detainedPlayer);
 	}
 
+	/**
+	 * 0.22.0: records (or clears, with null) the licensed bounty hunter who captured {@code playerId}, in one save. A
+	 * player with no detainment row is left alone.
+	 *
+	 * @since 0.22.0
+	 */
+	public void setCaptor(UUID playerId, @Nullable UUID captor) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	@Nullable
 	public Jail findEmptyJail() {
 		for (Jail jail : jailRegistry.getCells()) {

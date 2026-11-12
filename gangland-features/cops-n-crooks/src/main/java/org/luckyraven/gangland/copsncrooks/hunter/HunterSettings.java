@@ -32,7 +32,39 @@ import java.util.function.Consumer;
  * @since 0.22.0
  */
 public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spawn spawn, int cooldownSeconds,
-                             int giveUpSeconds, double captureRadius) {
+                             int giveUpSeconds, double captureRadius, License license) {
+
+	/**
+	 * {@code Hunters.License} (0.22.0, P-LIC-1..6): the player bounty hunter licence.
+	 *
+	 * @param enabled                 {@code Enabled}: players can buy a licence and take contracts.
+	 * @param price                   {@code Price}: the licence price from the wallet.
+	 * @param days                    {@code Days}: real days a licence lasts.
+	 * @param contractCooldownSeconds {@code Contract_Cooldown_Seconds}: a target can be contracted again after this long.
+	 * @param contractMinutes         {@code Contract_Minutes}: a contract ends after this long.
+	 * @param compassUpdateSeconds    {@code Compass_Update_Seconds}: how often the compass moves to the last reported spot.
+	 * @param captureHoldSeconds      {@code Capture_Hold_Seconds}: how long to hold right-click on the downed target.
+	 * @param fineShare               {@code Fine_Share}: share of the target's fine paid on an alive delivery.
+	 * @param fineShareCap            {@code Fine_Share_Cap}: the most the fine share may pay.
+	 * @since 0.22.0
+	 */
+	public record License(boolean enabled, double price, int days, int contractCooldownSeconds, int contractMinutes,
+	                      int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap) {
+
+		/** The shipped {@code Hunters.License} values. */
+		public static final License DEFAULT = new License(false, 0, 0, 0, 0, 0, 0, 0, 0); // TDD stub values
+
+		/** Reads the {@code License} block; a null block, or a missing key, is the default. */
+		public static License parse(@Nullable NodeReader block) {
+			throw new UnsupportedOperationException("TDD stub");
+		}
+	}
+
+	/** The pre-licence constructor: the licence block is the default. */
+	public HunterSettings(boolean enabled, String type, List<Tier> tiers, Spawn spawn, int cooldownSeconds,
+	                      int giveUpSeconds, double captureRadius) {
+		this(enabled, type, tiers, spawn, cooldownSeconds, giveUpSeconds, captureRadius, License.DEFAULT);
+	}
 
 	/** One {@code Hunters.Tiers.<n>}: heat of at least {@code bounty} sends {@code size} hunters. */
 	public record Tier(int bounty, int size) {
