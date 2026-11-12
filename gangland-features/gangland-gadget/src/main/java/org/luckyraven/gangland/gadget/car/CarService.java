@@ -700,6 +700,12 @@ public class CarService implements BeanLifecycle {
 	public void markFlat(@Nullable Entity entity, double multiplier) {
 		if (entity == null) return;
 		entity.getPersistentDataContainer().set(pdcFlat, PersistentDataType.DOUBLE, multiplier);
+
+		UUID uuid = entity.getUniqueId();
+		ParkedCar record = uuid == null ? null : parkedCarRecords.get(uuid);
+		if (record != null) {
+			record.setTyreMultiplier(multiplier);
+		}
 	}
 
 	private void clearFlat(@Nullable Entity entity) {
