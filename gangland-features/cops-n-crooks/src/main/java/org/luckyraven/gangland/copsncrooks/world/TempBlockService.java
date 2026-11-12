@@ -5,12 +5,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.Container;
+import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.luckyraven.keystone.bean.BeanLifecycle;
-import org.luckyraven.keystone.persistence.repository.IRepository;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -39,7 +38,7 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 	/** Restore task period in ticks (checked every second). */
 	public static final long TASK_PERIOD_TICKS = 20L;
 
-	private final IRepository<TempBlockRow>   repository;
+	private final TempBlockStore               store;
 	private final LongSupplier                clock;
 	private final Map<BlockKey, TempBlockRow> cache  = new ConcurrentHashMap<>();
 	private final AtomicLong                  ids    = new AtomicLong(1L);
@@ -49,16 +48,17 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 	private JavaPlugin plugin;
 	private BukkitTask task;
 
-	public TempBlockService(IRepository<TempBlockRow> repository, LongSupplier clock) {
-		this.repository = repository;
+	public TempBlockService(TempBlockStore store, LongSupplier clock) {
+		this.store      = store;
 		this.clock      = clock;
 	}
 
 	@Override
 	public TempBlockSet place(String owner, Map<Location, BlockData> changes, long restoreAfterMillis) {
-		long           setId     = ids.getAndIncrement();
-		long           restoreAt = clock.getAsLong() + restoreAfterMillis;
-		List<Location> placed    = new ArrayList<>();
+		long                      setId     = ids.getAndIncrement();
+		long                      restoreAt = clock.getAsLong() + restoreAfterMillis;
+		Map<BlockKey, TempBlockRow> rows    = new LinkedHashMap<>();
+		List<PendingChange>       pending   = new ArrayList<>();
 
 		for (Map.Entry<Location, BlockData> change : changes.entrySet()) {
 			Location location = change.getKey();
@@ -68,33 +68,45 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 				continue;
 			}
 
-			Block    block = world.getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ());
-			if (block.getState() instanceof Container) {
-				log.debug("TEMPBLOCK skipping container at {} (owner={})", location, owner);
+			Block block = world.getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+			if (block.getState() instanceof TileState) {
+				log.debug("TEMPBLOCK skipping tile entity at {} (owner={})", location, owner);
 				continue;
 			}
-			BlockKey key   = new BlockKey(world.getName(), block.getX(), block.getY(), block.getZ());
+			BlockKey key = new BlockKey(world.getName(), block.getX(), block.getY(), block.getZ());
 			// overlap: the newest set owns the block, the first original is kept, the later restore time wins
-			TempBlockRow held = cache.get(key);
-			TempBlockRow row  = held == null
-			                    ? new TempBlockRow(ids.getAndIncrement(), setId, key, block.getBlockData().getAsString(),
-			                                       owner, restoreAt)
-			                    : new TempBlockRow(held.id(), setId, key, held.originalData(), owner,
-			                                       Math.max(held.restoreAtMillis(), restoreAt));
-
-			try {
-				repository.save(row);
-			} catch (RuntimeException exception) {
-				log.warn("TEMPBLOCK snapshot not saved, block left alone: {}", exception.getMessage());
-				continue;
+			TempBlockRow held = rows.get(key);
+			if (held == null) {
+				held = cache.get(key);
 			}
-			cache.put(key, row);
+			TempBlockRow row = held == null
+			                   ? new TempBlockRow(ids.getAndIncrement(), setId, key, block.getBlockData().getAsString(),
+			                                      owner, restoreAt)
+			                   : new TempBlockRow(held.id(), setId, key, held.originalData(), owner,
+			                                      Math.max(held.restoreAtMillis(), restoreAt));
+			rows.put(key, row);
+			pending.add(new PendingChange(block, change.getValue(), location));
+		}
 
+		if (rows.isEmpty()) {
+			return new TempBlockSet(setId, owner, List.of(), restoreAt);
+		}
+
+		try {
+			store.saveSet(rows.values());
+		} catch (RuntimeException exception) {
+			log.warn("TEMPBLOCK snapshot not saved, block left alone: {}", exception.getMessage());
+			return new TempBlockSet(setId, owner, List.of(), restoreAt);
+		}
+		cache.putAll(rows);
+
+		List<Location> placed = new ArrayList<>();
+		for (PendingChange change : pending) {
 			try {
-				block.setBlockData(change.getValue(), false);
-				placed.add(location);
+				change.block().setBlockData(change.data(), false);
+				placed.add(change.location());
 			} catch (RuntimeException exception) {
-				log.warn("TEMPBLOCK could not change {}: {}", key, exception.getMessage());
+				log.warn("TEMPBLOCK could not change {}: {}", change.location(), exception.getMessage());
 			}
 		}
 
@@ -103,6 +115,10 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 			          restoreAfterMillis / 1000);
 		}
 		return new TempBlockSet(setId, owner, List.copyOf(placed), restoreAt);
+	}
+
+	private record PendingChange(Block block, BlockData data, Location location) {
+
 	}
 
 	@Override
@@ -156,7 +172,7 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 	public void onInitialize(boolean firstLoad) {
 		cache.clear();
 		failed.clear();
-		for (TempBlockRow row : repository.loadAll()) {
+		for (TempBlockRow row : store.loadAll()) {
 			cache.put(row.key(), row);
 			ids.updateAndGet(current -> Math.max(current, Math.max(row.id(), row.setId()) + 1));
 		}
@@ -187,6 +203,7 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 
 		Map<Long, int[]>  restoredPerSet = new LinkedHashMap<>();
 		Map<Long, String> owners         = new LinkedHashMap<>();
+		List<TempBlockRow> restored       = new ArrayList<>();
 		int               attempts       = 0;
 		for (TempBlockRow row : due) {
 			if (attempts >= cap) {
@@ -198,8 +215,18 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 			}
 			attempts++;
 			if (restoreRow(world, row)) {
+				restored.add(row);
 				restoredPerSet.computeIfAbsent(row.setId(), ignored -> new int[1])[0]++;
 				owners.put(row.setId(), row.owner());
+			}
+		}
+
+		if (!restored.isEmpty()) {
+			try {
+				store.deleteRows(restored);
+			} catch (RuntimeException exception) {
+				log.warn("TEMPBLOCK restored {} blocks but their rows were not deleted: {}", restored.size(),
+				         exception.getMessage());
 			}
 		}
 
@@ -207,7 +234,7 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 		                                                    owners.get(setId), count[0], cause));
 	}
 
-	/** Writes the original back, then forgets the row; a failed write keeps the row (P-TB-6). */
+	/** Writes the original back, then forgets the cached row (the caller deletes the stored rows in one batch); a failed write keeps the row (P-TB-6). */
 	private boolean restoreRow(World world, TempBlockRow row) {
 		try {
 			BlockKey  key      = row.key();
@@ -221,11 +248,6 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 
 		failed.remove(row.id());
 		cache.remove(row.key(), row);
-		try {
-			repository.delete(row);
-		} catch (RuntimeException exception) {
-			log.warn("TEMPBLOCK restored {} but its row was not deleted: {}", row.key(), exception.getMessage());
-		}
 		return true;
 	}
 }
