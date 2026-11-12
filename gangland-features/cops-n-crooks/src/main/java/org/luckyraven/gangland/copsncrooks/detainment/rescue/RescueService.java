@@ -81,7 +81,7 @@ public class RescueService {
 		}
 		UUID  rescuerId = rescuer.getUniqueId();
 		CopNpc cop      = copManager.findCopByEntity(clicked);
-		if (cop == null || !cop.isValid() || cop.getCurrentState() != CopState.GUARDING) {
+		if (cop == null || !cop.isValid() || !isRescuableState(cop.getCurrentState())) {
 			holds.remove(rescuerId);
 			return;
 		}
@@ -122,6 +122,11 @@ public class RescueService {
 		String text = messages.format(WantedMessages.Key.RESCUE_PROGRESS,
 		                              Map.of("player", prisoner.getName(), "seconds", String.valueOf(seconds)));
 		ActionBarManager.send(plugin, rescuer, text, 40L);
+	}
+
+	/** A guard holding a prisoner, or a transport driver carrying one, can be rescued by a hold-click. */
+	private static boolean isRescuableState(CopState state) {
+		return state == CopState.GUARDING || state == CopState.TRANSPORTING;
 	}
 
 	private void free(Player rescuer, Player prisoner, CopNpc cop, RescueSettings config) {
