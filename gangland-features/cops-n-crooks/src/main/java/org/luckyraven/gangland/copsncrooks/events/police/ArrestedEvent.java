@@ -29,15 +29,15 @@ public class ArrestedEvent extends Event {
 	private final double      finePaid;
 
 	public ArrestedEvent(Player player) {
-		this.player   = player;
-		this.origin   = ArrestOrigin.CUFFED;
-		this.captor   = null;
-		this.finePaid = 0;
+		this(player, ArrestOrigin.CUFFED, null, 0);
 	}
 
 	/** @since 0.22.0 */
 	public ArrestedEvent(Player player, ArrestOrigin origin, @Nullable UUID captor, double finePaid) {
-		throw new UnsupportedOperationException("TDD stub");
+		this.player   = player;
+		this.origin   = origin;
+		this.captor   = captor;
+		this.finePaid = finePaid;
 	}
 
 	public static HandlerList getHandlerList() {
