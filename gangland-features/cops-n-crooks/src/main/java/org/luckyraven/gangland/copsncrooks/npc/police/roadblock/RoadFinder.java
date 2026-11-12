@@ -60,6 +60,8 @@ public final class RoadFinder {
 		}
 		headingX /= length;
 		headingZ /= length;
+		// one cell per step on the dominant axis, so a diagonal heading still lays Width distinct cells
+		double scale = 1.0 / Math.max(Math.abs(headingX), Math.abs(headingZ));
 
 		int centreX = (int) Math.floor(toX + headingX * distance);
 		int centreZ = (int) Math.floor(toZ + headingZ * distance);
@@ -68,8 +70,8 @@ public final class RoadFinder {
 		List<Cell> cells = new ArrayList<>();
 		int first = -(width - 1) / 2;
 		for (int offset = first; offset < first + width; offset++) {
-			int x = centreX + (int) Math.round(-headingZ * offset);
-			int z = centreZ + (int) Math.round(headingX * offset);
+			int x = centreX + (int) Math.round(-headingZ * offset * scale);
+			int z = centreZ + (int) Math.round(headingX * offset * scale);
 			Cell cell = surface(terrain, x, z, floorY, roadMaterials);
 			if (cell != null) {
 				cells.add(cell);
