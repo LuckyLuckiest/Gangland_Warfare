@@ -11,9 +11,11 @@ import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.world.TempBlockSet;
 import org.luckyraven.gangland.copsncrooks.world.TempBlocks;
 import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.npc.NpcPost;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
 import java.util.ArrayList;
@@ -58,6 +60,9 @@ public class RoadblockService implements BeanLifecycle {
 	private final Function<String, BlockData>     blockData;
 	private final Function<World, RoadFinder.Terrain> terrain;
 	private final LongSupplier                    clock;
+
+	/** How far a staff cop may wander from his spot (PerimeterController pattern). */
+	private static final double LEASH = 3.0;
 
 	private final SpikeStrips      strips   = new SpikeStrips();
 	private final Map<UUID, Long>  cooldown = new HashMap<>();
@@ -158,10 +163,41 @@ public class RoadblockService implements BeanLifecycle {
 		return Decision.BARRIER;
 	}
 
-	/** Spawns the barrier's staff; filled by the staff chunk. */
+	/**
+	 * Spawns the barrier's staff one block behind the line, ends first then inward, only where nobody watches; each
+	 * holds a POSTED post at its spot and the set is registered to despawn with the barrier. Staff are ungrouped.
+	 *
+	 * @return how many cops stand at the barrier
+	 */
 	private int staff(UUID suspect, int level, Location from, Location to, World world, List<RoadFinder.Cell> cells,
 	                  Location centre, TempBlockSet set, int wanted) {
-		return 0;
+		double dx = to.getX() - from.getX();
+		double dz = to.getZ() - from.getZ();
+		double len = Math.sqrt(dx * dx + dz * dz);
+		int bx = (int) Math.round(dx / len);
+		int bz = (int) Math.round(dz / len);
+		int tier = spawner.getTierForWantedLevel(level);
+
+		List<CopNpc> cops = new ArrayList<>();
+		int count = Math.min(wanted, cells.size());
+		for (int i = 0; i < count; i++) {
+			int index = i % 2 == 0 ? i / 2 : cells.size() - 1 - i / 2;
+			Location spot = spot(world, cells.get(index), bx, bz);
+			if (spawner.watched(spot)) {
+				continue;
+			}
+			CopNpc cop = spawner.spawnAtLocation(spot, tier, false);
+			if (cop == null) {
+				continue;
+			}
+			cop.transitionTo(CopState.POSTED);
+			cop.holdPost(new NpcPost(spot, LEASH, centre));
+			cops.add(cop);
+		}
+		if (!cops.isEmpty()) {
+			posted.add(new Posted(suspect, cops, set.restoreAtMillis()));
+		}
+		return cops.size();
 	}
 
 	private static Location spot(World world, RoadFinder.Cell cell, int offsetX, int offsetZ) {
