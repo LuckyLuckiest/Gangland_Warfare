@@ -208,7 +208,26 @@ public class TransportService implements BeanLifecycle {
 
 	/** Ends the prisoner's leg, if any (idempotent): despawns its cops and runs the exit {@code reason} calls for. */
 	public void end(UUID prisonerId, End reason) {
-		throw new UnsupportedOperationException("TDD stub");
+		TransportLeg leg = legs.remove(prisonerId);
+		if (leg == null) {
+			return;
+		}
+
+		leg.cops().forEach(this::destroy);
+
+		Player prisoner = onlinePlayers.apply(prisonerId);
+		if (prisoner == null) {
+			return;
+		}
+
+		switch (reason) {
+			case ARRIVE, TIMEOUT -> exits.commit().accept(prisoner);
+			case RESCUED -> exits.release().accept(prisoner, ReleaseReason.RESCUED);
+			case RELOAD -> exits.handBack().accept(prisoner);
+			default -> {
+			}
+		}
+		log.debug("TRANSPORT end {} reason={}", prisoner.getName(), reason);
 	}
 
 	public boolean hasLeg(UUID prisonerId) {
@@ -221,7 +240,13 @@ public class TransportService implements BeanLifecycle {
 
 	/** The leg cop whose body is {@code entity}: the {@code CopManager.addCopResolver} function. */
 	public @Nullable CopNpc legCopOf(@Nullable Entity entity) {
-		throw new UnsupportedOperationException("TDD stub");
+		for (TransportLeg leg : legs.values()) {
+			CopNpc cop = leg.copOf(entity);
+			if (cop != null) {
+				return cop;
+			}
+		}
+		return null;
 	}
 
 	/** A leg cop died (fed by {@code CopDeathEvent}): counts toward the wipe check at once. */
