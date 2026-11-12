@@ -109,6 +109,9 @@ permissions:
       default: true
    gangland.command.bounty.pay:
       default: true
+   # Friend bail (0.22.0): post bail for a jailed friend; the detainment.yml Friend block gates it.
+   gangland.command.bail:
+      default: true
    # Player verbs missing from CM-37 (T-307, 0.17.1); staff children (wanted add/remove/clear, car give, bank resetcap) stay op.
    gangland.command.gang.delete:
       default: true
@@ -303,6 +306,7 @@ permissions:
          gangland.command.gang.bounty: true
          gangland.command.bounty: true
          gangland.command.bounty.pay: true
+         gangland.command.bail: true
          gangland.inventory.gang_stat: true
          gangland.inventory.gang_info: true
          gangland.inventory.alliance_stat: true

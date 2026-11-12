@@ -54,3 +54,15 @@ Slots:
       Name: "&a&lWallet"
       Lore:
          - "&e%money_symbol%%gangland_user_balance%"
+   29:
+      Item: IRON_BARS
+      Name: "&c&lBail a Friend"
+      Lore:
+         - "&7Pay a jailed friend's bail."
+      OnClick:
+         Inventory:
+            Type: anvil
+            Title: "Bail a friend"
+            Text: "Name"
+            Success:
+               Command: "/glw bail %gangland_anvil_output%"

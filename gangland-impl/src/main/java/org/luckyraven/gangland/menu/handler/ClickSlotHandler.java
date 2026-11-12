@@ -1,6 +1,5 @@
 package org.luckyraven.gangland.menu.handler;
 
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -8,10 +7,10 @@ import org.luckyraven.keystone.inventory.click.ClickContext;
 import org.luckyraven.keystone.inventory.click.ClickHandler;
 import org.luckyraven.keystone.inventory.registry.MenuOpener;
 import org.luckyraven.keystone.item.ItemBuilder;
+import org.luckyraven.gangland.menu.InventoryBuilder;
+import org.luckyraven.gangland.menu.condition.ConditionalSlotData;
 import org.luckyraven.gangland.menu.part.Slot;
 
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Handles {@code OnClick} and {@code OnInteract} slot events.
@@ -81,40 +80,24 @@ public class ClickSlotHandler implements SlotEventHandler {
 		ConfigurationSection inventorySection =
 				section.isConfigurationSection("Inventory") ? section.getConfigurationSection("Inventory") : null;
 
-		AnvilSpec anvilSpec = null;
+		ConditionalSlotData.AnvilAction anvilAction = null;
 		if (inventorySection != null && "anvil".equalsIgnoreCase(inventorySection.getString("Type"))) {
 			String successCommand = null;
 			var    successSection = inventorySection.getConfigurationSection("Success");
 			if (successSection != null) successCommand = successSection.getString("Command");
-			anvilSpec = new AnvilSpec(inventorySection.getString("Title", "Enter Text"),
+			anvilAction = new ConditionalSlotData.AnvilAction(inventorySection.getString("Title", "Enter Text"),
 			                          inventorySection.getString("Text", ""), successCommand);
 		}
 
-		final AnvilSpec finalAnvilSpec = anvilSpec;
+		final ConditionalSlotData.AnvilAction finalAnvilAction = anvilAction;
 
 		return (ClickContext ctx) -> {
 			Player player = ctx.player();
 			if (permission != null && !player.hasPermission(permission)) return;
 			if (command != null) player.performCommand(stripSlash(command));
 			if (inventoryName != null) opener.open(player, inventoryName);
-			if (finalAnvilSpec != null) openAnvil(player, finalAnvilSpec);
+			if (finalAnvilAction != null) InventoryBuilder.openAnvil(plugin, null, player, finalAnvilAction);
 		};
 	}
 
-	private void openAnvil(Player player, AnvilSpec spec) {
-		new AnvilGUI.Builder().onClick((slotId, snapshot) -> {
-			if (slotId != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-
-			String output = snapshot.getText();
-
-			if (spec.successCommand() != null) {
-				String command = spec.successCommand().replace("%gangland_anvil_output%", output);
-				snapshot.getPlayer().performCommand(stripSlash(command));
-			}
-
-			return List.of(AnvilGUI.ResponseAction.close());
-		}).text(spec.text()).title(spec.title()).plugin(plugin).open(player);
-	}
-
-	private record AnvilSpec(String title, String text, String successCommand) { }
 }

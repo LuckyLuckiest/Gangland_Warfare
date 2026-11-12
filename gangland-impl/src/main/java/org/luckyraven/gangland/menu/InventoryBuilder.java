@@ -63,7 +63,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	@FunctionalInterface
 	public interface AnvilLauncher {
 
-		void open(JavaPlugin plugin, Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
+		void open(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
 	}
 
 	/** {@code null} = the real AnvilGUI path. */
@@ -71,6 +71,16 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 
 	public static void setAnvilLauncher(@Nullable AnvilLauncher launcher) {
 		anvilLauncher = launcher;
+	}
+
+	/** Opens the anvil for {@code action}; a {@code null} placeholder means no placeholder conversion. */
+	public static void openAnvil(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player,
+	                             ConditionalSlotData.AnvilAction action) {
+		launch(plugin, placeholder, player, action);
+	}
+
+	private static String convert(@Nullable Placeholder placeholder, Player player, String text) {
+		return placeholder == null ? text : placeholder.convert(player, text);
 	}
 
 	/**
@@ -430,8 +440,8 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 
 	private static void openAnvilInventory(JavaPlugin plugin, Placeholder placeholder, Player player,
 	                                ConditionalSlotData.AnvilAction anvilAction) {
-		String title          = placeholder.convert(player, anvilAction.title());
-		String text           = placeholder.convert(player, anvilAction.text());
+		String title          = convert(placeholder, player, anvilAction.title());
+		String text           = convert(placeholder, player, anvilAction.text());
 		String successCommand = anvilAction.successCommand();
 
 		new AnvilGUI.Builder().onClick((slot, stateSnapshot) -> {
@@ -443,7 +453,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 
 			if (successCommand != null) {
 				String command = successCommand.replace("%gangland_anvil_output%", output);
-				command = placeholder.convert(player, command);
+				command = convert(placeholder, player, command);
 
 				if (command.startsWith("/")) command = command.substring(1);
 				stateSnapshot.getPlayer().performCommand(command);

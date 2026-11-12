@@ -70,10 +70,13 @@ import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.Qualifier;
+import org.luckyraven.keystone.cooldown.InMemoryCooldownService;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
+
+import java.time.Clock;
 
 /**
  * CONFIG-phase wiring for cops-n-crooks (NPCs, jails, detainment). Moved from the core {@code CopsAndGadgetsConfig}
@@ -283,8 +286,11 @@ public class CopsNCrooksModuleConfig {
 	@Bean
 	public BailService bailService(DetainmentService detainmentService, DetainmentRegistry detainmentRegistry,
 	                               DetainmentCostsContract costs, DetainmentEconomyContract economy,
-	                               ReleasePipeline releasePipeline, DetainmentSoundContract sounds) {
-		return new BailService(detainmentService, detainmentRegistry, costs, economy, releasePipeline, sounds);
+	                               ReleasePipeline releasePipeline, DetainmentSoundContract sounds,
+	                               DetainmentSettings detainmentSettings) {
+		// 0.22.0 bail: the supplier re-reads detainment.yml on every call, so a reload needs no bean rebuild
+		return new BailService(detainmentService, detainmentRegistry, costs, economy, releasePipeline, sounds,
+		                       detainmentSettings::getFriendBail, new InMemoryCooldownService(), Clock.systemUTC());
 	}
 
 	@Bean
