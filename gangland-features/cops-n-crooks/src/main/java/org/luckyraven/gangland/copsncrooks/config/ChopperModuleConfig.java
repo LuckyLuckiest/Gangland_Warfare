@@ -32,9 +32,11 @@ import org.luckyraven.keystone.flight.FlightService;
 import org.luckyraven.keystone.flight.HoverPilot;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -83,19 +85,26 @@ public class ChopperModuleConfig {
 
 	/** The parts of the chopper: one item part per configured {@code Part}; hitbox-only when none is configured. */
 	static List<FlightPart> parts(ChopperSettings settings) {
+		return parts(settings, new HashSet<>());
+	}
+
+	/** As {@link #parts(ChopperSettings)}; warns once per unknown material name, the names already in {@code warned}. */
+	static List<FlightPart> parts(ChopperSettings settings, Set<String> warned) {
 		List<FlightPart> built = new ArrayList<>();
 
 		for (ChopperSettings.Part part : settings.parts()) {
-			Material material = XMaterial.matchXMaterial(part.material().toUpperCase(Locale.ROOT))
-			                             .map(XMaterial::parseMaterial).orElse(null);
-			if (material == null) {
-				log.warn("Cops.Chopper.Parts: unknown material '{}', part skipped", part.material());
+			String name = part.material().toUpperCase(Locale.ROOT);
+			Material material = XMaterial.matchXMaterial(name).map(XMaterial::parseMaterial).orElse(null);
+			if (material == null || !material.isItem()) {
+				if (warned.add(name)) {
+					log.warn("Cops.Chopper.Parts: unknown material '{}', part skipped", part.material());
+				}
 				continue;
 			}
 
 			ItemStack item = new ItemStack(material);
-			if (part.customModelData() > 0) {
-				ItemMeta meta = item.getItemMeta();
+			ItemMeta meta = item.getItemMeta();
+			if (part.customModelData() > 0 && meta != null) {
 				meta.setCustomModelData(part.customModelData());
 				item.setItemMeta(meta);
 			}
@@ -118,10 +127,11 @@ public class ChopperModuleConfig {
 	static BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher(FlightService flight,
 	                                                                                           Supplier<ChopperSettings> settings) {
 		AtomicBoolean warned = new AtomicBoolean();
+		Set<String>   unknown = new HashSet<>();
 
 		return (centre, anchor) -> {
 			ChopperSettings  s     = settings.get();
-			List<FlightPart> parts = parts(s);
+			List<FlightPart> parts = parts(s, unknown);
 
 			try {
 				return flight.spawn(centre, FlightProfile.helicopter(), parts,
