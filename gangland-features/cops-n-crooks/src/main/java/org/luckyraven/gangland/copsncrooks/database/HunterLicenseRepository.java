@@ -10,7 +10,10 @@ import org.luckyraven.keystone.persistence.repository.AbstractRepository;
 import org.luckyraven.keystone.persistence.repository.Repository;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -31,7 +34,24 @@ public class HunterLicenseRepository extends AbstractRepository<HunterLicense> {
 
 	@Override
 	protected Collection<HunterLicense> doLoadAll() throws SQLException {
-		throw new UnsupportedOperationException("TDD stub");
+		List<HunterLicense> licences = new ArrayList<>();
+
+		for (Object[] row : tableBackend().selectAll()) {
+			String rawUuid = String.valueOf(row[0]);
+			long   expires = ((Number) row[1]).longValue();
+
+			UUID uuid;
+			try {
+				uuid = UUID.fromString(rawUuid);
+			} catch (IllegalArgumentException e) {
+				log.warn("Skipping hunter_license row with a malformed uuid {}", rawUuid);
+				continue;
+			}
+
+			licences.add(new HunterLicense(uuid, expires));
+		}
+
+		return licences;
 	}
 
 	@Override
@@ -46,6 +66,6 @@ public class HunterLicenseRepository extends AbstractRepository<HunterLicense> {
 
 	@Override
 	protected void doDelete(HunterLicense data) throws SQLException {
-		throw new UnsupportedOperationException("TDD stub");
+		tableBackend().delete("player_uuid = ?", data.playerId().toString());
 	}
 }
