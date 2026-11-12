@@ -91,7 +91,10 @@ public class DetainmentRegistry implements BeanLifecycle {
 	 * @since 0.22.0
 	 */
 	public void setCaptor(UUID playerId, @Nullable UUID captor) {
-		throw new UnsupportedOperationException("TDD stub");
+		DetainedPlayer detainedPlayer = detainedPlayers.get(playerId);
+		if (detainedPlayer == null) return;
+		detainedPlayer.setCaptor(captor);
+		detainmentRepository.save(detainedPlayer);
 	}
 
 	@Nullable
