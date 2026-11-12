@@ -7,15 +7,21 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.world.TempBlockSet;
 import org.luckyraven.gangland.copsncrooks.world.TempBlocks;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.HashMap;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -43,6 +49,21 @@ public class RoadblockService implements BeanLifecycle {
 	public record Posted(UUID suspect, List<CopNpc> cops, long despawnAt) {
 	}
 
+	private final JavaPlugin                      plugin;
+	private final Supplier<RoadblockSettings>     settings;
+	private final TempBlocks                      tempBlocks;
+	private final CopSpawnManager                 spawner;
+	private final NpcMarkManager                  markManager;
+	private final ToIntFunction<Player>           stars;
+	private final Function<String, BlockData>     blockData;
+	private final Function<World, RoadFinder.Terrain> terrain;
+	private final LongSupplier                    clock;
+
+	private final SpikeStrips      strips   = new SpikeStrips();
+	private final Map<UUID, Long>  cooldown = new HashMap<>();
+	private final List<Posted>     posted   = new ArrayList<>();
+	private       BukkitTask       task;
+
 	/**
 	 * @param plugin      for the sweep task
 	 * @param settings    the live {@code roadblocks.yml}
@@ -58,6 +79,15 @@ public class RoadblockService implements BeanLifecycle {
 	                        CopSpawnManager spawner, NpcMarkManager markManager, ToIntFunction<Player> stars,
 	                        Function<String, BlockData> blockData, Function<World, RoadFinder.Terrain> terrain,
 	                        LongSupplier clock) {
+		this.plugin = plugin;
+		this.settings = settings;
+		this.tempBlocks = tempBlocks;
+		this.spawner = spawner;
+		this.markManager = markManager;
+		this.stars = stars;
+		this.blockData = blockData;
+		this.terrain = terrain;
+		this.clock = clock;
 	}
 
 	/**
@@ -68,12 +98,79 @@ public class RoadblockService implements BeanLifecycle {
 	 * @return what was placed; {@link Decision#NONE} when nothing
 	 */
 	public Decision decide(Player player, Location from, Location to, double blocksPerSecond) {
-		throw new UnsupportedOperationException("TDD stub");
+		RoadblockSettings s = settings.get();
+		World world = to.getWorld();
+		if (!s.enabled() || world == null) {
+			return Decision.NONE;
+		}
+
+		UUID id = player.getUniqueId();
+		int level = stars.applyAsInt(player);
+		if (level < s.minStars() || blocksPerSecond <= s.minSpeed()) {
+			return Decision.NONE;
+		}
+		long now = clock.getAsLong();
+		Long until = cooldown.get(id);
+		if (until != null && now < until) {
+			return Decision.NONE;
+		}
+
+		boolean spike = level >= s.spike().minStars();
+		int distance = spike ? s.spike().distanceAhead() : s.distanceAhead();
+		int width = spike ? s.spike().width() : s.width();
+		String material = spike ? s.spike().material() : s.barrierMaterial();
+		long restoreMillis = (spike ? s.spike().restoreSeconds() : s.restoreSeconds()) * 1000L;
+
+		List<RoadFinder.Cell> cells = RoadFinder.line(terrain.apply(world), from.getX(), from.getZ(), to.getX(),
+		                                              to.getY(), to.getZ(), distance, width, s.roadMaterials());
+		if (cells.isEmpty()) {
+			return Decision.NONE;
+		}
+		RoadFinder.Cell mid = cells.get(cells.size() / 2);
+		Location centre = new Location(world, mid.x() + 0.5, mid.y(), mid.z() + 0.5);
+		if (spawner.watched(centre)) {
+			return Decision.NONE;
+		}
+
+		BlockData data = blockData.apply(material);
+		if (data == null) {
+			log.warn("Roadblock material {} is unknown, nothing placed", material);
+			return Decision.NONE;
+		}
+		Map<Location, BlockData> changes = new LinkedHashMap<>();
+		for (RoadFinder.Cell cell : cells) {
+			changes.put(new Location(world, cell.x(), cell.y(), cell.z()), data);
+		}
+		TempBlockSet set = tempBlocks.place(spike ? "spike" : "roadblock", changes, restoreMillis);
+		if (set == null) {
+			return Decision.NONE;
+		}
+		cooldown.put(id, now + s.cooldownSeconds() * 1000L);
+
+		if (spike) {
+			strips.add(set);
+			log.debug("SPIKE place {} at={},{},{}", player.getName(), mid.x(), mid.y(), mid.z());
+			return Decision.SPIKE;
+		}
+		int staffed = staff(id, level, from, to, world, cells, centre, set, s.staffCops());
+		log.debug("ROADBLOCK place {} at={},{},{} width={} staff={}", player.getName(), mid.x(), mid.y(), mid.z(),
+		          cells.size(), staffed);
+		return Decision.BARRIER;
+	}
+
+	/** Spawns the barrier's staff; filled by the staff chunk. */
+	private int staff(UUID suspect, int level, Location from, Location to, World world, List<RoadFinder.Cell> cells,
+	                  Location centre, TempBlockSet set, int wanted) {
+		return 0;
+	}
+
+	private static Location spot(World world, RoadFinder.Cell cell, int offsetX, int offsetZ) {
+		return new Location(world, cell.x() + offsetX + 0.5, cell.y(), cell.z() + offsetZ + 0.5);
 	}
 
 	/** Whether {@code vehicle}'s move {@code from -> to} just crossed a live strip (any car's, once per strip). */
 	public boolean spikeHit(Entity vehicle, Location from, Location to) {
-		throw new UnsupportedOperationException("TDD stub");
+		return strips.hit(vehicle.getUniqueId(), from, to, clock.getAsLong());
 	}
 
 	/** One 20-tick pass: despawns staff past their time, drops invalid ones, ticks the rest, prunes spent strips. */
@@ -93,12 +190,12 @@ public class RoadblockService implements BeanLifecycle {
 
 	/** The posted staff sets still registered. */
 	public List<Posted> posted() {
-		throw new UnsupportedOperationException("TDD stub");
+		return List.copyOf(posted);
 	}
 
 	/** The spike strips still registered. */
 	public int stripCount() {
-		throw new UnsupportedOperationException("TDD stub");
+		return strips.size();
 	}
 
 	@Override
