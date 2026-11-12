@@ -100,6 +100,7 @@ public class K9Controller {
 		if (unit != null) {
 			unit.dog().tick();
 			unit.dog().refreshBody();
+			if (!repairHandler(id, unit)) return;
 			runState(target, unit, s, clock.getAsLong());
 			return;
 		}
@@ -327,6 +328,7 @@ public class K9Controller {
 			trails.computeIfAbsent(p.getUniqueId(), k -> new ScentTrail(settings().scentSeconds()))
 			      .sample(p.getLocation(), p.isInWater(), now);
 		}
+		for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) repairHandler(e.getKey(), e.getValue());
 	}
 
 	public void start() {
@@ -368,10 +370,87 @@ public class K9Controller {
 	}
 
 	public void onDogHit(K9Unit unit, Player attacker) {
-		throw new UnsupportedOperationException("TDD stub");
+		copManager.onCopAttackedAlert(unit.handler(), attacker);
 	}
 
 	public void onDogDeath(K9Unit unit, @Nullable Player killer) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID id = idOf(unit);
+		if (id == null) return;
+		if (seenDeath(unit, settings().answerRadius())) {
+			radio.sayAs(unit.group(), unit.handler(), "K9_Down", Map.of());
+			if (killer != null) copManager.onCopAttackedAlert(unit.handler(), killer);
+			closeUnit(id, unit);
+		} else if (unit.worried()) {
+			closeUnit(id, unit);
+		} else {
+			unit.dogDownUnseen();
+			unit.dog().destroy(marks::removeMark);
+		}
+	}
+
+	private boolean seenDeath(K9Unit unit, double radius) {
+		if (unit.state() == K9Unit.State.HEEL) return true;
+		LivingEntity body = unit.dog().getEntity();
+		if (body == null) return false;
+		for (CopNpc cop : unit.group().getCops()) {
+			if (cop.isValid() && cop.canSee(body, radius)) return true;
+		}
+		return unit.handler().isValid() && unit.handler().canSee(body, radius);
+	}
+
+	private @Nullable UUID idOf(K9Unit unit) {
+		for (Map.Entry<UUID, K9Unit> e : units.entrySet()) {
+			if (e.getValue() == unit) return e.getKey();
+		}
+		return null;
+	}
+
+	private String nameOf(UUID id) {
+		Player p = plugin.getServer().getPlayer(id);
+		return p == null ? id.toString() : p.getName();
+	}
+
+	/** Drops the pair, logs the closed line and destroys the dog unless an unseen death already did. */
+	private void closeUnit(UUID id, K9Unit unit) {
+		units.remove(id);
+		LivingEntity body = unit.dog().getEntity();
+		if (body == null) body = unit.handler().getEntity();
+		String at = "-";
+		if (body != null) {
+			Location l = body.getLocation();
+			at = l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ();
+		}
+		log.debug("K9 {} state=closed handler={} dog={} at={}", nameOf(id), unit.handler().getNpc().getId(),
+		          unit.dog().getNpc().getId(), at);
+		if (!unit.dogDown()) unit.dog().destroy(marks::removeMark);
+	}
+
+	/** Hands the dog to the nearest pursuing cop when its handler is gone; closes the pair when nobody is left. */
+	private boolean repairHandler(UUID id, K9Unit unit) {
+		CopNpc old = unit.handler();
+		if (old.isValid() && !old.isMarkedForRemoval() && unit.group().getCops().contains(old)
+		    && old.getCurrentState() != CopState.RETURNING) return true;
+		LivingEntity dogBody = unit.dog().getEntity();
+		Location     dogAt   = dogBody == null ? null : dogBody.getLocation();
+		CopNpc       best    = null;
+		double       bestD   = Double.MAX_VALUE;
+		for (CopNpc cop : unit.group().getCops()) {
+			if (cop == old || !cop.isValid() || cop.isMarkedForRemoval()) continue;
+			if (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT) continue;
+			LivingEntity body = cop.getEntity();
+			if (body == null) continue;
+			double d = dogAt == null ? 0.0 : distance(dogAt, body.getLocation());
+			if (best == null || d < bestD) {
+				best  = cop;
+				bestD = d;
+			}
+		}
+		if (best == null) {
+			closeUnit(id, unit);
+			return false;
+		}
+		unit.handOver(best);
+		log.debug("K9 {} handover handler={}", nameOf(id), best.getNpc().getId());
+		return true;
 	}
 }
