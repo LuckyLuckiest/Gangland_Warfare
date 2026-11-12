@@ -1,8 +1,11 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 import org.luckyraven.gangland.copsncrooks.npc.police.dispatch.Dispatcher;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.EvasionClock;
 import org.luckyraven.gangland.copsncrooks.wanted.payroll.PayrollBuffs;
+import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserLookupContract;
 import org.luckyraven.gangland.data.gang.GangMembership;
 import org.luckyraven.gangland.data.region.PlaceNames;
@@ -20,11 +23,23 @@ import org.luckyraven.keystone.bean.Phase;
 @Configuration(phase = Phase.CONFIG)
 public class PayrollModuleConfig {
 
-	/** TDD stub: the payroll lane builds the buffs and calls {@code setEtaScale} / {@code setRadiusScale}. */
 	@Bean
 	public PayrollBuffs payrollBuffs(PlaceNames places, UserLookupContract users, GangMembership membership,
-	                                 ActiveBuffManager buffs, PowerupRegistry registry, Dispatcher dispatcher,
+	                                 ActiveBuffManager activeBuffs, PowerupRegistry registry, Dispatcher dispatcher,
 	                                 EvasionClock clock) {
-		throw new UnsupportedOperationException("TDD stub");
+		PayrollBuffs buffs = new PayrollBuffs(places, player -> {
+			User<Player> user = users.findByPlayer(player);
+			return user == null || !user.hasGang() ? -1 : user.getGangId();
+		}, membership::gangsAllied, activeBuffs::effectiveMultiplier, registry::payrollLimits);
+
+		dispatcher.setEtaScale(player -> {
+			Location at = player.getLocation();
+			return at == null ? 1.0 : buffs.dispatchScale(player, at);
+		});
+		clock.setRadiusScale(player -> {
+			Location at = player.getLocation();
+			return at == null ? 1.0 : buffs.searchScale(player, at);
+		});
+		return buffs;
 	}
 }
