@@ -1,8 +1,13 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.roadblock;
 
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.luckyraven.gangland.copsncrooks.world.TempBlockSet;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -13,9 +18,11 @@ import java.util.UUID;
  */
 public final class SpikeStrips {
 
+	private final List<Strip> strips = new ArrayList<>();
+
 	/** Registers the strip made of {@code set}'s blocks; it is live until the set's restore time. */
 	public void add(TempBlockSet set) {
-		throw new UnsupportedOperationException("TDD stub");
+		strips.add(new Strip(set, new HashSet<>()));
 	}
 
 	/**
@@ -25,16 +32,61 @@ public final class SpikeStrips {
 	 * another car is true.
 	 */
 	public boolean hit(UUID vehicleId, Location from, Location to, long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		boolean result = false;
+		for (Strip strip : strips) {
+			if (now < strip.set().restoreAtMillis() && !strip.hitBy().contains(vehicleId)
+			    && crosses(strip.set(), from, to)) {
+				strip.hitBy().add(vehicleId);
+				result = true;
+			}
+		}
+		return result;
 	}
 
 	/** Forgets every strip whose restore time is at or before {@code now}. */
 	public void prune(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		strips.removeIf(strip -> now >= strip.set().restoreAtMillis());
 	}
 
 	/** How many strips are registered (live or not yet pruned). */
 	public int size() {
-		throw new UnsupportedOperationException("TDD stub");
+		return strips.size();
+	}
+
+	private static boolean crosses(TempBlockSet set, Location from, Location to) {
+		World world = from.getWorld();
+		for (Location block : set.blocks()) {
+			World blockWorld = block.getWorld();
+			if (blockWorld == null || !blockWorld.equals(world) || !blockWorld.equals(to.getWorld())) {
+				continue;
+			}
+			double distanceSquared = distanceSquaredToSegment(block.getX() + 0.5, block.getY() + 0.5,
+			                                                  block.getZ() + 0.5, from, to);
+			if (distanceSquared <= 1.0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Squared 3D distance from the point to the segment {@code from -> to}; a zero-length segment is its start. */
+	private static double distanceSquaredToSegment(double px, double py, double pz, Location from, Location to) {
+		double dx = to.getX() - from.getX();
+		double dy = to.getY() - from.getY();
+		double dz = to.getZ() - from.getZ();
+		double lengthSquared = dx * dx + dy * dy + dz * dz;
+		double t = 0.0;
+		if (lengthSquared > 0.0) {
+			t = ((px - from.getX()) * dx + (py - from.getY()) * dy + (pz - from.getZ()) * dz) / lengthSquared;
+			t = Math.max(0.0, Math.min(1.0, t));
+		}
+		double cx = from.getX() + t * dx - px;
+		double cy = from.getY() + t * dy - py;
+		double cz = from.getZ() + t * dz - pz;
+		return cx * cx + cy * cy + cz * cz;
+	}
+
+	/** One laid strip and the cars it has already spent itself on. */
+	private record Strip(TempBlockSet set, Set<UUID> hitBy) {
 	}
 }
