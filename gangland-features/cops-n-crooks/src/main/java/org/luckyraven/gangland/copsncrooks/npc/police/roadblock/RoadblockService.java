@@ -71,6 +71,8 @@ public class RoadblockService implements BeanLifecycle {
 	private final SpikeStrips      strips   = new SpikeStrips();
 	private final Map<UUID, Long>  cooldown = new HashMap<>();
 	private final List<Posted>     posted   = new ArrayList<>();
+	/** Suspect names for the despawn log, filled when a barrier is staffed. */
+	private final Map<UUID, String> names   = new HashMap<>();
 	private       BukkitTask       task;
 	private       Predicate<UUID>  ceaseFire = id -> false;
 
@@ -162,6 +164,7 @@ public class RoadblockService implements BeanLifecycle {
 			log.debug("SPIKE place {} at={},{},{}", player.getName(), mid.x(), mid.y(), mid.z());
 			return Decision.SPIKE;
 		}
+		names.put(id, player.getName());
 		int staffed = staff(id, level, from, to, world, cells, centre, set, s.staffCops());
 		log.debug("ROADBLOCK place {} at={},{},{} width={} staff={}", player.getName(), mid.x(), mid.y(), mid.z(),
 		          cells.size(), staffed);
@@ -183,11 +186,18 @@ public class RoadblockService implements BeanLifecycle {
 		int bz = (int) Math.round(dz / len);
 		int tier = spawner.getTierForWantedLevel(level);
 
+		RoadFinder.Terrain t = terrain.apply(world);
 		List<CopNpc> cops = new ArrayList<>();
 		int count = Math.min(wanted, cells.size());
 		for (int i = 0; i < count; i++) {
 			int index = i % 2 == 0 ? i / 2 : cells.size() - 1 - i / 2;
 			Location spot = spot(world, cells.get(index), bx, bz);
+			int sx = spot.getBlockX();
+			int sz = spot.getBlockZ();
+			int y = cells.get(index).y();
+			if (!t.air(sx, y, sz) || !t.air(sx, y + 1, sz) || !t.solid(sx, y - 1, sz)) {
+				continue;
+			}
 			if (spawner.watched(spot)) {
 				continue;
 			}
@@ -211,7 +221,8 @@ public class RoadblockService implements BeanLifecycle {
 
 	/** Whether {@code vehicle}'s move {@code from -> to} just crossed a live strip (any car's, once per strip). */
 	public boolean spikeHit(Entity vehicle, Location from, Location to) {
-		return strips.hit(vehicle.getUniqueId(), from, to, clock.getAsLong());
+		return strips.hit(vehicle.getUniqueId(), from, to, clock.getAsLong(),
+		                  loc -> tempBlocks.isTemporary(loc.getBlock()));
 	}
 
 	/** One 20-tick pass: despawns staff past their time, drops invalid ones, ticks the rest, prunes spent strips. */
@@ -290,7 +301,8 @@ public class RoadblockService implements BeanLifecycle {
 		for (CopNpc cop : set.cops()) {
 			destroy(cop);
 		}
-		log.debug("ROADBLOCK staff despawn {} n={} reason={}", set.suspect(), set.cops().size(), reason);
+		log.debug("ROADBLOCK staff despawn {} n={} reason={}", names.getOrDefault(set.suspect(), set.suspect().toString()),
+		          set.cops().size(), reason);
 	}
 
 	private void cancelTask() {
@@ -307,6 +319,7 @@ public class RoadblockService implements BeanLifecycle {
 		posted.clear();
 		strips.prune(Long.MAX_VALUE);
 		cooldown.clear();
+		names.clear();
 	}
 
 	/** The posted staff sets still registered. */
