@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.dispatch;
 
+import lombok.CustomLog;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -11,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 
 import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 
 import static java.util.Objects.requireNonNullElse;
 
@@ -20,6 +22,7 @@ import static java.util.Objects.requireNonNullElse;
  *
  * @since 0.16.0
  */
+@CustomLog
 public final class Dispatcher {
 
 	private final StationRegistry             stations;
@@ -28,6 +31,17 @@ public final class Dispatcher {
 	public Dispatcher(StationRegistry stations, Supplier<CopConfigProvider> config) {
 		this.stations = stations;
 		this.config   = config;
+	}
+
+	/** Precinct payroll ETA scale (0.22.0); defaults to 1.0 so existing ETAs are unchanged. */
+	private volatile ToDoubleFunction<Player> etaScale = player -> 1.0;
+
+	/**
+	 * Multiplier on a plan's ETA for a target (precinct payroll, 0.22.0). Non-finite or non-positive results count as
+	 * 1.0; {@code null} restores the default (always 1.0).
+	 */
+	public void setEtaScale(@Nullable ToDoubleFunction<Player> etaScale) {
+		this.etaScale = etaScale == null ? player -> 1.0 : etaScale;
 	}
 
 	/** The station a unit leaves from ({@code null} = the ring around the target) and its ETA in ms. */
@@ -72,9 +86,19 @@ public final class Dispatcher {
 			HandoffSettings handoff = requireNonNullElse(provider == null ? null : provider.getHandoffSettings(),
 			                                             HandoffSettings.DEFAULT);
 			long            aheadEta = dispatch.etaMs(aheadD);
-			if (aheadEta <= nearestEta + handoff.biasSeconds() * 1000L) return new Plan(ahead, aheadEta);
+			if (aheadEta <= nearestEta + handoff.biasSeconds() * 1000L) {
+				return new Plan(ahead, Math.round(aheadEta * scale(target)));
+			}
 		}
-		return new Plan(nearest, nearestEta);
+		return new Plan(nearest, Math.round(nearestEta * scale(target)));
+	}
+
+	/** Payroll multiplier for the target; non-finite or non-positive results count as 1.0. */
+	private double scale(Player target) {
+		double v = etaScale.applyAsDouble(target);
+		if (!Double.isFinite(v) || v <= 0) return 1.0;
+		if (v != 1.0) log.debug("PAYROLL dispatch {} x{}", target.getName(), v);
+		return v;
 	}
 
 	private static double horizontal(Location a, Location b) {

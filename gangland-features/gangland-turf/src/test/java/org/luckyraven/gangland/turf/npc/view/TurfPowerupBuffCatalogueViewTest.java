@@ -364,6 +364,18 @@ class TurfPowerupBuffCatalogueViewTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 payroll: precinct delay 1.5 reads 'Police take 50% longer to arrive'")
+	void effectLine_dispatchDelay() throws Exception {
+		assertFriendly(EffectType.DISPATCH_DELAY, 1.5, "Effect: Police take 50% longer to arrive");
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: blind eye 0.75 reads 'Police search zone 25% smaller'")
+	void effectLine_searchZone() throws Exception {
+		assertFriendly(EffectType.SEARCH_ZONE_SCALE, 0.75, "Effect: Police search zone 25% smaller");
+	}
+
+	@Test
 	@DisplayName("the lore follows DESIGN 6.4: description, blank, effect, duration in time words, cost")
 	void lore_order() throws Exception {
 		PowerupDefinition def = new PowerupDefinition("x", "&6x", BigDecimal.valueOf(500),
