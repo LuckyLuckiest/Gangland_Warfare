@@ -20,6 +20,7 @@ import org.luckyraven.gangland.copsncrooks.config.StandoffModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SurrenderModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.OverwatchModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SightModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerModuleConfig;
@@ -52,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CopsNCrooksModuleTest {
 
 	@Test
-	@DisplayName("configure registers the twenty-seven configuration classes (0.20.0 eleven seams, 0.21.0 seven shells) and the three packages")
+	@DisplayName("configure registers the twenty-six configuration classes (0.20.0 eleven seams, 0.21.0 seven shells) and the three packages")
 	void configure_declaresConfigsAndPackages() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -67,10 +68,22 @@ class CopsNCrooksModuleTest {
 				WitnessModuleConfig.class, DisguiseModuleConfig.class, PatrolModuleConfig.class,
 				TrackerModuleConfig.class, ScannerModuleConfig.class, SightModuleConfig.class,
 				OverwatchModuleConfig.class, ScannerMapModuleConfig.class,
-				BagModuleConfig.class, LookoutModuleConfig.class), registrations.configurations());
+				BagModuleConfig.class, LookoutModuleConfig.class, K9ModuleConfig.class), registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
 		assertEquals(List.of(CopsNCrooksModule.REPOSITORY_PACKAGE), registrations.repositoryPackages());
+	}
+
+	@Test
+	@DisplayName("configure_declaresK9ModuleConfig: K9ModuleConfig is registered once, after the 0.22.0/0.21.0 entries (0.23.0 k9)")
+	void configure_declaresK9ModuleConfig() {
+		ModuleRegistrations registrations = new ModuleRegistrations();
+
+		new CopsNCrooksModule().configure(registrations);
+
+		List<Class<?>> configurations = registrations.configurations();
+		assertEquals(1, configurations.stream().filter(K9ModuleConfig.class::equals).count());
+		assertTrue(configurations.indexOf(K9ModuleConfig.class) > configurations.indexOf(LookoutModuleConfig.class));
 	}
 
 	@Test

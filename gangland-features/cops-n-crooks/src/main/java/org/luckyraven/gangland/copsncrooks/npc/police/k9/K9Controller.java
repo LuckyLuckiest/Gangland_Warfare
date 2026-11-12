@@ -91,6 +91,14 @@ public class K9Controller {
 		     (npc, at) -> new K9Dog(plugin, npc, at, provider.get(), provider.get().getK9Settings(), marks));
 	}
 
+	public K9Controller(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
+	                    CopSpawnManager spawns, CopRadio radio, NpcMarkManager marks, DownedTargetFilter downed,
+	                    ToIntFunction<Player> levelOf, LongSupplier clock) {
+		this(plugin, provider, copManager, spawns, radio, marks, downed, levelOf, clock, at -> {
+			throw new UnsupportedOperationException("TDD stub");
+		});
+	}
+
 	private K9Settings settings() {
 		return provider.get().getK9Settings();
 	}
