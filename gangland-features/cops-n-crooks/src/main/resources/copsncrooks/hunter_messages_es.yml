@@ -1,0 +1,25 @@
+# 0.22.0 cazarrecompensas: los textos del chat de la partida de caza, el título de captura y el comando de envío de admin.
+# Los códigos de color & funcionan. %player% lo rellena el plugin con el nombre del jugador.
+Hunters:
+   # Los textos y títulos de la partida de cazarrecompensas
+   Messages:
+      # Se dice en el chat cuando la partida sale tras de ti
+      Posse_Out: "&c&lCAZARRECOMPENSAS &7te persiguen"
+      # Se dice en el chat cuando la partida se rinde y se va tras perder tu rastro
+      Posse_Gave_Up: "&7Los cazarrecompensas perdieron tu rastro y se fueron"
+      # Se dice en el chat cuando la partida se retira porque terminó la persecución
+      Posse_Stood_Down: "&7Los cazarrecompensas se retiraron"
+      # El título que aparece cuando un cazarrecompensas te captura con vida
+      Captured_Title: "&c&lCAPTURADO"
+      # El subtítulo que aparece bajo el título de captura
+      Captured_Subtitle: "&7Un cazarrecompensas te llevó vivo"
+      # Se dice a un admin que usa /glw hunter send sin el permiso
+      Send_No_Permission: "&cNo tienes permiso para enviar cazarrecompensas."
+      # Se dice a un admin cuando /glw hunter send envió una partida; %player% es el objetivo
+      Send_Sent: "&aCazarrecompensas salen tras %player%."
+      # Se dice a un admin cuando /glw hunter send no pudo enviar una partida; %player% es el objetivo
+      Send_Failed: "&cNo se pudo enviar cazarrecompensas tras %player%."
+      # Se dice a un admin cuando /glw hunter send nombra a un jugador que no está conectado; %player% es el nombre escrito
+      Send_Player_Not_Found: "&cNo hay ningún jugador llamado %player% conectado."
+      # Se dice a un admin que usa /glw hunter send sin nombrar a ningún jugador
+      Send_Usage: "&cUso: /glw hunter send <jugador>"

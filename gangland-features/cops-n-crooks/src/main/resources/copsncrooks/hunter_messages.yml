@@ -1,0 +1,25 @@
+# 0.22.0 bounty hunters: the text of the posse's chat lines, the captured title and the admin send command.
+# & colour codes work. %player% is filled in by the plugin with the player's name.
+Hunters:
+   # The lines and titles of the bounty hunter posse
+   Messages:
+      # Said in chat when the posse rides out after you
+      Posse_Out: "&c&lBOUNTY HUNTERS &7are riding out after you"
+      # Said in chat when the posse gives up and leaves after losing your trail
+      Posse_Gave_Up: "&7The bounty hunters lost your trail and rode off"
+      # Said in chat when the posse stands down because the chase ended
+      Posse_Stood_Down: "&7The bounty hunters stood down"
+      # The title shown when a bounty hunter captures you alive
+      Captured_Title: "&c&lCAPTURED"
+      # The subtitle shown under the captured title
+      Captured_Subtitle: "&7A bounty hunter brought you in alive"
+      # Said to an admin who runs /glw hunter send without the permission
+      Send_No_Permission: "&cYou do not have permission to send bounty hunters."
+      # Said to an admin when /glw hunter send dispatched a posse; %player% is the target
+      Send_Sent: "&aBounty hunters are riding out after %player%."
+      # Said to an admin when /glw hunter send could not dispatch a posse; %player% is the target
+      Send_Failed: "&cNo bounty hunters could ride out after %player%."
+      # Said to an admin when /glw hunter send names a player who is not online; %player% is the name typed
+      Send_Player_Not_Found: "&cNo player named %player% is online."
+      # Said to an admin who runs /glw hunter send with no player named
+      Send_Usage: "&cUsage: /glw hunter send <player>"
