@@ -70,6 +70,7 @@ public class RecordModuleConfig {
 	}
 
 	/** P-RECOG-1: recognition of a record holder by a cop that sees him (0.22.0 lane recognized). */
+	@Bean
 	public RecognitionTick recognitionTick(JavaPlugin plugin, @Qualifier("online") UserManager<Player> users,
 	                                       WantedStars stars, CriminalRecord record, RecordSettings.Source settings,
 	                                       RecordMessages messages, PlaceNames places, CopManager copManager,
@@ -80,6 +81,7 @@ public class RecordModuleConfig {
 	}
 
 	/** P-RECOG-2: cops shoot first at a wanted player over the Dead-or-Alive line (0.22.0 lane recognized). */
+	@Bean
 	public DeadOrAlive deadOrAlive(JavaPlugin plugin, @Qualifier("online") UserManager<Player> users,
 	                               CriminalRecord record, RecordSettings.Source settings, RecordMessages messages,
 	                               PlaceNames places, CopManager copManager, CopRadio copRadio) {
