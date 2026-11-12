@@ -4,11 +4,13 @@ import org.bukkit.Location;
 import org.luckyraven.gangland.copsncrooks.place.AdminRegion;
 import org.luckyraven.gangland.copsncrooks.place.AdminRegionRegistry;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The cell block, quarry and yard of each jail, kept as admin regions named {@code jail-<id>-<part>} tagged
- * {@code jail_<part>} in the existing {@code cop_region} table (TDD skeleton, cnc22 jail).
+ * {@code jail_<part>} in the existing {@code cop_region} table.
  *
  * @since 0.22.0
  */
@@ -22,19 +24,22 @@ public class JailVolumes {
 
 		/** {@code cells}, {@code quarry} or {@code yard}. */
 		public String lower() {
-			throw new UnsupportedOperationException("TDD stub");
+			return name().toLowerCase(Locale.ROOT);
 		}
 
 		/** The region tag: {@code jail_cells}, {@code jail_quarry} or {@code jail_yard}. */
 		public String tag() {
-			throw new UnsupportedOperationException("TDD stub");
+			return "jail_" + lower();
 		}
 
 		/** The region name: {@code jail-<id>-<part>}. */
 		public String regionName(int jailId) {
-			throw new UnsupportedOperationException("TDD stub");
+			return "jail-" + jailId + "-" + lower();
 		}
 	}
+
+	private static final String RESTRICTED_TAG    = "restricted";
+	private static final String RESTRICTED_SUFFIX = "-restricted";
 
 	private final AdminRegionRegistry regions;
 
@@ -44,12 +49,17 @@ public class JailVolumes {
 
 	/** {@code at} lies inside the {@code part} of jail {@code jailId}; false for a null world or no such volume. */
 	public boolean contains(int jailId, Part part, Location at) {
-		throw new UnsupportedOperationException("TDD stub");
+		AdminRegion region = find(jailId, part);
+		if (region == null || at.getWorld() == null) return false;
+		if (!region.getWorld().equals(at.getWorld().getName())) return false;
+		return region.toPlace().contains(at);
 	}
 
 	/** The parts of {@code jailId} that have a volume, in {@link Part} order. */
 	public List<Part> list(int jailId) {
-		throw new UnsupportedOperationException("TDD stub");
+		List<Part> parts = new ArrayList<>();
+		for (Part part : Part.values()) if (find(jailId, part) != null) parts.add(part);
+		return parts;
 	}
 
 	/**
@@ -60,6 +70,26 @@ public class JailVolumes {
 	 * @throws IllegalArgumentException when a corner has no world or the corners are in different worlds
 	 */
 	public AdminRegion save(int jailId, Part part, Location corner1, Location corner2) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (corner1.getWorld() == null || corner2.getWorld() == null ||
+		    !corner1.getWorld().equals(corner2.getWorld()))
+			throw new IllegalArgumentException("both corners must be in the same world");
+
+		String name = part.regionName(jailId);
+		removeNamed(name);
+		if (part == Part.CELLS) removeNamed(name + RESTRICTED_SUFFIX);
+
+		AdminRegion region = regions.create(name, corner1, corner2, part.tag());
+		if (part == Part.CELLS) regions.create(name + RESTRICTED_SUFFIX, corner1, corner2, RESTRICTED_TAG);
+		return region;
+	}
+
+	private AdminRegion find(int jailId, Part part) {
+		String name = part.regionName(jailId);
+		for (AdminRegion region : regions.withTag(part.tag())) if (region.getName().equals(name)) return region;
+		return null;
+	}
+
+	private void removeNamed(String name) {
+		for (AdminRegion region : regions.all()) if (region.getName().equals(name)) regions.remove(region.getId());
 	}
 }
