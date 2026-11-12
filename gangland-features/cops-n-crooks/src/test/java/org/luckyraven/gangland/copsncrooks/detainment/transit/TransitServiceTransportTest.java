@@ -174,4 +174,14 @@ class TransitServiceTransportTest {
 		verify(transport, never()).start(any());
 		verify(scheduler).runTaskLater(eq(plugin), any(Runnable.class), anyLong());
 	}
+
+	@Test
+	@DisplayName("M3: a RuntimeException from transport.start still runs the shipped timer (judge-fix r1)")
+	void transportThrows_shippedTimerRuns() {
+		when(transport.start(player)).thenThrow(new IllegalStateException("boom"));
+
+		service.schedule(player);
+
+		verify(scheduler).runTaskLater(eq(plugin), any(Runnable.class), eq(400L));
+	}
 }

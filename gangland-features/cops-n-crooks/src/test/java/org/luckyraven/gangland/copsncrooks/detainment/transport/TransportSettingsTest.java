@@ -107,4 +107,11 @@ class TransportSettingsTest {
 	void load_nullHandler_default() {
 		assertEquals(TransportSettings.DEFAULT, TransportSettings.load(mock(FileManager.class)));
 	}
+
+	@Test
+	@DisplayName("M7: Escort_Size has an upper bound of 8: 8 is read as is, 500 reads as 8 (judge-fix r1)")
+	void escortSize_isCapped() throws Exception {
+		assertEquals(8, TransportSettings.from(yaml("Transport:\n   Escort_Size: 8\n")).escortSize());
+		assertEquals(8, TransportSettings.from(yaml("Transport:\n   Escort_Size: 500\n")).escortSize());
+	}
 }
