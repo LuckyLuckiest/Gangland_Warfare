@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * 0.22.0 lane roadblocks: the spike strips laid for each suspect and the "did this car just cross one" test.
@@ -32,10 +33,18 @@ public final class SpikeStrips {
 	 * another car is true.
 	 */
 	public boolean hit(UUID vehicleId, Location from, Location to, long now) {
+		return hit(vehicleId, from, to, now, block -> true);
+	}
+
+	/**
+	 * As {@link #hit(UUID, Location, Location, long)}, but a strip block counts only while {@code intact} accepts it;
+	 * a block that is no longer a temporary spike strip block (already restored or replaced) is skipped.
+	 */
+	public boolean hit(UUID vehicleId, Location from, Location to, long now, Predicate<Location> intact) {
 		boolean result = false;
 		for (Strip strip : strips) {
 			if (now < strip.set().restoreAtMillis() && !strip.hitBy().contains(vehicleId)
-			    && crosses(strip.set(), from, to)) {
+			    && crosses(strip.set(), from, to, intact)) {
 				strip.hitBy().add(vehicleId);
 				result = true;
 			}
@@ -53,11 +62,12 @@ public final class SpikeStrips {
 		return strips.size();
 	}
 
-	private static boolean crosses(TempBlockSet set, Location from, Location to) {
+	private static boolean crosses(TempBlockSet set, Location from, Location to, Predicate<Location> intact) {
 		World world = from.getWorld();
 		for (Location block : set.blocks()) {
 			World blockWorld = block.getWorld();
-			if (blockWorld == null || !blockWorld.equals(world) || !blockWorld.equals(to.getWorld())) {
+			if (blockWorld == null || !blockWorld.equals(world) || !blockWorld.equals(to.getWorld())
+			    || !intact.test(block)) {
 				continue;
 			}
 			double distanceSquared = distanceSquaredToSegment(block.getX() + 0.5, block.getY() + 0.5,
