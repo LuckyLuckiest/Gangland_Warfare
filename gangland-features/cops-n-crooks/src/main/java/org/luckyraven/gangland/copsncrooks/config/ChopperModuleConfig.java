@@ -1,13 +1,18 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperBody;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperController;
+import org.luckyraven.gangland.copsncrooks.npc.police.chopper.FlightChopperBody;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
@@ -20,10 +25,15 @@ import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.flight.FlightPart;
+import org.luckyraven.keystone.flight.FlightProfile;
 import org.luckyraven.keystone.flight.FlightService;
+import org.luckyraven.keystone.flight.HoverPilot;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
@@ -64,13 +74,58 @@ public class ChopperModuleConfig {
 
 	/** The parts of the chopper: one item part per configured {@code Part}; hitbox-only when none is configured. */
 	static List<FlightPart> parts(ChopperSettings settings) {
-		throw new UnsupportedOperationException("TDD stub");
+		List<FlightPart> built = new ArrayList<>();
+
+		for (ChopperSettings.Part part : settings.parts()) {
+			Material material = XMaterial.matchXMaterial(part.material().toUpperCase(Locale.ROOT))
+			                             .map(XMaterial::parseMaterial).orElse(null);
+			if (material == null) {
+				log.warn("Cops.Chopper.Parts: unknown material '{}', part skipped", part.material());
+				continue;
+			}
+
+			ItemStack item = new ItemStack(material);
+			if (part.customModelData() > 0) {
+				ItemMeta meta = item.getItemMeta();
+				meta.setCustomModelData(part.customModelData());
+				item.setItemMeta(meta);
+			}
+			built.add(new FlightPart(item, part.right(), part.up(), part.forward(), part.small()));
+		}
+
+		if (built.isEmpty()) {
+			built.add(new FlightPart(null, 0, 0, 0, false));
+		}
+		return built;
+	}
+
+	/** The custom model data of a built part (0 when none, or for the hitbox-only part). */
+	static int modelData(FlightPart part) {
+		ItemMeta meta = part.item() == null ? null : part.item().getItemMeta();
+		return meta != null && meta.hasCustomModelData() ? meta.getCustomModelData() : 0;
 	}
 
 	/** (centre, anchor) to a flying body; the settings are read on every launch. */
 	static BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher(FlightService flight,
 	                                                                                           Supplier<ChopperSettings> settings) {
-		throw new UnsupportedOperationException("TDD stub");
+		AtomicBoolean warned = new AtomicBoolean();
+
+		return (centre, anchor) -> {
+			ChopperSettings  s     = settings.get();
+			List<FlightPart> parts = parts(s);
+
+			try {
+				return flight.spawn(centre, FlightProfile.helicopter(), parts,
+				                    new HoverPilot(anchor, s.above(), s.orbitRadius(), s.orbitSeconds()))
+				             .map(body -> new FlightChopperBody(body, parts.stream().map(ChopperModuleConfig::modelData)
+				                                                           .toList()));
+			} catch (IllegalArgumentException exception) {
+				if (warned.compareAndSet(false, true)) {
+					log.warn("Cops.Chopper.Parts: the chopper cannot be built ({}); retrying every launch", exception.getMessage());
+				}
+				return Optional.empty();
+			}
+		};
 	}
 
 	@PostConstruct
