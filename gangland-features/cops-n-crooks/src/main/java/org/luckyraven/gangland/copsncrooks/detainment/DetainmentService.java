@@ -185,6 +185,11 @@ public class DetainmentService {
 	private void applyVisuals(Player player, boolean forceInventoryClose) {
 		if (forceInventoryClose) player.closeInventory();
 
+		if (getState(player) != DetainmentState.HANDCUFFED && !blindInJail.getAsBoolean()) {
+			clearVisuals(player);
+			return;
+		}
+
 		applyEffect(player, XPotion.SLOWNESS, 4);
 		applyEffect(player, XPotion.BLINDNESS, 1);
 	}
