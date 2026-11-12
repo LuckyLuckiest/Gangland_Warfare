@@ -14,16 +14,13 @@ public class TransportBehavior implements CopBehavior {
 
 	@Override
 	public void tick(CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	@Override
 	public void onEnter(CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	@Override
 	public void onExit(CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
 	}
 }
