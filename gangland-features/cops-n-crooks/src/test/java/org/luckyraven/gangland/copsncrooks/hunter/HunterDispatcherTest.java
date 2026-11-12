@@ -910,5 +910,41 @@ class HunterDispatcherTest {
 							"the walk-off target " + away + " must be farther from the mark than the hunter's " + rig.spot);
 		verify(hunter, never()).navigateTo(rig.tip);
 	}
-}
 
+	@Test
+	@DisplayName("endSurvivesADespawnedHunter: ending a posse whose first hunter has no entity any more retires the others and removes the dead one")
+	void endSurvivesADespawnedHunter() {
+		Rig rig = new Rig();
+		rig.tick();
+		CivilianNpc gone = rig.spawned.get(0);
+		CivilianNpc left = rig.spawned.get(1);
+		when(gone.isValid()).thenReturn(false);
+		when(gone.getEntity()).thenReturn(null);
+
+		rig.dispatcher.end(rig.id, HunterDispatcher.End.GAVE_UP);
+
+		assertFalse(rig.dispatcher.hasPosse(rig.id));
+		verify(left).setTargetPlayerId(null);
+		verify(gone).destroy(any());
+	}
+
+	@Test
+	@DisplayName("tipInUnloadedWorldIsNoTip: a tip whose getWorld() throws (1.16.5 unloaded world) is no tip and never aborts the tick for later players")
+	void tipInUnloadedWorldIsNoTip() {
+		Rig rig = new Rig();
+		Location unloaded = new Location(null, 10, 64, 20) {
+			@Override
+			public World getWorld() {
+				throw new IllegalArgumentException("World unloaded");
+			}
+		};
+		rig.reported.report(rig.id, unloaded);
+		UUID eveId = UUID.randomUUID();
+		eve(rig, eveId);
+
+		rig.tick();
+
+		assertFalse(rig.dispatcher.hasPosse(rig.id));
+		assertTrue(rig.dispatcher.hasPosse(eveId), "the bad tip must not stop the players after it");
+	}
+}
