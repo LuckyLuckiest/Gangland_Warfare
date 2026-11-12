@@ -43,6 +43,8 @@ public final class ChaseArc {
 	long                        earnedAt;
 	/** A real cop sighting this chase (P-GET-5, 0.21.0). */
 	boolean                     sighted;
+	/** Pursuit breakers this player fired on the chase (0.22.0 breakers). */
+	int                         breakers;
 	@Nullable AutoDrop.DropPlan pending;
 
 	ChaseArc(WantedCause startCause) {
@@ -113,5 +115,11 @@ public final class ChaseArc {
 	// 0.21.0 wave 2
 	public boolean sighted() {
 		return sighted;
+	}
+
+	// 0.22.0 breakers
+	public int breakers() {
+		// TDD stub: the lane's arcs chunk returns the count.
+		return 0;
 	}
 }

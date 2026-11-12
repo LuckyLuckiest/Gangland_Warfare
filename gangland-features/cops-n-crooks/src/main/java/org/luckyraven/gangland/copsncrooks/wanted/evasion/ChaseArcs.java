@@ -282,4 +282,10 @@ public final class ChaseArcs {
 		ChaseArc arc = arcs.get(id);
 		if (arc != null) arc.newsSent = true;
 	}
+
+	// 0.22.0 breakers
+	/** A pursuit breaker the player fired on this chase; no-op without an arc. */
+	public void breaker(UUID id) {
+		// TDD stub: the lane's arcs chunk counts it on the arc.
+	}
 }
