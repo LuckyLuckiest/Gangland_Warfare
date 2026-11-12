@@ -4,8 +4,10 @@ import lombok.CustomLog;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.civilians.npc.CivilianState;
 import org.luckyraven.gangland.civilians.npc.combat.DownedTargetFilter;
@@ -19,6 +21,7 @@ import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.npc.NpcSquad;
 import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
@@ -26,8 +29,10 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -75,6 +80,7 @@ public final class HunterDispatcher implements BeanLifecycle {
 		final Player            player;
 		final HunterSquads      squads;
 		final List<CivilianNpc> hunters;
+		boolean                 sighted;
 
 		Posse(Player player, HunterSquads squads, List<CivilianNpc> hunters) {
 			this.player  = player;
@@ -82,6 +88,13 @@ public final class HunterDispatcher implements BeanLifecycle {
 			this.hunters = hunters;
 		}
 	}
+
+	/** A hunter of an ended posse, walking away from the mark until no player can see it. */
+	private record Retiree(CivilianNpc hunter, Player mark) {
+	}
+
+	/** How far past where it stands a retiring hunter is sent, in the direction away from the mark. */
+	private static final double WALK_OFF_BLOCKS = 40.0;
 
 	private final JavaPlugin               plugin;
 	private final Supplier<HunterSettings> settings;
@@ -97,6 +110,8 @@ public final class HunterDispatcher implements BeanLifecycle {
 	private final Hooks                    hooks;
 	private final Map<UUID, Posse>         posses        = new HashMap<>();
 	private final Map<UUID, Long>          cooldownUntil = new HashMap<>();
+	private final List<Retiree>            retiring      = new ArrayList<>();
+	private       BukkitTask               timer;
 
 	public HunterDispatcher(JavaPlugin plugin, Supplier<HunterSettings> settings, LastReported lastReported,
 	                        WantedClearContract wanted, PostEscapeSearch search, DetainmentService detainment,
@@ -118,6 +133,8 @@ public final class HunterDispatcher implements BeanLifecycle {
 
 	/** The one-second tick: evaluates P-HUNT-1 per online player, steers live posses, retires ended ones. */
 	public void tick() {
+		retireTick();
+
 		HunterSettings config = settings.get();
 
 		if (!config.enabled() || !hooks.citizens().getAsBoolean()) return;
@@ -166,14 +183,101 @@ public final class HunterDispatcher implements BeanLifecycle {
 		return entry == null || entry.location().getWorld() == null ? null : entry.location();
 	}
 
-	/** A hunter that is not fighting walks to where the squad last knew the mark; combat starts only on sight. */
+	/**
+	 * One second of a live posse: an invalid hunter counts as dead, a hunter that sees the mark reports it to the squad
+	 * and (once) enters COMBAT, a posse silent for Give_Up_Seconds gives up, and every other idle hunter walks to where
+	 * the squad last SAW the mark.
+	 */
 	private void steer(Posse posse) {
-		Location lastKnown = posse.squads.squad().lastKnownLocation();
+		UUID id = posse.player.getUniqueId();
 
-		if (lastKnown == null) return;
+		posse.hunters.removeIf(hunter -> !hunter.isValid());
+		if (posse.hunters.isEmpty()) {
+			end(id, End.WIPED);
+			return;
+		}
+
+		NpcSquad          squad  = posse.squads.squad();
+		List<CivilianNpc> seeing = new ArrayList<>();
 
 		for (CivilianNpc hunter : posse.hunters) {
-			if (hunter.getCurrentState() != CivilianState.COMBAT) hunter.navigateTo(lastKnown);
+			if (!hunter.canSee(posse.player, NpcSquad.DEFAULT_SIGHT_RANGE)) continue;
+
+			seeing.add(hunter);
+			squad.reportSighting(hunter, posse.player.getLocation());
+		}
+
+		if (!seeing.isEmpty()) {
+			posse.squads.noteSighting();
+			if (!posse.sighted) hooks.debug().accept("HUNTERS sighting " + posse.player.getName());
+		}
+		posse.sighted = !seeing.isEmpty();
+
+		if (posse.squads.gaveUp(settings.get().giveUpSeconds() * 1000L)) {
+			end(id, End.GAVE_UP);
+			return;
+		}
+
+		Location lastKnown = squad.lastKnownLocation();
+
+		for (CivilianNpc hunter : posse.hunters) {
+			boolean fighting = hunter.getCurrentState() == CivilianState.COMBAT;
+
+			if (seeing.contains(hunter)) {
+				if (!fighting) {
+					hunter.setTargetPlayerId(id);
+					hunter.transitionTo(CivilianState.COMBAT);
+				}
+			} else if (!fighting && lastKnown != null) {
+				hunter.navigateTo(lastKnown);
+			}
+		}
+	}
+
+	/** Walks the hunters of ended posses away from their mark and removes each once no player can see it. */
+	private void retireTick() {
+		for (Iterator<Retiree> it = retiring.iterator(); it.hasNext(); ) {
+			Retiree      retiree = it.next();
+			CivilianNpc  hunter  = retiree.hunter();
+			LivingEntity entity  = hunter.isValid() ? hunter.getEntity() : null;
+
+			if (entity == null) {
+				it.remove();
+				continue;
+			}
+
+			Location at = entity.getLocation();
+
+			if (locator.unseenByAll(at)) {
+				despawn(hunter);
+				it.remove();
+				continue;
+			}
+
+			hunter.navigateTo(walkOff(at, retiree.mark().getLocation()));
+		}
+	}
+
+	/** {@link #WALK_OFF_BLOCKS} past {@code at}, in the direction from {@code mark} to {@code at} (east when none). */
+	private static Location walkOff(Location at, Location mark) {
+		double dx = at.getX() - mark.getX();
+		double dz = at.getZ() - mark.getZ();
+
+		if (!Objects.equals(at.getWorld(), mark.getWorld()) || Math.hypot(dx, dz) < 1.0E-6) {
+			dx = 1.0;
+			dz = 0.0;
+		}
+
+		double length = Math.hypot(dx, dz);
+
+		return at.clone().add(dx / length * WALK_OFF_BLOCKS, 0.0, dz / length * WALK_OFF_BLOCKS);
+	}
+
+	private void despawn(CivilianNpc hunter) {
+		try {
+			hunter.destroy(markManager::removeMark);
+		} catch (RuntimeException exception) {
+			log.warn("Could not despawn a bounty hunter: {}", exception.getMessage());
 		}
 	}
 
@@ -235,14 +339,52 @@ public final class HunterDispatcher implements BeanLifecycle {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 
-	/** Ends the posse for the reason: message, log, cooldown, hunters retire or despawn. No posse: no-op. */
+	/**
+	 * Ends the posse for the reason: message, log, cooldown, hunters retire or despawn. No posse: no-op. QUIT removes the
+	 * hunters at once; every other ending disarms them and lets them walk away until out of view.
+	 */
 	public void end(UUID targetId, End reason) {
-		throw new UnsupportedOperationException("TDD stub");
+		Posse posse = posses.remove(targetId);
+
+		if (posse == null) return;
+
+		cooldownUntil.put(targetId, hooks.clock().getAsLong() + settings.get().cooldownSeconds() * 1000L);
+		hooks.debug().accept("HUNTERS end " + posse.player.getName() + " reason=" + reason.name());
+
+		HunterMessages.Key line = switch (reason) {
+			case GAVE_UP -> HunterMessages.Key.POSSE_GAVE_UP;
+			case STOOD_DOWN -> HunterMessages.Key.POSSE_STOOD_DOWN;
+			default -> null;
+		};
+		if (line != null) hooks.tell().accept(posse.player, messages.format(line, Map.of()));
+
+		for (CivilianNpc hunter : posse.hunters) {
+			if (reason == End.QUIT) {
+				despawn(hunter);
+				continue;
+			}
+
+			disarm(hunter);
+			retiring.add(new Retiree(hunter, posse.player));
+		}
+	}
+
+	/** The hunter stops fighting: a filter that attacks nobody, no target, and COMBAT back to IDLE. */
+	private void disarm(CivilianNpc hunter) {
+		hunter.setTargetFilter(target -> false);
+		hunter.setTargetPlayerId(null);
+		hunter.setTargetEntity(null);
+		if (hunter.getCurrentState() == CivilianState.COMBAT) hunter.transitionTo(CivilianState.IDLE);
 	}
 
 	/** A hunter died or was removed; when it was the last one of its posse the posse ends WIPED. */
 	public void onHunterDeath(CivilianNpc hunter) {
-		throw new UnsupportedOperationException("TDD stub");
+		for (Posse posse : new ArrayList<>(posses.values())) {
+			if (!posse.hunters.remove(hunter)) continue;
+
+			if (posse.hunters.isEmpty()) end(posse.player.getUniqueId(), End.WIPED);
+			return;
+		}
 	}
 
 	/** The attacker damaged a hunter: that hunter may now fight back against it. */
@@ -258,11 +400,36 @@ public final class HunterDispatcher implements BeanLifecycle {
 	/** Starts the one-second SYNC tick timer (a reload starts it again after {@link #onPreClear()} cancelled it). */
 	@Override
 	public void onInitialize(boolean firstLoad) {
-		throw new UnsupportedOperationException("TDD stub");
+		stopTimer();
+		timer = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+	}
+
+	@Override
+	public void onPreClear() {
+		stop();
 	}
 
 	@Override
 	public void onShutdown() {
-		throw new UnsupportedOperationException("TDD stub");
+		stop();
+	}
+
+	/** Cancels the timer and despawns every posse and every retiring hunter. */
+	private void stop() {
+		stopTimer();
+
+		for (Posse posse : posses.values()) {
+			posse.hunters.forEach(this::despawn);
+		}
+		retiring.forEach(retiree -> despawn(retiree.hunter()));
+		posses.clear();
+		retiring.clear();
+	}
+
+	private void stopTimer() {
+		if (timer == null) return;
+
+		timer.cancel();
+		timer = null;
 	}
 }
