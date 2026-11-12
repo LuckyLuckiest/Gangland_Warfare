@@ -60,7 +60,7 @@ public final class DetainmentSettings implements FileInitializer {
 	private int               lockpickTapWeight = 2;
 	private double            lockpickSnapChance = 0.05;
 	private RescueSettings    rescue = new RescueSettings(true, 3, 1);
-	// 0.22.0 bail: Detainment.Bail.Friend, read straight from detainment.yml (TDD stub: initialize() does not read it yet)
+	// 0.22.0 bail: Detainment.Bail.Friend, read straight from detainment.yml and clamped in initialize()
 	private FriendBailSettings friendBail = FriendBailSettings.DEFAULT;
 
 	public DetainmentSettings(FileManager fileManager) {
@@ -127,6 +127,14 @@ public final class DetainmentSettings implements FileInitializer {
 		rescue = new RescueSettings(cfg.getBoolean(path("Rescue.Enabled"), true),
 		                            Math.max(0, cfg.getInt(path("Rescue.Hold_Seconds"), 3)),
 		                            Math.max(0, cfg.getInt(path("Rescue.Stars"), 1)));
+		// 0.22.0: the Friend keys default to FriendBailSettings.DEFAULT, which equals the shipped detainment.yml
+		FriendBailSettings friend = FriendBailSettings.DEFAULT;
+		friendBail = new FriendBailSettings(cfg.getBoolean(path("Bail.Friend.Enabled"), friend.enabled()),
+		                                    Math.max(0, cfg.getInt(path("Bail.Friend.Cooldown_Seconds"),
+		                                                           friend.cooldownSeconds())),
+		                                    Math.max(0, cfg.getInt(path("Bail.Friend.Target_Cap"), friend.targetCap())),
+		                                    Math.max(1, cfg.getInt(path("Bail.Friend.Target_Cap_Hours"),
+		                                                           friend.targetCapHours())));
 	}
 
 	/** detainment.yml keeps the settings.yml path, so the module path and the legacy path are the same. */
