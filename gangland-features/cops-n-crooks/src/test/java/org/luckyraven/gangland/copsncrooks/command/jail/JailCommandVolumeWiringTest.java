@@ -120,7 +120,7 @@ class JailCommandVolumeWiringTest {
 		idArg.getAction().accept(idArg, admin, new String[] {"jail", "volume", "1"});
 
 		assertTrue(support.regions.all().isEmpty());
-		verify(admin).sendMessage("U:/glw jail volume <jailId> <cells|quarry|yard>");
+		verify(admin).sendMessage("U:/glw jail volume <jailId> <part>");
 	}
 
 	@Test
@@ -132,7 +132,7 @@ class JailCommandVolumeWiringTest {
 
 		volume.executeArgument(admin, new String[0]);
 
-		verify(admin).sendMessage("U:/glw jail volume <jailId> <cells|quarry|yard>");
+		verify(admin).sendMessage("U:/glw jail volume <jailId> <part>");
 	}
 
 	@Test

@@ -19,6 +19,7 @@ import org.luckyraven.keystone.util.ActionBarManager;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 
 /**
  * Ticks jailed players' sentence countdowns. Runs a repeating BukkitTask that walks the detainment registry every
@@ -36,24 +37,34 @@ public class SentenceService implements BeanLifecycle {
 	private final ReleasePipeline           releasePipeline;
 	private final DetainmentMessageContract messages;
 	private final DetainmentSoundContract   sounds;
+	private final LongSupplier              clock;
 
 	private BukkitTask task;
 
 	public SentenceService(JavaPlugin plugin, DetainmentRegistry detainmentRegistry,
 	                       DetainmentService detainmentService, ReleasePipeline releasePipeline,
 	                       DetainmentMessageContract messages, DetainmentSoundContract sounds) {
+		this(plugin, detainmentRegistry, detainmentService, releasePipeline, messages, sounds,
+		     System::currentTimeMillis);
+	}
+
+	/** {@code clock} is the milliseconds source of every expiry read and write (a test passes a fixed one). @since 0.22.0 */
+	public SentenceService(JavaPlugin plugin, DetainmentRegistry detainmentRegistry,
+	                       DetainmentService detainmentService, ReleasePipeline releasePipeline,
+	                       DetainmentMessageContract messages, DetainmentSoundContract sounds, LongSupplier clock) {
 		this.plugin             = plugin;
 		this.detainmentRegistry = detainmentRegistry;
 		this.detainmentService  = detainmentService;
 		this.releasePipeline    = releasePipeline;
 		this.messages           = messages;
 		this.sounds             = sounds;
+		this.clock              = clock;
 	}
 
 	public long getRemainingSeconds(Player player) {
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
 		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
-		long remainingMs = detained.getSentenceExpiresAt() - System.currentTimeMillis();
+		long remainingMs = detained.getSentenceExpiresAt() - clock.getAsLong();
 		return Math.max(0L, remainingMs / 1000L);
 	}
 
@@ -89,7 +100,7 @@ public class SentenceService implements BeanLifecycle {
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
 		if (detained == null || detained.getSentenceExpiresAt() == null) return;
 
-		long remaining = detained.getSentenceExpiresAt() - System.currentTimeMillis();
+		long remaining = detained.getSentenceExpiresAt() - clock.getAsLong();
 		if (remaining > 0) {
 			long secondsRemaining = Math.max(1, remaining / 1000L);
 			ActionBarManager.send(plugin, player, messages.sentenceTickActionBar(secondsRemaining), 25L);

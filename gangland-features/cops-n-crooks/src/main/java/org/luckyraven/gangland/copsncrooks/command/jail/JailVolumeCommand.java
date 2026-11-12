@@ -12,7 +12,7 @@ import org.luckyraven.keystone.datastructure.Tree;
 import org.luckyraven.keystone.util.TriConsumer;
 
 /**
- * {@code /glw jail volume <jailId> <cells|quarry|yard>}: stores the setup-wand selection of the admin as that part of
+ * {@code /glw jail volume <jailId> <part>}: stores the setup-wand selection of the admin as that part of
  * the jail (TDD skeleton, cnc22 jail). The selection is only read.
  *
  * @since 0.22.0

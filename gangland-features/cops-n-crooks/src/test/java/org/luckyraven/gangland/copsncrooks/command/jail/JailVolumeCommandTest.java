@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * P-JAIL-1: {@code /glw jail volume <jailId> <cells|quarry|yard>} stores the wand selection (read only) as that part of
+ * P-JAIL-1: {@code /glw jail volume <jailId> <part>} stores the wand selection (read only) as that part of
  * the jail through {@code JailVolumes}.
  */
 @DisplayName("/glw jail volume <jailId> <part>")

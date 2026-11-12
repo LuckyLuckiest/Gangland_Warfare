@@ -27,6 +27,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -170,13 +171,18 @@ class DetainmentServiceVisualsTest {
 	}
 
 	@Test
-	@DisplayName("handleJoin and handleRespawn of a jailed player apply none")
+	@DisplayName("handleJoin and handleRespawn of a jailed player apply none and remove the 0.21.8 effects he may still carry")
 	void joinAndRespawnWhileJailedApplyNone() {
 		registry.setState(PLAYER_ID, DetainmentState.JAILED);
 
 		service.handleJoin(player);
 		verify(player, atLeastOnce()).closeInventory(); // joining jailed still closes his inventory
+		// an upgraded inmate may carry the 0.21.8 Integer.MAX_VALUE Slowness/Blindness: the join takes them off
+		verify(player, atLeastOnce()).removePotionEffect(slowness);
+		verify(player, atLeastOnce()).removePotionEffect(blindness);
 		service.handleRespawn(player);
+		verify(player, atLeast(2)).removePotionEffect(slowness); // and the respawn takes off whatever came back
+		verify(player, atLeast(2)).removePotionEffect(blindness);
 
 		verifyNothingApplied();
 	}
@@ -229,6 +235,9 @@ class DetainmentServiceVisualsTest {
 		service.tickVisuals(player);
 
 		verifyNothingApplied();
+		// the effects the switch-on put on are taken off by the next tick, not kept until release
+		verify(player, atLeastOnce()).removePotionEffect(slowness);
+		verify(player, atLeastOnce()).removePotionEffect(blindness);
 	}
 
 	@Test

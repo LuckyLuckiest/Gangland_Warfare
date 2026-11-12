@@ -15,6 +15,7 @@ import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.support.FakeRepository;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -26,8 +27,7 @@ import static org.mockito.Mockito.mock;
 
 /**
  * P-JAIL-3: {@code SentenceService.reduceSentence} moves the expiry earlier, never below a floor, never later, and
- * saves the row through the registry. The sentence is read in whole seconds, so a test tolerates the one second the
- * wall clock may move between arranging and asserting.
+ * saves the row through the registry. The service reads a fixed {@code LongSupplier} clock, so every number is exact.
  */
 @DisplayName("SentenceService.reduceSentence / getRemainingSeconds(UUID)")
 class SentenceServiceReduceTest {
@@ -37,6 +37,7 @@ class SentenceServiceReduceTest {
 	private FakeRepository<DetainedPlayer> repository;
 	private DetainmentRegistry             registry;
 	private SentenceService                service;
+	private final AtomicLong               now = new AtomicLong(1_000_000_000L);
 
 	@BeforeEach
 	void setUp() {
@@ -44,19 +45,15 @@ class SentenceServiceReduceTest {
 		registry   = new DetainmentRegistry(repository, new JailRegistry());
 		service    = new SentenceService(mock(JavaPlugin.class), registry, mock(DetainmentService.class),
 		                                 mock(ReleasePipeline.class), mock(DetainmentMessageContract.class),
-		                                 mock(DetainmentSoundContract.class));
+		                                 mock(DetainmentSoundContract.class), now::get);
 	}
 
 	private DetainedPlayer serving(long remainingSeconds) {
 		registry.setState(PLAYER_ID, DetainmentState.JAILED);
 		DetainedPlayer detained = registry.getDetainedPlayers().get(PLAYER_ID);
-		detained.setSentenceExpiresAt(System.currentTimeMillis() + remainingSeconds * 1000L);
+		detained.setSentenceExpiresAt(now.get() + remainingSeconds * 1000L);
 		repository.saved.clear();
 		return detained;
-	}
-
-	private static void assertAbout(long expected, long actual) {
-		assertTrue(actual == expected || actual == expected - 1, "expected " + expected + " (or one less) but was " + actual);
 	}
 
 	@Test
@@ -66,8 +63,8 @@ class SentenceServiceReduceTest {
 
 		long left = service.reduceSentence(PLAYER_ID, 5, 0);
 
-		assertAbout(295, left);
-		assertAbout(295, service.getRemainingSeconds(PLAYER_ID));
+		assertEquals(295, left);
+		assertEquals(295, service.getRemainingSeconds(PLAYER_ID));
 		assertTrue(repository.saved.contains(detained), "the row went through the registry save");
 	}
 
@@ -76,7 +73,7 @@ class SentenceServiceReduceTest {
 	void floorHolds() {
 		serving(300);
 
-		assertAbout(298, service.reduceSentence(PLAYER_ID, 5, 298));
+		assertEquals(298, service.reduceSentence(PLAYER_ID, 5, 298));
 	}
 
 	@Test
@@ -87,7 +84,7 @@ class SentenceServiceReduceTest {
 
 		long left = service.reduceSentence(PLAYER_ID, 5, 150);
 
-		assertAbout(100, left);
+		assertEquals(100, left);
 		assertEquals(before, detained.getSentenceExpiresAt());
 	}
 
@@ -99,7 +96,7 @@ class SentenceServiceReduceTest {
 		long left = service.reduceSentence(PLAYER_ID, 1000, 0);
 
 		assertEquals(0, left);
-		assertTrue(detained.getSentenceExpiresAt() <= System.currentTimeMillis() + 1000L);
+		assertEquals(now.get(), detained.getSentenceExpiresAt(), "the expiry stops at now, the floor 0");
 	}
 
 	@Test

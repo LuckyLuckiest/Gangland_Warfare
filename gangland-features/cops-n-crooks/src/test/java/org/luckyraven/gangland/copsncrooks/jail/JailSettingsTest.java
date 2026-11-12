@@ -144,6 +144,32 @@ class JailSettingsTest {
 	}
 
 	@Test
+	@DisplayName("an item with a negative Price or an Amount below 1 is skipped; a free item (Price 0) stays")
+	void outOfRangeItemNumbersAreSkipped() {
+		JailSettings s = JailSettings.parse(jail("""
+				Jail:
+				   Commissary:
+				      Items:
+				         Negative_Price:
+				            Material: BREAD
+				            Price: -5
+				         Zero_Amount:
+				            Material: BREAD
+				            Amount: 0
+				            Price: 5
+				         Negative_Amount:
+				            Material: BREAD
+				            Amount: -3
+				            Price: 5
+				         Free:
+				            Material: APPLE
+				            Price: 0
+				"""));
+
+		assertEquals(List.of(new Item("Free", "APPLE", 1, 0.0)), s.commissary().items());
+	}
+
+	@Test
 	@DisplayName("out-of-range numbers fall back to the shipped value (house idiom: min/max, one config.range report)")
 	void outOfRangeFallsBackToDefault() {
 		JailSettings bad = JailSettings.parse(jail("""

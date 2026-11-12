@@ -35,10 +35,10 @@ class QuarryServiceTest {
 
 	private static final UUID PLAYER_ID = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
 
-	/** Half a second of slack: the service reads whole seconds, so a few ms of wall clock must not lose one. */
-	private static final long SLACK_MILLIS = 500L;
-
-	private final AtomicLong clock = new AtomicLong(1_000_000L);
+	/** The pace clock of the quarry; the test moves it by hand. */
+	private final AtomicLong clock       = new AtomicLong(1_000_000L);
+	/** The clock of the sentence service, held still so only credits move the remaining time (exact numbers). */
+	private final AtomicLong sentenceNow = new AtomicLong(5_000_000_000L);
 
 	private DetainmentRegistry registry;
 	private SentenceService    sentences;
@@ -50,7 +50,7 @@ class QuarryServiceTest {
 		registry  = new DetainmentRegistry(new FakeRepository<>(), new JailRegistry());
 		sentences = new SentenceService(mock(JavaPlugin.class), registry, mock(DetainmentService.class),
 		                                mock(ReleasePipeline.class), mock(DetainmentMessageContract.class),
-		                                mock(DetainmentSoundContract.class));
+		                                mock(DetainmentSoundContract.class), sentenceNow::get);
 		settings  = JailTestSupport.shipped();
 		quarry    = new QuarryService(sentences, () -> settings, clock::get);
 	}
@@ -58,7 +58,7 @@ class QuarryServiceTest {
 	private DetainedPlayer serving(long remainingSeconds) {
 		registry.setState(PLAYER_ID, DetainmentState.JAILED);
 		DetainedPlayer detained = registry.getDetainedPlayers().get(PLAYER_ID);
-		detained.setSentenceExpiresAt(System.currentTimeMillis() + remainingSeconds * 1000L + SLACK_MILLIS);
+		detained.setSentenceExpiresAt(sentenceNow.get() + remainingSeconds * 1000L);
 		return detained;
 	}
 
@@ -74,17 +74,13 @@ class QuarryServiceTest {
 		return total;
 	}
 
-	private static void assertAbout(long expected, long actual) {
-		assertTrue(actual == expected || actual == expected - 1, "expected " + expected + " (or one less) but was " + actual);
-	}
-
 	@Test
 	@DisplayName("sentence 300, Max_Share 0.5: the total credit stops at 150")
 	void capAtMaxShare() {
 		serving(300);
 
 		assertEquals(150, mineUntilNothingMore());
-		assertAbout(150, sentences.getRemainingSeconds(PLAYER_ID));
+		assertEquals(150, sentences.getRemainingSeconds(PLAYER_ID));
 	}
 
 	@Test
@@ -130,7 +126,7 @@ class QuarryServiceTest {
 		Credit credit = quarry.credit(PLAYER_ID);
 
 		assertEquals(5, credit.seconds());
-		assertAbout(295, credit.remainingSeconds());
+		assertEquals(295, credit.remainingSeconds());
 	}
 
 	@Test
@@ -139,7 +135,7 @@ class QuarryServiceTest {
 		DetainedPlayer detained = serving(300);
 		assertEquals(150, mineUntilNothingMore());
 
-		detained.setSentenceExpiresAt(System.currentTimeMillis() + 300_000L + SLACK_MILLIS);
+		detained.setSentenceExpiresAt(sentenceNow.get() + 300_000L);
 
 		assertEquals(5, creditAndAdvance(), "the longer sentence has its own half");
 	}
