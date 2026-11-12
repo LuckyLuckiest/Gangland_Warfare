@@ -62,10 +62,7 @@ public class SentenceService implements BeanLifecycle {
 	}
 
 	public long getRemainingSeconds(Player player) {
-		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
-		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
-		long remainingMs = detained.getSentenceExpiresAt() - clock.getAsLong();
-		return Math.max(0L, remainingMs / 1000L);
+		return getRemainingSeconds(player.getUniqueId());
 	}
 
 	/**
@@ -74,12 +71,16 @@ public class SentenceService implements BeanLifecycle {
 	 * compare it with {@code ==} and must not keep anything else of it. @since 0.22.0
 	 */
 	public @Nullable Object sentenceKey(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
+		return detained == null || detained.getSentenceExpiresAt() == null ? null : detained;
 	}
 
 	/** The seconds left of {@code playerId}'s sentence; 0 for no row, no expiry or an expired one. @since 0.22.0 */
 	public long getRemainingSeconds(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
+		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
+		long remainingMs = detained.getSentenceExpiresAt() - clock.getAsLong();
+		return Math.max(0L, remainingMs / 1000L);
 	}
 
 	/**
@@ -91,7 +92,16 @@ public class SentenceService implements BeanLifecycle {
 	 * @since 0.22.0
 	 */
 	public long reduceSentence(UUID playerId, long seconds, long floorSeconds) {
-		throw new UnsupportedOperationException("TDD stub");
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
+		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
+
+		long current = detained.getSentenceExpiresAt();
+		long reduced = Math.max(current - seconds * 1000L, clock.getAsLong() + floorSeconds * 1000L);
+		if (reduced < current) {
+			detained.setSentenceExpiresAt(reduced);
+			detainmentRegistry.save(detained);
+		}
+		return getRemainingSeconds(playerId);
 	}
 
 	public void tick(Player player) {
