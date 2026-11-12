@@ -14,6 +14,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -23,6 +25,9 @@ import java.util.function.Supplier;
 public class TempBlockRepository extends AbstractRepository<TempBlockRow> {
 
 	private final TempBlockTable tempBlockTable;
+
+	// ponytail: kept for the session, 8 bytes per restored block; prune if a server restores millions between restarts
+	private final Set<Long> deletedIds = ConcurrentHashMap.newKeySet();
 
 	public TempBlockRepository(JavaPlugin plugin, DatabaseHandler databaseHandler, DatabaseBackend backend) {
 		super(plugin, databaseHandler, backend);
@@ -75,6 +80,7 @@ public class TempBlockRepository extends AbstractRepository<TempBlockRow> {
 	/** Synchronous on purpose: an async write can land after a later delete and bring the row back (J1). */
 	@Override
 	public void save(TempBlockRow data) {
+		deletedIds.remove(data.id());
 		try {
 			tableBackend().upsert(data);
 		} catch (SQLException exception) {
@@ -84,10 +90,32 @@ public class TempBlockRepository extends AbstractRepository<TempBlockRow> {
 
 	@Override
 	public void delete(TempBlockRow data) {
+		deletedIds.add(data.id());
 		try {
 			doDelete(data);
 		} catch (SQLException exception) {
 			throw new IllegalStateException("cop_temp_block delete failed: " + exception.getMessage(), exception);
 		}
+	}
+
+	/** The async autosave upsert can land after a delete; re-delete every row removed meanwhile (T-1004). */
+	@Override
+	public void saveAllChecked(Collection<TempBlockRow> collection, Consumer<Boolean> onResult) {
+		List<TempBlockRow> copy = new ArrayList<>(collection);
+		super.saveAllChecked(collection, saved -> {
+			for (TempBlockRow row : copy) {
+				if (!deletedIds.contains(row.id())) {
+					continue;
+				}
+				try {
+					doDelete(row);
+				} catch (SQLException | RuntimeException exception) {
+					log.warn("cop_temp_block re-delete of {} failed: {}", row.id(), exception.getMessage());
+				}
+			}
+			if (onResult != null) {
+				onResult.accept(saved);
+			}
+		});
 	}
 }
