@@ -47,7 +47,8 @@ public record PowerupDefinition(String id,
 			case GUARD_TOUGHNESS -> Material.IRON_BLOCK;
 			case BIGGER_GUARD_WAVES -> Material.BELL;
 			case FASTER_REINFORCEMENTS -> Material.CLOCK;
-			case DISPATCH_DELAY, SEARCH_ZONE_SCALE -> Material.GOLD_INGOT; // TDD stub: payroll lane sets CLOCK / ENDER_EYE
+			case DISPATCH_DELAY -> Material.CLOCK;
+			case SEARCH_ZONE_SCALE -> Material.ENDER_EYE;
 		};
 	}
 }

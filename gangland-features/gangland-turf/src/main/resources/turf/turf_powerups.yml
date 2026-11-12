@@ -111,8 +111,32 @@ Powerups:
       Effect_Type: FASTER_REINFORCEMENTS
       Magnitude: 0.5
       Duration_Seconds: 1800
+   # Police sent after your crew on this turf take longer to arrive.
+   precinct_delay:
+      Display_Name: "&9Precinct Delay"
+      Icon: CLOCK
+      Description:
+         - "&7Police sent after your crew on this turf"
+         - "&7take longer to arrive."
+      # Price in the gang bank.
+      Cost: 2500
+      Effect_Type: DISPATCH_DELAY
+      Magnitude: 1.5
+      Duration_Seconds: 3600
+   # Police search a smaller zone around your crew on this turf.
+   precinct_blind_eye:
+      Display_Name: "&9Blind Eye"
+      Icon: ENDER_EYE
+      Description:
+         - "&7Police search a smaller zone"
+         - "&7around your crew on this turf."
+      # Price in the gang bank.
+      Cost: 2500
+      Effect_Type: SEARCH_ZONE_SCALE
+      Magnitude: 0.75
+      Duration_Seconds: 3600
 
-# The most a stack of guard boosts can do, however many are running. Read where the boost is applied.
+# The most a stack of boosts can do, however many are running. Read where the boost is applied.
 Limits:
    # Most health multiplier from Guard Toughness. Minimum 1.0. Total health never passes 1024.
    Max_Guard_Toughness: 3.0
@@ -120,6 +144,10 @@ Limits:
    Max_Guard_Waves: 2.0
    # Shortest wait as a share of Wave_Cooldown_Seconds from Faster Reinforcements. Between 0 and 1.
    Min_Reinforcement_Wait: 0.25
+   # Longest police dispatch wait as a multiple of normal, from Precinct Delay. Minimum 1.0.
+   Max_Dispatch_Delay: 3.0
+   # Smallest police search zone as a share of normal, from Blind Eye. Between 0 (exclusive) and 1.
+   Min_Search_Zone_Scale: 0.25
 
 # Guards bought at the Quartermaster ("Garrison" panel). They hold the capture bar and fight attackers.
 Garrison:
