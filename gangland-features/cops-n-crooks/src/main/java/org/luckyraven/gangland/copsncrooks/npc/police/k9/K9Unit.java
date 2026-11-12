@@ -21,100 +21,125 @@ public final class K9Unit {
 
 	public static final long SEND_COOLDOWN_MS = 5_000L;
 
+	private final CopGroup group;
+	private       CopNpc   handler;
+	private final K9Dog    dog;
+	private       State    state = State.HEEL;
+	private       boolean  worried;
+	private       boolean  dogDown;
+	private       Location lastAnswerSpot;
+	private       long     trackCursor;
+	private       long     sentAt;
+	private       long     lastAnswerAt;
+	private       long     nextCheckAt;
+	private       long     readyAt;
+	private       long     returnStartedAt;
+
 	public K9Unit(CopGroup group, CopNpc handler, K9Dog dog, long now) {
-		// TDD stub: no state yet
+		this.group   = group;
+		this.handler = handler;
+		this.dog     = dog;
 	}
 
 	public CopGroup group() {
-		throw new UnsupportedOperationException("TDD stub");
+		return group;
 	}
 
 	public CopNpc handler() {
-		throw new UnsupportedOperationException("TDD stub");
+		return handler;
 	}
 
 	public K9Dog dog() {
-		throw new UnsupportedOperationException("TDD stub");
+		return dog;
 	}
 
 	public State state() {
-		throw new UnsupportedOperationException("TDD stub");
+		return state;
 	}
 
 	public boolean worried() {
-		throw new UnsupportedOperationException("TDD stub");
+		return worried;
 	}
 
 	public boolean dogDown() {
-		throw new UnsupportedOperationException("TDD stub");
+		return dogDown;
 	}
 
 	/** Where the dog last answered, or the spot it was sent toward when it never did. */
 	public Location lastAnswerSpot() {
-		throw new UnsupportedOperationException("TDD stub");
+		return lastAnswerSpot;
 	}
 
 	/** The scent time the dog walks toward next. */
 	public long trackCursor() {
-		throw new UnsupportedOperationException("TDD stub");
+		return trackCursor;
 	}
 
 	public long sentAt() {
-		throw new UnsupportedOperationException("TDD stub");
+		return sentAt;
 	}
 
 	public long lastAnswerAt() {
-		throw new UnsupportedOperationException("TDD stub");
+		return lastAnswerAt;
 	}
 
 	public long nextCheckAt() {
-		throw new UnsupportedOperationException("TDD stub");
+		return nextCheckAt;
 	}
 
 	/** HEEL, not dogDown, and the send cooldown is over. */
 	public boolean canSend(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		return state == State.HEEL && !dogDown && now >= readyAt;
 	}
 
 	/** ATTACK or TRACK only: sentAt = lastAnswerAt = now, lastAnswerSpot = goal, first check one interval on. */
 	public void send(State task, Location goal, long now, int checkIntervalSeconds) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (task != State.ATTACK && task != State.TRACK) throw new IllegalArgumentException("task " + task);
+		state          = task;
+		sentAt         = now;
+		lastAnswerAt   = now;
+		lastAnswerSpot = goal;
+		nextCheckAt    = now + checkIntervalSeconds * 1000L;
 	}
 
 	public void answer(Location where, long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		lastAnswerAt   = now;
+		lastAnswerSpot = where;
 	}
 
 	public void advanceTrack(long sampleTime) {
-		throw new UnsupportedOperationException("TDD stub");
+		trackCursor = sampleTime;
 	}
 
 	/** RETURN, {@link #returnStartedAt()} = now. */
 	public void recall(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		state           = State.RETURN;
+		returnStartedAt = now;
 	}
 
 	public long returnStartedAt() {
-		throw new UnsupportedOperationException("TDD stub");
+		return returnStartedAt;
 	}
 
 	/** HEEL, worried cleared, the send cooldown starts. */
 	public void back(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		state   = State.HEEL;
+		worried = false;
+		readyAt = now + SEND_COOLDOWN_MS;
 	}
 
 	public void dogDownUnseen() {
-		throw new UnsupportedOperationException("TDD stub");
+		dogDown = true;
 	}
 
 	/** The new handler takes over; the errand and its clock carry over untouched. */
 	public void handOver(CopNpc newHandler) {
-		throw new UnsupportedOperationException("TDD stub");
+		handler = newHandler;
 	}
 
 	/** Whether {@code now} has reached the next check moment (never while HEEL). */
 	public boolean checkDue(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		return state != State.HEEL && now >= nextCheckAt;
 	}
 
 	/**
@@ -124,12 +149,26 @@ public final class K9Unit {
 	 *
 	 * @return whether it was heard
 	 */
-	public boolean hear(Location dogAt, Location handlerAt, long now, K9Settings settings) {
-		throw new UnsupportedOperationException("TDD stub");
+	public boolean hear(Location dogAt, Location handlerAt, long now, K9Settings s) {
+		if (dogAt == null || dogAt.getWorld() != handlerAt.getWorld()) return false;
+		if (state == State.RETURN && now - returnStartedAt >= s.returnSeconds() * 1000L) return false;
+		if (dogAt.distance(handlerAt) > s.answerRadius()) return false;
+		answer(dogAt, now);
+		return true;
 	}
 
 	/** NONE while HEEL or not due; WORRIED once per errand; RECALL only in ATTACK/TRACK. Advances nextCheckAt. */
-	public Check check(long now, K9Settings settings) {
-		throw new UnsupportedOperationException("TDD stub");
+	public Check check(long now, K9Settings s) {
+		if (!checkDue(now)) return Check.NONE;
+		long interval = s.checkIntervalSeconds() * 1000L;
+		nextCheckAt += interval * ((now - nextCheckAt) / interval + 1);
+		if (now - lastAnswerAt >= s.overdueSeconds() * 1000L && !worried) {
+			worried = true;
+			return Check.WORRIED;
+		}
+		if ((state == State.ATTACK || state == State.TRACK) && now - sentAt >= s.returnSeconds() * 1000L) {
+			return Check.RECALL;
+		}
+		return Check.NONE;
 	}
 }
