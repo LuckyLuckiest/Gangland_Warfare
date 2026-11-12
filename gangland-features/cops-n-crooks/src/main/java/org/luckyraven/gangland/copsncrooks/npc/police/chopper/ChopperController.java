@@ -11,19 +11,23 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.crime.CrimeService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 
 /**
  * Police chopper logic (0.23.0, P-CH-1..P-CH-10): launches up to two bodies per chase through an injected launcher,
@@ -36,6 +40,20 @@ import java.util.function.ToIntFunction;
 @CustomLog
 public class ChopperController {
 
+	private static final class Chase {
+
+		final UUID          id;
+		Player              target;
+		final ChopperUnit[] slots = {new ChopperUnit(1), new ChopperUnit(2)};
+		boolean             lit;
+		boolean             ownsGlow;
+
+		Chase(UUID id, Player target) {
+			this.id     = id;
+			this.target = target;
+		}
+	}
+
 	private final JavaPlugin                                                                  plugin;
 	private final Supplier<CopConfigProvider>                                                 provider;
 	private final CopManager                                                                  copManager;
@@ -47,7 +65,8 @@ public class ChopperController {
 	private final LongSupplier                                                                clock;
 	private final BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher;
 
-	private @Nullable BukkitTask task;
+	private final Map<UUID, Chase> chases = new HashMap<>();
+	private @Nullable BukkitTask   task;
 
 	/**
 	 * @param launcher builds a body at the centre; the supplier is its anchor (the squad's last-known location, null in
@@ -67,6 +86,23 @@ public class ChopperController {
 		this.levelOf      = levelOf;
 		this.clock        = clock;
 		this.launcher     = launcher;
+	}
+
+	private ChopperSettings settings() {
+		CopConfigProvider cfg = provider.get();
+		ChopperSettings   s   = cfg == null ? null : cfg.getChopperSettings();
+		return s == null ? ChopperSettings.DEFAULT : s;
+	}
+
+	private static String xyz(Location l) {
+		return l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ();
+	}
+
+	private static boolean wanted(int slot, int level, ChopperSettings cfg) {
+		if (slot == 1) {
+			return level >= cfg.minLevel();
+		}
+		return cfg.secondMinLevel() > 0 && level >= cfg.secondMinLevel();
 	}
 
 	/** True when {@code player} stands within {@code beamRadius} (horizontal) of the chopper with nothing solid straight above him. */
@@ -94,7 +130,103 @@ public class ChopperController {
 
 	/** Cop AI tick hook: launch, slot upkeep and the spotlight for one target. A null group or a disabled chopper stands down. */
 	public void tick(Player target, @Nullable CopGroup group) {
-		throw new UnsupportedOperationException("TDD stub");
+		ChopperSettings cfg = settings();
+		if (group == null || !cfg.enabled()) {
+			standDown(target);
+			return;
+		}
+
+		Chase chase = chases.computeIfAbsent(target.getUniqueId(), id -> new Chase(id, target));
+		chase.target = target;
+		int  level = levelOf.applyAsInt(target);
+		long now   = clock.getAsLong();
+		for (ChopperUnit unit : chase.slots) {
+			upkeep(chase, unit, group, level, now, cfg);
+		}
+	}
+
+	private void upkeep(Chase chase, ChopperUnit unit, CopGroup group, int level, long now, ChopperSettings cfg) {
+		boolean     wanted = wanted(unit.slot(), level, cfg);
+		ChopperBody body   = unit.body();
+		if (body != null) {
+			if (!wanted) {
+				removeBody(chase, unit, body);
+			} else if (!body.alive()) {
+				state(chase, unit, "lost", body);
+				unit.free();
+			}
+			return;
+		}
+
+		if (wanted && unit.canLaunch(now)) {
+			launch(chase, unit, group, level, now, cfg);
+		}
+	}
+
+	private void removeBody(Chase chase, ChopperUnit unit, ChopperBody body) {
+		body.remove();
+		state(chase, unit, "gone", body);
+		unit.free();
+	}
+
+	private void state(Chase chase, ChopperUnit unit, String state, ChopperBody body) {
+		log.debug("CHOPPER {} slot={} state={} at={}", chase.target.getName(), unit.slot(), state, xyz(body.location()));
+	}
+
+	private void launch(Chase chase, ChopperUnit unit, CopGroup group, int level, long now, ChopperSettings cfg) {
+		Player   target = chase.target;
+		Location base   = target.getLocation();
+		World    world  = base.getWorld();
+		if (world == null) {
+			return;
+		}
+
+		Location lastKnown = group.getSquad().lastKnownLocation();
+		double   baseY     = (lastKnown != null && lastKnown.getWorld() == world ? lastKnown : base).getY();
+		Vector   facing    = base.getDirection().setY(0);
+		if (facing.lengthSquared() < 1e-6) {
+			facing = new Vector(0, 0, 1);
+		}
+		facing.normalize();
+		Location centre = new Location(world, base.getX() - facing.getX() * cfg.spawnDistance(), baseY + cfg.above(),
+		                               base.getZ() - facing.getZ() * cfg.spawnDistance());
+
+		// Resolved on every call: the squad may be replaced after the launch.
+		Supplier<@Nullable Location> anchor = () -> {
+			CopGroup current = copManager.groupOf(target.getUniqueId());
+			Location last    = current == null ? null : current.getSquad().lastKnownLocation();
+			return last != null && last.getWorld() == world ? last : null;
+		};
+		Optional<ChopperBody> made = launcher.apply(centre, anchor);
+		if (made.isEmpty()) {
+			log.debug("CHOPPER {} slot={} launch deferred", target.getName(), unit.slot());
+			return;
+		}
+
+		ChopperBody body = made.get();
+		unit.launch(body, cfg.hitPoints(), now);
+		state(chase, unit, "up", body);
+		List<Integer> parts = body.partModelData();
+		log.debug("CHOPPER {} slot={} parts={} cmd={}", target.getName(), unit.slot(), parts.size(),
+		          parts.stream().map(String::valueOf).collect(Collectors.joining(",")));
+		radio.dispatch(group, target, "Chopper_Up", level, group.getTierName());
+	}
+
+	private static void clearGlow(Chase chase, @Nullable Player player) {
+		if (chase.ownsGlow && player != null) {
+			player.setGlowing(false);
+		}
+		chase.ownsGlow = false;
+	}
+
+	private void dismantle(Chase chase, @Nullable Player online) {
+		clearGlow(chase, online);
+		for (ChopperUnit unit : chase.slots) {
+			ChopperBody body = unit.body();
+			if (body != null) {
+				removeBody(chase, unit, body);
+			}
+		}
 	}
 
 	/** A player hit {@code bodyId} (vanilla damage on a part); NPC shooters, unknown and crashing bodies are ignored. */
@@ -124,7 +256,10 @@ public class ChopperController {
 
 	/** Removes {@code target}'s bodies, clears the glow the chopper set and drops the chase. */
 	public void standDown(Player target) {
-		throw new UnsupportedOperationException("TDD stub");
+		Chase chase = chases.remove(target.getUniqueId());
+		if (chase != null) {
+			dismantle(chase, target);
+		}
 	}
 
 	/** Clears the owned glow (it persists in player data otherwise), then {@link #standDown(Player)}. */
