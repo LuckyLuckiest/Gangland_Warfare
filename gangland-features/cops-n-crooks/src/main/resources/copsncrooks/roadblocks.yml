@@ -9,15 +9,15 @@ Roadblock:
    Min_Speed: 6.0
    # How far ahead of the suspect, in blocks, the barrier line is laid.
    Distance_Ahead: 40
-   # Width of the barrier line, in blocks.
+   # Width of the barrier line, in blocks; a wider road can be driven around.
    Width: 5
    # The XMaterial name of the barrier block.
    Barrier_Material: SPRUCE_FENCE
-   # Seconds before the barrier is taken down and the road restored.
+   # Seconds before the barrier is taken down and the road restored (also across a restart).
    Restore_Seconds: 60
-   # Cops who stand behind the barrier line.
+   # Cops waiting at the barrier (their own cap; not counted in Max_Per_Player).
    Staff_Cops: 2
-   # Seconds between roadblocks laid on the same road.
+   # At most one roadblock or spike strip per suspect this often, in seconds.
    Cooldown_Seconds: 45
    # The XMaterial names of the road blocks a roadblock may be laid on. Empty means any solid block.
    Road_Materials:
@@ -44,5 +44,5 @@ Roadblock:
       Speed_Multiplier: 0.5
       # Durability lost by a car that drives over the spike strip.
       Durability_Cost: 50
-      # Seconds before the spike strip is taken down and the road restored.
+      # Seconds before the spike strip is taken down and the road restored (also across a restart).
       Restore_Seconds: 60
