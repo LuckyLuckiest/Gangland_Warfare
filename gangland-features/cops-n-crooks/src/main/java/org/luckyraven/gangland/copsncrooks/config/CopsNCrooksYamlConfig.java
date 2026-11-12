@@ -37,7 +37,9 @@ public class CopsNCrooksYamlConfig {
 	 */
 	static final String[] FILES = {"cops", "cop_roles", "cop_radio_messages", "cop_radio_messages_es", "wanted",
 	                               "wanted_messages", "wanted_messages_es", "detainment", "setup", "commands",
-	                               "commands_es"};
+	                               "commands_es",
+		                               // 0.22.0 hunters: bounty-hunter posse tuning and text; hunter_messages_es is the Spanish variant
+		                               "hunters", "hunter_messages", "hunter_messages_es"};
 
 	private final JavaPlugin plugin;
 
