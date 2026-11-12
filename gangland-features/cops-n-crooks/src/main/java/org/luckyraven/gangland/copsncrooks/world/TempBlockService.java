@@ -7,6 +7,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 
@@ -25,8 +26,8 @@ import java.util.function.Predicate;
 /**
  * 0.22.0 lane tempblocks: the persisted block snapshot engine behind {@link TempBlocks}.
  *
- * <p>Chunk tb-engine: place, restore, isTemporary, tick and the row views. The lifecycle methods
- * (onChunkLoad, startTask, onInitialize, onShutdown) are TDD stubs until chunk tb-lifecycle.
+ * <p>Place, restore, isTemporary, tick and the row views, plus the lifecycle: chunk load, startup, shutdown and the
+ * 20-tick synchronous restore task.
  */
 @CustomLog
 public class TempBlockService implements TempBlocks, BeanLifecycle {
@@ -43,6 +44,9 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 	private final AtomicLong                  ids    = new AtomicLong(1L);
 	/** Row ids whose restore failed this session: the tick skips them so they cannot starve newer rows. */
 	private final Set<Long>                   failed = ConcurrentHashMap.newKeySet();
+
+	private JavaPlugin plugin;
+	private BukkitTask task;
 
 	public TempBlockService(IRepository<TempBlockRow> repository, LongSupplier clock) {
 		this.repository = repository;
@@ -115,12 +119,22 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 
 	/** Restores every row in that chunk (cause CHUNK_LOAD). */
 	public void onChunkLoad(String world, int chunkX, int chunkZ) {
-		throw new UnsupportedOperationException("TDD stub");
+		restoreWhere(row -> row.key().world().equals(world) && row.key().chunkX() == chunkX
+		                    && row.key().chunkZ() == chunkZ, "CHUNK_LOAD", Integer.MAX_VALUE);
 	}
 
 	/** Starts the repeating synchronous restore task; remembered so a reload restarts it. */
 	public void startTask(JavaPlugin plugin) {
-		throw new UnsupportedOperationException("TDD stub");
+		this.plugin = plugin;
+		stopTask();
+		task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, TASK_PERIOD_TICKS, TASK_PERIOD_TICKS);
+	}
+
+	private void stopTask() {
+		if (task != null) {
+			task.cancel();
+			task = null;
+		}
 	}
 
 	/** The live rows: the repository data supplier (autosave and shutdown flush read this). */
@@ -135,12 +149,22 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 
 	@Override
 	public void onInitialize(boolean firstLoad) {
-		throw new UnsupportedOperationException("TDD stub");
+		cache.clear();
+		failed.clear();
+		for (TempBlockRow row : repository.loadAll()) {
+			cache.put(row.key(), row);
+			ids.updateAndGet(current -> Math.max(current, Math.max(row.id(), row.setId()) + 1));
+		}
+		restoreWhere(row -> true, "STARTUP", Integer.MAX_VALUE);
+		if (plugin != null) {
+			startTask(plugin);
+		}
 	}
 
 	@Override
 	public void onShutdown() {
-		throw new UnsupportedOperationException("TDD stub");
+		stopTask();
+		restoreWhere(row -> true, "SHUTDOWN", Integer.MAX_VALUE);
 	}
 
 	/**
