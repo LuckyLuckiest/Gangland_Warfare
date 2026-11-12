@@ -1,19 +1,33 @@
 package org.luckyraven.gangland.copsncrooks.hunter;
 
+import lombok.CustomLog;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.civilians.npc.CivilianState;
+import org.luckyraven.gangland.civilians.npc.combat.DownedTargetFilter;
 import org.luckyraven.gangland.civilians.npc.npc.CivilianNpc;
 import org.luckyraven.gangland.civilians.npc.spawn.CivilianSpawnManager;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
 import org.luckyraven.gangland.copsncrooks.wanted.escape.PostEscapeSearch;
+import org.luckyraven.gangland.core.bounty.Bounty;
+import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
+import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -31,6 +45,7 @@ import java.util.function.Supplier;
  *
  * @since 0.22.0
  */
+@CustomLog
 public final class HunterDispatcher implements BeanLifecycle {
 
 	/** Why a posse ended; the {@code reason=} of the {@code HUNTERS end} log line. */
@@ -49,19 +64,153 @@ public final class HunterDispatcher implements BeanLifecycle {
 
 		/** Real clock, NpcSupport.available(), Bukkit.getOnlinePlayers(), chat and the module's DEBUG log. */
 		public static Hooks live() {
-			throw new UnsupportedOperationException("TDD stub");
+			return new Hooks(System::currentTimeMillis, NpcSupport::available, Bukkit::getOnlinePlayers,
+			                 Player::sendMessage, log::debug);
 		}
 	}
+
+	/** One posse: the hunters sent after one target and their squad. */
+	private static final class Posse {
+
+		final Player            player;
+		final HunterSquads      squads;
+		final List<CivilianNpc> hunters;
+
+		Posse(Player player, HunterSquads squads, List<CivilianNpc> hunters) {
+			this.player  = player;
+			this.squads  = squads;
+			this.hunters = hunters;
+		}
+	}
+
+	private final JavaPlugin               plugin;
+	private final Supplier<HunterSettings> settings;
+	private final LastReported             lastReported;
+	private final WantedClearContract      wanted;
+	private final PostEscapeSearch         search;
+	private final DetainmentService        detainment;
+	private final UserManager<Player>      users;
+	private final HunterSpawnLocator       locator;
+	private final CivilianSpawnManager     spawner;
+	private final NpcMarkManager           markManager;
+	private final HunterMessages           messages;
+	private final Hooks                    hooks;
+	private final Map<UUID, Posse>         posses        = new HashMap<>();
+	private final Map<UUID, Long>          cooldownUntil = new HashMap<>();
 
 	public HunterDispatcher(JavaPlugin plugin, Supplier<HunterSettings> settings, LastReported lastReported,
 	                        WantedClearContract wanted, PostEscapeSearch search, DetainmentService detainment,
 	                        UserManager<Player> users, HunterSpawnLocator locator, CivilianSpawnManager spawner,
 	                        NpcMarkManager markManager, HunterMessages messages, Hooks hooks) {
+		this.plugin       = plugin;
+		this.settings     = settings;
+		this.lastReported = lastReported;
+		this.wanted       = wanted;
+		this.search       = search;
+		this.detainment   = detainment;
+		this.users        = users;
+		this.locator      = locator;
+		this.spawner      = spawner;
+		this.markManager  = markManager;
+		this.messages     = messages;
+		this.hooks        = hooks;
 	}
 
 	/** The one-second tick: evaluates P-HUNT-1 per online player, steers live posses, retires ended ones. */
 	public void tick() {
-		throw new UnsupportedOperationException("TDD stub");
+		HunterSettings config = settings.get();
+
+		if (!config.enabled() || !hooks.citizens().getAsBoolean()) return;
+
+		long now = hooks.clock().getAsLong();
+
+		for (Player player : new ArrayList<>(hooks.online().get())) {
+			UUID  id    = player.getUniqueId();
+			Posse posse = posses.get(id);
+
+			if (posse != null) {
+				steer(posse);
+				continue;
+			}
+
+			if (cooldownUntil.getOrDefault(id, 0L) > now) continue;
+
+			int size = sizeFor(player, config);
+			if (size > 0) sendPosse(player, size, tipOf(id));
+		}
+	}
+
+	/** The posse size P-HUNT-1 gives this player; 0 when he is not a target right now. */
+	private int sizeFor(Player player, HunterSettings config) {
+		UUID id = player.getUniqueId();
+
+		if (!player.isOnline() || player.isDead() || DownedPlayerRegistry.isDowned(id)) return 0;
+		if (wanted.getWantedLevel(id) != 0 || search.isSearching(id) || detainment.isRestrained(player)) return 0;
+		if (tipOf(id) == null) return 0;
+
+		User<Player> user = users.getUser(player);
+		if (user == null) return 0;
+
+		Bounty bounty = user.getBounty();
+		// his own escrow is no heat (WB-24): he could otherwise post on himself to farm the hunters
+		BigDecimal heat = bounty.getNotoriety().add(bounty.getPostedAmountExcluding(Bounty.posterId(player)));
+
+		return config.sizeFor(heat);
+	}
+
+	/** The last reported spot of the player, or null when none or when its world is not loaded. */
+	@Nullable
+	private Location tipOf(UUID id) {
+		LastReported.Entry entry = lastReported.get(id);
+
+		return entry == null || entry.location().getWorld() == null ? null : entry.location();
+	}
+
+	/** A hunter that is not fighting walks to where the squad last knew the mark; combat starts only on sight. */
+	private void steer(Posse posse) {
+		Location lastKnown = posse.squads.squad().lastKnownLocation();
+
+		if (lastKnown == null) return;
+
+		for (CivilianNpc hunter : posse.hunters) {
+			if (hunter.getCurrentState() != CivilianState.COMBAT) hunter.navigateTo(lastKnown);
+		}
+	}
+
+	/**
+	 * Spawns {@code size} hunters at hidden ring spots, puts them in one tip-seeded squad against the target and sends
+	 * them to the tip. Never enters COMBAT at spawn: a tip-only squad would drop it to IDLE on its first tick.
+	 *
+	 * @return whether any hunter spawned (no cooldown, message or log otherwise)
+	 */
+	private boolean sendPosse(Player player, int size, Location tip) {
+		UUID              id      = player.getUniqueId();
+		List<CivilianNpc> hunters = new ArrayList<>();
+
+		for (int i = 0; i < size; i++) {
+			Location spot = locator.locate(player);
+			if (spot == null) break;
+
+			CivilianNpc npc = spawner.spawnCivilian(spot, settings.get().type());
+			if (npc != null) hunters.add(npc);
+		}
+
+		if (hunters.isEmpty()) return false;
+
+		HunterSquads squads = new HunterSquads(id, tip, hooks.clock());
+
+		for (CivilianNpc npc : hunters) {
+			npc.setFactionSquads(squads);
+			npc.setTargetFilter(new HunterTargetFilter(id, new DownedTargetFilter()));
+			npc.joinSquad(squads.squad(), id);
+			npc.navigateTo(tip);
+		}
+
+		posses.put(id, new Posse(player, squads, hunters));
+		hooks.tell().accept(player, messages.format(HunterMessages.Key.POSSE_OUT, Map.of()));
+		hooks.debug().accept("HUNTERS dispatch " + player.getName() + " size=" + hunters.size() + " tip="
+		                     + tip.getBlockX() + "," + tip.getBlockY() + "," + tip.getBlockZ());
+		return true;
 	}
 
 	/**
@@ -71,7 +220,13 @@ public final class HunterDispatcher implements BeanLifecycle {
 	 * @return whether a posse went out
 	 */
 	public boolean dispatchNow(Player target) {
-		throw new UnsupportedOperationException("TDD stub");
+		List<HunterSettings.Tier> tiers = settings.get().tiers();
+
+		if (!hooks.citizens().getAsBoolean() || tiers.isEmpty() || posses.containsKey(target.getUniqueId())) return false;
+
+		Location tip = tipOf(target.getUniqueId());
+
+		return sendPosse(target, tiers.get(0).size(), tip != null ? tip : target.getLocation());
 	}
 
 	/** The nearest living member of the target's posse within Capture_Radius of him; null when none. */
@@ -97,7 +252,7 @@ public final class HunterDispatcher implements BeanLifecycle {
 
 	/** Whether the target has a posse out. */
 	public boolean hasPosse(UUID targetId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return posses.containsKey(targetId);
 	}
 
 	/** Starts the one-second SYNC tick timer (a reload starts it again after {@link #onPreClear()} cancelled it). */
