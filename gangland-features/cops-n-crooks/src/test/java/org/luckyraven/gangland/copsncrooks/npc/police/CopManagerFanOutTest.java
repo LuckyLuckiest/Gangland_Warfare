@@ -212,6 +212,7 @@ class CopManagerFanOutTest {
 		assertEquals(CopState.PURSUING, pursuing.getCurrentState());
 		assertFalse(pursuing.isCombatForced());
 		assertFalse(fx.manager.hasCombatAlert(targetId));
+		assertEquals(40.0, group.getSquad().lastKnownLocation().getX(), 1e-6);
 	}
 
 	@Test
