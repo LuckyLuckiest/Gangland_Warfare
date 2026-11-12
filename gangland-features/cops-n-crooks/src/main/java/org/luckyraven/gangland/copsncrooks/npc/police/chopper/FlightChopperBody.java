@@ -3,6 +3,8 @@ package org.luckyraven.gangland.copsncrooks.npc.police.chopper;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
 import org.luckyraven.keystone.flight.FlightBody;
+import org.luckyraven.keystone.flight.FlightInput;
+import org.luckyraven.keystone.flight.FlightState;
 
 import java.util.List;
 import java.util.OptionalDouble;
@@ -16,6 +18,8 @@ import java.util.UUID;
  */
 public final class FlightChopperBody implements ChopperBody {
 
+	private static final FlightInput CRASH = new FlightInput(0, 0, -1, 1, 0, 1);
+
 	private final FlightBody    body;
 	private final List<Integer> partModelData;
 
@@ -27,56 +31,56 @@ public final class FlightChopperBody implements ChopperBody {
 
 	@Override
 	public UUID id() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.id();
 	}
 
 	@Override
 	public Location location() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.location();
 	}
 
 	@Override
 	public boolean alive() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.alive();
 	}
 
 	@Override
 	public boolean grounded() {
-		throw new UnsupportedOperationException("TDD stub");
+		return (body.state().contacts() & FlightState.CONTACT_DOWN) != 0;
 	}
 
 	@Override
 	public void crash() {
-		throw new UnsupportedOperationException("TDD stub");
+		body.setPilot((state, profile) -> CRASH);
 	}
 
 	@Override
 	public void remove() {
-		throw new UnsupportedOperationException("TDD stub");
+		body.remove();
 	}
 
 	@Override
 	public OptionalDouble rayHit(Location origin, Vector dir, double max) {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.rayHit(origin, dir, max);
 	}
 
 	@Override
 	public double yaw() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.state().yaw();
 	}
 
 	@Override
 	public double pitch() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.state().pitch();
 	}
 
 	@Override
 	public double roll() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body.state().roll();
 	}
 
 	@Override
 	public List<Integer> partModelData() {
-		throw new UnsupportedOperationException("TDD stub");
+		return partModelData;
 	}
 }
