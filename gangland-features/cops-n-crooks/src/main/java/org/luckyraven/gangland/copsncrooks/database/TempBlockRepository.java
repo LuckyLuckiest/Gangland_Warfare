@@ -1,7 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.database;
 
 import lombok.CustomLog;
-import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.world.BlockKey;
 import org.luckyraven.gangland.copsncrooks.world.TempBlockRow;
@@ -89,25 +88,6 @@ public class TempBlockRepository extends AbstractRepository<TempBlockRow> {
 			doDelete(data);
 		} catch (SQLException exception) {
 			throw new IllegalStateException("cop_temp_block delete failed: " + exception.getMessage(), exception);
-		}
-	}
-
-	@Override
-	public void saveAllChecked(Collection<TempBlockRow> collection, Consumer<Boolean> onResult) {
-		if (getPlugin().isEnabled() && !Bukkit.isPrimaryThread()) {
-			Bukkit.getScheduler().runTask(getPlugin(), () -> saveAllChecked(collection, onResult));
-			return;
-		}
-		boolean saved = false;
-		try {
-			tableBackend().upsertAll(new ArrayList<>(collection));
-			saved = true;
-		} catch (SQLException | RuntimeException exception) {
-			log.warn("cop_temp_block autosave failed ({}); the next autosave retries", exception.getMessage());
-		} finally {
-			if (onResult != null) {
-				onResult.accept(saved);
-			}
 		}
 	}
 }
