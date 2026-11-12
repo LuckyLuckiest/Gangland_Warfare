@@ -1,0 +1,8 @@
+#   +------------------------------------------------------+   #
+# |                   File: gang_heat.yml                    | #
+#   +------------------------------------------------------+   #
+#
+# Stub for the 0.22.0 gang heat rules. Keys are added by the chunk that reads them.
+Gang_Heat:
+   # Gang heat on own turf and police raids (0.22.0).
+   Enabled: true
