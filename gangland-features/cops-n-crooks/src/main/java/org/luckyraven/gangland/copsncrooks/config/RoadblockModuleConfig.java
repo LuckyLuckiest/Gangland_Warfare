@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.config;
 
 import com.cryptomorin.xseries.XMaterial;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -107,10 +108,14 @@ public class RoadblockModuleConfig {
 		return world.getBlockAt(x, y, z);
 	}
 
-	/** The block data of an XMaterial name, or {@code null} for a name the server does not know (Q-ROAD-6). */
+	/**
+	 * The block data of an XMaterial name, or {@code null} for a name the server does not know (Q-ROAD-6) or an
+	 * item-only material such as STRING, which has no block data and would make {@code createBlockData} throw.
+	 */
 	static BlockData blockData(String name) {
 		return XMaterial.matchXMaterial(name.toUpperCase(Locale.ROOT))
 		                .map(XMaterial::parseMaterial)
+		                .filter(Material::isBlock)
 		                .map(Bukkit::createBlockData)
 		                .orElse(null);
 	}
