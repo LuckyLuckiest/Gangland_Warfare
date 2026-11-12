@@ -354,4 +354,32 @@ class CarServiceFlatTyresTest {
 		when(plugin.getName()).thenReturn("Gangland");
 		return plugin;
 	}
+
+	@Test
+	@DisplayName("spikeOnParkedCarPersistsRow: markFlat on a parked car writes the multiplier to its row, saved by damageParkedCar")
+	void spikeOnParkedCarPersistsRow() {
+		session(1.0, false);
+		carService.parkCar(entityUuid);
+		when(bukkitEntity.getUniqueId()).thenReturn(entityUuid);
+
+		carService.markFlat(bukkitEntity, 0.5);
+		carService.damageParkedCar(entityUuid, 1);
+
+		ArgumentCaptor<ParkedCar> captor = ArgumentCaptor.forClass(ParkedCar.class);
+		verify(repository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+		List<ParkedCar> saved = captor.getAllValues();
+		assertEquals(0.5, saved.get(saved.size() - 1).getTyreMultiplier(), 1e-9);
+	}
+
+	@Test
+	@DisplayName("zeroMultiplierIsRestored: a stored 0.0 (Spike.Speed_Multiplier 0) is flat and stays 0 after remount")
+	void zeroMultiplierIsRestored() {
+		pdcStore.put(flatKey, 0.0);
+		VehicleSession fresh = session(1.0, false);
+
+		carService.applyStoredTyres(fresh);
+
+		assertEquals(0.0, fresh.getSpeedMultiplier(), 1e-9);
+		assertTrue(fresh.isFlat());
+	}
 }
