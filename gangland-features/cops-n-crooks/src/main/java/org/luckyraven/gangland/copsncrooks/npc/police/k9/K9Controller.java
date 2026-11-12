@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import net.citizensnpcs.api.npc.NPC;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -18,6 +19,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.keystone.npc.NpcSquad;
+import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
 import java.util.HashMap;
@@ -36,8 +38,10 @@ import java.util.function.ToIntFunction;
  *
  * <p>k9-bind must-knows:
  * <ul>
- *   <li>A-K9-11: the death listener must run before Citizens despawn removes the entity.</li>
- *   <li>Unit lambdas must not capture the NPC in the descriptor.</li>
+ *   <li>K9Listener must see the dog's EntityDeathEvent before Citizens despawns the NPC
+ *   (unitOfDog/isDog/seenDeath read npc.getEntity()).</li>
+ *   <li>A-K9-11: the default dogOf lambda's synthetic method has net.citizensnpcs NPC in its descriptor;
+ *   verify a Citizens-less boot if anything reflects K9Controller.</li>
  * </ul>
  */
 @CustomLog
@@ -88,15 +92,14 @@ public class K9Controller {
 	             CopRadio radio, NpcMarkManager marks, DownedTargetFilter downed, ToIntFunction<Player> levelOf,
 	             LongSupplier clock, Function<Location, Optional<NPC>> dogNpcs) {
 		this(plugin, provider, copManager, spawns, radio, marks, downed, levelOf, clock, dogNpcs,
-		     (npc, at) -> new K9Dog(plugin, npc, at, provider.get(), provider.get().getK9Settings(), marks));
+		     new DogFactory(plugin, provider, marks));
 	}
 
 	public K9Controller(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                    CopSpawnManager spawns, CopRadio radio, NpcMarkManager marks, DownedTargetFilter downed,
 	                    ToIntFunction<Player> levelOf, LongSupplier clock) {
-		this(plugin, provider, copManager, spawns, radio, marks, downed, levelOf, clock, at -> {
-			throw new UnsupportedOperationException("TDD stub");
-		});
+		this(plugin, provider, copManager, spawns, radio, marks, downed, levelOf, clock,
+		     at -> NpcSupport.create(EntityType.WOLF, "K9"));
 	}
 
 	private K9Settings settings() {
@@ -277,7 +280,7 @@ public class K9Controller {
 
 	private boolean huntOver(Player target, K9Unit unit) {
 		return !target.isOnline() || target.isInsideVehicle() || levelOf.applyAsInt(target) <= 0 || cuffing(unit.group())
-		       || !downed.isAttackable(target);
+		       || !downed.isAttackable(target) || unit.group().isCeaseFire() || unit.group().isStandoff(radio.now());
 	}
 
 	private void returnTick(Player target, K9Unit unit, long now, Location dogAt, Location handlerAt) {
@@ -343,10 +346,12 @@ public class K9Controller {
 		K9Settings s   = settings();
 		if (!s.enabled()) {
 			for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) closeUnit(e.getKey(), e.getValue());
+			trails.clear();
 			return;
 		}
 		retryAt.values().removeIf(t -> t <= now);
 		dogChase.entrySet().removeIf(e -> copManager.groupOf(e.getKey()) != e.getValue());
+		trails.keySet().removeIf(id -> copManager.groupOf(id) == null);
 		for (Player p : plugin.getServer().getOnlinePlayers()) {
 			if (copManager.groupOf(p.getUniqueId()) == null) {
 				trails.remove(p.getUniqueId());
@@ -518,6 +523,7 @@ public class K9Controller {
 		for (CopNpc cop : unit.group().getCops()) {
 			if (cop == old || !cop.isValid() || cop.isMarkedForRemoval()) continue;
 			if (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT) continue;
+			if (cop.getRole() != null && (cop.getRole().medic() || cop.getRole().commander())) continue;
 			LivingEntity body = cop.getEntity();
 			if (body == null) continue;
 			double d = dogAt == null ? 0.0 : distance(dogAt, body.getLocation());
@@ -533,5 +539,15 @@ public class K9Controller {
 		unit.handOver(best);
 		log.debug("K9 {} handover handler={}", nameOf(id), best.getNpc().getId());
 		return true;
+	}
+
+	/** Default dog factory as a record, so the reflected controller names no Citizens type in a synthetic method. */
+	private record DogFactory(JavaPlugin plugin, Supplier<CopConfigProvider> provider, NpcMarkManager marks)
+			implements BiFunction<NPC, Location, K9Dog> {
+
+		@Override
+		public K9Dog apply(NPC npc, Location at) {
+			return new K9Dog(plugin, npc, at, provider.get(), provider.get().getK9Settings(), marks);
+		}
 	}
 }
