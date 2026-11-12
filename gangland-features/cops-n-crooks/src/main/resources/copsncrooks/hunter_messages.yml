@@ -23,3 +23,45 @@ Hunters:
       Send_Player_Not_Found: "&cNo player named %player% is online."
       # Said to an admin who runs /glw hunter send with no player named
       Send_Usage: "&cUsage: /glw hunter send <player>"
+      # Said when the player buys a bounty hunter licence; %date% is the day the licence runs until
+      License_Bought: "&a&lLICENSE &7You are a licensed bounty hunter until &f%date%&7."
+      # Said when the player runs the licence command while already licensed; %date% is the day it runs until
+      License_Active: "&7You are already licensed until &f%date%&7."
+      # Said when the player cannot pay for a licence; %price% is the licence price
+      License_No_Funds: "&cYou need %price% to buy a bounty hunter licence."
+      # Said when the licence is switched off on this server
+      License_Disabled: "&cBounty hunter licences are not sold on this server."
+      # Said when a licence is needed for the action and the player has none
+      License_Required: "&cYou need a bounty hunter licence to do that. Buy one with /glw hunter license."
+      # Said when a console or non-player sender runs a player-only licence action
+      License_Players_Only: "&cOnly players can do that."
+      # The title of the contracts list GUI
+      Contract_Title: "&6&lBOUNTY CONTRACTS"
+      # Said in the contracts list when no target can be contracted right now
+      Contract_None_Available: "&7No targets are open for a contract right now."
+      # The item name of one target in the contracts list; %target% is the target's name
+      Contract_Entry_Name: "&e%target%"
+      # The lore line of one target in the contracts list; %amount% is the escrow on the target, excluding yours
+      Contract_Entry_Lore: "&7Escrow: &6%amount% &7(excluding yours)"
+      # Said when the player takes a contract; %target% is the target's name
+      Contract_Taken: "&aYou took the contract on %target%. Follow your compass."
+      # Said when the player tries a second contract while one is still open
+      Contract_Already_Have_One: "&cYou already have a contract. Finish it first."
+      # Said when the player picks a target that cannot be contracted
+      Contract_Not_Eligible: "&cYou cannot take a contract on that target."
+      # Said when the target was contracted too recently; %seconds% is the seconds left on the cooldown
+      Contract_On_Cooldown: "&cYou can contract %target% again in %seconds% seconds."
+      # Said when a contract runs out of time; %target% is the target's name
+      Contract_Expired: "&7Your contract on %target% expired."
+      # Said when a contract ends for another reason (captured, killed, released or quit); %target% is the target's name
+      Contract_Ended: "&7Your contract on %target% ended."
+      # The name of the tracking compass held for a contract; %target% is the target's name
+      Contract_Compass_Name: "&6Contract: %target%"
+      # The action bar shown while holding a target for capture; %seconds% is the seconds left on the hold
+      Capture_Progress: "&7Capturing %target%... %seconds% seconds left"
+      # Said when the capture finishes and the target is in custody; %target% is the target's name
+      Capture_Done: "&a&lCAPTURED &7%target% is in custody."
+      # Said when the capture is broken off before it finishes; %target% is the target's name
+      Capture_Failed: "&cThe capture of %target% failed."
+      # Said when the payout is paid at intake; %amount% is the amount paid and %target% the captured player
+      Capture_Payout: "&a+%amount% &7for bringing in %target%."
