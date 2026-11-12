@@ -17,12 +17,15 @@ import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.crime.CrimeService;
+import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.util.ActionBarManager;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.LongSupplier;
@@ -196,6 +199,11 @@ public class ChopperController {
 		if (body != null) {
 			if (!wanted) {
 				removeBody(chase, unit, body);
+			} else if (unit.crashing()) {
+				if (body.grounded() || now - unit.crashStartedAt() >= cfg.crashSeconds() * 1000L) {
+					body.remove();
+					unit.free();
+				}
 			} else if (!body.alive()) {
 				state(chase, unit, "lost", body);
 				unit.free();
@@ -276,12 +284,65 @@ public class ChopperController {
 
 	/** A player hit {@code bodyId} (vanilla damage on a part); NPC shooters, unknown and crashing bodies are ignored. */
 	public void onHit(Player shooter, UUID bodyId) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (NpcSupport.isNpc(shooter)) {
+			return;
+		}
+
+		for (Chase chase : chases.values()) {
+			for (ChopperUnit unit : chase.slots) {
+				ChopperBody body = unit.body();
+				if (body != null && !unit.crashing() && body.id().equals(bodyId)) {
+					hit(chase, unit, body, shooter);
+					return;
+				}
+			}
+		}
+	}
+
+	private void hit(Chase chase, ChopperUnit unit, ChopperBody body, Player shooter) {
+		boolean down = unit.hit(clock.getAsLong(), settings().searchTimeBought() * 1000L);
+		log.debug("CHOPPER {} hit by={} hp={}", chase.target.getName(), shooter.getName(), unit.hp());
+		if (!down) {
+			return;
+		}
+
+		body.crash();
+		crimeService.commit(shooter, "Chopper_Down", body.location(), true, 0);
+		chaseArcs.chopperDown(chase.id);
+		CopGroup group = copManager.groupOf(chase.id);
+		if (group != null) {
+			radio.dispatch(group, chase.target, "Chopper_Down", levelOf.applyAsInt(chase.target), group.getTierName());
+		}
+		state(chase, unit, "down", body);
 	}
 
 	/** A gun shot: counts one hit on the nearest live body the eye ray reaches with no block in between. */
 	public void onShot(Player shooter, Location eye, Vector dir) {
-		throw new UnsupportedOperationException("TDD stub");
+		World world = eye.getWorld();
+		if (world == null || NpcSupport.isNpc(shooter)) {
+			return;
+		}
+
+		double      range    = settings().gunRange();
+		ChopperBody best     = null;
+		double      bestDist = Double.MAX_VALUE;
+		for (Chase chase : chases.values()) {
+			for (ChopperUnit unit : chase.slots) {
+				if (!live(unit)) {
+					continue;
+				}
+				OptionalDouble hit = unit.body().rayHit(eye, dir, range);
+				if (hit.isPresent() && hit.getAsDouble() < bestDist) {
+					bestDist = hit.getAsDouble();
+					best     = unit.body();
+				}
+			}
+		}
+
+		if (best == null || world.rayTraceBlocks(eye, dir, bestDist, FluidCollisionMode.NEVER, true) != null) {
+			return;
+		}
+		onHit(shooter, best.id());
 	}
 
 	/** Starts the 1 Hz sweep (idempotent); the task is never cancelled. */
@@ -314,6 +375,11 @@ public class ChopperController {
 
 	/** Locations of the live, non-crashing bodies of {@code playerId}'s chase (the scanner map source). */
 	public List<Location> locationsOf(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		Chase chase = chases.get(playerId);
+		if (chase == null) {
+			return List.of();
+		}
+		return Arrays.stream(chase.slots).filter(ChopperController::live).map(u -> u.body().location())
+				.collect(Collectors.toList());
 	}
 }
