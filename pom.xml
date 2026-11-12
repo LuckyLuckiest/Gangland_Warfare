@@ -217,6 +217,13 @@
                 <version>${keystone.version}</version>
                 <scope>provided</scope>
             </dependency>
+            <!-- 0.23.0 chopper: the flying body (FlightService, FlightBody, HoverPilot), inside the Keystone plugin jar. -->
+            <dependency>
+                <groupId>org.luckyraven</groupId>
+                <artifactId>keystone-flight</artifactId>
+                <version>${keystone.version}</version>
+                <scope>provided</scope>
+            </dependency>
             <!-- WS3 G1 (0.10.0): holograms, promoted out of Gangland's own hologram-api into Keystone
                  (keystone-hologram, ArmorStand-only, Spigot 1.16.5 floor). -->
             <dependency>
