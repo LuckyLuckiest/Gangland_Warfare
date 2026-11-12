@@ -68,6 +68,14 @@ class ChopperBeamTest {
 	}
 
 	@Test
+	@DisplayName("a chopper at or below his eye is never lit, even with a clear ray (D-23-33)")
+	void belowEye_isNotLit() {
+		assertFalse(ChopperController.lit(player, chopperAt(0.0, 60.0, 0.0), 24.0));
+		assertFalse(ChopperController.lit(player, chopperAt(0.0, EYE_Y, 0.0), 24.0));
+		assertTrue(ChopperController.lit(player, chopperAt(0.0, EYE_Y + 0.5, 0.0), 24.0));
+	}
+
+	@Test
 	@DisplayName("a block on the ray (roof, tunnel, leaves, glass) means not lit")
 	void blockOnRay_isNotLit() {
 		when(world.rayTraceBlocks(any(Location.class), any(Vector.class), anyDouble(), eq(FluidCollisionMode.NEVER),

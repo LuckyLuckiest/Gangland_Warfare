@@ -55,6 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -306,6 +307,11 @@ class ChopperControllerTest {
 		return lines.stream().filter(l -> l.contains(contains)).count();
 	}
 
+	/** D-23-34: no Chopper_Lost when the last live body went (it would follow Air One is down / stand-down). */
+	private void verifyNeverLost() {
+		verify(radio, never()).dispatch(any(), any(), eq("Chopper_Lost"), anyInt(), anyString());
+	}
+
 	@Nested
 	@DisplayName("launch (P-CH-1, P-CH-2, P-CH-10)")
 	class Launching {
@@ -439,12 +445,50 @@ class ChopperControllerTest {
 			assertEquals(1, launches.size());
 			verify(radio, never()).dispatch(any(), any(), eq("Chopper_Up"), org.mockito.ArgumentMatchers.anyInt(),
 			                                anyString());
+			assertEquals(1, lines.size(), "one debug line per empty launch: " + lines);
+			assertTrue(lines.get(0).contains("Raven") && lines.get(0).contains("slot=1"), lines.toString());
+
+			tick();
+			assertEquals(2, launches.size());
+			assertEquals(2, lines.size(), "and one more for the next empty launch: " + lines);
 
 			overhead();
 			tick();
 
-			assertEquals(2, launches.size());
+			assertEquals(3, launches.size());
 			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier");
+		}
+
+		@Test
+		@DisplayName("level 4, between the two floors (3 and 5): exactly one chopper")
+		void levelFour_oneChopper() {
+			level.set(4);
+			bodyAt(100.0, 90.0, 52.0);
+			bodyAt(100.0, 90.0, 148.0);
+
+			tick();
+			tick();
+			tick();
+
+			assertEquals(1, launches.size());
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 4, "Tier");
+			assertEquals(0, countLines("slot=2"), lines.toString());
+		}
+
+		@Test
+		@DisplayName("the centre follows the yaw and ignores the pitch: yaw 90 (facing -X), pitch -60, last-known in another world")
+		void launchCentre_ignoresPitch_followsYaw() {
+			playerLoc.setYaw(90f);
+			playerLoc.setPitch(-60f);
+			when(squad.lastKnownLocation()).thenReturn(new Location(otherWorld, 1.0, 2.0, 3.0));
+			overhead();
+
+			tick();
+
+			Location centre = launches.get(0).centre();
+			assertEquals(148.0, centre.getX(), 1e-6, "48 behind along the horizontal, not 24 (pitch must not shorten it)");
+			assertEquals(100.0, centre.getZ(), 1e-6);
+			assertEquals(89.0, centre.getY(), 1e-6, "another world's last-known is not the base: the target's Y + 25");
 		}
 
 		@Test
@@ -593,6 +637,21 @@ class ChopperControllerTest {
 
 			verify(squad, times(1)).reportSighting(eye);
 			verify(player).setGlowing(false);
+			verifyNeverLost();
+		}
+
+		@Test
+		@DisplayName("slot 1 outside the radius and slot 2 inside it: still lit, one sighting per tick, one Chopper_Spotted")
+		void anySlotInside_lights() {
+			level.set(5);
+			bodyAt(130.0, 89.0, 100.0);
+			bodyAt(100.0, 89.0, 110.0);
+
+			tick();
+
+			verify(player).setGlowing(true);
+			verify(squad, times(1)).reportSighting(eye);
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 5, "Tier");
 		}
 
 		@Test
@@ -616,6 +675,7 @@ class ChopperControllerTest {
 			assertEquals(1, one.removeCalls);
 			assertTrue(hasLine("CHOPPER Raven slot=1 state=gone at=110,89,100"), lines.toString());
 			verify(player).setGlowing(false);
+			verifyNeverLost();
 		}
 	}
 
@@ -794,6 +854,20 @@ class ChopperControllerTest {
 		}
 
 		@Test
+		@DisplayName("a shot whose eye has no world is ignored and never asks a body")
+		void onShot_nullEyeWorld_ignored() {
+			FakeBody body = overhead();
+			tick();
+			body.hit = OptionalDouble.of(30.0);
+
+			assertDoesNotThrow(() -> controller.onShot(shooter, new Location(null, 100.0, 65.0, 100.0), new Vector(1, 0, 0)));
+
+			assertEquals(0, countLines("hit by="));
+			assertEquals(0, body.crashCalls);
+			assertEquals(-1.0, body.lastRayMax, 1e-6, "no body is asked about a shot with no world");
+		}
+
+		@Test
 		@DisplayName("two bodies on the line: only the nearer one loses hit points")
 		void onShot_picksNearestBody() {
 			settings.set(config(true, 3, 5, 1));
@@ -868,11 +942,65 @@ class ChopperControllerTest {
 		void sweep_offline() {
 			FakeBody body = overhead();
 			tick();
+			controller.start();
+			ArgumentCaptor<Runnable> run = ArgumentCaptor.forClass(Runnable.class);
+			verify(scheduler).runTaskTimer(eq(plugin), run.capture(), eq(20L), eq(20L));
 			onlineId.set(null);
 
+			run.getValue().run();
+
+			assertEquals(1, body.removeCalls, "the scheduled task is the sweep");
+		}
+
+		@Test
+		@DisplayName("two chases stay apart: a hit credits only its own chase, and a sweep dismantles only the chase that ended")
+		void twoChases_isolated() {
+			settings.set(config(true, 3, 5, 1));
+			UUID   id2     = UUID.randomUUID();
+			Player player2 = mock(Player.class);
+			Location loc2  = new Location(world, 200.0, 64.0, 200.0, 0f, 0f);
+			Location eye2  = new Location(world, 200.0, 65.62, 200.0);
+			CopGroup group2 = mock(CopGroup.class);
+			NpcSquad squad2 = mock(NpcSquad.class);
+			when(player2.getUniqueId()).thenReturn(id2);
+			when(player2.getName()).thenReturn("Rival");
+			when(player2.isOnline()).thenReturn(true);
+			when(player2.getWorld()).thenReturn(world);
+			when(player2.getLocation()).thenReturn(loc2);
+			when(player2.getEyeLocation()).thenReturn(eye2);
+			when(group2.getSquad()).thenReturn(squad2);
+			when(group2.getTierName()).thenReturn("Tier2");
+			when(copManager.groupOf(id2)).thenReturn(group2);
+			when(server.getPlayer(id2)).thenReturn(player2);
+			FakeBody bodyA = overhead();
+			FakeBody bodyB = bodyAt(210.0, 89.0, 200.0);
+
+			tick();
+			controller.tick(player2, group2);
+			assertEquals(2, launches.size());
+
+			controller.onHit(shooter, bodyB.id);
+
+			assertEquals(1, bodyB.crashCalls);
+			assertEquals(0, bodyA.crashCalls);
+			verify(chaseArcs).chopperDown(id2);
+			verify(chaseArcs, never()).chopperDown(playerId);
+			verify(crimeService, times(1)).commit(any(), anyString(), any(Location.class), anyBoolean(), anyInt());
+			verify(crimeService).commit(shooter, "Chopper_Down", bodyB.location(), true, 0);
+			verify(radio).dispatch(group2, player2, "Chopper_Down", 3, "Tier2");
+			verify(radio, never()).dispatch(eq(group), any(), eq("Chopper_Down"), anyInt(), anyString());
+			assertEquals(1, controller.locationsOf(playerId).size());
+			assertTrue(controller.locationsOf(id2).isEmpty());
+
+			when(copManager.groupOf(id2)).thenReturn(null);
 			controller.sweep();
 
-			assertEquals(1, body.removeCalls);
+			assertEquals(1, bodyB.removeCalls);
+			assertEquals(0, bodyA.removeCalls);
+			verify(player2).setGlowing(false);
+			verify(player, never()).setGlowing(false);
+			assertEquals(1, controller.locationsOf(playerId).size());
+			assertEquals(1, countLines("hit by=Shooter"), lines.toString());
 		}
 
 		@Test
