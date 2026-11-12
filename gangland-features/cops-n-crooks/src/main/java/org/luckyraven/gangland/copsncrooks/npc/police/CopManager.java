@@ -776,8 +776,11 @@ public class CopManager implements BeanLifecycle {
 			return FanOut.TIP;
 		}
 
+		Player player = Bukkit.getPlayer(target);
+		if (player != null && detainmentService.isRestrained(player)) return FanOut.TIP;
+
 		activeCombatAlerts.add(target);
-		forceCombat(group);
+		forceCombat(group, true);
 		return FanOut.FIGHT;
 	}
 
@@ -1478,15 +1481,19 @@ public class CopManager implements BeanLifecycle {
 
 	/** The suspect resisted: every cop still after him turns from cuffing to fighting. */
 	private void fightResisting(CopGroup group) {
-		forceCombat(group);
+		forceCombat(group, false);
 	}
 
-	/** Every cop of the group still after its target (not guarding or walking home) turns to combat. */
-	private void forceCombat(CopGroup group) {
+	/**
+	 * Every cop of the group still after its target (not guarding or walking home) turns to combat. With
+	 * {@code skipCuffing}, a cop mid-cuff stays on the cuffs.
+	 */
+	private void forceCombat(CopGroup group, boolean skipCuffing) {
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
 			if (!cop.isValid() || !group.getTargetPlayerId().equals(cop.getTargetPlayerId())) continue;
 			CopState state = cop.getCurrentState();
 			if (state == CopState.GUARDING || state == CopState.RETURNING) continue;
+			if (skipCuffing && state == CopState.CUFFING) continue;
 
 			cop.setCombatForced(true);
 			cop.transitionTo(CopState.COMBAT);
