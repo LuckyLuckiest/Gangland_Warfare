@@ -1,7 +1,9 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.chopper;
 
 import lombok.CustomLog;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -69,7 +71,25 @@ public class ChopperController {
 
 	/** True when {@code player} stands within {@code beamRadius} (horizontal) of the chopper with nothing solid straight above him. */
 	public static boolean lit(Player player, Location chopper, double beamRadius) {
-		throw new UnsupportedOperationException("TDD stub");
+		Location eye   = player.getEyeLocation();
+		World    world = eye.getWorld();
+		if (world == null || !world.equals(chopper.getWorld())) {
+			return false;
+		}
+
+		double dx = chopper.getX() - eye.getX();
+		double dz = chopper.getZ() - eye.getZ();
+		if (dx * dx + dz * dz > beamRadius * beamRadius) {
+			return false;
+		}
+
+		double rise = chopper.getY() - eye.getY();
+		if (rise <= 0) {
+			return false;
+		}
+
+		// Fluids and passable blocks (grass, torches) never block the spotlight; only a solid block does.
+		return world.rayTraceBlocks(eye, new Vector(0, 1, 0), rise, FluidCollisionMode.NEVER, true) == null;
 	}
 
 	/** Cop AI tick hook: launch, slot upkeep and the spotlight for one target. A null group or a disabled chopper stands down. */
