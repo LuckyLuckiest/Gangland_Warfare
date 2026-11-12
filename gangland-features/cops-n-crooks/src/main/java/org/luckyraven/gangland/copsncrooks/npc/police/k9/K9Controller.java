@@ -329,9 +329,13 @@ public class K9Controller {
 		}
 		dogChase.entrySet().removeIf(e -> copManager.groupOf(e.getKey()) != e.getValue());
 		for (Player p : plugin.getServer().getOnlinePlayers()) {
-			if (copManager.groupOf(p.getUniqueId()) == null) continue;
-			trails.computeIfAbsent(p.getUniqueId(), k -> new ScentTrail(s.scentSeconds()))
-			      .sample(p.getLocation(), p.isInWater(), now);
+			if (copManager.groupOf(p.getUniqueId()) == null) {
+				trails.remove(p.getUniqueId());
+				continue;
+			}
+			ScentTrail trail = trails.computeIfAbsent(p.getUniqueId(), k -> new ScentTrail(s.scentSeconds()));
+			trail.capacity(s.scentSeconds());
+			trail.sample(p.getLocation(), p.isInWater(), now);
 		}
 		for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) secondOf(e.getKey(), e.getValue(), s, now);
 	}

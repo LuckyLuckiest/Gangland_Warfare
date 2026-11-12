@@ -15,7 +15,7 @@ public final class ScentTrail {
 	/** Minimum gap between two kept samples. */
 	public static final long SAMPLE_GAP_MS = 1_000L;
 
-	private final int capacity;
+	private int capacity;
 	private final ArrayDeque<Scent> samples = new ArrayDeque<>();
 	private long brokenAt = Long.MIN_VALUE;
 
@@ -25,6 +25,14 @@ public final class ScentTrail {
 
 	public ScentTrail(int seconds) {
 		this.capacity = seconds;
+	}
+
+	/** Resizes to {@code seconds}, dropping the oldest samples that no longer fit (a Scent_Seconds reload). */
+	public void capacity(int seconds) {
+		this.capacity = seconds;
+		while (samples.size() > capacity) {
+			samples.pollFirst();
+		}
 	}
 
 	/** Keeps {@code at} when it is at least 1000 ms after the last sample; {@code inWater} or a world change clears. */
