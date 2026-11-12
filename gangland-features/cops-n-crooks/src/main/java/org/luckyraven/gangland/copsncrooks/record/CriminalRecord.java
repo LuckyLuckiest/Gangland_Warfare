@@ -6,12 +6,15 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 /**
  * Every player's criminal record: crimes written with their district, district bounties that cool per real day, serve
@@ -72,13 +75,34 @@ public final class CriminalRecord {
 	}
 
 	/** Marks every OPEN entry of the player SERVED in one save batch; returns how many. */
-	public int serve(UUID uuid) {
-		throw new UnsupportedOperationException("TDD stub");
+	public synchronized int serve(UUID uuid) {
+		return setStatus(uuid, entry -> true, RecordStatus.SERVED);
 	}
 
 	/** Marks the player's OPEN entries of that district (case-insensitive) PAID in one save batch; returns how many. */
-	public int pay(UUID uuid, String district) {
-		throw new UnsupportedOperationException("TDD stub");
+	public synchronized int pay(UUID uuid, String district) {
+		return setStatus(uuid, entry -> entry.district().equalsIgnoreCase(district), RecordStatus.PAID);
+	}
+
+	/** Replaces the player's OPEN entries matching the filter with the new status; one saveAll when any changed. */
+	private int setStatus(UUID uuid, Predicate<RecordEntry> filter, RecordStatus status) {
+		List<RecordEntry> list = rows.get(uuid);
+		if (list == null) {
+			return 0;
+		}
+		List<RecordEntry> changed = new ArrayList<>();
+		for (int i = 0; i < list.size(); i++) {
+			RecordEntry entry = list.get(i);
+			if (entry.status() == RecordStatus.OPEN && filter.test(entry)) {
+				RecordEntry updated = entry.withStatus(status);
+				list.set(i, updated);
+				changed.add(updated);
+			}
+		}
+		if (!changed.isEmpty() && repository != null) {
+			repository.saveAll(changed);
+		}
+		return changed.size();
 	}
 
 	/** Sum over OPEN entries of the district of {@code floor(heat x Bounty_Per_Heat x (1 - Cool)^fullDays)}; below 1 = 0. */
@@ -112,13 +136,29 @@ public final class CriminalRecord {
 	}
 
 	/** One row per district of the player's sheet, biggest bounty first (ties by name). */
-	public List<District> districts(UUID uuid) {
-		throw new UnsupportedOperationException("TDD stub");
+	public synchronized List<District> districts(UUID uuid) {
+		long                                  now     = clock.getAsLong();
+		Map<String, String>                   names   = new LinkedHashMap<>();
+		Map<String, Map<String, Integer>>     crimes  = new LinkedHashMap<>();
+		Map<String, Integer>                  heats   = new LinkedHashMap<>();
+		for (RecordEntry entry : sheet(uuid)) {
+			String key = entry.district().toLowerCase(Locale.ROOT);
+			names.putIfAbsent(key, entry.district());
+			crimes.computeIfAbsent(key, k -> new LinkedHashMap<>()).merge(entry.crimeId(), 1, Integer::sum);
+			heats.merge(key, entry.heat(), Integer::sum);
+		}
+		List<District> result = new ArrayList<>();
+		for (String key : names.keySet()) {
+			String name = names.get(key);
+			result.add(new District(name, crimes.get(key), heats.get(key), districtBounty(uuid, name, now)));
+		}
+		result.sort(Comparator.comparingLong(District::bounty).reversed().thenComparing(District::name));
+		return result;
 	}
 
 	/** Names of the districts with a bounty above 0 now, biggest first. */
 	public List<String> openDistricts(UUID uuid) {
-		throw new UnsupportedOperationException("TDD stub");
+		return districts(uuid).stream().filter(district -> district.bounty() > 0).map(District::name).toList();
 	}
 
 	/** Every entry of every player: the repository data supplier. */
