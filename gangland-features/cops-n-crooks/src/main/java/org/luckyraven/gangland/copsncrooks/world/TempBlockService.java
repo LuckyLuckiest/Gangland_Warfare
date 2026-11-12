@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -68,6 +69,10 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 			}
 
 			Block    block = world.getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+			if (block.getState() instanceof Container) {
+				log.debug("TEMPBLOCK skipping container at {} (owner={})", location, owner);
+				continue;
+			}
 			BlockKey key   = new BlockKey(world.getName(), block.getX(), block.getY(), block.getZ());
 			// overlap: the newest set owns the block, the first original is kept, the later restore time wins
 			TempBlockRow held = cache.get(key);
@@ -155,7 +160,7 @@ public class TempBlockService implements TempBlocks, BeanLifecycle {
 			cache.put(row.key(), row);
 			ids.updateAndGet(current -> Math.max(current, Math.max(row.id(), row.setId()) + 1));
 		}
-		restoreWhere(row -> true, "STARTUP", Integer.MAX_VALUE);
+		restoreWhere(row -> true, firstLoad ? "STARTUP" : "RELOAD", Integer.MAX_VALUE);
 		if (plugin != null) {
 			startTask(plugin);
 		}
