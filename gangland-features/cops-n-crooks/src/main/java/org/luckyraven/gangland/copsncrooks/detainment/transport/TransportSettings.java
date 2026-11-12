@@ -21,6 +21,9 @@ import java.io.IOException;
 public record TransportSettings(boolean enabled, int escortSize, double leashDistance, double maxDistance,
                                 int maxSeconds, boolean alertEnabled, int alertIntervalSeconds) {
 
+	/** The largest {@code Escort_Size} read from the file; a bigger configured value reads as this. */
+	public static final int MAX_ESCORT_SIZE = 8;
+
 	public static final TransportSettings DEFAULT = new TransportSettings(true, 2, 4.0, 300.0, 180, true, 10);
 
 	/** The settings read from {@code section}'s {@code Transport} keys; a missing or invalid key reads as its default. */
@@ -33,7 +36,7 @@ public record TransportSettings(boolean enabled, int escortSize, double leashDis
 		ConfigurationSection alert = root.getConfigurationSection("Alert");
 		return new TransportSettings(
 				bool(root, "Enabled", DEFAULT.enabled),
-				integer(root, "Escort_Size", DEFAULT.escortSize, 0),
+				Math.min(MAX_ESCORT_SIZE, integer(root, "Escort_Size", DEFAULT.escortSize, 0)),
 				number(root, "Leash_Distance", DEFAULT.leashDistance),
 				number(root, "Max_Distance", DEFAULT.maxDistance),
 				integer(root, "Max_Seconds", DEFAULT.maxSeconds, 1),

@@ -8,7 +8,8 @@
 Transport:
    # Escorted transport to the station jail. Off = the 20 second countdown.
    Enabled: true
-   # Escort cops beside the transport officer. Their own cap, not counted in Max_Per_Player.
+   # Escort cops beside the transport officer. Their own cap, not counted in Max_Per_Player. 0 to 8; a bigger value
+   # is read as 8.
    Escort_Size: 2
    # The prisoner is pulled back next to the officer once he drifts farther than this many blocks.
    Leash_Distance: 4.0
