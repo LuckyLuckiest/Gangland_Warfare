@@ -88,8 +88,9 @@ class K9ControllerRulingsTest {
 	// ── cease-fire / standoff while the dog is out ───────────────────────────
 
 	@ParameterizedTest
-	@CsvSource({"ATTACK,CEASE_FIRE", "ATTACK,STANDOFF", "TRACK,CEASE_FIRE", "TRACK,STANDOFF"})
-	@DisplayName("C-64 a cease-fire or standoff recalls a dog in ATTACK or TRACK: RETURN, K9_Recall once, no bite, no bark")
+	@CsvSource({"ATTACK,CEASE_FIRE", "ATTACK,STANDOFF", "TRACK,CEASE_FIRE", "TRACK,STANDOFF",
+	            "TRACK_TRAIL,CEASE_FIRE", "TRACK_TRAIL,STANDOFF"})
+	@DisplayName("C-64 a cease-fire or standoff recalls a dog in ATTACK or TRACK (at the find or mid-trail): RETURN, K9_Recall once, no bite, no bark")
 	void ceaseFireOrStandoff_recallsDogThatIsOut(String phase, String ruling) {
 		K9Unit unit;
 		if (phase.equals("ATTACK")) {
@@ -97,7 +98,8 @@ class K9ControllerRulingsTest {
 			fx.moveDog(10);
 		} else {
 			unit = fx.sendTrack();
-			fx.moveDog(29);
+			// TRACK = at the find distance (inside Bark_Radius); TRACK_TRAIL = mid-trail, the find path is not reached
+			fx.moveDog(phase.equals("TRACK_TRAIL") ? 15 : 29);
 		}
 		K9Dog dog = fx.dog();
 		if (ruling.equals("CEASE_FIRE")) {
