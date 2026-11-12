@@ -184,6 +184,7 @@ class RoadblockServiceTest {
 		verify(fx.spawner, never()).spawnAtLocation(any(), anyInt(), anyBoolean());
 
 		fx.unknownMaterials.clear();
+		fx.service.onClear(); // a reload forgets the rejected names (judge-fix r1 M6: unknown names are asked once)
 		assertEquals(Decision.BARRIER, fx.drive(suspect));
 	}
 

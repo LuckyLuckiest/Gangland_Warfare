@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.LongSupplier;
@@ -73,6 +75,8 @@ public class RoadblockService implements BeanLifecycle {
 	private final List<Posted>     posted   = new ArrayList<>();
 	/** Suspect names for the despawn log, filled when a barrier is staffed. */
 	private final Map<UUID, String> names   = new HashMap<>();
+	/** Material names the block-data factory rejected: asked and warned once, not on every move. */
+	private final Set<String>      unknownMaterials = new HashSet<>();
 	private       BukkitTask       task;
 	private       Predicate<UUID>  ceaseFire = id -> false;
 
@@ -144,8 +148,12 @@ public class RoadblockService implements BeanLifecycle {
 			return Decision.NONE;
 		}
 
+		if (unknownMaterials.contains(material)) {
+			return Decision.NONE;
+		}
 		BlockData data = blockData.apply(material);
 		if (data == null) {
+			unknownMaterials.add(material);
 			log.warn("Roadblock material {} is unknown, nothing placed", material);
 			return Decision.NONE;
 		}
@@ -340,6 +348,7 @@ public class RoadblockService implements BeanLifecycle {
 
 	@Override
 	public void onClear() {
+		unknownMaterials.clear();
 		cancelTask();
 		despawnAll();
 	}
