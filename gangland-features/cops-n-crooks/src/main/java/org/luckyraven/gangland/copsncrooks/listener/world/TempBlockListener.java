@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.listener.world;
 
 import lombok.RequiredArgsConstructor;
+import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -12,7 +13,7 @@ import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
  * 0.22.0 lane tempblocks (P-TB-3, P-TB-5): restores rows when their chunk loads, and keeps temporary blocks from
- * dropping loot or being blown up. TDD skeleton: the handlers do nothing yet.
+ * dropping loot or being blown up.
  */
 @ListenerHandler
 @RequiredArgsConstructor
@@ -22,21 +23,29 @@ public class TempBlockListener implements Listener {
 
 	@EventHandler
 	public void onChunkLoad(ChunkLoadEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		World world = event.getWorld();
+		if (world == null) {
+			return;
+		}
+
+		service.onChunkLoad(world.getName(), event.getChunk().getX(), event.getChunk().getZ());
 	}
 
 	@EventHandler
 	public void onBlockBreak(BlockBreakEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (service.isTemporary(event.getBlock())) {
+			event.setDropItems(false);
+			event.setExpToDrop(0);
+		}
 	}
 
 	@EventHandler
 	public void onEntityExplode(EntityExplodeEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		event.blockList().removeIf(service::isTemporary);
 	}
 
 	@EventHandler
 	public void onBlockExplode(BlockExplodeEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		event.blockList().removeIf(service::isTemporary);
 	}
 }
