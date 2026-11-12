@@ -210,7 +210,7 @@ class HunterCompassTest {
 	}
 
 	@Test
-	@DisplayName("when a contract ends the compass is removed; EXPIRED and the other endings say so, PAID stays quiet")
+	@DisplayName("when a contract ends the compass is removed; EXPIRED and the other endings say so, CAPTURED stays quiet (the capture message already said it)")
 	@SuppressWarnings("unchecked")
 	void endingRemovesTheCompass() {
 		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
@@ -224,7 +224,7 @@ class HunterCompassTest {
 		listener.getValue().accept(contract, Contracts.End.ARRESTED);
 		verify(hunter).sendMessage("CONTRACT_ENDED");
 
-		listener.getValue().accept(contract, Contracts.End.PAID);
+		listener.getValue().accept(contract, Contracts.End.CAPTURED);
 		verify(hunter, times(1)).sendMessage("CONTRACT_EXPIRED");
 		verify(hunter, times(1)).sendMessage("CONTRACT_ENDED");
 		verify(inventory, times(3)).setItem(0, null);

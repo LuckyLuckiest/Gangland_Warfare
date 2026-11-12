@@ -21,7 +21,7 @@ import java.util.function.LongSupplier;
  * 0.22.0 P-LIC-4: a licensed hunter holds right-click on his downed contract target for {@code Capture_Hold_Seconds}
  * (the RescueService hold pattern) and captures him: the target is stood up through the core downed respawn, then
  * handcuffed with origin {@code DEAD_OR_ALIVE}, the captor recorded on his detainment row and his transit scheduled, so
- * intake charges a normal charge sheet.
+ * intake charges a normal charge sheet. The capture ends the hunter's contract ({@code End.CAPTURED}) as its last step.
  *
  * @since 0.22.0
  */

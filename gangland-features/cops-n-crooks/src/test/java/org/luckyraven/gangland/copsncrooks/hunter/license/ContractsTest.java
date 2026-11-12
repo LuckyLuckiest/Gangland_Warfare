@@ -242,11 +242,11 @@ class ContractsTest {
 		Player target = player("Target", 2000);
 		contracts.take(hunter, target.getUniqueId());
 
-		assertTrue(contracts.end(hunter.getUniqueId(), Contracts.End.PAID));
-		assertFalse(contracts.end(hunter.getUniqueId(), Contracts.End.PAID));
+		assertTrue(contracts.end(hunter.getUniqueId(), Contracts.End.CAPTURED));
+		assertFalse(contracts.end(hunter.getUniqueId(), Contracts.End.CAPTURED));
 
 		assertNull(contracts.onTarget(target.getUniqueId()));
-		assertEquals(List.of(target.getUniqueId() + ":PAID"), ended);
+		assertEquals(List.of(target.getUniqueId() + ":CAPTURED"), ended);
 	}
 
 	@Test

@@ -80,8 +80,8 @@ class LicensePayoutListenerTest {
 		when(users.getUser(hunter)).thenReturn(hunterUser);
 		when(users.getUser(target)).thenReturn(targetUser);
 
+		// the capture ended the hunter's contract (End.CAPTURED): at intake nobody holds one on the target
 		contract = new Contracts.Contract(hunterId, targetId, 0L, 1_800_000L);
-		when(contracts.onTarget(targetId)).thenReturn(contract);
 		when(contracts.endOnTarget(any(UUID.class), any(Contracts.End.class))).thenReturn(contract);
 
 		HunterSettings.License license = new HunterSettings.License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
@@ -108,7 +108,7 @@ class LicensePayoutListenerTest {
 	}
 
 	@Test
-	@DisplayName("posted 2000 by others, fine 20000 paid: the captor gets 2000 + 2500 (the cap), claimPosted ran once, the contract is PAID")
+	@DisplayName("posted 2000 by others, fine 20000 paid: the captor gets 2000 + 2500 (the cap), claimPosted ran once, no contract of the captor is touched")
 	void aliveDeliveryPaysPostedPlusCappedShare() {
 		bounty.addBounty(poster, BigDecimal.valueOf(2000));
 
@@ -117,7 +117,8 @@ class LicensePayoutListenerTest {
 		assertEquals(0, BigDecimal.valueOf(4500).compareTo(deposited()), "deposited " + deposited());
 		verify(bounty, times(1)).claimPosted();
 		assertEquals(0, BigDecimal.ZERO.compareTo(bounty.getPostedAmount()), "the escrow is gone from his head");
-		verify(contracts).end(hunterId, Contracts.End.PAID);
+		verify(contracts, never()).end(any(UUID.class), any(Contracts.End.class));
+		verify(contracts).endOnTarget(targetId, Contracts.End.ARRESTED); // a stray contract on the delivered target
 		verify(hunter).sendMessage("CAPTURE_PAYOUT");
 	}
 
@@ -200,16 +201,20 @@ class LicensePayoutListenerTest {
 	}
 
 	@Test
-	@DisplayName("a captor who is not the contract holder is paid nothing; the contract still ends")
-	void captorIsNotTheContractHolder() {
+	@DisplayName("the contract is already gone (ended CAPTURED, expired, the hunter quit or the server restarted during transit): the captor is still paid, and his new contract is left alone")
+	void contractAlreadyGone_stillPaid() {
 		bounty.addBounty(poster, BigDecimal.valueOf(2000));
-		when(contracts.onTarget(targetId)).thenReturn(
-				new Contracts.Contract(UUID.randomUUID(), targetId, 0L, 1_800_000L));
+		when(contracts.onTarget(targetId)).thenReturn(null);
+		when(contracts.endOnTarget(any(UUID.class), any(Contracts.End.class))).thenReturn(null);
+		when(contracts.active(hunterId)).thenReturn(
+				new Contracts.Contract(hunterId, UUID.randomUUID(), 0L, 1_800_000L));
 
-		listener.onArrested(aliveDelivery(20_000));
+		listener.onArrested(aliveDelivery(4000));
 
-		assertEquals(0, BigDecimal.ZERO.compareTo(deposited()));
-		verify(bounty, never()).claimPosted();
+		assertEquals(0, BigDecimal.valueOf(3000).compareTo(deposited()), "deposited " + deposited());
+		verify(bounty, times(1)).claimPosted();
+		verify(contracts, never()).end(any(UUID.class), any(Contracts.End.class));
+		verify(hunter).sendMessage("CAPTURE_PAYOUT");
 	}
 
 	@Test
@@ -223,18 +228,6 @@ class LicensePayoutListenerTest {
 		assertEquals(0, BigDecimal.ZERO.compareTo(deposited()));
 		verify(bounty, never()).claimPosted();
 		verify(contracts).endOnTarget(targetId, Contracts.End.ARRESTED);
-	}
-
-	@Test
-	@DisplayName("an arrest of a player nobody has a contract on pays nothing and touches no contract")
-	void noContractNothing() {
-		when(contracts.onTarget(targetId)).thenReturn(null);
-		bounty.addBounty(poster, BigDecimal.valueOf(2000));
-
-		listener.onArrested(aliveDelivery(20_000));
-
-		assertEquals(0, BigDecimal.ZERO.compareTo(deposited()));
-		verify(bounty, never()).claimPosted();
 	}
 
 	@Test

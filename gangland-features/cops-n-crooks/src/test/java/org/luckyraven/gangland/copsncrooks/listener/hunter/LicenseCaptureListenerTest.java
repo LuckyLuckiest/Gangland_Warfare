@@ -34,6 +34,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -85,6 +86,8 @@ class LicenseCaptureListenerTest {
 		doAnswer(invocation -> order.add("captor:" + invocation.getArgument(1))).when(registry)
 		                                                                       .setCaptor(eq(targetId), any());
 		doAnswer(invocation -> order.add("transit")).when(transit).schedule(target);
+		doAnswer(invocation -> order.add("end:" + invocation.getArgument(1))).when(contracts)
+		                                                                    .end(eq(hunterId), any(Contracts.End.class));
 
 		bar = mockStatic(ActionBarManager.class);
 		DownedPlayerRegistry.add(targetId);
@@ -123,16 +126,26 @@ class LicenseCaptureListenerTest {
 	}
 
 	@Test
-	@DisplayName("3 s hold on the downed contract target: revive, handcuff(DEAD_OR_ALIVE), captor = hunter, transit scheduled, in that order")
+	@DisplayName("3 s hold on the downed contract target: revive, handcuff(DEAD_OR_ALIVE), captor = hunter, transit scheduled, contract ended CAPTURED, in that order")
 	void holdOnDownedTargetCaptures() {
 		holdFrom(0, 2500);
 		verify(detainment, never()).handcuff(any(Player.class), any(ArrestOrigin.class));
 
 		clickAt(3000);
 
-		assertEquals(List.of("revive", "handcuff:DEAD_OR_ALIVE", "captor:" + hunterId, "transit"), order);
+		assertEquals(List.of("revive", "handcuff:DEAD_OR_ALIVE", "captor:" + hunterId, "transit", "end:CAPTURED"), order);
 		verify(reports).drop(target, "captured");
 		verify(hunter).sendMessage("CAPTURE_DONE");
+	}
+
+	@Test
+	@DisplayName("P-LIC-6: the capture ends the hunter's contract as CAPTURED, once, so the payout never depends on it")
+	void captureEndsTheContract() {
+		holdFrom(0, 3000);
+		holdFrom(3500, 5000);
+
+		verify(contracts, times(1)).end(hunterId, Contracts.End.CAPTURED);
+		verify(contracts, never()).end(eq(hunterId), eq(Contracts.End.QUIT));
 	}
 
 	@Test
@@ -158,7 +171,7 @@ class LicenseCaptureListenerTest {
 		verify(detainment, never()).handcuff(any(Player.class), any(ArrestOrigin.class));
 
 		clickAt(5000);
-		assertEquals(List.of("revive", "handcuff:DEAD_OR_ALIVE", "captor:" + hunterId, "transit"), order,
+		assertEquals(List.of("revive", "handcuff:DEAD_OR_ALIVE", "captor:" + hunterId, "transit", "end:CAPTURED"), order,
 		             "2000 + 3000 = 5000: the restarted hold completes");
 	}
 
@@ -243,5 +256,6 @@ class LicenseCaptureListenerTest {
 		assertEquals(List.of("revive"), order);
 		verify(detainment, never()).handcuff(any(Player.class), any(ArrestOrigin.class));
 		verify(hunter).sendMessage("CAPTURE_FAILED");
+		verify(contracts, never()).end(any(UUID.class), any(Contracts.End.class));
 	}
 }

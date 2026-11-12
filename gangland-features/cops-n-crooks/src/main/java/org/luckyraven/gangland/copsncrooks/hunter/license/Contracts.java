@@ -43,9 +43,12 @@ public final class Contracts {
 		ON_COOLDOWN
 	}
 
-	/** Why a contract ended; the {@code reason=} of the log line. */
+	/**
+	 * Why a contract ended; the {@code reason=} of the log line. {@code CAPTURED}: the hunter caught the target alive
+	 * (P-LIC-4); the payout does not need the contract, it is keyed on the delivery event.
+	 */
 	public enum End {
-		PAID,
+		CAPTURED,
 		ARRESTED,
 		KILLED,
 		QUIT,

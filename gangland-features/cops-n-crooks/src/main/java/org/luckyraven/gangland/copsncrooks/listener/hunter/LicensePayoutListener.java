@@ -20,7 +20,10 @@ import org.luckyraven.keystone.bean.listener.ListenerHandler;
  * 0.22.0 P-LIC-5 and P-LIC-6: pays the captor at intake and ends contracts. An alive delivery
  * ({@link ArrestedEvent} origin DEAD_OR_ALIVE with a captor) pays the captor the escrow others posted
  * ({@code claimPosted}, once) plus {@code Fine_Share} of the fine paid, at most {@code Fine_Share_Cap}; gang mates and
- * allies get nothing. Every arrest, a kill (death), and either side quitting end the contract.
+ * allies get nothing. The payout is keyed on the event alone (origin and captor, both persisted on the detainment
+ * row): the contract ended at capture, so expiry, a restart or a quit during the transit cost the captor nothing, and
+ * the payout never ends the captor's own (possibly new) contract. Every arrest ends a contract still on the target, a
+ * kill (death) and either side quitting end the contract.
  *
  * @since 0.22.0
  */
