@@ -287,6 +287,29 @@ class EvasionClockTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 payroll: the shrunk zone decides inside/outside on every tick: 50 blocks out is outside a 45 zone, so the 2-star drop takes 10 s")
+	void searchZoneScaled_decidesInsideOnEveryTick() {
+		clock.setRadiusScale(p -> 0.75);
+		unseenMs = 10_000;
+		playerAt = new Location(world, 50, 64, 0);
+
+		tickSeconds(11);
+
+		verify(stars).drop(any(), eq(1), eq(WantedCause.EVASION));
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: unscaled, 50 blocks out is inside the 60 zone, no drop by 11 s")
+	void unscaledZone_fiftyOut_isInside() {
+		unseenMs = 10_000;
+		playerAt = new Location(world, 50, 64, 0);
+
+		tickSeconds(11);
+
+		verify(stars, never()).drop(any(), anyInt(), any());
+	}
+
+	@Test
 	@DisplayName("being spotted again resets the countdown and turns SEEN")
 	void spottedAgain_resetsTheCountdown_andTurnsSeen() {
 		unseenMs = 10_000;

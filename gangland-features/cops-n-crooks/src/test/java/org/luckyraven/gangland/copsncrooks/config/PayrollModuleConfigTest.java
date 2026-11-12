@@ -54,6 +54,9 @@ class PayrollModuleConfigTest {
 	private Player           player;
 	private Location         inside;
 	private PayrollBuffs     payroll;
+	private User<Player>     user;
+	private GangMembership   membership;
+	private PowerupRegistry  registry;
 
 	@BeforeEach
 	@SuppressWarnings("unchecked")
@@ -64,7 +67,7 @@ class PayrollModuleConfigTest {
 		player = mock(Player.class);
 		when(player.getLocation()).thenReturn(inside);
 
-		User<Player> user = mock(User.class);
+		user = mock(User.class);
 		when(user.hasGang()).thenReturn(true);
 		when(user.getGangId()).thenReturn(OWNER);
 		users = mock(UserLookupContract.class);
@@ -91,8 +94,10 @@ class PayrollModuleConfigTest {
 
 		dispatcher = mock(Dispatcher.class);
 		clock      = mock(EvasionClock.class);
-		payroll    = new PayrollModuleConfig().payrollBuffs(places, users, mock(GangMembership.class), buffs,
-		                                                    new PowerupRegistry(), dispatcher, clock);
+		membership = mock(GangMembership.class);
+		registry   = new PowerupRegistry();
+		payroll    = new PayrollModuleConfig().payrollBuffs(places, users, membership, buffs, registry, dispatcher,
+		                                                    clock);
 	}
 
 	@Test
@@ -153,5 +158,33 @@ class PayrollModuleConfigTest {
 		verify(dispatcher).setEtaScale(eta.capture());
 
 		assertEquals(1.0, eta.getValue().applyAsDouble(player));
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: an ally of the owner gang standing in the turf gets both scales (D-22-45)")
+	void allyOfTheOwner_getsBothScales() {
+		when(user.getGangId()).thenReturn(9);
+		when(membership.gangsAllied(9, OWNER)).thenReturn(true);
+		when(membership.gangsAllied(OWNER, 9)).thenReturn(true);
+		ArgumentCaptor<ToDoubleFunction<Player>> eta = ArgumentCaptor.forClass(ToDoubleFunction.class);
+		ArgumentCaptor<ToDoubleFunction<Player>> radius = ArgumentCaptor.forClass(ToDoubleFunction.class);
+		verify(dispatcher).setEtaScale(eta.capture());
+		verify(clock).setRadiusScale(radius.capture());
+
+		assertEquals(1.5, eta.getValue().applyAsDouble(player));
+		assertEquals(0.75, radius.getValue().applyAsDouble(player));
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the installed scales clamp by the registry's live payroll limits")
+	void scales_clampByTheRegistrysLimits() {
+		registry.setPayrollLimits(new PowerupRegistry.PayrollLimits(1.2, 0.9));
+		ArgumentCaptor<ToDoubleFunction<Player>> eta = ArgumentCaptor.forClass(ToDoubleFunction.class);
+		ArgumentCaptor<ToDoubleFunction<Player>> radius = ArgumentCaptor.forClass(ToDoubleFunction.class);
+		verify(dispatcher).setEtaScale(eta.capture());
+		verify(clock).setRadiusScale(radius.capture());
+
+		assertEquals(1.2, eta.getValue().applyAsDouble(player));
+		assertEquals(0.9, radius.getValue().applyAsDouble(player));
 	}
 }
