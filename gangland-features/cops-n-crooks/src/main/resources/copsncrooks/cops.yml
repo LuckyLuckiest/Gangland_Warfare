@@ -1017,6 +1017,7 @@ Cops:
       Crash_Seconds: 8
       # The three vanilla-item parts that make up the chopper model. Each pivot must sit inside the helicopter
       # box (half width 1.5, half height 1.0); an invalid part is skipped with one warning.
+      # If every part is dropped the default three parts are used.
       Parts:
          # Body part: gray concrete block at the centre
          - Material: GRAY_CONCRETE
@@ -1054,7 +1055,7 @@ Cops:
            Forward: 0.0
            # true draws the part at a smaller scale
            Small: false
-   # Police horses: mounted cops, ridden by NPC cops of Min_Level and up
+   # Police horses: mounted cops, sent from wanted level Min_Level and up
    Mounted:
       # true = mounted cops on; false = no mounted cops.
       Enabled: true

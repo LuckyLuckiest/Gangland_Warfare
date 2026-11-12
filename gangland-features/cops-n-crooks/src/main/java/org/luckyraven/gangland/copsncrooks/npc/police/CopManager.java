@@ -102,6 +102,7 @@ public class CopManager implements BeanLifecycle {
 	private final List<Function<Entity, @Nullable CopNpc>>     copResolvers     = new CopyOnWriteArrayList<>();
 	/** Police units that are no cop NPC (the K9 dog); see {@link #addPoliceUnit}. Never cleared on reload. */
 	private final List<Predicate<Entity>>                      policeUnits      = new CopyOnWriteArrayList<>();
+	private final Set<Predicate<Entity>>                       warnedPoliceUnits = ConcurrentHashMap.newKeySet();
 	/** Live air-unit locations per chased player (the chopper); see {@link #addAirUnitSource}. Never cleared on reload. */
 	private final List<Function<UUID, List<Location>>>         airUnitSources   = new CopyOnWriteArrayList<>();
 	/** Told when the cops stop hunting a player; see {@link #addCopAttackerReleaseHook}. */
@@ -794,13 +795,17 @@ public class CopManager implements BeanLifecycle {
 		policeUnits.add(Objects.requireNonNull(unit, "unit"));
 	}
 
-	/** Whether a registered police-unit predicate names {@code entity}; a throwing one is logged and skipped. @since 0.23.0 */
+	/**
+	 * Whether a registered police-unit predicate names {@code entity}; a throwing one is logged once and skipped.
+	 *
+	 * @since 0.23.0
+	 */
 	public boolean isPoliceUnit(Entity entity) {
 		for (Predicate<Entity> unit : policeUnits) {
 			try {
 				if (unit.test(entity)) return true;
 			} catch (RuntimeException exception) {
-				log.warn("police unit predicate failed: " + exception);
+				if (warnedPoliceUnits.add(unit)) log.warn("police unit predicate failed: " + exception);
 			}
 		}
 		return false;
