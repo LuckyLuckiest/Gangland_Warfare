@@ -1,10 +1,16 @@
 package org.luckyraven.gangland.copsncrooks.wanted.gangheat;
 
+import lombok.CustomLog;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
+import org.luckyraven.keystone.persistence.config.ConfigReport;
+import org.luckyraven.keystone.persistence.config.FileHandlerReader;
 import org.luckyraven.keystone.persistence.config.NodeReader;
 
+import java.io.IOException;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -24,39 +30,84 @@ import java.util.function.Supplier;
 public record GangHeatSettings(boolean enabled, double perHeat, int raidAt, int coolPerMinute, double warnShare,
                                int raidStars, int raidDurationSeconds, int pendingMinutes, int incomeLossMinutes) {
 
-	/** TDD stub: neutral values until the settings chunk fills in the shipped defaults. */
-	public static final GangHeatSettings DEFAULT = new GangHeatSettings(false, 0, 0, 0, 0, 0, 0, 0, 0);
+	/** The shipped {@code Gang_Heat} values. */
+	public static final GangHeatSettings DEFAULT = new GangHeatSettings(true, 1.0, 1500, 10, 0.75, 2, 180, 10, 60);
 
 	/** Reads the file root's {@code Gang_Heat} block; a null root, block or key is its default. */
 	public static GangHeatSettings parse(@Nullable NodeReader fileRoot) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (fileRoot == null) {
+			return DEFAULT;
+		}
+		NodeReader block = fileRoot.get("Gang_Heat").asMapping().reader();
+		if (block == null) {
+			return DEFAULT;
+		}
+		NodeReader raid = block.get("Raid").asMapping().reader();
+		return new GangHeatSettings(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
+		                            Math.max(0, block.get("Per_Heat").asDouble().orDefault(DEFAULT.perHeat())),
+		                            Math.max(1, block.get("Raid_At").asInt().orDefault(DEFAULT.raidAt())),
+		                            Math.max(0, block.get("Cool_Per_Minute").asInt().orDefault(DEFAULT.coolPerMinute())),
+		                            Math.min(1, Math.max(0,
+		                                                 block.get("Warn_Share").asDouble().orDefault(DEFAULT.warnShare()))),
+		                            Math.max(1, raidInt(raid, "Stars", DEFAULT.raidStars())),
+		                            Math.max(0, raidInt(raid, "Duration_Seconds", DEFAULT.raidDurationSeconds())),
+		                            Math.max(0, raidInt(raid, "Pending_Minutes", DEFAULT.pendingMinutes())),
+		                            Math.max(0, raidInt(raid, "Income_Loss_Minutes", DEFAULT.incomeLossMinutes())));
+	}
+
+	private static int raidInt(@Nullable NodeReader raid, String key, int fallback) {
+		return raid == null ? fallback : raid.get(key).asInt().orDefault(fallback);
 	}
 
 	/** The live settings: loaded from {@code gang_heat.yml} (or fixed for a test), read per use so a reload is seen. */
+	@CustomLog
 	public static final class Source implements Supplier<GangHeatSettings>, BeanLifecycle {
 
+		private static final String FILE_NAME = "gang_heat";
+
+		@Nullable
+		private final FileManager fileManager;
+
+		private volatile GangHeatSettings value = DEFAULT;
+
 		public Source(FileManager fileManager) {
-			throw new UnsupportedOperationException("TDD stub");
+			this.fileManager = fileManager;
+			reload();
 		}
 
 		/** A fixed value, for tests. */
 		public Source(GangHeatSettings fixed) {
-			throw new UnsupportedOperationException("TDD stub");
+			this.fileManager = null;
+			this.value = fixed;
 		}
 
 		@Override
 		public GangHeatSettings get() {
-			throw new UnsupportedOperationException("TDD stub");
+			return value;
 		}
 
 		/** Re-reads {@code gang_heat.yml}; a missing file is {@link #DEFAULT}. */
 		public void reload() {
-			throw new UnsupportedOperationException("TDD stub");
+			if (fileManager == null) {
+				return;
+			}
+			value = read(fileManager);
 		}
 
 		@Override
 		public void onInitialize(boolean reload) {
-			throw new UnsupportedOperationException("TDD stub");
+			reload();
+		}
+
+		private static GangHeatSettings read(FileManager fileManager) {
+			try {
+				fileManager.checkFileLoaded(FILE_NAME);
+				FileHandler handler = Objects.requireNonNull(fileManager.getFile(FILE_NAME));
+				return parse(FileHandlerReader.read(handler, new ConfigReport()));
+			} catch (IOException | RuntimeException exception) {
+				log.warn("gang_heat.yml could not be read, using the defaults: " + exception.getMessage());
+				return DEFAULT;
+			}
 		}
 	}
 }
