@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.dispatch;
 
+import lombok.CustomLog;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -21,6 +22,7 @@ import static java.util.Objects.requireNonNullElse;
  *
  * @since 0.16.0
  */
+@CustomLog
 public final class Dispatcher {
 
 	private final StationRegistry             stations;
@@ -31,7 +33,7 @@ public final class Dispatcher {
 		this.config   = config;
 	}
 
-	/** TDD stub (0.22.0 payroll): the scale is stored but not yet applied; null = no scale. */
+	/** Precinct payroll ETA scale (0.22.0); defaults to 1.0 so existing ETAs are unchanged. */
 	private volatile ToDoubleFunction<Player> etaScale = player -> 1.0;
 
 	/**
@@ -84,9 +86,19 @@ public final class Dispatcher {
 			HandoffSettings handoff = requireNonNullElse(provider == null ? null : provider.getHandoffSettings(),
 			                                             HandoffSettings.DEFAULT);
 			long            aheadEta = dispatch.etaMs(aheadD);
-			if (aheadEta <= nearestEta + handoff.biasSeconds() * 1000L) return new Plan(ahead, aheadEta);
+			if (aheadEta <= nearestEta + handoff.biasSeconds() * 1000L) {
+				return new Plan(ahead, Math.round(aheadEta * scale(target)));
+			}
 		}
-		return new Plan(nearest, nearestEta);
+		return new Plan(nearest, Math.round(nearestEta * scale(target)));
+	}
+
+	/** Payroll multiplier for the target; non-finite or non-positive results count as 1.0. */
+	private double scale(Player target) {
+		double v = etaScale.applyAsDouble(target);
+		if (!Double.isFinite(v) || v <= 0) return 1.0;
+		if (v != 1.0) log.debug("PAYROLL dispatch {} x{}", target.getName(), v);
+		return v;
 	}
 
 	private static double horizontal(Location a, Location b) {
