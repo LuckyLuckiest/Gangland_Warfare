@@ -82,8 +82,8 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(ScannerMapModuleConfig.class)
 		         .configuration(BagModuleConfig.class)
 		         .configuration(LookoutModuleConfig.class)
-			         // 0.22.0
-			         .configuration(HunterModuleConfig.class)
+		         // 0.22.0 hunters
+		         .configuration(HunterModuleConfig.class)
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);
