@@ -152,7 +152,7 @@ public class RoadblockService implements BeanLifecycle {
 			changes.put(new Location(world, cell.x(), cell.y(), cell.z()), data);
 		}
 		TempBlockSet set = tempBlocks.place(spike ? "spike" : "roadblock", changes, restoreMillis);
-		if (set == null) {
+		if (set == null || set.blocks().isEmpty()) {
 			return Decision.NONE;
 		}
 		cooldown.put(id, now + s.cooldownSeconds() * 1000L);
