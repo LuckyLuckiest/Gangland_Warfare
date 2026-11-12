@@ -183,6 +183,16 @@ class TransportServiceTest {
 	}
 
 	@Test
+	@DisplayName("Max_Distance comes from the settings: 50 leaves the station 100 blocks away out (no_station), 100 takes it")
+	void maxDistanceFromSettings() {
+		fixture.settings = new TransportSettings(true, 2, 4.0, 50.0, 180, true, 10);
+		assertFallback(TransportService.FALLBACK_NO_STATION);
+
+		fixture.settings = new TransportSettings(true, 2, 4.0, 100.0, 180, true, 10);
+		assertSame(fixture.station, begin().getStation(), "the limit itself is inside");
+	}
+
+	@Test
 	@DisplayName("the nearest station has no jail: the transport walks to the nearer one that does")
 	void stationPick_skipsJaillessStation() {
 		Station noJail = fixture.station(8, "Harbour", fixture.at(20, 0), null);
@@ -251,7 +261,7 @@ class TransportServiceTest {
 		assertEquals(TransportService.FALLBACK_SPAWN_FAILED, outcome.fallbackReason());
 		assertEquals(2, fixture.spawned.size());
 		for (CopNpc cop : fixture.spawned) {
-			verify(cop).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 		assertFalse(service.hasLeg(prisonerId));
 		verify(fixture.alerts, never()).announce(any());
@@ -289,7 +299,7 @@ class TransportServiceTest {
 		assertTrue(fixture.released.isEmpty());
 		assertFalse(service.hasLeg(prisonerId));
 		for (CopNpc cop : leg.cops()) {
-			verify(cop, times(1)).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 		assertTrue(fixture.sent.stream().anyMatch(line -> line.contains("ARRIVED")), "no Arrived line: " + fixture.sent);
 	}
@@ -305,6 +315,35 @@ class TransportServiceTest {
 		assertTrue(fixture.committed.isEmpty());
 		assertTrue(service.hasLeg(prisonerId));
 		verify(leg.getDriver()).tick(null);
+	}
+
+	@Test
+	@DisplayName("the arrival radius is 3 blocks from the station: 3.1 is not there, exactly 3.0 is")
+	void arrivalBoundary_threeBlocks() {
+		TransportLeg leg = begin();
+
+		fixture.place(leg.getDriver(), 96.9, 0);
+		service.tick();
+		assertTrue(fixture.committed.isEmpty(), "3.1 blocks away is not arrived");
+		assertTrue(service.hasLeg(prisonerId));
+
+		fixture.place(leg.getDriver(), 97, 0);
+		service.tick();
+		assertEquals(List.of(fixture.prisoner), fixture.committed);
+		assertFalse(service.hasLeg(prisonerId));
+	}
+
+	@Test
+	@DisplayName("arrival is the leading cop's: an escort standing at the station while the driver is far commits nothing")
+	void arrival_measuredFromTheLeadOnly() {
+		TransportLeg leg = begin();
+		fixture.place(leg.getDriver(), 50, 0);
+		fixture.place(leg.getEscorts().get(0), 99, 0);
+
+		service.tick();
+
+		assertTrue(fixture.committed.isEmpty());
+		assertTrue(service.hasLeg(prisonerId));
 	}
 
 	// ── P-TRANS-1: the leash ────────────────────────────────────────────
@@ -330,6 +369,21 @@ class TransportServiceTest {
 
 		verify(leg.getDriver()).tick(null);
 		verify(fixture.prisoner, never()).teleport(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("Leash_Distance comes from the settings: at 8 a prisoner 6 blocks away stays, one 10 blocks away is pulled")
+	void leashDistanceFromSettings() {
+		fixture.settings = new TransportSettings(true, 2, 8.0, 300.0, 180, true, 10);
+		begin();
+
+		fixture.place(fixture.prisoner, 8, 2);
+		service.tick();
+		verify(fixture.prisoner, never()).teleport(any(Location.class));
+
+		fixture.place(fixture.prisoner, 12, 2);
+		service.tick();
+		verify(fixture.prisoner).teleport(argThat((Location to) -> to.distance(fixture.spot) <= 2.0));
 	}
 
 	@Test
@@ -365,7 +419,7 @@ class TransportServiceTest {
 		assertTrue(fixture.committed.isEmpty());
 		assertFalse(service.hasLeg(prisonerId));
 		for (CopNpc cop : leg.cops()) {
-			verify(cop, times(1)).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 			verify(cop, never()).attemptCuff(any());
 		}
 		assertTrue(fixture.sent.stream().anyMatch(line -> line.contains("RESCUED")), "no Rescued line: " + fixture.sent);
@@ -426,7 +480,7 @@ class TransportServiceTest {
 		assertEquals(List.of(fixture.prisoner), fixture.committed);
 		assertFalse(service.hasLeg(prisonerId));
 		for (CopNpc cop : leg.cops()) {
-			verify(cop).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 	}
 
@@ -441,6 +495,23 @@ class TransportServiceTest {
 		assertTrue(fixture.committed.isEmpty());
 		assertTrue(service.hasLeg(prisonerId));
 		verify(leg.getDriver()).tick(null);
+	}
+
+	@Test
+	@DisplayName("Max_Seconds comes from the settings: at 30 the leg runs to 29.999 s and commits at 30 s")
+	void maxSecondsFromSettings() {
+		fixture.settings = new TransportSettings(true, 2, 4.0, 300.0, 30, true, 10);
+		begin();
+
+		fixture.fx.clock[0] += 29_999L;
+		service.tick();
+		assertTrue(fixture.committed.isEmpty());
+		assertTrue(service.hasLeg(prisonerId));
+
+		fixture.fx.clock[0] += 1L;
+		service.tick();
+		assertEquals(List.of(fixture.prisoner), fixture.committed);
+		assertFalse(service.hasLeg(prisonerId));
 	}
 
 	// ── the resolver ────────────────────────────────────────────────────
@@ -478,7 +549,7 @@ class TransportServiceTest {
 
 			assertFalse(service.hasLeg(prisonerId));
 			for (CopNpc cop : leg.cops()) {
-				verify(cop, times(1)).destroy(any());
+				fixture.verifyDestroyedWithMark(cop);
 			}
 		}
 		assertTrue(fixture.committed.isEmpty());
@@ -505,7 +576,7 @@ class TransportServiceTest {
 
 		assertFalse(service.hasLeg(prisonerId));
 		for (CopNpc cop : leg.cops()) {
-			verify(cop).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 		assertTrue(fixture.committed.isEmpty());
 		assertTrue(fixture.released.isEmpty());
@@ -522,7 +593,7 @@ class TransportServiceTest {
 
 		assertFalse(service.hasLeg(prisonerId));
 		for (CopNpc cop : leg.cops()) {
-			verify(cop).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 		assertTrue(fixture.committed.isEmpty());
 		assertTrue(fixture.released.isEmpty());
@@ -557,7 +628,7 @@ class TransportServiceTest {
 		service.onShutdown();
 
 		for (CopNpc cop : leg.cops()) {
-			verify(cop).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 		assertFalse(service.hasLeg(prisonerId));
 		assertTrue(fixture.committed.isEmpty());
@@ -574,7 +645,7 @@ class TransportServiceTest {
 		service.onClear();
 
 		for (CopNpc cop : leg.cops()) {
-			verify(cop).destroy(any());
+			fixture.verifyDestroyedWithMark(cop);
 		}
 		assertEquals(List.of(fixture.prisoner), fixture.handedBack);
 		assertTrue(fixture.committed.isEmpty());

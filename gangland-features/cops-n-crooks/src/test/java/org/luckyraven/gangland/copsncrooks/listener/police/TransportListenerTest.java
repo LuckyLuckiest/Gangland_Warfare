@@ -164,7 +164,7 @@ class TransportListenerTest {
 
 			assertFalse(real.hasLeg(fixture.prisoner.getUniqueId()));
 			for (CopNpc cop : leg.cops()) {
-				verify(cop).destroy(any());
+				fixture.verifyDestroyedWithMark(cop);
 			}
 			assertTrue(fixture.committed.isEmpty());
 			assertTrue(fixture.released.isEmpty());

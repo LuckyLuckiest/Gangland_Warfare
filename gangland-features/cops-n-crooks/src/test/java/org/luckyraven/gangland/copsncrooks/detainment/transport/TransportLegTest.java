@@ -120,8 +120,9 @@ class TransportLegTest {
 		assertNull(leg.copOf(fx.player(0, 0)));
 		assertNull(leg.copOf(null));
 
-		LivingEntity twin = mock(LivingEntity.class);
-		when(twin.getUniqueId()).thenReturn(escortA.getEntity().getUniqueId());
+		UUID         escortAId = escortA.getEntity().getUniqueId();
+		LivingEntity twin      = mock(LivingEntity.class);
+		when(twin.getUniqueId()).thenReturn(escortAId);
 		assertSame(escortA, leg.copOf(twin), "a different object with the same uuid is the same body");
 	}
 

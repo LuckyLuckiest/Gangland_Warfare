@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.detainment.transport;
 
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -17,6 +18,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
+import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,10 +27,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -163,6 +168,20 @@ public final class TransportFixture implements AutoCloseable {
 	public TransportService service() {
 		return new TransportService(plugin, () -> settings, stations, spawner, marks, registry, detainment, alerts,
 		                            messages, online::get, () -> citizens, () -> fx.clock[0], exits());
+	}
+
+	/**
+	 * Proves {@code cop} was destroyed exactly once and that the callback it got is the service's
+	 * {@code markManager::removeMark}: runs it on a body and checks the mark manager was asked to drop that body.
+	 */
+	@SuppressWarnings("unchecked")
+	public void verifyDestroyedWithMark(CopNpc cop) {
+		ArgumentCaptor<Consumer<Entity>> callback = ArgumentCaptor.forClass(Consumer.class);
+		verify(cop, times(1)).destroy(callback.capture());
+		assertNotNull(callback.getValue(), "destroy() got no despawn callback, so the NPC mark would leak");
+		Entity body = mock(Entity.class);
+		callback.getValue().accept(body);
+		verify(marks).removeMark(body);
 	}
 
 	/** The reasons the prisoner was released with, in order. */

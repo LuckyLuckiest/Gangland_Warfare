@@ -137,6 +137,21 @@ class TransportAlertsTest {
 	}
 
 	@Test
+	@DisplayName("Alert.Interval_Seconds comes from the settings: at 3 the repeat is due after 3 s and not before")
+	void intervalFromSettings() {
+		settings = new TransportSettings(true, 2, 4.0, 300.0, 180, true, 3);
+		alerts.announce(leg);
+
+		fx.clock[0] += 2_999L;
+		alerts.tick(leg);
+		sentTo(mate, 1);
+
+		fx.clock[0] += 1L;
+		alerts.tick(leg);
+		sentTo(mate, 2);
+	}
+
+	@Test
 	@DisplayName("a tick before any announce sends the first alert")
 	void tickWithoutAnnounce_sendsFirst() {
 		alerts.tick(leg);
