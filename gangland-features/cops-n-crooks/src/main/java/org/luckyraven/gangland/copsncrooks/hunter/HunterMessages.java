@@ -18,17 +18,16 @@ public class HunterMessages extends LocalizedModuleYaml {
 
 	/** One line of {@code hunter_messages.yml}: its path and the text used when the file lacks it. */
 	public enum Key {
-		// TDD stub: the shipped texts arrive with the green wave (the fallback must then equal the YAML line).
-		POSSE_OUT("Posse_Out", ""),
-		POSSE_GAVE_UP("Posse_Gave_Up", ""),
-		POSSE_STOOD_DOWN("Posse_Stood_Down", ""),
-		CAPTURED_TITLE("Captured_Title", ""),
-		CAPTURED_SUBTITLE("Captured_Subtitle", ""),
-		SEND_NO_PERMISSION("Send_No_Permission", ""),
-		SEND_SENT("Send_Sent", ""),
-		SEND_FAILED("Send_Failed", ""),
-		SEND_PLAYER_NOT_FOUND("Send_Player_Not_Found", ""),
-		SEND_USAGE("Send_Usage", "");
+		POSSE_OUT("Posse_Out", "&c&lBOUNTY HUNTERS &7are riding out after you"),
+		POSSE_GAVE_UP("Posse_Gave_Up", "&7The bounty hunters lost your trail and rode off"),
+		POSSE_STOOD_DOWN("Posse_Stood_Down", "&7The bounty hunters stood down"),
+		CAPTURED_TITLE("Captured_Title", "&c&lCAPTURED"),
+		CAPTURED_SUBTITLE("Captured_Subtitle", "&7A bounty hunter brought you in alive"),
+		SEND_NO_PERMISSION("Send_No_Permission", "&cYou do not have permission to send bounty hunters."),
+		SEND_SENT("Send_Sent", "&aBounty hunters are riding out after %player%."),
+		SEND_FAILED("Send_Failed", "&cNo bounty hunters could ride out after %player%."),
+		SEND_PLAYER_NOT_FOUND("Send_Player_Not_Found", "&cNo player named %player% is online."),
+		SEND_USAGE("Send_Usage", "&cUsage: /glw hunter send <player>");
 
 		public final String path;
 		public final String fallback;
@@ -45,6 +44,10 @@ public class HunterMessages extends LocalizedModuleYaml {
 
 	/** The line for {@code key}, colour-coded, with every {@code %name%} in {@code values} replaced. */
 	public String format(Key key, Map<String, String> values) {
-		throw new UnsupportedOperationException("TDD stub");
+		String line = color(key.path, key.fallback);
+		for (Map.Entry<String, String> entry : values.entrySet()) {
+			line = line.replace("%" + entry.getKey() + "%", entry.getValue());
+		}
+		return line;
 	}
 }
