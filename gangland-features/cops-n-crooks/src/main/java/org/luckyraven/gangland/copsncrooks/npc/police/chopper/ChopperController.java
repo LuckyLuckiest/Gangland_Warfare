@@ -20,9 +20,11 @@ import org.luckyraven.gangland.crime.CrimeService;
 import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.util.ActionBarManager;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -347,17 +349,48 @@ public class ChopperController {
 
 	/** Starts the 1 Hz sweep (idempotent); the task is never cancelled. */
 	public void start() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (task != null) {
+			return;
+		}
+		task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweep, 20L, 20L);
 	}
 
 	/** The 1 Hz sweep: stands down chases whose target went offline or lost the group, crash timeouts, position lines. */
 	void sweep() {
-		throw new UnsupportedOperationException("TDD stub");
+		long            now = clock.getAsLong();
+		ChopperSettings cfg = settings();
+		for (Chase chase : new ArrayList<>(chases.values())) {
+			Player online = plugin.getServer().getPlayer(chase.id);
+			if (online == null || copManager.groupOf(chase.id) == null) {
+				chases.remove(chase.id);
+				dismantle(chase, online);
+				continue;
+			}
+
+			for (ChopperUnit unit : chase.slots) {
+				ChopperBody body = unit.body();
+				if (body == null) {
+					continue;
+				}
+
+				if (unit.crashing() && now - unit.crashStartedAt() >= cfg.crashSeconds() * 1000L) {
+					body.remove();
+					unit.free();
+				} else if (body.alive() && unit.posLineDue(now)) {
+					log.debug("CHOPPER {} slot={} pos={} yaw={} pitch={} roll={}", chase.target.getName(), unit.slot(),
+					          xyz(body.location()), String.format(Locale.ROOT, "%.1f", body.yaw()),
+					          String.format(Locale.ROOT, "%.1f", body.pitch()), String.format(Locale.ROOT, "%.1f", body.roll()));
+				}
+			}
+		}
 	}
 
 	/** Removes every body, clears every owned glow, drops all state; the sweep task keeps running. */
 	public void endAll() {
-		throw new UnsupportedOperationException("TDD stub");
+		for (Chase chase : new ArrayList<>(chases.values())) {
+			dismantle(chase, plugin.getServer().getPlayer(chase.id));
+		}
+		chases.clear();
 	}
 
 	/** Removes {@code target}'s bodies, clears the glow the chopper set and drops the chase. */
@@ -370,7 +403,11 @@ public class ChopperController {
 
 	/** Clears the owned glow (it persists in player data otherwise), then {@link #standDown(Player)}. */
 	public void onQuit(Player player) {
-		throw new UnsupportedOperationException("TDD stub");
+		Chase chase = chases.get(player.getUniqueId());
+		if (chase != null) {
+			clearGlow(chase, player);
+		}
+		standDown(player);
 	}
 
 	/** Locations of the live, non-crashing bodies of {@code playerId}'s chase (the scanner map source). */
