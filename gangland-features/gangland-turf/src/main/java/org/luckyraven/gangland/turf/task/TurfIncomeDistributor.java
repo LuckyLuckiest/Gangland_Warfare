@@ -119,14 +119,6 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 		stop();
 	}
 
-	/**
-	 * Gang heat (0.22.0, P-HEAT-5): the turf pays no income until {@code untilMillis} (this task's clock); a later call
-	 * never shortens a pause. Memory only.
-	 */
-	public void pauseIncome(int turfId, long untilMillis) {
-		throw new UnsupportedOperationException("TDD stub");
-	}
-
 	/** True when at least one turf has an owner; the T-196 guard of this task and of {@link InactivityReleaseTask}. */
 	static boolean hasOwnedTurf(TurfManager turfs) {
 		return turfs.getAll().stream().anyMatch(turf -> !turf.isUnclaimed());
@@ -198,5 +190,13 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 				sender.send(player, line, PRIORITY);
 			}
 		}
+	}
+
+	/**
+	 * Gang heat (0.22.0, P-HEAT-5): the turf pays no income until {@code untilMillis} (this task's clock); a later call
+	 * never shortens a pause. Memory only.
+	 */
+	public void pauseIncome(int turfId, long untilMillis) {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 }

@@ -294,7 +294,7 @@ class GangHeatModuleConfigTest {
 		GangHeatMeter meter = config().gangHeatMeter(source, mocked);
 
 		RaidService service = config().raidService(source, meter, mocked);
-		meter.add(EAST, 1500);
+		meter.add(EAST, 2000);
 		service.onHeat(EAST);
 
 		assertEquals(Optional.of(RaidService.State.PENDING), service.stateOf(1));
