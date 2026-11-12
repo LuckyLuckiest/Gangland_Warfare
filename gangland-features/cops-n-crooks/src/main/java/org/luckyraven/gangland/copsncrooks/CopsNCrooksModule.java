@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.config.SightModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.OverwatchModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.HunterModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.EvasionModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GetawayModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.HeatModuleConfig;
@@ -81,6 +82,8 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(ScannerMapModuleConfig.class)
 		         .configuration(BagModuleConfig.class)
 		         .configuration(LookoutModuleConfig.class)
+			         // 0.22.0
+			         .configuration(HunterModuleConfig.class)
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);
