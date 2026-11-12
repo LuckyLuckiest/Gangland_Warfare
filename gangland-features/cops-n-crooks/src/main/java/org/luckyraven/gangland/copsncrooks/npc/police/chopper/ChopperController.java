@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.crime.CrimeService;
+import org.luckyraven.keystone.util.ActionBarManager;
 
 import java.util.HashMap;
 import java.util.List;
@@ -142,6 +143,50 @@ public class ChopperController {
 		long now   = clock.getAsLong();
 		for (ChopperUnit unit : chase.slots) {
 			upkeep(chase, unit, group, level, now, cfg);
+		}
+		beam(chase, group, level, cfg);
+	}
+
+	private static boolean live(ChopperUnit unit) {
+		ChopperBody body = unit.body();
+		return body != null && !unit.crashing() && body.alive();
+	}
+
+	/** The spotlight: lit while ANY live body's beam reaches the target; one chase-wide lit state, edges drive glow and radio. */
+	private void beam(Chase chase, CopGroup group, int level, ChopperSettings cfg) {
+		Player  target  = chase.target;
+		boolean anyLive = false;
+		boolean lit     = false;
+		for (ChopperUnit unit : chase.slots) {
+			if (!live(unit)) {
+				continue;
+			}
+			anyLive = true;
+			if (lit(target, unit.body().location(), cfg.beamRadius())) {
+				lit = true;
+				break;
+			}
+		}
+
+		if (lit) {
+			group.getSquad().reportSighting(target.getEyeLocation());
+			ActionBarManager.send(plugin, target, messages.format(WantedMessages.Key.HUD_CHOPPER_OVERHEAD, Map.of()), 25L);
+			if (!chase.lit) {
+				chase.lit      = true;
+				chase.ownsGlow = !target.isGlowing();
+				if (chase.ownsGlow) {
+					target.setGlowing(true);
+				}
+				radio.dispatch(group, target, "Chopper_Spotted", level, group.getTierName());
+				log.debug("CHOPPER {} lit=true", target.getName());
+			}
+		} else if (chase.lit) {
+			chase.lit = false;
+			clearGlow(chase, target);
+			log.debug("CHOPPER {} lit=false", target.getName());
+			if (anyLive) {
+				radio.dispatch(group, target, "Chopper_Lost", level, group.getTierName());
+			}
 		}
 	}
 
