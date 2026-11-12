@@ -63,6 +63,7 @@ public class TransitService {
 		long expiresAtMs = System.currentTimeMillis() + delayTicks * 50L;
 
 		persistExpiry(playerId, expiresAtMs);
+		if (transport != null && transport.start(player).isStarted()) return;
 		scheduleTask(playerId, delayTicks);
 	}
 
@@ -116,6 +117,7 @@ public class TransitService {
 	private void cancelInternal(UUID playerId) {
 		if (playerId == null) return;
 		cancelTask(playerId);
+		if (transport != null) transport.end(playerId, TransportService.End.CANCEL);
 
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
 		if (detained != null && detained.getTransitExpiresAt() != null) {
