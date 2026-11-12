@@ -36,3 +36,23 @@ Hunters:
    Give_Up_Seconds: 180
    # A lethal hit with a hunter this close captures the criminal instead of killing him.
    Capture_Radius: 4.0
+   # The bounty hunter licence: players buy it from the wallet and take contracts on wanted criminals.
+   License:
+      # Whether players can buy a licence and take contracts. False switches the licence off.
+      Enabled: true
+      # Licence price, taken from the wallet.
+      Price: 5000
+      # Real days a licence lasts.
+      Days: 7
+      # Seconds before a target can be contracted again after a contract.
+      Contract_Cooldown_Seconds: 1800
+      # Minutes a contract stays open before it ends.
+      Contract_Minutes: 30
+      # Seconds between compass moves to the last reported spot.
+      Compass_Update_Seconds: 5
+      # Seconds to hold right-click on a downed target to capture him.
+      Capture_Hold_Seconds: 3
+      # Share of the target's fine paid on an alive delivery, 0 to 1.
+      Fine_Share: 0.25
+      # The most the fine share may pay.
+      Fine_Share_Cap: 2500

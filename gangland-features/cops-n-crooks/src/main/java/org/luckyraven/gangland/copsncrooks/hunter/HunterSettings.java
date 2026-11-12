@@ -52,11 +52,20 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 	                      int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap) {
 
 		/** The shipped {@code Hunters.License} values. */
-		public static final License DEFAULT = new License(false, 0, 0, 0, 0, 0, 0, 0, 0); // TDD stub values
+		public static final License DEFAULT = new License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
 
 		/** Reads the {@code License} block; a null block, or a missing key, is the default. */
 		public static License parse(@Nullable NodeReader block) {
-			throw new UnsupportedOperationException("TDD stub");
+			if (block == null) return DEFAULT;
+			return new License(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
+			                   block.get("Price").asDouble().min(0).orDefault(DEFAULT.price()),
+			                   block.get("Days").asInt().min(1).orDefault(DEFAULT.days()),
+			                   block.get("Contract_Cooldown_Seconds").asInt().min(0).orDefault(DEFAULT.contractCooldownSeconds()),
+			                   block.get("Contract_Minutes").asInt().min(1).orDefault(DEFAULT.contractMinutes()),
+			                   block.get("Compass_Update_Seconds").asInt().min(1).orDefault(DEFAULT.compassUpdateSeconds()),
+			                   block.get("Capture_Hold_Seconds").asInt().min(0).orDefault(DEFAULT.captureHoldSeconds()),
+			                   block.get("Fine_Share").asDouble().min(0).max(1).orDefault(DEFAULT.fineShare()),
+			                   block.get("Fine_Share_Cap").asDouble().min(0).orDefault(DEFAULT.fineShareCap()));
 		}
 	}
 
@@ -97,7 +106,8 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 		                          parseSpawn(block.get("Spawn").asMapping().reader()),
 		                          block.get("Cooldown_Seconds").asInt().min(0).orDefault(DEFAULT.cooldownSeconds()),
 		                          block.get("Give_Up_Seconds").asInt().min(0).orDefault(DEFAULT.giveUpSeconds()),
-		                          block.get("Capture_Radius").asDouble().min(0).orDefault(DEFAULT.captureRadius()));
+		                          block.get("Capture_Radius").asDouble().min(0).orDefault(DEFAULT.captureRadius()),
+		                          License.parse(block.get("License").asMapping().reader()));
 	}
 
 	private static List<Tier> parseTiers(@Nullable NodeReader block) {
