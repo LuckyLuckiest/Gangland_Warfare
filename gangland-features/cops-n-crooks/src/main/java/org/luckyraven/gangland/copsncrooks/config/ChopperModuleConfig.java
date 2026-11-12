@@ -76,7 +76,10 @@ public class ChopperModuleConfig {
 		                             launcher(flight, () -> settingsOf(copLoader)));
 	}
 
-	/** The loaded chopper settings, {@link ChopperSettings#DEFAULT} while no provider or no chopper section is loaded. */
+	/**
+	 * The loaded chopper settings, {@link ChopperSettings#DEFAULT} while no provider or no chopper section is
+	 * loaded.
+	 */
 	static ChopperSettings settingsOf(CopLoader copLoader) {
 		CopConfigProvider provider = copLoader.getLoadedProvider();
 		ChopperSettings   settings = provider == null ? null : provider.getChopperSettings();
@@ -88,7 +91,10 @@ public class ChopperModuleConfig {
 		return parts(settings, new HashSet<>());
 	}
 
-	/** As {@link #parts(ChopperSettings)}; warns once per unknown material name, the names already in {@code warned}. */
+	/**
+	 * As {@link #parts(ChopperSettings)}; warns once per unknown material name, the names already in
+	 * {@code warned}.
+	 */
 	static List<FlightPart> parts(ChopperSettings settings, Set<String> warned) {
 		List<FlightPart> built = new ArrayList<>();
 
@@ -124,8 +130,8 @@ public class ChopperModuleConfig {
 	}
 
 	/** (centre, anchor) to a flying body; the settings are read on every launch. */
-	static BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher(FlightService flight,
-	                                                                                           Supplier<ChopperSettings> settings) {
+	static BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher(
+			FlightService flight, Supplier<ChopperSettings> settings) {
 		AtomicBoolean warned = new AtomicBoolean();
 		Set<String>   unknown = new HashSet<>();
 
@@ -140,7 +146,8 @@ public class ChopperModuleConfig {
 				                                                           .toList()));
 			} catch (IllegalArgumentException exception) {
 				if (warned.compareAndSet(false, true)) {
-					log.warn("Cops.Chopper.Parts: the chopper cannot be built ({}); retrying every launch", exception.getMessage());
+					log.warn("Cops.Chopper: the chopper cannot be built ({}); retrying every launch",
+					         exception.getMessage());
 				}
 				return Optional.empty();
 			}
