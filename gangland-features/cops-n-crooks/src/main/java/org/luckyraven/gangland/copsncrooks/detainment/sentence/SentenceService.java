@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
@@ -54,6 +55,32 @@ public class SentenceService implements BeanLifecycle {
 		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
 		long remainingMs = detained.getSentenceExpiresAt() - System.currentTimeMillis();
 		return Math.max(0L, remainingMs / 1000L);
+	}
+
+	/**
+	 * An identity token of the sentence {@code playerId} is serving: the same object for as long as the sentence lasts
+	 * (a bribe or a reduce keeps it), a different one after a release and a new arrest; null for no sentence. Callers
+	 * compare it with {@code ==} and must not keep anything else of it. @since 0.22.0
+	 */
+	public @Nullable Object sentenceKey(UUID playerId) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** The seconds left of {@code playerId}'s sentence; 0 for no row, no expiry or an expired one. @since 0.22.0 */
+	public long getRemainingSeconds(UUID playerId) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * Moves the sentence expiry of {@code playerId} {@code seconds} earlier, but never so that fewer than
+	 * {@code floorSeconds} remain (a sentence already below the floor is left alone, and no call makes a sentence
+	 * longer), and saves the row through the registry.
+	 *
+	 * @return the seconds left now; 0 when the player has no sentence.
+	 * @since 0.22.0
+	 */
+	public long reduceSentence(UUID playerId, long seconds, long floorSeconds) {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	public void tick(Player player) {

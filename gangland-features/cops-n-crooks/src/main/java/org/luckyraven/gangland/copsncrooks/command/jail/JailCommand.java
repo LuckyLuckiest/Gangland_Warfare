@@ -11,8 +11,11 @@ import org.luckyraven.gangland.copsncrooks.detainment.intake.JailIntakeService;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.DetainmentSettings;
 import org.luckyraven.gangland.copsncrooks.jail.JailExitService;
+import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
+import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
+import org.luckyraven.gangland.copsncrooks.setup.SetupSelections;
 import org.luckyraven.keystone.bean.command.CommandHandler;
 
 import java.util.ArrayList;
@@ -31,6 +34,10 @@ public final class JailCommand extends Command {
 	private final JailExitService    jailExitService;
 	private final DetainmentSettings detainmentSettings;
 	private final CommandMessages    commandMessages;
+	/** 0.22.0 jail (TDD skeleton: stored, wired by the green chunk). */
+	private final JailVolumes        jailVolumes;
+	private final SetupSelections    setupSelections;
+	private final JailMessages       jailMessages;
 
 	public JailCommand(JavaPlugin plugin,
 	                   JailService jailService,
@@ -41,7 +48,10 @@ public final class JailCommand extends Command {
 	                   ReleasePipeline releasePipeline,
 	                   JailExitService jailExitService,
 	                   DetainmentSettings detainmentSettings,
-	                   CommandMessages commandMessages) {
+	                   CommandMessages commandMessages,
+	                   JailVolumes jailVolumes,
+	                   SetupSelections setupSelections,
+	                   JailMessages jailMessages) {
 		super(plugin, "jail", false);
 
 		this.jailService        = jailService;
@@ -53,6 +63,9 @@ public final class JailCommand extends Command {
 		this.jailExitService    = jailExitService;
 		this.detainmentSettings = detainmentSettings;
 		this.commandMessages    = commandMessages;
+		this.jailVolumes        = jailVolumes;
+		this.setupSelections    = setupSelections;
+		this.jailMessages       = jailMessages;
 
 		var list = getCommands().entrySet()
 				.stream()

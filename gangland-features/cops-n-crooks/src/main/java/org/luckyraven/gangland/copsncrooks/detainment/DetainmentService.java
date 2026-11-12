@@ -17,6 +17,7 @@ import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 public class DetainmentService {
 
@@ -37,6 +38,14 @@ public class DetainmentService {
 		this.jailRegistry            = jailRegistry;
 		this.messages                = messages;
 		this.commandBypassPermission = prefix + ".detainment.bypass.command";
+	}
+
+	/** 0.22.0 jail: {@code Jail.Visuals.Blind_In_Jail}, read live; installed by JailModuleConfig. Default false. */
+	private BooleanSupplier blindInJail = () -> false;
+
+	/** @since 0.22.0 */
+	public void setBlindInJail(BooleanSupplier blindInJail) {
+		this.blindInJail = blindInJail;
 	}
 
 	public DetainmentState getState(Player player) {

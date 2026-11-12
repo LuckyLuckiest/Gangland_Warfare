@@ -11,7 +11,9 @@ import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.command.argument.SubArgument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.gangland.copsncrooks.jail.Jail;
+import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
 import org.luckyraven.keystone.util.TriConsumer;
 import org.luckyraven.keystone.datastructure.Tree;
 
@@ -23,10 +25,22 @@ class JailInfoCommand extends SubArgument {
 	private final Tree<Argument>   tree;
 	private final JailRegistry     jailRegistry;
 	private final CommandMessages  messages;
+	/** 0.22.0 jail: the volume lines; null = none (the pre-0.22 constructor). */
+	private final JailVolumes      volumes;
+	private final JailMessages     jailMessages;
 
 	protected JailInfoCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent, JailRegistry jailRegistry,
 	                          CommandMessages messages) {
+		this(plugin, tree, parent, jailRegistry, messages, null, null);
+	}
+
+	/** @since 0.22.0 */
+	protected JailInfoCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent, JailRegistry jailRegistry,
+	                          CommandMessages messages, JailVolumes volumes, JailMessages jailMessages) {
 		super(plugin, "info", tree, parent);
+
+		this.volumes      = volumes;
+		this.jailMessages = jailMessages;
 
 		this.plugin       = plugin;
 		this.tree         = tree;
@@ -41,6 +55,14 @@ class JailInfoCommand extends SubArgument {
 		return (argument, sender, args) -> {
 			sender.sendMessage(messages.usage("/glw jail info <id>"));
 		};
+	}
+
+	/**
+	 * {@code /glw jail info <id>} once the id is typed: the header, the location line and (0.22.0) the volumes of the
+	 * jail. Skeleton: the green chunk moves the body of the id argument here.
+	 */
+	void showInfo(CommandSender sender, String rawId) {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	private void idArgument() {
