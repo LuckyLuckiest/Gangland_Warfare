@@ -173,6 +173,9 @@ permissions:
       default: true
    gangland.command.jetpack:
       default: true
+   # Bounty hunter root (/glw hunter): op by default; its send child is staff-only (HunterSendCommand).
+   gangland.command.hunter:
+      default: op
    # Gang menus (W1-G): gang_stat / alliance_stat check these before opening. gang_info defaults to true (T-226) so
    # members open it again from /glw gang; its Open.Condition hands gangless players to the onboarding screen.
    gangland.inventory.gang_info:
