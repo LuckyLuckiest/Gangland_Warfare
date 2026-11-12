@@ -44,6 +44,8 @@ import java.util.function.Supplier;
 @CustomLog
 public class TransportService implements BeanLifecycle {
 
+	private static final double ARRIVAL_RADIUS = 3.0;
+
 	/** Fallback reasons, as logged ({@code TRANSPORT fallback <p> reason=<r>}). */
 	public static final String FALLBACK_DISABLED       = "disabled";
 	public static final String FALLBACK_CITIZENS       = "citizens";
@@ -221,8 +223,15 @@ public class TransportService implements BeanLifecycle {
 		}
 
 		switch (reason) {
-			case ARRIVE, TIMEOUT -> exits.commit().accept(prisoner);
-			case RESCUED -> exits.release().accept(prisoner, ReleaseReason.RESCUED);
+			case ARRIVE -> {
+				prisoner.sendMessage(messages.format(TransportMessages.Key.ARRIVED, stationName(leg)));
+				exits.commit().accept(prisoner);
+			}
+			case TIMEOUT -> exits.commit().accept(prisoner);
+			case RESCUED -> {
+				prisoner.sendMessage(messages.format(TransportMessages.Key.RESCUED, stationName(leg)));
+				exits.release().accept(prisoner, ReleaseReason.RESCUED);
+			}
 			case RELOAD -> exits.handBack().accept(prisoner);
 			default -> {
 			}
@@ -251,12 +260,73 @@ public class TransportService implements BeanLifecycle {
 
 	/** A leg cop died (fed by {@code CopDeathEvent}): counts toward the wipe check at once. */
 	public void onCopDeath(CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
+		for (TransportLeg leg : new ArrayList<>(legs.values())) {
+			if (leg.cops().contains(cop)) {
+				leg.markDead(cop);
+				if (leg.wiped()) {
+					end(leg.getPrisonerId(), End.RESCUED);
+				}
+				return;
+			}
+		}
 	}
 
-	/** The 10-tick sync tick: prune, arrival, timeout, leash, walk, alerts. */
+	/** The 10-tick sync tick: prune, wipe, arrival, timeout, leash, walk, alerts. */
 	public void tick() {
-		throw new UnsupportedOperationException("TDD stub");
+		TransportSettings current = settings.get();
+		for (TransportLeg leg : new ArrayList<>(legs.values())) {
+			UUID   id       = leg.getPrisonerId();
+			Player prisoner = onlinePlayers.apply(id);
+			if (prisoner == null || !detainmentService.isHandcuffed(prisoner)) {
+				end(id, End.CANCEL);
+				continue;
+			}
+			if (leg.wiped()) {
+				end(id, End.RESCUED);
+				continue;
+			}
+
+			CopNpc lead = leg.lead();
+			if (lead == null || lead.getEntity() == null) {
+				continue;
+			}
+			Location leadAt = lead.getEntity().getLocation();
+
+			if (arrived(leadAt, leg.getStation().getLocation())) {
+				end(id, End.ARRIVE);
+				continue;
+			}
+			if (clock.getAsLong() - leg.getStartedAt() >= current.maxSeconds() * 1000L) {
+				end(id, End.TIMEOUT);
+				continue;
+			}
+
+			Location prisonerAt = prisoner.getLocation();
+			if (Objects.equals(prisonerAt.getWorld(), leadAt.getWorld())
+			    && prisonerAt.distance(leadAt) > current.leashDistance()) {
+				prisoner.teleport(leadAt.clone());
+			}
+
+			for (CopNpc cop : leg.liveCops()) {
+				cop.navigateTo(cop == lead ? leg.getStation().getLocation() : leadAt);
+				cop.tick(null);
+			}
+			alerts.tick(leg);
+		}
+	}
+
+	/** Inclusive 3 blocks, horizontal, same world: the same measure {@link #pickStation} uses. */
+	private static boolean arrived(Location from, @Nullable Location station) {
+		if (station == null || !Objects.equals(from.getWorld(), station.getWorld())) {
+			return false;
+		}
+		double dx = station.getX() - from.getX();
+		double dz = station.getZ() - from.getZ();
+		return dx * dx + dz * dz <= ARRIVAL_RADIUS * ARRIVAL_RADIUS;
+	}
+
+	private static Map<String, String> stationName(TransportLeg leg) {
+		return Map.of("station", String.valueOf(leg.getStation().getName()));
 	}
 
 	@Override
