@@ -1,3 +1,7 @@
 # File: transport_messages_es.yml
 # Texto en espanol para el traslado de presos (copia de transport_messages.yml).
-# Stub for 0.22.0: keys are added with the feature that reads them.
+
+Prisoner_Title: "&7Te llevan a &f%station%&7. Quedate con el oficial."
+Alert: "&c%player% &7es llevado a &f%station% &7- cerca de &f%x%, %z%"
+Rescued: "&aEl escolta cayo. Eres libre!"
+Arrived: "&cHas llegado a &f%station%&c."

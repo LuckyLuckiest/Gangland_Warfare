@@ -17,7 +17,10 @@ public class TransportMessages extends LocalizedModuleYaml {
 
 	/** One line of {@code transport_messages.yml}: its path in the file and the text used when the file lacks it. */
 	public enum Key {
-		;
+		PRISONER_TITLE("Prisoner_Title", "&7You are being taken to &f%station%&7. Stay with the officer."),
+		ALERT("Alert", "&c%player% &7is being taken to &f%station% &7- near &f%x%, %z%"),
+		RESCUED("Rescued", "&aThe escort is down. You are free!"),
+		ARRIVED("Arrived", "&cYou have arrived at &f%station%&c.");
 
 		public final String path;
 		public final String fallback;
@@ -34,6 +37,10 @@ public class TransportMessages extends LocalizedModuleYaml {
 
 	/** The line for {@code key}, coloured, with every {@code %name%} in {@code values} replaced. */
 	public String format(Key key, Map<String, String> values) {
-		throw new UnsupportedOperationException("TDD stub");
+		String line = color(key.path, key.fallback);
+		for (Map.Entry<String, String> entry : values.entrySet()) {
+			line = line.replace("%" + entry.getKey() + "%", entry.getValue());
+		}
+		return line;
 	}
 }
