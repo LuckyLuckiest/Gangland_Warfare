@@ -212,12 +212,21 @@ public class TransportService implements BeanLifecycle {
 
 	/** Ends the prisoner's leg, if any (idempotent): despawns its cops and runs the exit {@code reason} calls for. */
 	public void end(UUID prisonerId, End reason) {
+		end(prisonerId, reason, null);
+	}
+
+	/** As {@link #end(UUID, End)}, but leaves {@code skipDestroy}'s body for the caller to remove (the wiping death). */
+	private void end(UUID prisonerId, End reason, @Nullable CopNpc skipDestroy) {
 		TransportLeg leg = legs.remove(prisonerId);
 		if (leg == null) {
 			return;
 		}
 
-		leg.cops().forEach(this::destroy);
+		for (CopNpc cop : leg.cops()) {
+			if (cop != skipDestroy) {
+				destroy(cop);
+			}
+		}
 
 		Player prisoner = onlinePlayers.apply(prisonerId);
 		if (prisoner == null) {
@@ -228,17 +237,21 @@ public class TransportService implements BeanLifecycle {
 			case ARRIVE -> {
 				prisoner.sendMessage(messages.format(TransportMessages.Key.ARRIVED, stationName(leg)));
 				exits.commit().accept(prisoner);
+				log.debug("TRANSPORT arrive {}", prisoner.getName());
 			}
 			case TIMEOUT -> exits.commit().accept(prisoner);
 			case RESCUED -> {
 				prisoner.sendMessage(messages.format(TransportMessages.Key.RESCUED, stationName(leg)));
 				exits.release().accept(prisoner, ReleaseReason.RESCUED);
+				log.debug("TRANSPORT rescued {}", prisoner.getName());
 			}
 			case RELOAD -> exits.handBack().accept(prisoner);
 			default -> {
 			}
 		}
-		log.debug("TRANSPORT end {} reason={}", prisoner.getName(), reason);
+		if (reason != End.ARRIVE && reason != End.RESCUED) {
+			log.debug("TRANSPORT end {} reason={}", prisoner.getName(), reason);
+		}
 	}
 
 	public boolean hasLeg(UUID prisonerId) {
@@ -266,7 +279,8 @@ public class TransportService implements BeanLifecycle {
 			if (leg.cops().contains(cop)) {
 				leg.markDead(cop);
 				if (leg.wiped()) {
-					end(leg.getPrisonerId(), End.RESCUED);
+					end(leg.getPrisonerId(), End.RESCUED, cop);
+					Bukkit.getScheduler().runTaskLater(plugin, () -> destroy(cop), 1L);
 				}
 				return;
 			}
@@ -345,6 +359,9 @@ public class TransportService implements BeanLifecycle {
 
 	@Override
 	public void onInitialize(boolean firstLoad) {
+		if (task != null) {
+			return;
+		}
 		task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, TICK_PERIOD_TICKS, TICK_PERIOD_TICKS);
 	}
 
