@@ -106,6 +106,18 @@ public class BailService {
 	 * @since 0.22.0
 	 */
 	public BailResult tryPayBailFor(Player payer, Player target) {
+		double cost = target == null ? 0 : computeCost(target);
+		BailResult result = chargeFriendBail(payer, target, cost);
+		String targetName = target == null ? "none" : target.getName();
+		if (result == BailResult.SUCCESS || result == BailResult.INSUFFICIENT_FUNDS || result == BailResult.ECONOMY_ERROR) {
+			log.info("BAIL friend {} -> {} cost={} result={}", payer.getName(), targetName, cost, result);
+		} else {
+			log.info("BAIL friend {} -> {} result={}", payer.getName(), targetName, result);
+		}
+		return result;
+	}
+
+	private BailResult chargeFriendBail(Player payer, Player target, double cost) {
 		FriendBailSettings cfg = friendSettings.get();
 		if (!cfg.enabled()) return BailResult.DISABLED;
 		if (target != null && payer.getUniqueId().equals(target.getUniqueId())) return BailResult.SELF;
@@ -122,10 +134,8 @@ public class BailService {
 			return BailResult.TARGET_CAP;
 		}
 
-		double      cost   = computeCost(target);
-		ChargeResult result = economy.tryCharge(payer, cost);
-		log.info("BAIL friend {} -> {} cost={} result={}", payer.getName(), target.getName(), cost, result);
-		switch (result) {
+		ChargeResult charge = economy.tryCharge(payer, cost);
+		switch (charge) {
 			case INSUFFICIENT_FUNDS:
 				return BailResult.INSUFFICIENT_FUNDS;
 			case ECONOMY_ERROR:
