@@ -14,6 +14,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperBody;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperController;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.FlightChopperBody;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
@@ -21,6 +22,7 @@ import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.crime.CrimeService;
 import org.luckyraven.keystone.bean.Bean;
+import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
@@ -44,6 +46,7 @@ import java.util.function.Supplier;
  * @since 0.23.0
  */
 @CustomLog
+@Configuration
 public class ChopperModuleConfig {
 
 	private final JavaPlugin          plugin;
@@ -57,19 +60,25 @@ public class ChopperModuleConfig {
 	/** The flight service: its beans lifecycle (onClear on reload, onShutdown on disable) removes every body. */
 	@Bean
 	public FlightService flightService() {
-		throw new UnsupportedOperationException("TDD stub");
+		FlightService service = new FlightService(plugin);
+		service.registerProtection(plugin);
+		return service;
 	}
 
 	@Bean
 	public ChopperController chopperController(CopLoader copLoader, CopManager copManager, CopRadio radio,
 	                                           ChaseArcs chaseArcs, CrimeService crimeService, WantedMessages messages,
 	                                           @Qualifier("online") UserManager<Player> users, FlightService flight) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new ChopperController(plugin, copLoader::getLoadedProvider, copManager, radio, chaseArcs, crimeService,
+		                             messages, OverwatchModuleConfig.levelOf(users), System::currentTimeMillis,
+		                             launcher(flight, () -> settingsOf(copLoader)));
 	}
 
 	/** The loaded chopper settings, {@link ChopperSettings#DEFAULT} while no provider or no chopper section is loaded. */
 	static ChopperSettings settingsOf(CopLoader copLoader) {
-		throw new UnsupportedOperationException("TDD stub");
+		CopConfigProvider provider = copLoader.getLoadedProvider();
+		ChopperSettings   settings = provider == null ? null : provider.getChopperSettings();
+		return settings == null ? ChopperSettings.DEFAULT : settings;
 	}
 
 	/** The parts of the chopper: one item part per configured {@code Part}; hitbox-only when none is configured. */
@@ -130,6 +139,11 @@ public class ChopperModuleConfig {
 
 	@PostConstruct
 	public void installChopper() {
-		throw new UnsupportedOperationException("TDD stub");
+		ChopperController controller = container.getInstance(ChopperController.class);
+		CopManager        manager    = container.getInstance(CopManager.class);
+		manager.addAiTickHook(controller::tick);
+		manager.addShutdownHook(controller::endAll);
+		manager.addAirUnitSource(controller::locationsOf);
+		controller.start();
 	}
 }
