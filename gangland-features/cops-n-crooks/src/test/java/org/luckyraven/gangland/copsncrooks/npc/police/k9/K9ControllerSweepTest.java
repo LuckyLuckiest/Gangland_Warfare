@@ -340,4 +340,133 @@ class K9ControllerSweepTest {
 		assertNull(fx.controller.unitFor(fx.targetId));
 		verify(fx.radio, never()).sayAs(any(), any(), eq("K9_Overdue"), any());
 	}
+
+	// ── judge-fix r1 ─────────────────────────────────────────────────────────
+
+	private static final String CLOSED = "K9 \\S+ state=closed handler=\\d+ dog=\\d+ at=.*";
+
+	@Test
+	@DisplayName("r1 scent trails die with the chase: a later tip-only chase does not TRACK to the previous chase's spots")
+	void trail_diesWithChase() {
+		fx.spawnPair();
+		fx.recordScent(4);
+		assertEquals(4, fx.controller.scentSize(fx.targetId));
+
+		fx.currentGroup.set(null);
+		fx.seconds(1);
+		assertEquals(0, fx.controller.scentSize(fx.targetId), "no group, no trail");
+
+		fx.currentGroup.set(fx.group);
+		fx.moveTarget(200);
+		fx.seconds(1);
+		fx.sightingAge.set(Long.MAX_VALUE);
+		K9Unit unit = fx.spawnPair();
+		fx.tick();
+
+		assertEquals(K9Unit.State.HEEL, unit.state(), "one fresh sample is not a trail to follow");
+	}
+
+	enum Path {
+		SWEEP_GROUP_GONE, SWEEP_OFFLINE, TICK_NULL_GROUP, DISABLED_SECOND, END_ALL
+	}
+
+	private void close(Path path) {
+		switch (path) {
+			case SWEEP_GROUP_GONE -> {
+				fx.currentGroup.set(null);
+				fx.controller.second();
+			}
+			case SWEEP_OFFLINE -> {
+				fx.targetOnline.set(false);
+				fx.controller.second();
+			}
+			case TICK_NULL_GROUP -> fx.controller.tick(fx.target, null);
+			case DISABLED_SECOND -> {
+				fx.settings.set(new K9Settings(false, 2, 20.0, 1.35, 4.0, 24.0, 6.0, 60, 5, 40, 20, 32.0));
+				fx.controller.second();
+			}
+			case END_ALL -> fx.controller.endAll();
+		}
+	}
+
+	@ParameterizedTest
+	@EnumSource(Path.class)
+	@DisplayName("r1 every removal path logs the closed line once and destroys the dog once")
+	void removal_logsClosed_destroysOnce(Path path) {
+		fx.spawnPair();
+		K9Dog dog = fx.dog();
+
+		close(path);
+
+		assertEquals(1, log.matching(CLOSED).size());
+		verify(dog, times(1)).destroy(any());
+		assertNull(fx.controller.unitFor(fx.targetId));
+	}
+
+	@ParameterizedTest
+	@EnumSource(Path.class)
+	@DisplayName("r1 a pair whose dog already died unseen is closed with the line but its dog is not destroyed twice")
+	void removal_afterUnseenDeath_destroysOnce(Path path) {
+		fx.sendAttack();
+		K9Dog dog = fx.dog();
+		fx.dogInvalid();
+		fx.controller.second();
+		assertTrue(fx.controller.unitFor(fx.targetId).dogDown());
+		verify(dog, times(1)).destroy(any());
+
+		close(path);
+
+		assertEquals(1, log.matching(CLOSED).size());
+		verify(dog, times(1)).destroy(any());
+	}
+
+	@Test
+	@DisplayName("r1 the POLICE mark and health are applied at spawn, not one AI tick later")
+	void spawn_refreshesBodyAtOnce() {
+		fx.spawnPair();
+
+		verify(fx.dog()).refreshBody();
+	}
+
+	@Test
+	@DisplayName("r1 one failed dog factory (K9 off for the run) does not freeze the AI tick of a live pair")
+	void disabledLatch_doesNotFreezeLivePair() {
+		fx.spawnPair();
+		K9Dog dog = fx.dog();
+		K9Fixture.Chase other = fx.chase("Outlaw", 500);
+		fx.factoryQueue.add(Optional.empty());
+		fx.controller.tick(other.player, other.group);
+
+		fx.tick();
+
+		verify(dog).tick();
+	}
+
+	@Test
+	@DisplayName("r1 K9_Found names a finite distance when the handler stands in another world")
+	void found_handlerInOtherWorld_finiteDistance() {
+		fx.sendTrack();
+		fx.moveDog(34);
+		org.bukkit.entity.LivingEntity handlerBody = fx.handler().getEntity();
+		org.mockito.Mockito.when(handlerBody.getLocation()).thenReturn(new org.bukkit.Location(fx.otherWorld, 0, 64, 0));
+
+		fx.tick();
+
+		@SuppressWarnings({"unchecked", "rawtypes"})
+		ArgumentCaptor<java.util.Map> map = ArgumentCaptor.forClass(java.util.Map.class);
+		verify(fx.radio).sayAs(eq(fx.group), any(), eq("K9_Found"), map.capture());
+		assertEquals("0", map.getValue().get("distance"), "measured from the dog when the handler is elsewhere");
+	}
+
+	@Test
+	@DisplayName("r1 a reload that shortens Scent_Seconds shrinks the live trail at the next second")
+	void scentSeconds_reloadResizesTrail() {
+		fx.seconds(10);
+		assertEquals(10, fx.controller.scentSize(fx.targetId));
+
+		fx.settings.set(new K9Settings(true, 2, 20.0, 1.35, 4.0, 24.0, 6.0, 5, 5, 40, 20, 32.0));
+		fx.seconds(1);
+
+		assertEquals(5, fx.controller.scentSize(fx.targetId));
+	}
 }
