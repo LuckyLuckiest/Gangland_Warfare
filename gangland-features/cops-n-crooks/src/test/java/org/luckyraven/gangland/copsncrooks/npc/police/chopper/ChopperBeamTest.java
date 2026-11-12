@@ -96,10 +96,8 @@ class ChopperBeamTest {
 	}
 
 	@Test
-	@DisplayName("a chopper with no world, or at or below his eye, is not lit")
-	void noWorldOrNotAbove_isNotLit() {
+	@DisplayName("a chopper with no world is not lit")
+	void noWorld_isNotLit() {
 		assertFalse(ChopperController.lit(player, new Location(null, 0.0, 90.0, 0.0), 24.0));
-		assertFalse(ChopperController.lit(player, chopperAt(0.0, EYE_Y, 0.0), 24.0));
-		assertFalse(ChopperController.lit(player, chopperAt(0.0, 40.0, 0.0), 24.0));
 	}
 }

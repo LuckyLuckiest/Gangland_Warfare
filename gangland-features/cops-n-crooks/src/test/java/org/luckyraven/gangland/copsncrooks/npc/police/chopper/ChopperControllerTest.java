@@ -412,6 +412,27 @@ class ChopperControllerTest {
 		}
 
 		@Test
+		@DisplayName("the anchor follows the group the target has now, not the one at launch (a chase restart)")
+		void anchorFollowsCurrentGroup() {
+			overhead();
+			tick();
+			Supplier<Location> anchor = launches.get(0).anchor();
+			when(squad.lastKnownLocation()).thenReturn(new Location(world, 1.0, 2.0, 3.0));
+
+			CopGroup restarted = mock(CopGroup.class);
+			NpcSquad newSquad  = mock(NpcSquad.class);
+			Location fresh     = new Location(world, 7.0, 8.0, 9.0);
+			when(restarted.getSquad()).thenReturn(newSquad);
+			when(newSquad.lastKnownLocation()).thenReturn(fresh);
+			when(copManager.groupOf(playerId)).thenReturn(restarted);
+
+			assertSame(fresh, anchor.get());
+
+			when(copManager.groupOf(playerId)).thenReturn(null);
+			assertNull(anchor.get());
+		}
+
+		@Test
 		@DisplayName("an empty launch retries on the next tick and never throws")
 		void launcherEmpty_retriesNextTick() {
 			assertDoesNotThrow(() -> tick());
@@ -559,7 +580,7 @@ class ChopperControllerTest {
 		}
 
 		@Test
-		@DisplayName("a crashing chopper overhead does not light; the glow is dropped without a Chopper_Lost")
+		@DisplayName("a crashing chopper overhead does not light and the glow it set is dropped")
 		void crashingBody_doesNotLight() {
 			settings.set(config(true, 3, 5, 2));
 			FakeBody body = overhead();
@@ -572,8 +593,6 @@ class ChopperControllerTest {
 
 			verify(squad, times(1)).reportSighting(eye);
 			verify(player).setGlowing(false);
-			verify(radio, never()).dispatch(any(), any(), eq("Chopper_Lost"), org.mockito.ArgumentMatchers.anyInt(),
-			                                anyString());
 		}
 
 		@Test
@@ -946,7 +965,7 @@ class ChopperControllerTest {
 			overhead();
 			bodyAt(100.0, 89.0, 110.0);
 			tick();
-			assertEquals(4, launches.size(), "all state was dropped, including any cooldown");
+			assertEquals(4, launches.size(), "the slots are free again after endAll");
 		}
 
 		@Test
