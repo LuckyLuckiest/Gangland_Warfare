@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.detainment.transport;
 
 import lombok.CustomLog;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -44,7 +45,8 @@ import java.util.function.Supplier;
 @CustomLog
 public class TransportService implements BeanLifecycle {
 
-	private static final double ARRIVAL_RADIUS = 3.0;
+	private static final double ARRIVAL_RADIUS    = 3.0;
+	private static final long   TICK_PERIOD_TICKS = 10L;
 
 	/** Fallback reasons, as logged ({@code TRANSPORT fallback <p> reason=<r>}). */
 	public static final String FALLBACK_DISABLED       = "disabled";
@@ -331,16 +333,31 @@ public class TransportService implements BeanLifecycle {
 
 	@Override
 	public void onInitialize(boolean firstLoad) {
-		throw new UnsupportedOperationException("TDD stub");
+		task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, TICK_PERIOD_TICKS, TICK_PERIOD_TICKS);
 	}
 
 	@Override
 	public void onClear() {
-		throw new UnsupportedOperationException("TDD stub");
+		cancelTask();
+		endAll(End.RELOAD);
 	}
 
 	@Override
 	public void onShutdown() {
-		throw new UnsupportedOperationException("TDD stub");
+		cancelTask();
+		endAll(End.SHUTDOWN);
+	}
+
+	private void cancelTask() {
+		if (task != null) {
+			task.cancel();
+			task = null;
+		}
+	}
+
+	private void endAll(End reason) {
+		for (UUID id : new ArrayList<>(legs.keySet())) {
+			end(id, reason);
+		}
 	}
 }
