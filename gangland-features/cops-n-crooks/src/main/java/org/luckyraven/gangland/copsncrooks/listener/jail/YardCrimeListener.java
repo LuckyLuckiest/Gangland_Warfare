@@ -1,5 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.listener.jail;
 
+import lombok.CustomLog;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -14,11 +16,11 @@ import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import java.util.function.Supplier;
 
 /**
- * A crime by a jailed player inside the yard of his own jail is cancelled: no heat, no stars, no sentence change
- * (TDD skeleton, cnc22 jail).
+ * A crime by a jailed player inside the yard of his own jail is cancelled: no heat, no stars, no sentence change.
  *
  * @since 0.22.0
  */
+@CustomLog
 @ListenerHandler
 public class YardCrimeListener implements Listener {
 
@@ -34,7 +36,7 @@ public class YardCrimeListener implements Listener {
 
 	/** Test seam. */
 	YardCrimeListener(DetainmentService detainment, JailRegistry jails, JailVolumes volumes,
-	                         Supplier<JailSettings> settings) {
+	                  Supplier<JailSettings> settings) {
 		this.detainment = detainment;
 		this.jails      = jails;
 		this.volumes    = volumes;
@@ -43,6 +45,20 @@ public class YardCrimeListener implements Listener {
 
 	@EventHandler(priority = EventPriority.LOWEST)
 	public void onCrime(CrimeCommittedEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (!settings.get().yardActive()) {
+			return;
+		}
+		Player player = event.getPlayer();
+		if (!detainment.isJailed(player)) {
+			return;
+		}
+		Integer jailId = jails.getJailIdForPlayer(player.getUniqueId());
+		if (jailId == null) {
+			return;
+		}
+		if (volumes.contains(jailId, JailVolumes.Part.YARD, event.getLocation())) {
+			event.setCancelled(true);
+			log.debug("YARD crime-dropped {} crime={}", player.getName(), event.getCrimeId());
+		}
 	}
 }
