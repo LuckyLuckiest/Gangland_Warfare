@@ -736,7 +736,7 @@ public class CarService implements BeanLifecycle {
 		Entity entity = session.getEntity().getBukkitEntity();
 		if (entity == null) return;
 		Double stored = entity.getPersistentDataContainer().get(pdcFlat, PersistentDataType.DOUBLE);
-		if (stored == null || stored <= 0.0) return;
+		if (stored == null || stored < 0.0) return;
 		session.setSpeedMultiplier(stored);
 		session.setFlat(true);
 		log.info("CAR flat restored {} mult={}", session.getDriver().getName(), stored);
