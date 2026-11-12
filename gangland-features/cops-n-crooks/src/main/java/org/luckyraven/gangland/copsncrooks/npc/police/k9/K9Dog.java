@@ -1,7 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.k9;
 
 import com.cryptomorin.xseries.XAttribute;
-import lombok.CustomLog;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.trait.WolfModifiers;
 import org.bukkit.DyeColor;
@@ -20,10 +19,9 @@ import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.luckyraven.keystone.sound.SoundEffect;
 
 /**
- * The police dog: an {@link AbstractNpc} on a WOLF body (not a CopNpc, not a squad member). The body is made and spawned
- * by {@link K9Controller}; this class never spawns. DESIGN-k9-carrier 2.3. @since 0.23.0
+ * The police dog: an {@link AbstractNpc} on a WOLF body (not a CopNpc, not a squad member). The body is made and
+ * spawned by {@link K9Controller}; this class never spawns. DESIGN-k9-carrier 2.3. @since 0.23.0
  */
-@CustomLog
 public final class K9Dog extends AbstractNpc {
 
 	/** Wolf bite: reach 2.0, approach 1.2, 20-tick cooldown, +-15%, 70% at the edge. Set in the constructor. */
