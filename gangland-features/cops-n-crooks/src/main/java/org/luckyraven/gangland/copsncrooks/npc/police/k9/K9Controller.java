@@ -31,6 +31,15 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
+/**
+ * K9 handler/dog pair controller, ticked per target and swept once a second.
+ *
+ * <p>k9-bind must-knows:
+ * <ul>
+ *   <li>A-K9-11: the death listener must run before Citizens despawn removes the entity.</li>
+ *   <li>Unit lambdas must not capture the NPC in the descriptor.</li>
+ * </ul>
+ */
 @CustomLog
 public class K9Controller {
 
@@ -94,7 +103,7 @@ public class K9Controller {
 			return;
 		}
 		K9Settings s = settings();
-		if (!s.enabled() || disabled) return;
+		if (!s.enabled()) return;
 		K9Unit unit = units.get(id);
 		if (unit != null) {
 			unit.dog().tick();
@@ -103,6 +112,7 @@ public class K9Controller {
 			runState(target, unit, s, clock.getAsLong());
 			return;
 		}
+		if (disabled) return;
 		long now = clock.getAsLong();
 		if (dogChase.get(id) == group || now < retryAt.getOrDefault(id, 0L)) return;
 		if (levelOf.applyAsInt(target) < s.minLevel() || target.isInsideVehicle()) return;
@@ -132,6 +142,7 @@ public class K9Controller {
 		}
 		K9Dog dog = dogOf.apply(npc, at);
 		dog.setTargetFilter(downed);
+		dog.refreshBody();
 		units.put(id, new K9Unit(group, handler, dog, now));
 		dogChase.put(id, group);
 		retryAt.remove(id);
@@ -242,9 +253,10 @@ public class K9Controller {
 		NpcSquad squad = unit.group().getSquad();
 		dog.bark();
 		if (squad != null) squad.reportSighting(targetAt);
+		Location ref = sameWorld(handlerAt, targetAt) ? handlerAt : dogAt;
 		radio.sayAs(unit.group(), unit.handler(), "K9_Found",
-		            Map.of("distance", String.valueOf(Math.round(distance(handlerAt, targetAt))), "direction",
-		                   String.valueOf(radio.compassWord(handlerAt, targetAt))));
+		            Map.of("distance", String.valueOf(Math.round(distance(ref, targetAt))), "direction",
+		                   String.valueOf(radio.compassWord(ref, targetAt))));
 		if (attackAllowed(target, unit.group(), s)) {
 			unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
 			dog.setAngry(true);
@@ -325,6 +337,7 @@ public class K9Controller {
 			for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) closeUnit(e.getKey(), e.getValue());
 			return;
 		}
+		retryAt.values().removeIf(t -> t <= now);
 		dogChase.entrySet().removeIf(e -> copManager.groupOf(e.getKey()) != e.getValue());
 		for (Player p : plugin.getServer().getOnlinePlayers()) {
 			if (copManager.groupOf(p.getUniqueId()) == null) {
