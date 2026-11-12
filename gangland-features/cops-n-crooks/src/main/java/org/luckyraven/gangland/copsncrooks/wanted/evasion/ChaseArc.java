@@ -119,7 +119,6 @@ public final class ChaseArc {
 
 	// 0.22.0 breakers
 	public int breakers() {
-		// TDD stub: the lane's arcs chunk returns the count.
-		return 0;
+		return breakers;
 	}
 }
