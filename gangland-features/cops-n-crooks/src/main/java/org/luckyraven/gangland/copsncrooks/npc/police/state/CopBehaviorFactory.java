@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.npc.police.state;
 
 import lombok.Getter;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportBehavior;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.patrol.PatrolServices;
 import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
@@ -99,6 +100,7 @@ public class CopBehaviorFactory {
 		behaviors.put(CopState.PATROL, new PatrolBehavior(patrolServices));
 		behaviors.put(CopState.WARNING, new WarningBehavior(patrolServices));
 		behaviors.put(CopState.OVERWATCH, new OverwatchBehavior());
+		behaviors.put(CopState.TRANSPORTING, new TransportBehavior()); // 0.22.0 transport
 
 		return behaviors;
 	}
