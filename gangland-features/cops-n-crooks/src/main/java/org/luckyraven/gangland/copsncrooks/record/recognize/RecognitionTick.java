@@ -1,18 +1,33 @@
 package org.luckyraven.gangland.copsncrooks.record.recognize;
 
+import lombok.CustomLog;
+import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.record.CriminalRecord;
 import org.luckyraven.gangland.copsncrooks.record.RecordMessages;
 import org.luckyraven.gangland.copsncrooks.record.RecordSettings;
+import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.core.wanted.Wanted;
+import org.luckyraven.gangland.core.wanted.WantedCause;
 import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.data.region.PlaceNames;
+import org.luckyraven.gangland.data.region.PlaceRegion;
 import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
@@ -24,6 +39,7 @@ import java.util.function.Supplier;
  *
  * @since 0.22.0
  */
+@CustomLog
 public class RecognitionTick implements BeanLifecycle {
 
 	/** What the pure core decides for one player. */
@@ -43,6 +59,8 @@ public class RecognitionTick implements BeanLifecycle {
 	private final Supplier<List<CopNpc>>                 cops;
 	private final Predicate<UUID>                        held;
 	private final LongSupplier                           clock;
+	private final Map<UUID, Long>                        cooldownUntil = new HashMap<>();
+	private       BukkitTask                             task;
 
 	public RecognitionTick(JavaPlugin plugin, Supplier<Collection<? extends Player>> players, UserManager<Player> users,
 	                       WantedStars stars, CriminalRecord record, RecordSettings.Source settings,
@@ -64,31 +82,112 @@ public class RecognitionTick implements BeanLifecycle {
 	/** The pure rule: RECOGNIZE only when every condition holds; a threshold <= 0 or a disabled record never does. */
 	public static Decision decide(RecordSettings settings, int stars, long districtBounty, boolean cooling,
 	                              boolean seenByCop) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (!settings.enabled() || settings.recognized() <= 0 || stars > 0 || cooling || !seenByCop
+		    || districtBounty < settings.recognized()) {
+			return Decision.NONE;
+		}
+		return Decision.RECOGNIZE;
 	}
 
 	/** One pass over every online player (main thread). */
 	public void tick() {
-		throw new UnsupportedOperationException("TDD stub");
+		RecordSettings cfg = settings.get();
+		if (!cfg.enabled() || cfg.recognized() <= 0) {
+			return;
+		}
+
+		long         now  = clock.getAsLong();
+		List<CopNpc> live = null;
+		for (Player player : players.get()) {
+			UUID         id     = player.getUniqueId();
+			User<Player> user   = users.getUser(player);
+			Wanted       wanted = user == null ? null : user.getWanted();
+			if (wanted == null || wanted.getLevel() > 0 || held.test(id) || now < cooldownUntil.getOrDefault(id, 0L)) {
+				continue;
+			}
+
+			Location at    = player.getLocation();
+			World    world = at == null ? null : at.getWorld();
+			if (world == null) {
+				continue;
+			}
+
+			String district = places.withTag(at, PlaceRegion.TAG_DISTRICT)
+			                        .map(PlaceRegion::name)
+			                        .filter(name -> !name.isBlank())
+			                        .orElse(cfg.noDistrict());
+			long bounty = record.districtBounty(id, district);
+			if (bounty < cfg.recognized()) {
+				continue;
+			}
+
+			if (live == null) {
+				live = cops.get();
+			}
+			CopNpc seen = seenBy(live, player, world, cfg.recognizeSightRange());
+			if (decide(cfg, wanted.getLevel(), bounty, false, seen != null) != Decision.RECOGNIZE) {
+				continue;
+			}
+			if (stars.raise(user, 1, WantedCause.RECOGNIZED) <= 0) {
+				continue;
+			}
+
+			cooldownUntil.put(id, now + cfg.recognizeCooldownSeconds() * 1000L);
+			ChatUtil.sendTitle(player, messages.format(RecordMessages.Key.RECOGNIZED_TITLE, Map.of("district", district)),
+			                   "");
+			String callsign = seen.getCallsign();
+			log.debug("RECORD recognized {} district={} cop={}", player.getName(), district,
+			          callsign == null ? "unknown" : callsign);
+		}
+	}
+
+	/** The first cop with a clear line from his eyes to the player's within {@code range}, or null. */
+	private static CopNpc seenBy(List<CopNpc> cops, Player player, World world, double range) {
+		for (CopNpc cop : cops) {
+			LivingEntity entity = cop.getEntity();
+			if (entity == null || entity.getWorld() == null || !entity.getWorld().equals(world)) {
+				continue;
+			}
+
+			Location copEyes    = entity.getEyeLocation();
+			Location playerEyes = player.getEyeLocation();
+			double   distance   = copEyes.distance(playerEyes);
+			if (distance > range) {
+				continue;
+			}
+
+			Vector toward = playerEyes.toVector().subtract(copEyes.toVector());
+			if (distance == 0 || world.rayTraceBlocks(copEyes, toward.normalize(), distance, FluidCollisionMode.NEVER,
+			                                          true) == null) {
+				return cop;
+			}
+		}
+		return null;
 	}
 
 	/** An arrest (jail intake) starts the cooldown so a released player is not recognized at the jail exit. */
 	public void onArrest(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		cooldownUntil.put(playerId, clock.getAsLong() + settings.get().recognizeCooldownSeconds() * 1000L);
 	}
 
 	/** A player left: drop his cooldown. */
 	public void forget(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		cooldownUntil.remove(playerId);
 	}
 
 	@Override
 	public void onInitialize(boolean firstLoad) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (task == null) {
+			task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+		}
 	}
 
 	@Override
 	public void onClear() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (task != null) {
+			task.cancel();
+			task = null;
+		}
+		cooldownUntil.clear();
 	}
 }
