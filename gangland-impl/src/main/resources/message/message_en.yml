@@ -506,6 +506,7 @@ Errors:
       User_Set_Bounty: "You didn't set a bounty for this player."
       No_Bounty_Self: "You don't have a bounty to pay off."
       Pay_No_Money: "You need &c%money_symbol%%amount%&7 to pay off your bounty."
+      Self_Target: "You can't put a bounty on yourself."
    Waypoint:
       Invalid: "Invalid waypoint."
       Not_Selected: "No selected waypoint found."

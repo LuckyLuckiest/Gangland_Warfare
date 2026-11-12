@@ -76,6 +76,12 @@ class BountySetCommand extends SubArgument {
 				return;
 			}
 
+			// refused before any withdrawal or event: a poster cannot put a bounty on themselves
+			if (sender instanceof Player senderPlayer && senderPlayer.getUniqueId().equals(player.getUniqueId())) {
+				senderPlayer.sendMessage(Messages.BOUNTY_SELF_TARGET.toString());
+				return;
+			}
+
 			String       amountStr = args[3];
 			ParsedAmount parsed    = ParsedAmount.of(amountStr);
 
