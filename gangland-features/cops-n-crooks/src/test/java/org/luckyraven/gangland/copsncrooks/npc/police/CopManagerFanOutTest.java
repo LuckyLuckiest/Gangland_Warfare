@@ -228,4 +228,20 @@ class CopManagerFanOutTest {
 		verify(cuffing, never()).transitionTo(any());
 		assertEquals(CopState.COMBAT, pursuing.getCurrentState());
 	}
+
+	@Test
+	@DisplayName("B1 guard: a suspect who resists still turns a CUFFING cop to forced combat (only the fan-out spares the cuffs)")
+	void resisting_stillTurnsCuffingToCombat() {
+		fx.manager.onWantedStart(target, CopManagerFixture.wanted(2));
+		CopGroup live    = fx.manager.groupFor(targetId);
+		CopNpc   cuffing = fx.cop(CopState.CUFFING, 5, 5);
+		cuffing.setTargetPlayerId(targetId);
+		live.add(cuffing);
+
+		live.escalate(targetId);
+		fx.manager.aiTick(targetId);
+
+		assertEquals(CopState.COMBAT, cuffing.getCurrentState());
+		assertTrue(cuffing.isCombatForced());
+	}
 }
