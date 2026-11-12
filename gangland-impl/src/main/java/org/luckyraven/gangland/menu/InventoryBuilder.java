@@ -63,7 +63,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	@FunctionalInterface
 	public interface AnvilLauncher {
 
-		void open(JavaPlugin plugin, Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
+		void open(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
 	}
 
 	/** {@code null} = the real AnvilGUI path. */
