@@ -11,7 +11,7 @@ import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 
 /**
  * 0.22.0 lane tempblocks: the temporary-block engine bean, its {@link TempBlocks} view and the 20-tick sync restore
- * task. TDD skeleton: the beans are not wired yet.
+ * task.
  */
 @Configuration
 public class TempBlocksModuleConfig {
@@ -26,16 +26,19 @@ public class TempBlocksModuleConfig {
 
 	@Bean
 	public TempBlockService tempBlockService(TempBlockRepository repository) {
-		throw new UnsupportedOperationException("TDD stub");
+		TempBlockService service = new TempBlockService(repository, System::currentTimeMillis);
+		repository.setDataSupplier(service::rows);
+		return service;
 	}
 
 	@Bean
 	public TempBlocks tempBlocks(TempBlockService service) {
-		throw new UnsupportedOperationException("TDD stub");
+		return service;
 	}
 
+	/** Starts the synchronous 20-tick restore task on the service the container owns. */
 	@PostConstruct
 	public void startRestoreTask() {
-		throw new UnsupportedOperationException("TDD stub");
+		container.getInstance(TempBlockService.class).startTask(plugin);
 	}
 }
