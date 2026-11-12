@@ -21,7 +21,6 @@ import org.luckyraven.keystone.npc.NpcSquad;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
 import java.util.HashMap;
-import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -90,8 +89,8 @@ public class K9Controller {
 	public void tick(Player target, @Nullable CopGroup group) {
 		UUID id = target.getUniqueId();
 		if (group == null) {
-			K9Unit u = units.remove(id);
-			if (u != null) u.dog().destroy(marks::removeMark);
+			K9Unit u = units.get(id);
+			if (u != null) closeUnit(id, u);
 			return;
 		}
 		K9Settings s = settings();
@@ -323,8 +322,7 @@ public class K9Controller {
 		long       now = clock.getAsLong();
 		K9Settings s   = settings();
 		if (!s.enabled()) {
-			for (K9Unit u : new ArrayList<>(units.values())) discard(u);
-			units.clear();
+			for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) closeUnit(e.getKey(), e.getValue());
 			return;
 		}
 		dogChase.entrySet().removeIf(e -> copManager.groupOf(e.getKey()) != e.getValue());
@@ -344,8 +342,7 @@ public class K9Controller {
 	private void secondOf(UUID id, K9Unit unit, K9Settings s, long now) {
 		Player target = plugin.getServer().getPlayer(id);
 		if (target == null || copManager.groupOf(id) != unit.group()) {
-			units.remove(id);
-			discard(unit);
+			closeUnit(id, unit);
 			return;
 		}
 		if (!unit.dogDown() && !unit.dog().isValid()) {
@@ -395,11 +392,6 @@ public class K9Controller {
 		return true;
 	}
 
-	/** Destroys the dog of a unit that is being dropped, unless an unseen death already did. */
-	private void discard(K9Unit unit) {
-		if (!unit.dogDown()) unit.dog().destroy(marks::removeMark);
-	}
-
 	public void start() {
 		if (started) return;
 		started = true;
@@ -407,8 +399,7 @@ public class K9Controller {
 	}
 
 	public void endAll() {
-		for (K9Unit u : new ArrayList<>(units.values())) u.dog().destroy(marks::removeMark);
-		units.clear();
+		for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) closeUnit(e.getKey(), e.getValue());
 		trails.clear();
 		dogChase.clear();
 		retryAt.clear();
