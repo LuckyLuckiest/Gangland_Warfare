@@ -1,7 +1,9 @@
 package org.luckyraven.gangland.copsncrooks.wanted.gangheat;
 
 import lombok.CustomLog;
+import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.TurfOwnerLookup.TurfPlace;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 
@@ -66,6 +68,8 @@ public final class RaidService implements BeanLifecycle {
 	private final GangHeatMeter              meter;
 	private final Hooks                      hooks;
 	private final Map<Integer, Raid>         raids = new HashMap<>();
+	private       BukkitTask                 raidTask;
+	private       BukkitTask                 coolTask;
 
 	public RaidService(Supplier<GangHeatSettings> settings, LongSupplier clock, GangHeatMeter meter, Hooks hooks) {
 		this.settings = settings;
@@ -167,7 +171,16 @@ public final class RaidService implements BeanLifecycle {
 
 	/** A player was jailed: every ACTIVE raid of his gang is lost. */
 	public void onArrested(UUID player) {
-		throw new UnsupportedOperationException("TDD stub");
+		int gangId = hooks.gangOf(player);
+		if (gangId < 0) {
+			return;
+		}
+
+		for (Raid raid : List.copyOf(raids.values())) {
+			if (raid.state == State.ACTIVE && raid.turf.ownerGangId() == gangId) {
+				end(raid, Result.LOST);
+			}
+		}
 	}
 
 	public Optional<State> stateOf(int turfId) {
@@ -176,11 +189,21 @@ public final class RaidService implements BeanLifecycle {
 
 	/** Schedules the 1 s raid tick and the 60 s cooling tick. */
 	public void start(JavaPlugin plugin) {
-		throw new UnsupportedOperationException("TDD stub");
+		raidTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+		coolTask = Bukkit.getScheduler().runTaskTimer(plugin, meter::tick, 1200L, 1200L);
 	}
 
 	@Override
 	public void onShutdown() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (raidTask != null) {
+			raidTask.cancel();
+			raidTask = null;
+		}
+		if (coolTask != null) {
+			coolTask.cancel();
+			coolTask = null;
+		}
+		raids.clear();
+		meter.clear();
 	}
 }
