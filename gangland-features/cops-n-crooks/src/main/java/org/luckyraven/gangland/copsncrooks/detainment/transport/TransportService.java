@@ -59,7 +59,7 @@ public class TransportService implements BeanLifecycle {
 
 	/** How a leg ended. Only {@link #ARRIVE} and {@link #TIMEOUT} commit, only {@link #RESCUED} releases. */
 	public enum End {
-		ARRIVE, TIMEOUT, RESCUED, QUIT, CANCEL, RELOAD, SHUTDOWN
+		ARRIVE, TIMEOUT, RESCUED, RESCUE_CLICK, QUIT, CANCEL, RELOAD, SHUTDOWN
 	}
 
 	/** The answer to {@link #start}: the leg that began, or why the shipped timer must run instead. */
@@ -155,24 +155,31 @@ public class TransportService implements BeanLifecycle {
 		int          tier  = Math.max(1, spawner.getTierForWantedLevel(DetainedPlayer.wantedAtArrestOf(row)));
 		List<CopNpc> cops  = new ArrayList<>();
 		int          count = 1 + Math.max(0, current.escortSize());
-		for (int i = 0; i < count; i++) {
-			CopNpc cop = spawner.spawnAtLocation(spot, tier, false);
-			if (cop == null) {
-				cops.forEach(this::destroy);
-				return fallback(prisoner, FALLBACK_SPAWN_FAILED);
+		TransportLeg leg;
+		try {
+			for (int i = 0; i < count; i++) {
+				CopNpc cop = spawner.spawnAtLocation(spot, tier, false);
+				if (cop == null) {
+					cops.forEach(this::destroy);
+					return fallback(prisoner, FALLBACK_SPAWN_FAILED);
+				}
+				cops.add(cop);
 			}
-			cops.add(cop);
-		}
 
-		for (CopNpc cop : cops) {
-			cop.transitionTo(CopState.TRANSPORTING); // never setGroup: D-22-68
-		}
-		CopNpc driver = cops.get(0);
-		driver.setGuardedPlayerId(id);
+			for (CopNpc cop : cops) {
+				cop.transitionTo(CopState.TRANSPORTING); // never setGroup: D-22-68
+			}
+			CopNpc driver = cops.get(0);
+			driver.setGuardedPlayerId(id);
 
-		TransportLeg leg = new TransportLeg(id, driver, new ArrayList<>(cops.subList(1, cops.size())), station,
-		                                    clock.getAsLong());
-		legs.put(id, leg);
+			leg = new TransportLeg(id, driver, new ArrayList<>(cops.subList(1, cops.size())), station,
+			                       clock.getAsLong());
+			legs.put(id, leg);
+		} catch (RuntimeException e) {
+			cops.forEach(this::destroy);
+			legs.remove(id);
+			throw e;
+		}
 
 		alerts.announce(leg);
 		prisoner.sendMessage(messages.format(TransportMessages.Key.PRISONER_TITLE,
@@ -236,20 +243,21 @@ public class TransportService implements BeanLifecycle {
 		switch (reason) {
 			case ARRIVE -> {
 				prisoner.sendMessage(messages.format(TransportMessages.Key.ARRIVED, stationName(leg)));
-				exits.commit().accept(prisoner);
 				log.debug("TRANSPORT arrive {}", prisoner.getName());
+				exits.commit().accept(prisoner);
 			}
 			case TIMEOUT -> exits.commit().accept(prisoner);
 			case RESCUED -> {
 				prisoner.sendMessage(messages.format(TransportMessages.Key.RESCUED, stationName(leg)));
-				exits.release().accept(prisoner, ReleaseReason.RESCUED);
 				log.debug("TRANSPORT rescued {}", prisoner.getName());
+				exits.release().accept(prisoner, ReleaseReason.RESCUED);
 			}
+			case RESCUE_CLICK -> log.debug("TRANSPORT rescued {}", prisoner.getName());
 			case RELOAD -> exits.handBack().accept(prisoner);
 			default -> {
 			}
 		}
-		if (reason != End.ARRIVE && reason != End.RESCUED) {
+		if (reason != End.ARRIVE && reason != End.RESCUED && reason != End.RESCUE_CLICK) {
 			log.debug("TRANSPORT end {} reason={}", prisoner.getName(), reason);
 		}
 	}
