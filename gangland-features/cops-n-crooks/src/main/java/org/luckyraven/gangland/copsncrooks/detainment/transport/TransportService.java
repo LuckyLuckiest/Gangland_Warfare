@@ -288,13 +288,10 @@ public class TransportService implements BeanLifecycle {
 				continue;
 			}
 
-			CopNpc lead = leg.lead();
-			if (lead == null || lead.getEntity() == null) {
-				continue;
-			}
-			Location leadAt = lead.getEntity().getLocation();
+			CopNpc   lead   = leg.lead();
+			Location leadAt = lead == null || lead.getEntity() == null ? null : lead.getEntity().getLocation();
 
-			if (arrived(leadAt, leg.getStation().getLocation())) {
+			if (leadAt != null && arrived(leadAt, leg.getStation().getLocation())) {
 				end(id, End.ARRIVE);
 				continue;
 			}
@@ -302,14 +299,29 @@ public class TransportService implements BeanLifecycle {
 				end(id, End.TIMEOUT);
 				continue;
 			}
+			if (leadAt == null) {
+				continue;
+			}
 
+			// across worlds there is no distance to measure: the prisoner is beyond the leash by definition
 			Location prisonerAt = prisoner.getLocation();
-			if (Objects.equals(prisonerAt.getWorld(), leadAt.getWorld())
-			    && prisonerAt.distance(leadAt) > current.leashDistance()) {
+			if (!Objects.equals(prisonerAt.getWorld(), leadAt.getWorld())
+			    || prisonerAt.distance(leadAt) > current.leashDistance()) {
 				prisoner.teleport(leadAt.clone());
 			}
 
 			for (CopNpc cop : leg.liveCops()) {
+				if (cop.getCurrentState() == CopState.COMBAT) {
+					UUID   targetId = cop.getTargetPlayerId();
+					Player target   = targetId == null ? null : onlinePlayers.apply(targetId);
+					if (target != null && target.isOnline() && !target.isDead()) {
+						cop.tick(target);
+						continue;
+					}
+					cop.setTargetPlayerId(null);
+				}
+				cop.setCombatForced(false);
+				cop.transitionTo(CopState.TRANSPORTING);
 				cop.navigateTo(cop == lead ? leg.getStation().getLocation() : leadAt);
 				cop.tick(null);
 			}
