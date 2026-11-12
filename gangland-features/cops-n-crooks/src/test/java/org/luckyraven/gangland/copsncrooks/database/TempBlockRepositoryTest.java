@@ -146,8 +146,8 @@ class TempBlockRepositoryTest {
 	}
 
 	@Test
-	@DisplayName("a delete followed by the autosave never brings the deleted row back (T-881 class)")
-	void deleteThenAutosaveDoesNotResurrect() {
+	@DisplayName("C-62: the autosave takes the normal path, snapshot on the main thread, upsert queued async")
+	void autosaveGoesThroughTheNormalAsyncPath() {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			List<Runnable>      queued = new ArrayList<>();
 			AtomicInteger       done   = new AtomicInteger();
@@ -157,21 +157,24 @@ class TempBlockRepositoryTest {
 			live.setDataSupplier(() -> List.of(kept));
 
 			live.save(gone);
-			live.save(kept);
 			live.delete(gone);
 			live.saveAllFromMemory(done::incrementAndGet);   // the production autosave: RepositoryRegistry.saveAll -> saveAllFromMemory(countDown)
+
+			assertEquals(1, queued.size(), "C-62: the whole-table upsert is queued async, never run on the main thread");
+			assertTrue(live.loadAll().isEmpty(), "the autosave writes nothing on the main thread");
+			assertEquals(0, done.get(), "the countdown waits for the async write");
+			queued.get(0).run();
 
 			Collection<TempBlockRow> loaded = live.loadAll();
 			assertEquals(1, loaded.size());
 			assertEquals(2L, loaded.iterator().next().id());
-			assertTrue(queued.isEmpty(), "the registry autosave must not queue an async write either");
 			assertEquals(1, done.get(), "the countdown callback ran once, after the write");
 		}
 	}
 
 	@Test
-	@DisplayName("an autosave started off the main thread hops to the main thread first, so it cannot overtake a delete")
-	void autosaveOffMainThreadHopsToMainThread() {
+	@DisplayName("C-62: an autosave started off the main thread snapshots on the main thread, then writes async")
+	void autosaveOffMainThreadSnapshotsOnMainThenWritesAsync() {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			List<Runnable>      mainQueue = new ArrayList<>();
 			List<Runnable>      asyncQueue = new ArrayList<>();
@@ -194,28 +197,52 @@ class TempBlockRepositoryTest {
 			bukkit.statics().when(Bukkit::isPrimaryThread).thenReturn(true);
 			mainQueue.get(0).run();
 
+			assertEquals(1, asyncQueue.size(), "C-62: the snapshot is taken on the main thread, the upsert queued async");
+			assertTrue(live.loadAll().isEmpty(), "the main thread does not write the table");
+			asyncQueue.get(0).run();
 			assertEquals(1, live.loadAll().size());
 			assertEquals(1, done.get(), "the countdown callback ran once, after the write");
-			assertTrue(asyncQueue.isEmpty(), "the write itself is never queued async");
 		}
 	}
 
 	@Test
-	@DisplayName("a failing save or delete throws IllegalStateException so the engine can leave the block alone; autosave only logs")
+	@DisplayName("a failing save or delete throws IllegalStateException so the engine can leave the block alone; a failed async autosave only logs")
 	void saveFailureThrows() throws SQLException {
 		brokenBackend = new SqliteBackend();
 		brokenBackend.connect(SqliteDbs.file(tempDir.resolve("no_schema.db")));   // connected, but no cop_temp_block table
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
-			TempBlockRepository live = liveRepository(bukkit, new ArrayList<>(), brokenBackend);
-			TempBlockRow        row  = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
-			AtomicInteger       done = new AtomicInteger();
+			List<Runnable>      queued = new ArrayList<>();
+			TempBlockRepository live   = liveRepository(bukkit, queued, brokenBackend);
+			TempBlockRow        row    = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
+			AtomicInteger       done   = new AtomicInteger();
 			live.setDataSupplier(() -> List.of(row));
 
 			assertThrows(IllegalStateException.class, () -> live.save(row));
 			assertThrows(IllegalStateException.class, () -> live.delete(row));
 			assertDoesNotThrow(() -> live.saveAllFromMemory(done::incrementAndGet),
 			                   "the autosave of other repositories must go on");
+			assertEquals(1, queued.size(), "C-62: the autosave takes the normal async path");
+			assertDoesNotThrow(() -> queued.get(0).run(), "a failed async upsert only logs");
 			assertEquals(1, done.get(), "the registry counts down even on failure");
+		}
+	}
+
+	@Test
+	@DisplayName("T-1004: a row restored (deleted) while its async autosave is still queued is not brought back by that write")
+	void asyncAutosaveDoesNotResurrectARestoredRow() {
+		try (BukkitStatics bukkit = BukkitStatics.install()) {
+			List<Runnable>      queued = new ArrayList<>();
+			TempBlockRepository live   = liveRepository(bukkit, queued, backend);
+			TempBlockRow        row    = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
+			live.save(row);
+			live.setDataSupplier(() -> List.of(row));
+
+			live.saveAllFromMemory(null);   // the snapshot still holds the row
+			live.delete(row);               // the restore deletes it before the async upsert runs
+			assertEquals(1, queued.size());
+			queued.get(0).run();            // the late upsert lands
+
+			assertTrue(live.loadAll().isEmpty(), "the restored row must stay deleted");
 		}
 	}
 }

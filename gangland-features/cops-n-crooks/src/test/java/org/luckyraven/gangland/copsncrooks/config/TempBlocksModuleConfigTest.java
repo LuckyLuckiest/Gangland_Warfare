@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.database.TempBlockRepository;
 import org.luckyraven.gangland.copsncrooks.world.TempBlockService;
 import org.luckyraven.gangland.copsncrooks.world.TempBlocks;
+import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
+import org.bukkit.block.Block;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -60,13 +63,24 @@ class TempBlocksModuleConfigTest {
 	}
 
 	@Test
-	@DisplayName("the TempBlocks bean is the service itself")
-	void tempBlocksIsTheService() {
+	@DisplayName("M2: the TempBlocks view is not a lifecycle bean, so the service is initialised once at boot, not twice")
+	void tempBlocksViewIsNotALifecycleBean() {
 		TempBlockService service = config.tempBlockService(repository);
 
 		TempBlocks view = config.tempBlocks(service);
 
-		assertSame(service, view);
+		assertNotNull(view);
+		assertFalse(view instanceof BeanLifecycle, "the same instance registered as two beans gets onInitialize twice");
+	}
+
+	@Test
+	@DisplayName("the TempBlocks view still delegates to the service")
+	void tempBlocksViewDelegates() {
+		TempBlockService service = mock(TempBlockService.class);
+		Block            block   = mock(Block.class);
+		when(service.isTemporary(block)).thenReturn(true);
+
+		assertTrue(config.tempBlocks(service).isTemporary(block));
 	}
 
 	@Test

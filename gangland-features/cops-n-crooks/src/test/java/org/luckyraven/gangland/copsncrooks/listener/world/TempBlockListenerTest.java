@@ -5,6 +5,8 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,5 +110,42 @@ class TempBlockListenerTest {
 		listener.onChunkLoad(event);
 
 		verify(service).onChunkLoad("world", 3, -2);
+	}
+
+	@Test
+	@DisplayName("T-1005: a piston extending into a temporary block is cancelled, so it is never pushed out as a real block")
+	void pistonExtendIntoTempBlockIsCancelled() {
+		BlockPistonExtendEvent event = mock(BlockPistonExtendEvent.class);
+		when(event.getBlocks()).thenReturn(List.of(normal, temporary));
+
+		listener.onPistonExtend(event);
+
+		verify(event).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("T-1005: a piston retracting a temporary block is cancelled too (sticky piston pull)")
+	void pistonRetractOfTempBlockIsCancelled() {
+		BlockPistonRetractEvent event = mock(BlockPistonRetractEvent.class);
+		when(event.getBlocks()).thenReturn(List.of(temporary));
+
+		listener.onPistonRetract(event);
+
+		verify(event).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("T-1005: a piston moving only normal blocks is left alone")
+	void pistonMovingNormalBlocksUntouched() {
+		BlockPistonExtendEvent  extend  = mock(BlockPistonExtendEvent.class);
+		BlockPistonRetractEvent retract = mock(BlockPistonRetractEvent.class);
+		when(extend.getBlocks()).thenReturn(List.of(normal));
+		when(retract.getBlocks()).thenReturn(List.of(normal));
+
+		listener.onPistonExtend(extend);
+		listener.onPistonRetract(retract);
+
+		verify(extend, never()).setCancelled(true);
+		verify(retract, never()).setCancelled(true);
 	}
 }

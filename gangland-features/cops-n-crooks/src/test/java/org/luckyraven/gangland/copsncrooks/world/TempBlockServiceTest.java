@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.world;
 
 import org.bukkit.Location;
 import org.bukkit.Server;
+import org.bukkit.block.Container;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -303,5 +304,19 @@ class TempBlockServiceTest {
 		verify(scheduler, times(1)).runTaskTimer(eq(plugin), any(Runnable.class), eq(20L), eq(20L));
 		verify(scheduler, never()).runTaskTimerAsynchronously(any(JavaPlugin.class), any(Runnable.class), anyLong(),
 		                                                      anyLong());
+	}
+
+	@Test
+	@DisplayName("M5: a container (chest) is never replaced: its contents would drop and the restore bring back an empty chest")
+	void place_skipsContainers() {
+		when(fx.block(1, 64, 0).getState()).thenReturn(mock(Container.class));
+
+		TempBlockSet set = service.place("breaker", changes(fence, 1, 2), DELAY);
+
+		assertEquals(1, set.blocks().size(), "only the plain block is placed");
+		assertEquals(fx.loc(2, 64, 0), set.blocks().get(0));
+		assertEquals(1, service.pendingBlocks());
+		assertFalse(service.isTemporary(fx.block(1, 64, 0)));
+		verify(fx.block(1, 64, 0), never()).setBlockData(any(BlockData.class), eq(false));
 	}
 }
