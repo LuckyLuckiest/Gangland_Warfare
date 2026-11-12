@@ -320,6 +320,23 @@ class TurfIncomeDistributorTest {
 	}
 
 	@Test
+	@DisplayName("pausedTurfKeepsItsCapSlot: at level 0 (cap 2) pausing the oldest in-cap turf frees no slot for the over-cap 1000 turf; only the other in-cap turf pays")
+	void pausedTurfKeepsItsCapSlot() {
+		EconomyHandler economy = economy();
+		gang(1, NOW - HOUR_MS, 0, economy);
+		turfs.create(turf(1, 1, 300L, "1000"));
+		turfs.create(turf(2, 1, 100L));
+		turfs.create(turf(3, 1, 200L));
+		TurfIncomeDistributor distributor = distributor();
+
+		distributor.pauseIncome(2, NOW + HOUR_MS);
+		distributor.distribute();
+
+		assertBank("250", economy);
+		assertEquals(1, gangs.experienceCalls().size());
+	}
+
+	@Test
 	@DisplayName("a paused turf does not stop the same gang's other turf from paying")
 	void pausedTurfDoesNotStopTheGangsOtherTurf() {
 		EconomyHandler economy = economy();

@@ -91,6 +91,17 @@ class GangHeatMessagesTest {
 	}
 
 	@Test
+	@DisplayName("the file's text wins over the fallback and its & codes are coloured, with %turf% replaced")
+	void fileTextWinsAndIsColoured() throws IOException {
+		GangHeatMessages messages = build("Raid_Start: '&cCustom raid on %turf%'\n");
+
+		String line = messages.format(Key.RAID_START, Map.of("turf", "Docks"));
+
+		assertTrue(line.contains("§cCustom raid on Docks"), line);
+		assertFalse(line.contains("&c"), line);
+	}
+
+	@Test
 	@DisplayName("a key the file lacks falls back to the in-code text, still with the turf replaced")
 	void missingKeyFallsBack() throws IOException {
 		GangHeatMessages messages = build("Other: 1\n");

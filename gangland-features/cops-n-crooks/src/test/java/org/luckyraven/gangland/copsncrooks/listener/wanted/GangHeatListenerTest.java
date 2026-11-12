@@ -62,6 +62,9 @@ class GangHeatListenerTest {
 	private final Map<UUID, Integer> gangOf  = new HashMap<>();
 	private final List<PlaceRegion>  regions = new ArrayList<>();
 
+	private PlaceNames       places;
+	private GangMembership   gangs;
+	private ChaseConfigLoader config;
 	private GangHeatMeter    meter;
 	private RaidService      raids;
 	private GangHeatListener listener;
@@ -71,7 +74,7 @@ class GangHeatListenerTest {
 
 	@BeforeEach
 	void setUp() {
-		PlaceNames places = new PlaceNames();
+		places = new PlaceNames();
 		places.register(new RegionProvider() {
 			@Override
 			public String source() {
@@ -84,7 +87,7 @@ class GangHeatListenerTest {
 			}
 		});
 
-		GangMembership gangs = new GangMembership();
+		gangs = new GangMembership();
 		gangs.install(new GangMembershipView() {
 			@Override
 			public int gangIdOf(UUID uuid) {
@@ -102,13 +105,15 @@ class GangHeatListenerTest {
 			}
 		});
 
-		ChaseConfigLoader config = mock(ChaseConfigLoader.class);
+		config = mock(ChaseConfigLoader.class);
 		when(config.get()).thenReturn(ChaseConfig.DEFAULT);
 
 		world   = mock(World.class);
 		when(world.getName()).thenReturn("world");
 		crimeAt = mock(Location.class);
 		when(crimeAt.getWorld()).thenReturn(world);
+		// CrimeCommittedEvent clones the location; a mock returns null from clone() unless told otherwise
+		when(crimeAt.clone()).thenReturn(crimeAt);
 
 		meter    = new GangHeatMeter(() -> SPEC, () -> NOW, turf -> {
 		});
@@ -209,8 +214,9 @@ class GangHeatListenerTest {
 	void disabledIgnoresCrimes() {
 		GangHeatSettings off = new GangHeatSettings(false, 1.0, 1500, 10, 0.75, 2, 180, 10, 60);
 		GangHeatSettings.Source source = new GangHeatSettings.Source(off);
-		GangHeatListener disabled = new GangHeatListener(meter, raids, new TurfOwnerLookup(new PlaceNames()),
-		                                                 new GangMembership(), mock(ChaseConfigLoader.class), source);
+		// same places, gangs and config as the enabled listener: only the Enabled switch differs
+		GangHeatListener disabled = new GangHeatListener(meter, raids, new TurfOwnerLookup(places), gangs, config,
+		                                                 source);
 
 		disabled.onCrime(crime(member, "Store_Robbery"));
 

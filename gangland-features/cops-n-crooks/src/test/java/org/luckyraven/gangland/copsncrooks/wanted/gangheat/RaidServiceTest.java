@@ -267,11 +267,39 @@ class RaidServiceTest {
 		assertEquals(2, hooks.wantedLevel(alice));
 		assertEquals(1, hooks.count(Key.RAID_START));
 
-		now.addAndGet(6 * MINUTE);
+		// the duration clock restarts on activation: 5 pending minutes do not count against the 180 s
+		now.addAndGet(179_000L);
+		raids.tick();
+		assertEquals(Optional.of(State.ACTIVE), raids.stateOf(1), "the duration runs from the activation, not from the heat");
+		assertEquals(0, hooks.count(Key.RAID_SURVIVED));
+
+		now.addAndGet(1_000L);
 		raids.tick();
 		assertEquals(Optional.empty(), raids.stateOf(1), "the 180 s duration ended it, not the lapse");
 		assertEquals(1, hooks.count(Key.RAID_SURVIVED));
 		assertEquals(0, hooks.count(Key.RAID_LAPSED));
+	}
+
+	@Test
+	@DisplayName("turning Enabled off mid-raid lets the running raid finish: it is still raised, then SURVIVED at 180 s")
+	void disabledMidRaidLetsTheRaidFinish() {
+		crewOnTurf();
+		heat(EAST, 1500);
+		assertEquals(Optional.of(State.ACTIVE), raids.stateOf(1));
+
+		settings.set(new GangHeatSettings(false, 1.0, 1500, 10, 0.75, 2, 180, 10, 60));
+		hooks.stands.put(carol, EAST.turfId());
+		now.addAndGet(60_000L);
+		raids.tick();
+		assertEquals(Optional.of(State.ACTIVE), raids.stateOf(1), "a running raid is not cancelled by the switch");
+		assertEquals(2, hooks.wantedLevel(carol), "a member arriving during the running raid is still raised");
+
+		now.addAndGet(120_000L);
+		raids.tick();
+
+		assertTrue(raids.stateOf(1).isEmpty());
+		assertEquals(1, hooks.count(Key.RAID_SURVIVED));
+		assertEquals(0.0, meter.heatOf(1), 1e-9);
 	}
 
 	@Test

@@ -163,13 +163,22 @@ class GangHeatSettingsTest {
 		FileManager manager = new FileManager(plugin);
 		Path        file    = tempDir.resolve("gang_heat.yml");
 		Files.writeString(file, "Gang_Heat:\n   Raid_At: 900\n   Raid:\n      Stars: 3\n", StandardCharsets.UTF_8);
-		manager.addFile(new FileHandler(plugin, file.toFile()), false);
+		FileHandler handler = new FileHandler(plugin, file.toFile());
+		manager.addFile(handler, false);
 
 		GangHeatSettings.Source source = new GangHeatSettings.Source(manager);
 		assertEquals(new GangHeatSettings(true, 1.0, 900, 10, 0.75, 3, 180, 10, 60), source.get());
 
+		// a reload re-reads the file: the edited value is seen, a source that cached its first read would still say 900
+		Files.writeString(file, "Gang_Heat:\n   Raid_At: 700\n   Raid:\n      Stars: 4\n", StandardCharsets.UTF_8);
+		handler.reloadData();
 		source.onInitialize(true);
-		assertEquals(900, source.get().raidAt());
+		assertEquals(new GangHeatSettings(true, 1.0, 700, 10, 0.75, 4, 180, 10, 60), source.get());
+
+		Files.writeString(file, "Gang_Heat:\n   Raid_At: 650\n", StandardCharsets.UTF_8);
+		handler.reloadData();
+		source.reload();
+		assertEquals(650, source.get().raidAt());
 
 		GangHeatSettings fixed = new GangHeatSettings(false, 1.0, 5, 1, 0.5, 1, 1, 1, 1);
 		assertEquals(fixed, new GangHeatSettings.Source(fixed).get());
