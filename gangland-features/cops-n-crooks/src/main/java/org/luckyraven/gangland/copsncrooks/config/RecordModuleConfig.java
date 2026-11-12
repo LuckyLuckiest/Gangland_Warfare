@@ -1,6 +1,20 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.database.CriminalRecordRepository;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentState;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.patrol.PatrolManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
+import org.luckyraven.gangland.copsncrooks.record.recognize.DeadOrAlive;
+import org.luckyraven.gangland.copsncrooks.record.recognize.RecognitionTick;
+import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.core.wanted.WantedStars;
+import org.luckyraven.gangland.data.region.PlaceNames;
+import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.gangland.copsncrooks.record.CriminalRecord;
 import org.luckyraven.gangland.copsncrooks.record.RecordMessages;
 import org.luckyraven.gangland.copsncrooks.record.RecordSettings;
@@ -53,5 +67,23 @@ public class RecordModuleConfig {
 		repository.setDataSupplier(record::all);
 		record.load();
 		return record;
+	}
+
+	/** P-RECOG-1: recognition of a record holder by a cop that sees him (0.22.0 lane recognized). */
+	public RecognitionTick recognitionTick(JavaPlugin plugin, @Qualifier("online") UserManager<Player> users,
+	                                       WantedStars stars, CriminalRecord record, RecordSettings.Source settings,
+	                                       RecordMessages messages, PlaceNames places, CopManager copManager,
+	                                       PatrolManager patrol, DetainmentRegistry detainments) {
+		return new RecognitionTick(plugin, Bukkit::getOnlinePlayers, users, stars, record, settings, messages, places,
+		                           DisguiseModuleConfig.witnessesOf(copManager, patrol),
+		                           id -> detainments.getState(id) != DetainmentState.NORMAL, System::currentTimeMillis);
+	}
+
+	/** P-RECOG-2: cops shoot first at a wanted player over the Dead-or-Alive line (0.22.0 lane recognized). */
+	public DeadOrAlive deadOrAlive(JavaPlugin plugin, @Qualifier("online") UserManager<Player> users,
+	                               CriminalRecord record, RecordSettings.Source settings, RecordMessages messages,
+	                               PlaceNames places, CopManager copManager, CopRadio copRadio) {
+		return new DeadOrAlive(plugin, Bukkit::getOnlinePlayers, users, record, settings, messages, places, copManager,
+		                       copRadio::now);
 	}
 }
