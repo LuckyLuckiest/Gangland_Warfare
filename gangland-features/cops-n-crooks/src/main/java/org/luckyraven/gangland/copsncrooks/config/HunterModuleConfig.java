@@ -34,12 +34,17 @@ public class HunterModuleConfig {
 
 	@Bean
 	public HunterSettings.Loader hunterSettingsLoader(JavaPlugin plugin, FileManager fileManager) {
-		return new HunterSettings.Loader(plugin, fileManager);
+		HunterSettings.Loader loader = new HunterSettings.Loader(plugin, fileManager);
+		fileManager.registerInitializer(loader);
+		fileManager.initializeAll();
+		return loader;
 	}
 
 	@Bean
 	public HunterMessages hunterMessages(FileManager fileManager) {
-		return new HunterMessages(fileManager);
+		HunterMessages messages = new HunterMessages(fileManager);
+		fileManager.registerInitializer(messages);
+		return messages;
 	}
 
 	@Bean
