@@ -63,8 +63,21 @@ public class TransitService {
 		long expiresAtMs = System.currentTimeMillis() + delayTicks * 50L;
 
 		persistExpiry(playerId, expiresAtMs);
-		if (transport != null && transport.start(player).isStarted()) return;
+		if (transport != null && startedTransport(player)) return;
 		scheduleTask(playerId, delayTicks);
+	}
+
+	/**
+	 * A throwing transport must not swallow the shipped timer: treat it as not started so {@link #schedule} falls
+	 * back to the timer.
+	 */
+	private boolean startedTransport(Player player) {
+		try {
+			return transport.start(player).isStarted();
+		} catch (RuntimeException e) {
+			log.warn("Transport start threw; running the shipped transit timer instead", e);
+			return false;
+		}
 	}
 
 	public void cancel(Player player) {
