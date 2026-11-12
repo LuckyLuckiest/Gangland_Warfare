@@ -4,6 +4,7 @@ import org.luckyraven.gangland.copsncrooks.hunter.license.HunterLicense;
 import org.luckyraven.keystone.persistence.database.component.Attribute;
 import org.luckyraven.keystone.persistence.database.component.Table;
 
+import java.sql.Types;
 import java.util.Map;
 
 /**
@@ -21,11 +22,12 @@ public class HunterLicenseTable extends Table<HunterLicense> {
 
 	@Override
 	public Object[] getData(HunterLicense data) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new Object[]{data.playerId().toString(), data.expiresAt()};
 	}
 
 	@Override
 	public Map<String, Object> searchCriteria(HunterLicense data) {
-		throw new UnsupportedOperationException("TDD stub");
+		return createSearchCriteria("player_uuid = ?", new Object[]{data.playerId().toString()},
+		                            new int[]{Types.VARCHAR}, new int[]{0});
 	}
 }
