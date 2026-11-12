@@ -2,6 +2,8 @@ package org.luckyraven.gangland.copsncrooks.listener.world;
 
 import lombok.RequiredArgsConstructor;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -53,9 +55,21 @@ public class TempBlockListener implements Listener {
 
 	@EventHandler(ignoreCancelled = true)
 	public void onPistonExtend(BlockPistonExtendEvent event) {
-		if (event.getBlocks().stream().anyMatch(service::isTemporary)) {
+		BlockFace direction = event.getDirection();
+		boolean pushesIntoTemp = event.getBlocks()
+				.stream()
+				.anyMatch(block -> isTemp(block) || isTempAt(block, direction));
+		if (pushesIntoTemp || isTempAt(event.getBlock(), direction)) {
 			event.setCancelled(true);
 		}
+	}
+
+	private boolean isTemp(Block block) {
+		return block != null && service.isTemporary(block);
+	}
+
+	private boolean isTempAt(Block block, BlockFace direction) {
+		return block != null && isTemp(block.getRelative(direction));
 	}
 
 	@EventHandler(ignoreCancelled = true)
