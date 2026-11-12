@@ -898,7 +898,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		List<MappingNode> partSections = chopperReader.get("Parts").asList().ofMappings().orNull();
 		List<ChopperSettings.Part> parsed = partSections == null ? List.of() : parseChopperParts(partSections, report);
 		List<ChopperSettings.Part> parts  = parsed.isEmpty() ? defaults.parts() : parsed;
-		// DECISIONS-DEFAULTED (D-23-30): Bark_Radius floor 0.5 lives in K9Settings, not here; negative Second_Min_Level
+		// DECISIONS-DEFAULTED: Bark_Radius floor 0.5 lives in K9Settings, not here; negative Second_Min_Level
 		// becomes 0 in the ChopperSettings record; empty or all-dropped Parts fall back to ChopperSettings.DEFAULT.
 		return new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
 		                           chopperReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
