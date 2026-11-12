@@ -92,6 +92,7 @@ class WantedMessagesBreakersTest {
 		int    block = text.indexOf("\nPursuit_Report:");
 
 		assertTrue(block > 0, "a Pursuit_Report block");
+		assertEquals(1, text.split("\nPursuit_Report:", -1).length - 1, "exactly one top-level Pursuit_Report block");
 		assertTrue(text.indexOf("   Breakers:") > block, "Breakers is inside that block");
 		assertEquals(1, text.split("   Breakers:", -1).length - 1, "exactly one Breakers key");
 		assertTrue(text.indexOf("\nDisguise:") < block, "appended after the existing blocks");

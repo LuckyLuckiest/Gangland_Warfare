@@ -83,6 +83,8 @@ class BreakerServiceTest {
 	private final BlockData           planksData  = mock(BlockData.class);
 	private final JavaPlugin          plugin      = mock(JavaPlugin.class);
 	private final Map<String, Block>  blocks      = new HashMap<>();
+	/** Keys of the blocks TempBlocks.place turned to AIR and has not restored: they read AIR and are temporary. */
+	private final Set<String>         turned      = new HashSet<>();
 	private final List<FallingBlock>  fallers     = new ArrayList<>();
 	private final UUID                shooterId   = UUID.randomUUID();
 	private final Player              shooter     = mock(Player.class);
@@ -101,9 +103,17 @@ class BreakerServiceTest {
 			fallers.add(faller);
 			return faller;
 		});
-		when(tempBlocks.place(anyString(), anyMap(), anyLong())).thenAnswer(invocation -> new TempBlockSet(
-				7L, invocation.getArgument(0), new ArrayList<>(((Map<Location, BlockData>) invocation.getArgument(1)).keySet()),
-				0L));
+		when(tempBlocks.place(anyString(), anyMap(), anyLong())).thenAnswer(invocation -> {
+			Map<Location, BlockData> changes = invocation.getArgument(1);
+			for (Location at : changes.keySet()) {
+				turned.add(key(at.getBlockX(), at.getBlockY(), at.getBlockZ()));
+			}
+			return new TempBlockSet(7L, invocation.getArgument(0), new ArrayList<>(changes.keySet()), 0L);
+		});
+		when(tempBlocks.isTemporary(any(Block.class))).thenAnswer(invocation -> {
+			Block asked = invocation.getArgument(0);
+			return turned.contains(key(asked.getX(), asked.getY(), asked.getZ()));
+		});
 		when(shooter.getUniqueId()).thenReturn(shooterId);
 		when(shooter.getName()).thenReturn("Steve");
 
@@ -116,15 +126,29 @@ class BreakerServiceTest {
 		bukkit.close();
 	}
 
-	private Block block(int x, int y, int z) {
-		return blocks.computeIfAbsent(x + "," + y + "," + z, key -> solid(x, y, z, Material.AIR));
+	private static String key(int x, int y, int z) {
+		return x + "," + y + "," + z;
 	}
 
+	private Block block(int x, int y, int z) {
+		return blocks.computeIfAbsent(key(x, y, z), key -> solid(x, y, z, Material.AIR));
+	}
+
+	/** The restore ran: every turned block is its original again and no longer temporary. */
+	private void rebuild() {
+		turned.clear();
+	}
+
+	/**
+	 * A block mock whose state follows {@link #turned}: once TempBlocks.place has turned it, it reads AIR with the AIR
+	 * data (so an implementation reading the block after the place sees what the server would show); before, its type.
+	 */
 	private Block solid(int x, int y, int z, Material type) {
-		Block block = mock(Block.class);
-		when(block.getType()).thenReturn(type);
-		when(block.isEmpty()).thenReturn(type == Material.AIR);
-		when(block.getBlockData()).thenReturn(planksData);
+		String key   = key(x, y, z);
+		Block  block = mock(Block.class);
+		when(block.getType()).thenAnswer(invocation -> turned.contains(key) ? Material.AIR : type);
+		when(block.isEmpty()).thenAnswer(invocation -> turned.contains(key) || type == Material.AIR);
+		when(block.getBlockData()).thenAnswer(invocation -> turned.contains(key) ? air : planksData);
 		when(block.getWorld()).thenReturn(world);
 		when(block.getX()).thenReturn(x);
 		when(block.getY()).thenReturn(y);
@@ -269,6 +293,7 @@ class BreakerServiceTest {
 	void unknownBreaker() {
 		bankWall();
 		regions.create("Docks", new Location(world, 20, 64, 20), new Location(world, 22, 66, 22), "district");
+		points.create(SetupPoint.BREAKER_TRIGGER, "Docks", new Location(world, 25, 65, 25));
 		World gone = mock(World.class);
 		when(gone.getName()).thenReturn("gone");
 		regions.create("Lost", new Location(gone, 0, 64, 0), new Location(gone, 2, 66, 2), "breaker");
@@ -281,6 +306,27 @@ class BreakerServiceTest {
 		verifyNoInteractions(tempBlocks);
 	}
 
+	@Test
+	@DisplayName("a district of the same name created first does not hijack the breaker: only the breaker-tagged cuboid falls")
+	void sameNameDistrictIsIgnored() {
+		for (int x = 20; x <= 22; x++) {
+			for (int y = 64; y <= 66; y++) {
+				for (int z = 20; z <= 22; z++) {
+					blocks.put(key(x, y, z), solid(x, y, z, Material.STONE_BRICKS));
+				}
+			}
+		}
+		regions.create("Bank Wall", new Location(world, 20, 64, 20), new Location(world, 22, 66, 22), "district");
+		bankWall();
+
+		Outcome outcome = service.fire("Bank Wall", shooter, Cause.ARROW);
+
+		assertEquals(Result.FIRED, outcome.result());
+		Map<Location, BlockData> changes = placedChanges(90);
+		assertEquals(27, changes.size());
+		assertTrue(changes.keySet().stream().allMatch(at -> at.getBlockX() <= 2), "only the breaker cuboid (0..2) falls");
+	}
+
 	// ---- P-PB-4: a fired breaker cannot fire again until rebuilt ----
 
 	@Test
@@ -288,17 +334,34 @@ class BreakerServiceTest {
 	void cannotRefireUntilRebuilt() {
 		bankWall();
 		assertEquals(Result.FIRED, service.fire("Bank Wall", shooter, Cause.ARROW).result());
-		when(tempBlocks.isTemporary(any(Block.class))).thenReturn(true);
 
 		Outcome refused = service.fire("Bank Wall", shooter, Cause.BULLET);
 
 		assertEquals(Result.NOT_REBUILT, refused.result());
 		verify(tempBlocks, times(1)).place(anyString(), anyMap(), anyLong());
 
-		when(tempBlocks.isTemporary(any(Block.class))).thenReturn(false);
+		rebuild();
 
 		assertEquals(Result.FIRED, service.fire("Bank Wall", shooter, Cause.BULLET).result());
 		verify(tempBlocks, times(2)).place(anyString(), anyMap(), anyLong());
+	}
+
+	@Test
+	@DisplayName("the re-fire guard does not live in memory: a fresh service (a restart mid-restore) still refuses while the blocks are temporary")
+	void refireAfterRestartStillRefused() {
+		bankWall();
+		assertEquals(Result.FIRED, service.fire("Bank Wall", shooter, Cause.ARROW).result());
+		int visuals = fallers.size();
+		BreakerService restarted = new BreakerService(plugin, regions, points, tempBlocks, () -> cops, () -> settings, arcs,
+		                                              () -> air, () -> PotionEffectType.SLOW);
+
+		assertEquals(Result.NOT_REBUILT, restarted.fire("Bank Wall", shooter, Cause.ARROW).result());
+		verify(tempBlocks, times(1)).place(anyString(), anyMap(), anyLong());
+		assertEquals(visuals, fallers.size());
+
+		rebuild();
+
+		assertEquals(Result.FIRED, restarted.fire("Bank Wall", shooter, Cause.ARROW).result());
 	}
 
 	@Test
@@ -309,7 +372,6 @@ class BreakerServiceTest {
 		service.fire("Bank Wall", shooter, Cause.ARROW);
 		int visuals = fallers.size();
 		CopNpc late = cop(world, 4);
-		when(tempBlocks.isTemporary(any(Block.class))).thenReturn(true);
 
 		service.fire("Bank Wall", shooter, Cause.ARROW);
 
@@ -384,7 +446,7 @@ class BreakerServiceTest {
 	// ---- cosmetic falling blocks ----
 
 	@Test
-	@DisplayName("27 cosmetic falling blocks of the original block data: no drop, no hurt, tagged with the breaker metadata")
+	@DisplayName("27 cosmetic falling blocks of the ORIGINAL block data (read before the place turns them to air): no drop, no hurt, not persistent, tagged")
 	void fallingBlocksAreCosmeticAndTagged() {
 		bankWall();
 
@@ -395,6 +457,7 @@ class BreakerServiceTest {
 		for (FallingBlock faller : fallers) {
 			verify(faller).setDropItem(false);
 			verify(faller).setHurtEntities(false);
+			verify(faller).setPersistent(false);
 			verify(faller).setMetadata(eq(BreakerService.FALLING_TAG), any(MetadataValue.class));
 		}
 	}
@@ -419,7 +482,7 @@ class BreakerServiceTest {
 		arcs.start(shooterId, WantedCause.CRIME, 3);
 
 		service.fire("Bank Wall", shooter, Cause.ARROW);
-		when(tempBlocks.isTemporary(any(Block.class))).thenReturn(false);
+		rebuild();
 		service.fire("Bank Wall", shooter, Cause.BULLET);
 
 		assertEquals(2, arcs.arc(shooterId).breakers());
@@ -433,7 +496,7 @@ class BreakerServiceTest {
 		assertEquals(Result.FIRED, service.fire("Bank Wall", shooter, Cause.ARROW).result());
 		assertFalse(arcs.has(shooterId));
 
-		when(tempBlocks.isTemporary(any(Block.class))).thenReturn(false);
+		rebuild();
 		assertEquals(Result.FIRED, service.fire("Bank Wall", null, Cause.ARROW).result());
 	}
 

@@ -7,13 +7,17 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.FallingBlock;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.place.AdminRegionRegistry;
 import org.luckyraven.gangland.copsncrooks.place.SetupPoint;
 import org.luckyraven.gangland.copsncrooks.place.SetupPointRegistry;
@@ -114,9 +118,40 @@ class BreakerModuleConfigTest {
 		assertTrue(source.get().enabled());
 	}
 
+	/** The test JVM has no server registry: make sure Slowness resolves by name, as it does on a server. */
+	private static PotionEffectType slowness() {
+		PotionEffectType slow = PotionEffectType.getByName("SLOW");
+		if (slow == null) {
+			slow = new PotionEffectType(2) {
+				@Override
+				public double getDurationModifier() {
+					return 1.0;
+				}
+
+				@Override
+				public String getName() {
+					return "SLOW";
+				}
+
+				@Override
+				public boolean isInstant() {
+					return false;
+				}
+
+				@Override
+				public org.bukkit.Color getColor() {
+					return org.bukkit.Color.GRAY;
+				}
+			};
+			PotionEffectType.registerPotionEffectType(slow);
+		}
+		return slow;
+	}
+
 	@Test
-	@DisplayName("breakerService reads the live cops from CopManager.liveCops() and turns blocks to Bukkit.createBlockData(Material.AIR)")
+	@DisplayName("breakerService reads the live cops from CopManager.liveCops(), turns blocks to Bukkit.createBlockData(Material.AIR) and stuns with the real Slowness type")
 	void breakerService_isWiredToLiveCopsAndAir() {
+		PotionEffectType slow = slowness();
 		World world = mock(World.class);
 		when(world.getName()).thenReturn("world");
 		Block planks = mock(Block.class);
@@ -139,7 +174,12 @@ class BreakerModuleConfigTest {
 		when(tempBlocks.place(anyString(), anyMap(), anyLong())).thenReturn(
 				new TempBlockSet(1L, "breaker:Gate", new ArrayList<>(), 0L));
 		CopManager copManager = mock(CopManager.class);
-		when(copManager.liveCops()).thenReturn(List.of());
+		CopNpc       cop    = mock(CopNpc.class);
+		LivingEntity entity = mock(LivingEntity.class);
+		when(entity.getLocation()).thenReturn(new Location(world, 1, 64, 0));
+		when(cop.getEntity()).thenReturn(entity);
+		when(cop.isValid()).thenReturn(true);
+		when(copManager.liveCops()).thenReturn(List.of(cop));
 
 		BreakerService service = config.breakerService(mock(JavaPlugin.class), regions, points, tempBlocks, copManager,
 		                                               () -> new BreakerSettings(true, 90, 6.0, 2, 5, 4.0, 400, true,
@@ -147,6 +187,9 @@ class BreakerModuleConfigTest {
 		                                               new ChaseArcs(System::currentTimeMillis));
 
 		assertEquals(Result.FIRED, service.fire("Gate", null, Cause.ARROW).result());
+		ArgumentCaptor<PotionEffect> effect = ArgumentCaptor.forClass(PotionEffect.class);
+		verify(entity).addPotionEffect(effect.capture());
+		assertEquals(slow, effect.getValue().getType(), "the Slowness supplier is wired to XPotion.SLOWNESS, never null");
 
 		verify(copManager).liveCops();
 		ArgumentCaptor<Map<Location, BlockData>> changes = ArgumentCaptor.forClass(Map.class);
