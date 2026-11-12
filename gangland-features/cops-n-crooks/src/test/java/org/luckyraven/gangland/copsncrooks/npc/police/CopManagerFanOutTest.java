@@ -199,4 +199,33 @@ class CopManagerFanOutTest {
 		assertEquals(CopState.PURSUING, dead.getCurrentState());
 		verify(dead, never()).transitionTo(any());
 	}
+
+	@Test
+	@DisplayName("C-62: a restrained target (HANDCUFFED or JAILED) is only tipped, no combat is forced")
+	void restrainedTarget_tipOnly() {
+		CopNpc pursuing = cop(CopState.PURSUING);
+		when(fx.detainment.isRestrained(target)).thenReturn(true);
+
+		FanOut mode = fx.manager.fanOutToAttack(group, spot);
+
+		assertEquals(FanOut.TIP, mode);
+		assertEquals(CopState.PURSUING, pursuing.getCurrentState());
+		assertFalse(pursuing.isCombatForced());
+		assertFalse(fx.manager.hasCombatAlert(targetId));
+	}
+
+	@Test
+	@DisplayName("C-62: the fan-out leaves a cop mid-cuff (CUFFING) alone while the rest of the party fights")
+	void cuffingCop_notPulledOut() {
+		CopNpc cuffing  = cop(CopState.CUFFING);
+		CopNpc pursuing = cop(CopState.PURSUING);
+
+		FanOut mode = fx.manager.fanOutToAttack(group, spot);
+
+		assertEquals(FanOut.FIGHT, mode);
+		assertEquals(CopState.CUFFING, cuffing.getCurrentState());
+		assertFalse(cuffing.isCombatForced());
+		verify(cuffing, never()).transitionTo(any());
+		assertEquals(CopState.COMBAT, pursuing.getCurrentState());
+	}
 }
