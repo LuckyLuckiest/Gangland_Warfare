@@ -12,6 +12,13 @@ public final class ChopperUnit {
 
 	private final int slot;
 
+	private @Nullable ChopperBody body;
+	private int     hp;
+	private long    cooldownUntil;
+	private boolean crashing;
+	private long    crashStartedAt;
+	private long    lastPosAt;
+
 	public ChopperUnit(int slot) {
 		this.slot = slot;
 	}
@@ -23,16 +30,19 @@ public final class ChopperUnit {
 
 	/** The body flying in this slot, null when the slot is empty. */
 	public @Nullable ChopperBody body() {
-		throw new UnsupportedOperationException("TDD stub");
+		return body;
 	}
 
 	/** Puts {@code body} in the slot with {@code hitPoints} left, not crashing; {@code now} starts the position-line clock. */
 	public void launch(ChopperBody body, int hitPoints, long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		this.body = body;
+		this.hp = hitPoints;
+		this.crashing = false;
+		this.lastPosAt = now;
 	}
 
 	public int hp() {
-		throw new UnsupportedOperationException("TDD stub");
+		return hp;
 	}
 
 	/**
@@ -40,33 +50,41 @@ public final class ChopperUnit {
 	 * it to 0 starts the crash at {@code now}, blocks a relaunch until {@code now + cooldownMs} and returns true.
 	 */
 	public boolean hit(long now, long cooldownMs) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (body == null || crashing || hp <= 0) return false;
+		if (--hp > 0) return false;
+		crashing = true;
+		crashStartedAt = now;
+		cooldownUntil = now + cooldownMs;
+		return true;
 	}
 
 	public boolean crashing() {
-		throw new UnsupportedOperationException("TDD stub");
+		return crashing;
 	}
 
 	public long crashStartedAt() {
-		throw new UnsupportedOperationException("TDD stub");
+		return crashStartedAt;
 	}
 
 	public long cooldownUntil() {
-		throw new UnsupportedOperationException("TDD stub");
+		return cooldownUntil;
 	}
 
 	/** True when the slot is empty and {@code now} is at or past the shoot-down cooldown. */
 	public boolean canLaunch(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		return body == null && now >= cooldownUntil;
 	}
 
 	/** Empties the slot (body gone, lost or removed) and keeps any cooldown. */
 	public void free() {
-		throw new UnsupportedOperationException("TDD stub");
+		body = null;
+		crashing = false;
 	}
 
 	/** True at most once per 5 s (100 ticks) per body: when it is, the clock restarts at {@code now}. */
 	public boolean posLineDue(long now) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (now - lastPosAt < 5_000L) return false;
+		lastPosAt = now;
+		return true;
 	}
 }
