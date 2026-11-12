@@ -44,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -62,6 +63,7 @@ final class K9Fixture {
 	static final long T0 = 100_000L;
 
 	final World           world     = mock(World.class);
+	final World           otherWorld = mock(World.class);
 	final JavaPlugin      plugin    = mock(JavaPlugin.class);
 	final Server          server    = mock(Server.class);
 	final BukkitScheduler scheduler = mock(BukkitScheduler.class);
@@ -108,6 +110,10 @@ final class K9Fixture {
 	Player   target;
 	UUID     targetId;
 	double[] targetPos = {30, 64, 0};
+	/** The world the target stands in; {@link #otherWorld} makes every distance to him a cross-world one. */
+	final AtomicReference<World> targetWorld = new AtomicReference<>(world);
+	/** Other chases (see {@link #chase}): the group {@code copManager.groupOf(id)} answers for their target. */
+	final Map<UUID, CopGroup> otherGroups = new HashMap<>();
 	final AtomicBoolean targetInWater = new AtomicBoolean();
 	final AtomicBoolean targetInVehicle = new AtomicBoolean();
 	final AtomicBoolean targetOnline = new AtomicBoolean(true);
@@ -123,9 +129,10 @@ final class K9Fixture {
 		when((Collection) server.getOnlinePlayers()).thenReturn(online);
 		when(scheduler.runTaskTimer(any(JavaPlugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
 		when(world.getName()).thenReturn("world");
+		when(otherWorld.getName()).thenReturn("nether");
 		when(provider.getK9Settings()).thenAnswer(inv -> settings.get());
 
-		target   = player("Bandit", targetPos, targetInWater, targetInVehicle, targetOnline);
+		target   = player("Bandit", targetPos, targetInWater, targetInVehicle, targetOnline, targetWorld);
 		targetId = target.getUniqueId();
 		when(server.getPlayer(any(UUID.class))).thenAnswer(inv -> {
 			UUID id = inv.getArgument(0);
@@ -142,7 +149,8 @@ final class K9Fixture {
 		when(squad.millisSinceSighting()).thenAnswer(inv -> sightingAge.get());
 		when(squad.hasFreshSighting()).thenAnswer(inv -> sightingAge.get() <= 1_500L);
 		when(copManager.groupOf(any(UUID.class))).thenAnswer(inv -> inv.getArgument(0).equals(targetId)
-		                                                            ? currentGroup.get() : null);
+		                                                            ? currentGroup.get()
+		                                                            : otherGroups.get((UUID) inv.getArgument(0)));
 		when(copManager.isSearching(any(UUID.class))).thenAnswer(inv -> searching.get());
 		when(copManager.fanOutToAttack(any(CopGroup.class), any(Location.class))).thenReturn(CopManager.FanOut.FIGHT);
 		when(spawns.watched(any(Location.class))).thenAnswer(
@@ -160,7 +168,8 @@ final class K9Fixture {
 
 	// ── players, cops, dogs ──────────────────────────────────────────────────
 
-	Player player(String name, double[] pos, AtomicBoolean inWater, AtomicBoolean inVehicle, AtomicBoolean isOnline) {
+	Player player(String name, double[] pos, AtomicBoolean inWater, AtomicBoolean inVehicle, AtomicBoolean isOnline,
+	              AtomicReference<World> inWorld) {
 		UUID   id     = UUID.randomUUID();
 		Player player = mock(Player.class);
 		when(player.getUniqueId()).thenReturn(id);
@@ -170,21 +179,26 @@ final class K9Fixture {
 		when(player.isDead()).thenReturn(false);
 		when(player.isInWater()).thenAnswer(inv -> inWater.get());
 		when(player.isInsideVehicle()).thenAnswer(inv -> inVehicle.get());
-		when(player.getWorld()).thenReturn(world);
-		when(player.getLocation()).thenAnswer(inv -> new Location(world, pos[0], pos[1], pos[2]));
-		when(player.getEyeLocation()).thenAnswer(inv -> new Location(world, pos[0], pos[1] + 1.6, pos[2]));
+		when(player.getWorld()).thenAnswer(inv -> inWorld.get());
+		when(player.getLocation()).thenAnswer(inv -> new Location(inWorld.get(), pos[0], pos[1], pos[2]));
+		when(player.getEyeLocation()).thenAnswer(inv -> new Location(inWorld.get(), pos[0], pos[1] + 1.6, pos[2]));
 		return player;
 	}
 
 	/** An online player with no group: the scent task must ignore him. */
 	Player bystander() {
 		Player p = player("Bystander", new double[]{5, 64, 5}, new AtomicBoolean(), new AtomicBoolean(),
-		                  new AtomicBoolean(true));
+		                  new AtomicBoolean(true), new AtomicReference<>(world));
 		online.add(p);
 		return p;
 	}
 
 	CopNpc cop(double x, CopState state) {
+		return cop(x, state, group, cops);
+	}
+
+	/** A cop of {@code ofGroup}, added to {@code into} (that group's cop list). */
+	CopNpc cop(double x, CopState state, CopGroup ofGroup, List<CopNpc> into) {
 		CopNpc                    cop   = mock(CopNpc.class);
 		double[]                  pos   = {x, 64, 0};
 		AtomicBoolean             valid = new AtomicBoolean(true);
@@ -195,17 +209,18 @@ final class K9Fixture {
 		when(body.getWorld()).thenReturn(world);
 		when(body.getUniqueId()).thenReturn(UUID.randomUUID());
 		when(body.getLocation()).thenAnswer(inv -> new Location(world, pos[0], pos[1], pos[2]));
-		when(cop.getEntity()).thenReturn(body);
+		// a despawned Citizens body has no entity: code that reads it after invalidate() must null-check
+		when(cop.getEntity()).thenAnswer(inv -> valid.get() ? body : null);
 		when(cop.getNpc()).thenReturn(npc);
 		when(cop.isValid()).thenAnswer(inv -> valid.get());
 		when(cop.isMarkedForRemoval()).thenReturn(false);
 		when(cop.getCurrentState()).thenAnswer(inv -> st.get());
 		when(cop.getRole()).thenReturn(null);
-		when(cop.getGroup()).thenReturn(group);
+		when(cop.getGroup()).thenReturn(ofGroup);
 		copPos.put(cop, pos);
 		copValid.put(cop, valid);
 		copState.put(cop, st);
-		cops.add(cop);
+		into.add(cop);
 		return cop;
 	}
 
@@ -258,7 +273,12 @@ final class K9Fixture {
 		when(body.getWorld()).thenReturn(world);
 		when(body.getUniqueId()).thenReturn(UUID.randomUUID());
 		when(body.getLocation()).thenAnswer(inv -> new Location(world, pos[0], pos[1], pos[2]));
-		when(dog.getEntity()).thenReturn(body);
+		// a destroyed or vanished Citizens body has no entity and is not valid
+		when(dog.getEntity()).thenAnswer(inv -> valid.get() ? body : null);
+		doAnswer(inv -> {
+			valid.set(false);
+			return null;
+		}).when(dog).destroy(any());
 		when(dog.getNpc()).thenReturn(npc);
 		when(dog.isValid()).thenAnswer(inv -> valid.get());
 		when(dog.canAttack()).thenAnswer(inv -> can.get());
@@ -287,8 +307,75 @@ final class K9Fixture {
 		targetPos[0] = x;
 	}
 
+	/** The dog's body vanished with no death event: not valid, and no entity (a despawned Citizens body). */
 	void dogInvalid() {
 		dogValid.get(dog()).set(false);
+	}
+
+	// ── a second chase (per-player memory, isolation) ────────────────────────
+
+	/** Another wanted player with his own group, squad and one PURSUING cop at {@code copX}; he stands 30 east of it. */
+	final class Chase {
+
+		final double[]     pos   = new double[3];
+		final Player       player;
+		final UUID         id;
+		final CopGroup     group = mock(CopGroup.class);
+		final NpcSquad     squad = mock(NpcSquad.class);
+		final List<CopNpc> cops  = new ArrayList<>();
+		final CopNpc       handler;
+
+		Chase(String name, double copX) {
+			pos[0] = copX + 30;
+			pos[1] = 64;
+			player = player(name, pos, new AtomicBoolean(), new AtomicBoolean(), new AtomicBoolean(true),
+			                new AtomicReference<>(world));
+			id     = player.getUniqueId();
+			when(group.getTargetPlayerId()).thenReturn(id);
+			when(group.getCops()).thenReturn(cops);
+			when(group.getSquad()).thenReturn(squad);
+			when(group.isCeaseFire()).thenReturn(false);
+			when(group.isStandoff(anyLong())).thenReturn(false);
+			when(squad.millisSinceSighting()).thenReturn(0L);
+			when(squad.hasFreshSighting()).thenReturn(true);
+			handler = cop(copX, CopState.PURSUING, group, cops);
+			online.add(player);
+			otherGroups.put(id, group);
+		}
+
+		/** The chase is over: his group is no longer registered. */
+		void end() {
+			otherGroups.remove(id);
+		}
+
+		/** Within Attack_Range of his handler and in the handler's sight. */
+		void allowAttack() {
+			pos[0] = copPos.get(handler)[0] + 10;
+			when(handler.hasLineOfSight(player)).thenReturn(true);
+		}
+	}
+
+	Chase chase(String name, double copX) {
+		return new Chase(name, copX);
+	}
+
+	/** One AI tick of {@code chase}: its pair spawns. */
+	K9Unit spawn(Chase chase) {
+		controller.tick(chase.player, chase.group);
+		K9Unit unit = controller.unitFor(chase.id);
+		if (unit == null) throw new AssertionError("the pair of " + chase.player.getName() + " did not spawn");
+		return unit;
+	}
+
+	/** A second group hunting the fixture's target (a new chase of the same player), over the fixture's cops. */
+	CopGroup newGroupOfTarget() {
+		CopGroup other = mock(CopGroup.class);
+		when(other.getTargetPlayerId()).thenReturn(targetId);
+		when(other.getCops()).thenReturn(cops);
+		when(other.getSquad()).thenReturn(squad);
+		when(other.isCeaseFire()).thenReturn(false);
+		when(other.isStandoff(anyLong())).thenReturn(false);
+		return other;
 	}
 
 	// ── driving the controller ───────────────────────────────────────────────
@@ -351,6 +438,7 @@ final class K9Fixture {
 	/** An attack that ended (the target got into a vehicle): the pair is at RETURN. */
 	K9Unit returning() {
 		K9Unit unit = sendAttack();
+		moveDog(10);
 		targetInVehicle.set(true);
 		tick();
 		if (unit.state() != K9Unit.State.RETURN) throw new AssertionError("not returning: " + unit.state());

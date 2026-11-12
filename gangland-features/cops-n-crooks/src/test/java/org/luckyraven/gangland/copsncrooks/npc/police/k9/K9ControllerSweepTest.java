@@ -11,8 +11,13 @@ import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.K9Settings;
 import org.mockito.ArgumentCaptor;
 
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -89,6 +94,7 @@ class K9ControllerSweepTest {
 
 		fx.said("K9_Overdue", 1);
 		assertNull(fx.controller.unitFor(fx.targetId));
+		verify(dog, times(1)).destroy(any());
 	}
 
 	@Test
@@ -118,6 +124,90 @@ class K9ControllerSweepTest {
 		fx.controller.second();
 
 		assertNull(fx.controller.unitFor(fx.targetId));
+		assertEquals(1, log.matching("K9 Bandit state=closed handler=\\d+ dog=\\d+ at=0,64,0").size(),
+		             "the dog has no body any more: the line names the handler's place");
+	}
+
+	// ── two chases ───────────────────────────────────────────────────────────
+
+	@Test
+	@DisplayName("P-K9-9 twoChases_isolated: two chases keep their own pair, dog map and check; ending one destroys only its dog")
+	void twoChases_isolated() {
+		K9Unit a    = fx.spawnPair();
+		K9Dog  dogA = fx.dog();
+		K9Fixture.Chase other = fx.chase("Outlaw", 500);
+		K9Unit b    = fx.spawn(other);
+		K9Dog  dogB = fx.dog();
+
+		assertNotSame(dogA, dogB);
+		assertSame(a, fx.controller.unitOfDog(fx.dogBody.get(dogA)));
+		assertSame(b, fx.controller.unitOfDog(fx.dogBody.get(dogB)));
+		assertSame(other.group, b.group());
+		other.allowAttack();
+		fx.controller.tick(other.player, other.group);
+		assertEquals(K9Unit.State.ATTACK, b.state());
+
+		fx.currentGroup.set(null);
+		fx.seconds(5);
+
+		verify(dogA).destroy(any());
+		verify(dogB, never()).destroy(any());
+		assertNull(fx.controller.unitFor(fx.targetId));
+		assertSame(b, fx.controller.unitFor(other.id));
+		assertEquals(1, log.matching("K9 Outlaw check out=5000 silent=\\d+ result=\\w+").size(),
+		             "the other chase is still checked");
+	}
+
+	@Test
+	@DisplayName("P-K9-9 twoChases_spawnFailureIsPerTarget: a failed spawn paces only its own chase; the other chase gets its factory call at once")
+	void twoChases_spawnFailureIsPerTarget() {
+		fx.factoryQueue.add(Optional.of(fx.newNpc(false)));
+		fx.tick();
+		assertNull(fx.controller.unitFor(fx.targetId));
+		assertEquals(1, fx.factoryCalls.size());
+
+		fx.advance(1L);
+		K9Fixture.Chase other = fx.chase("Outlaw", 500);
+		fx.controller.tick(other.player, other.group);
+		assertEquals(2, fx.factoryCalls.size(), "the other chase is not held back by the first one's failure");
+		assertNotNull(fx.controller.unitFor(other.id));
+
+		fx.tick();
+		assertEquals(2, fx.factoryCalls.size(), "the failed chase is still paced");
+
+		fx.advance(4_999L);
+		fx.tick();
+		assertEquals(3, fx.factoryCalls.size());
+		assertNotNull(fx.controller.unitFor(fx.targetId));
+	}
+
+	enum Closing {
+		SWEEP, END_ALL
+	}
+
+	@ParameterizedTest
+	@EnumSource(Closing.class)
+	@DisplayName("P-K9-9 twoChases_bothClosedAtOnce: both pairs closed in one second() (or endAll): both dogs destroyed, no exception while the pair map shrinks")
+	void twoChases_bothClosedAtOnce(Closing how) {
+		fx.spawnPair();
+		K9Dog dogA = fx.dog();
+		K9Fixture.Chase other = fx.chase("Outlaw", 500);
+		fx.spawn(other);
+		K9Dog dogB = fx.dog();
+
+		switch (how) {
+			case SWEEP -> {
+				fx.currentGroup.set(null);
+				other.end();
+				assertDoesNotThrow(fx.controller::second);
+			}
+			case END_ALL -> assertDoesNotThrow(fx.controller::endAll);
+		}
+
+		verify(dogA).destroy(any());
+		verify(dogB).destroy(any());
+		assertNull(fx.controller.unitFor(fx.targetId));
+		assertNull(fx.controller.unitFor(other.id));
 	}
 
 	// ── scent (P-K9-3) ───────────────────────────────────────────────────────

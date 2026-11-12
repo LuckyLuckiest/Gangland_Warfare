@@ -88,6 +88,7 @@ class ScentTrailTest {
 		assertNotNull(only);
 		assertEquals(T0 + 2000, only.time());
 		assertEquals(otherWorld, only.at().getWorld());
+		assertNull(trail.after(T0 + 500), "D-23-24: a cursor older than the world change finds no scent");
 	}
 
 	@Test

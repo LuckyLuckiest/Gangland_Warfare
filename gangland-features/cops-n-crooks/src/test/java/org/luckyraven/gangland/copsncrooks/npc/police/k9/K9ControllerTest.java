@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.K9Settings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -126,6 +128,29 @@ class K9ControllerTest {
 
 		assertEquals(1, fx.factoryCalls.size(), "one dog per chase");
 		assertNull(fx.controller.unitFor(fx.targetId));
+	}
+
+	@Test
+	@DisplayName("P-K9-1 spawn_newChaseSamePlayer_getsDog: the one dog is per chase, not per player: a new group of the same player gets a dog of its own")
+	void spawn_newChaseSamePlayer_getsDog() {
+		K9Unit first = fx.spawnPair();
+		fx.controller.tick(fx.target, null);
+		assertNull(fx.controller.unitFor(fx.targetId), "the chase ended");
+
+		fx.tick();
+		assertEquals(1, fx.factoryCalls.size(), "the same group never gets a second dog");
+		assertNull(fx.controller.unitFor(fx.targetId));
+
+		CopGroup next = fx.newGroupOfTarget();
+		fx.currentGroup.set(next);
+		fx.advance(1_000L);
+		fx.controller.tick(fx.target, next);
+
+		assertEquals(2, fx.factoryCalls.size(), "a new chase of the same player gets its dog");
+		K9Unit second = fx.controller.unitFor(fx.targetId);
+		assertNotNull(second);
+		assertSame(next, second.group());
+		assertNotSame(first, second);
 	}
 
 	private void when_handlerSeesDogDie() {

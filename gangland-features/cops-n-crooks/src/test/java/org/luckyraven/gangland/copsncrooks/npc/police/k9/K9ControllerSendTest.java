@@ -12,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -260,6 +261,8 @@ class K9ControllerSendTest {
 		assertEquals("north", extra.getValue().get("direction"));
 		assertEquals(K9Unit.State.ATTACK, unit.state());
 		assertEquals(fx.clock.get(), unit.lastAnswerAt(), "the bark is an answer");
+		assertEquals(fx.clock.get(), unit.sentAt(), "D-23-39: a find restarts the errand clock");
+		assertEquals(fx.clock.get() + 5_000L, unit.nextCheckAt(), "D-23-39: and the check clock");
 	}
 
 	@Test
@@ -268,6 +271,7 @@ class K9ControllerSendTest {
 		K9Unit unit = fx.sendTrack();
 		fx.moveDog(29);
 		fx.ceaseFire.set(true);
+		fx.advance(250L);
 
 		fx.tick();
 
@@ -275,6 +279,7 @@ class K9ControllerSendTest {
 		verify(fx.squad).reportSighting(any(Location.class));
 		fx.said("K9_Found", 1);
 		assertEquals(K9Unit.State.RETURN, unit.state());
+		assertEquals(fx.clock.get(), unit.lastAnswerAt(), "the bark is an answer on the RETURN path too");
 	}
 
 	@Test
@@ -321,5 +326,68 @@ class K9ControllerSendTest {
 		fx.advance(5_000L);
 		fx.tick();
 		assertEquals(K9Unit.State.ATTACK, unit.state());
+	}
+
+	@Test
+	@DisplayName("P-K9-1 return_catchUpTeleport: a returning dog 50 away with neither body watched is teleported to the handler; with either body watched it is not")
+	void return_catchUpTeleport() {
+		K9Unit unit = fx.returning();
+		fx.moveDog(50);
+
+		fx.tick();
+
+		verify(fx.dogBody()).teleport(argThat((Location l) -> l.getX() == 0.0));
+		assertEquals(K9Unit.State.RETURN, unit.state());
+
+		clearInvocations(fx.dogBody());
+		fx.watchedX.add(50.0);
+		fx.tick();
+		verify(fx.dogBody(), never()).teleport(any(Location.class));
+
+		fx.watchedX.clear();
+		fx.watchedX.add(0.0);
+		fx.tick();
+		verify(fx.dogBody(), never()).teleport(any(Location.class));
+	}
+
+	// ── the target changed world ─────────────────────────────────────────────
+
+	enum Stage {
+		HEEL, ATTACK, TRACK
+	}
+
+	@ParameterizedTest
+	@EnumSource(Stage.class)
+	@DisplayName("P-K9-2/3 targetOtherWorld_noThrow: the target in another world (Location.distance throws across worlds) -> no exception on the AI tick or the 1 Hz body, no bite, no bark, nothing sent")
+	void targetOtherWorld_noThrow(Stage stage) {
+		K9Unit unit = switch (stage) {
+			case HEEL -> {
+				K9Unit heel = fx.spawnPair();
+				fx.recordScent(4);
+				fx.sightingAge.set(6_000L);
+				fx.allowAttack();
+				yield heel;
+			}
+			case ATTACK -> fx.sendAttack();
+			case TRACK -> fx.sendTrack();
+		};
+		K9Dog dog = fx.dog();
+		fx.targetWorld.set(fx.otherWorld);
+		clearInvocations(dog);
+		clearInvocations(fx.radio);
+
+		assertDoesNotThrow(() -> {
+			fx.tick();
+			fx.seconds(1);
+			fx.tick();
+		});
+
+		verify(dog, never()).attackEntity(any());
+		verify(dog, never()).bark();
+		verify(fx.radio, never()).sayAs(any(), any(), eq("K9_Attack"), any());
+		verify(fx.radio, never()).sayAs(any(), any(), eq("K9_Track"), any());
+		verify(fx.radio, never()).sayAs(any(), any(), eq("K9_Found"), any());
+		verify(fx.squad, never()).reportSighting(any(Location.class));
+		if (stage == Stage.HEEL) assertEquals(K9Unit.State.HEEL, unit.state(), "a target in another world is never sent after");
 	}
 }

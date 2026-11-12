@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -28,6 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -249,6 +253,7 @@ class K9ControllerCheckTest {
 
 		fx.said("K9_Overdue", 1);
 		assertNull(fx.controller.unitFor(fx.targetId), "a dog that is down cannot come back: the pair closes");
+		verify(fx.dog(), times(1)).destroy(any());
 	}
 
 	@Test
@@ -310,6 +315,26 @@ class K9ControllerCheckTest {
 		assertNotNull(fx.controller.unitFor(fx.targetId));
 		assertEquals(1, log.matching("K9 Bandit handover handler=" + nearest.getNpc().getId()).size());
 		assertFalse(guarding == unit.handler() || far == unit.handler());
+	}
+
+	@Test
+	@DisplayName("P-K9-8 handlerGone_onAiTick_repairs: the AI tick repairs a vanished handler too (his body is gone): no exception, the nearest PURSUING/COMBAT cop takes over, the dog keeps pursuing")
+	void handlerGone_onAiTick_repairs() {
+		K9Unit unit    = fx.sendAttack();
+		K9Dog  dog     = fx.dog();
+		CopNpc oldOne  = fx.handler();
+		CopNpc nearest = fx.cop(8, CopState.COMBAT);
+		fx.cop(20, CopState.PURSUING);
+		fx.invalidate(oldOne);
+		assertNull(oldOne.getEntity(), "a despawned Citizens body has no entity");
+		clearInvocations(dog);
+
+		assertDoesNotThrow(() -> fx.tick());
+
+		assertSame(nearest, unit.handler());
+		assertEquals(K9Unit.State.ATTACK, unit.state());
+		assertNotNull(fx.controller.unitFor(fx.targetId));
+		verify(dog, atLeastOnce()).pursue(eq(fx.target), isNull(), eq(24.0));
 	}
 
 	@Test

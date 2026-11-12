@@ -5,6 +5,8 @@ import org.bukkit.World;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.K9Settings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
@@ -112,9 +114,19 @@ class K9UnitTest {
 	}
 
 	@Test
-	@DisplayName("P-K9-5 out to Return_Seconds while answering every 4 s: RECALL at 40 s")
-	void outPastReturn_recall() {
+	@DisplayName("P-K9-5 an errand that is silent and long overdue: WORRIED wins over RECALL when both are due")
+	void worriedAndRecallBothDue_worriedWins() {
 		unit.send(K9Unit.State.ATTACK, goal, 0L, 5);
+
+		assertEquals(K9Unit.Check.WORRIED, unit.check(60_000L, S));
+		assertTrue(unit.worried());
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = K9Unit.State.class, names = {"ATTACK", "TRACK"})
+	@DisplayName("P-K9-5 out to Return_Seconds while answering every 4 s: RECALL at 40 s, from ATTACK and from TRACK")
+	void outPastReturn_recall(K9Unit.State task) {
+		unit.send(task, goal, 0L, 5);
 		for (long t = 4_000L; t <= 36_000L; t += 4_000L) {
 			unit.answer(at(10), t);
 		}
