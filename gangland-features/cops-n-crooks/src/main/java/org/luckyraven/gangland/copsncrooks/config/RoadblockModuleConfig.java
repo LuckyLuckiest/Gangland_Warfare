@@ -8,6 +8,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadFinder;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockService;
@@ -65,6 +66,10 @@ public class RoadblockModuleConfig {
 		CopManager       copManager = container.getInstance(CopManager.class);
 		RoadblockService service    = container.getInstance(RoadblockService.class);
 		copManager.addCopResolver(service::staffCopOf);
+		service.setCeaseFire(id -> {
+			CopGroup group = copManager.groupOf(id);
+			return group != null && group.isCeaseFire();
+		});
 	}
 
 	/**

@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
@@ -71,6 +72,7 @@ public class RoadblockService implements BeanLifecycle {
 	private final Map<UUID, Long>  cooldown = new HashMap<>();
 	private final List<Posted>     posted   = new ArrayList<>();
 	private       BukkitTask       task;
+	private       Predicate<UUID>  ceaseFire = id -> false;
 
 	/**
 	 * @param plugin      for the sweep task
@@ -233,7 +235,7 @@ public class RoadblockService implements BeanLifecycle {
 				}
 				LivingEntity body = cop.getEntity();
 				boolean live = target != null && target.isOnline() && !target.isDead() && body != null
-				               && target.getWorld().equals(body.getWorld());
+				               && target.getWorld().equals(body.getWorld()) && !ceaseFire.test(set.suspect());
 				cop.tick(live ? target : null);
 			}
 			if (set.cops().isEmpty()) {
@@ -255,8 +257,9 @@ public class RoadblockService implements BeanLifecycle {
 		});
 	}
 
-	/** RED STUB (judge-fix r1): the real setter lands in chunk cease-fire; until then it ignores the predicate. */
-	public void setCeaseFire(java.util.function.Predicate<UUID> ceaseFire) {
+	/** Wired from the cop group: a suspect whose staff are on cease-fire is not ticked as a live target. */
+	public void setCeaseFire(Predicate<UUID> ceaseFire) {
+		this.ceaseFire = ceaseFire;
 	}
 
 	/** The staff cop whose body is {@code entity} (a dying one too), or null: the {@code CopManager.addCopResolver} function. */
