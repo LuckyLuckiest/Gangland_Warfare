@@ -255,6 +255,10 @@ public class RoadblockService implements BeanLifecycle {
 		});
 	}
 
+	/** RED STUB (judge-fix r1): the real setter lands in chunk cease-fire; until then it ignores the predicate. */
+	public void setCeaseFire(java.util.function.Predicate<UUID> ceaseFire) {
+	}
+
 	/** The staff cop whose body is {@code entity} (a dying one too), or null: the {@code CopManager.addCopResolver} function. */
 	public @Nullable CopNpc staffCopOf(@Nullable Entity entity) {
 		if (entity == null) {

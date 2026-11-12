@@ -144,6 +144,37 @@ class RoadblockModuleConfigTest {
 	}
 
 	@Test
+	@DisplayName("an item-only material (STRING) has no block data: null, it does not throw out of the car-move handler")
+	void blockData_itemOnlyMaterial_null() {
+		assertNull(RoadblockModuleConfig.blockData("STRING"));
+	}
+
+	@Test
+	@DisplayName("installRoadblocks wires the service's cease-fire to the suspect's cop group")
+	@SuppressWarnings("unchecked")
+	void installRoadblocks_wiresCeaseFire() {
+		CopManager          copManager = mock(CopManager.class);
+		RoadblockService    service    = mock(RoadblockService.class);
+		DependencyContainer container  = new DependencyContainer();
+		container.registerInstance(CopManager.class, copManager);
+		container.registerInstance(RoadblockService.class, service);
+		java.util.UUID calm = java.util.UUID.randomUUID();
+		java.util.UUID loud = java.util.UUID.randomUUID();
+		org.luckyraven.gangland.copsncrooks.npc.police.CopGroup group =
+				mock(org.luckyraven.gangland.copsncrooks.npc.police.CopGroup.class);
+		when(group.isCeaseFire()).thenReturn(true);
+		when(copManager.groupOf(calm)).thenReturn(group);
+
+		new RoadblockModuleConfig(mock(JavaPlugin.class), container).installRoadblocks();
+
+		ArgumentCaptor<java.util.function.Predicate<java.util.UUID>> fire =
+				ArgumentCaptor.forClass(java.util.function.Predicate.class);
+		verify(service).setCeaseFire(fire.capture());
+		assertTrue(fire.getValue().test(calm));
+		assertFalse(fire.getValue().test(loud), "no group, no cease-fire");
+	}
+
+	@Test
 	@DisplayName("a material name the server does not know has no block data (null), it does not throw (Q-ROAD-6)")
 	void blockData_unknownName_null() {
 		assertNull(RoadblockModuleConfig.blockData("NOT_A_BLOCK_AT_ALL"));

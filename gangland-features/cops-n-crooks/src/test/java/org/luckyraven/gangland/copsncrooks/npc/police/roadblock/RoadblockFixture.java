@@ -81,6 +81,7 @@ final class RoadblockFixture implements AutoCloseable {
 			sets.add(set);
 			return set;
 		});
+		when(tempBlocks.isTemporary(any())).thenReturn(true);
 		when(spawner.getTierForWantedLevel(anyInt())).thenAnswer(inv -> inv.getArgument(0));
 		when(spawner.spawnAtLocation(any(), anyInt(), anyBoolean())).thenAnswer(inv -> {
 			if (spawnFails) return null;
