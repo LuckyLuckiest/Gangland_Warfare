@@ -1,9 +1,14 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import com.cryptomorin.xseries.XMaterial;
+import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadFinder;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockService;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockSettings;
@@ -17,6 +22,8 @@ import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.luckyraven.keystone.persistence.FileManager;
+
+import java.util.Locale;
 
 /**
  * 0.22.0 lane roadblocks: the settings loader, the {@link RoadblockService} and the cop resolver that makes its staff
@@ -37,20 +44,27 @@ public class RoadblockModuleConfig {
 
 	@Bean
 	public RoadblockSettings.Loader roadblockSettingsLoader(JavaPlugin plugin, FileManager fileManager) {
-		throw new UnsupportedOperationException("TDD stub");
+		RoadblockSettings.Loader loader = new RoadblockSettings.Loader(plugin, fileManager);
+		fileManager.registerInitializer(loader);
+		fileManager.initializeAll();
+		return loader;
 	}
 
 	@Bean
 	public RoadblockService roadblockService(RoadblockSettings.Loader settings, TempBlocks tempBlocks,
 	                                         CopSpawnManager spawner, NpcMarkManager markManager,
 	                                         @Qualifier("online") UserManager<Player> users) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new RoadblockService(plugin, settings::get, tempBlocks, spawner, markManager,
+		                            DisguiseModuleConfig.levelOf(users), RoadblockModuleConfig::blockData,
+		                            RoadblockModuleConfig::terrainOf, System::currentTimeMillis);
 	}
 
 	/** Registers the staff cops with the cop manager ({@code addCopResolver(service::staffCopOf)}). */
 	@PostConstruct
 	public void installRoadblocks() {
-		throw new UnsupportedOperationException("TDD stub");
+		CopManager       copManager = container.getInstance(CopManager.class);
+		RoadblockService service    = container.getInstance(RoadblockService.class);
+		copManager.addCopResolver(service::staffCopOf);
 	}
 
 	/**
@@ -58,11 +72,41 @@ public class RoadblockModuleConfig {
 	 * load, Q-ROAD-7), material names are XMaterial names.
 	 */
 	static RoadFinder.Terrain terrainOf(World world) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new RoadFinder.Terrain() {
+
+			@Override
+			public String material(int x, int y, int z) {
+				Block block = loadedBlock(world, x, y, z);
+				return block == null ? "AIR" : XMaterial.matchXMaterial(block.getType()).name();
+			}
+
+			@Override
+			public boolean solid(int x, int y, int z) {
+				Block block = loadedBlock(world, x, y, z);
+				return block != null && block.getType().isSolid();
+			}
+
+			@Override
+			public boolean air(int x, int y, int z) {
+				Block block = loadedBlock(world, x, y, z);
+				return block == null || block.getType().isAir();
+			}
+		};
+	}
+
+	/** The block of the cell, or {@code null} when its chunk is not loaded: the lookup never forces a chunk load. */
+	private static @Nullable Block loadedBlock(World world, int x, int y, int z) {
+		if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+			return null;
+		}
+		return world.getBlockAt(x, y, z);
 	}
 
 	/** The block data of an XMaterial name, or {@code null} for a name the server does not know (Q-ROAD-6). */
 	static BlockData blockData(String name) {
-		throw new UnsupportedOperationException("TDD stub");
+		return XMaterial.matchXMaterial(name.toUpperCase(Locale.ROOT))
+		                .map(XMaterial::parseMaterial)
+		                .map(Bukkit::createBlockData)
+		                .orElse(null);
 	}
 }
