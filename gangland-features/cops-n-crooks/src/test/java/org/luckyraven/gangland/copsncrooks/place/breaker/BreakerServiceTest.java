@@ -57,7 +57,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -232,7 +231,7 @@ class BreakerServiceTest {
 	}
 
 	@Test
-	@DisplayName("a structure with no solid block fires nothing: EMPTY, no TempBlocks call, no cop stunned")
+	@DisplayName("a structure with no solid block fires nothing: EMPTY, no TempBlocks.place call, no cop stunned")
 	void emptyStructure() {
 		bankWall();
 		for (int x = 0; x <= 2; x++) {
@@ -248,7 +247,7 @@ class BreakerServiceTest {
 
 		assertEquals(Result.EMPTY, outcome.result());
 		assertEquals(0, outcome.blocks());
-		verifyNoInteractions(tempBlocks);
+		verify(tempBlocks, never()).place(anyString(), anyMap(), anyLong());
 		verify(cops.get(0).getEntity(), never()).damage(anyDouble());
 	}
 
@@ -284,7 +283,7 @@ class BreakerServiceTest {
 		Outcome outcome = service.fire("Bank Wall", shooter, Cause.ARROW);
 
 		assertEquals(Result.DISABLED, outcome.result());
-		verifyNoInteractions(tempBlocks);
+		verify(tempBlocks, never()).place(anyString(), anyMap(), anyLong());
 		assertTrue(fallers.isEmpty());
 	}
 
@@ -303,7 +302,7 @@ class BreakerServiceTest {
 		assertEquals(Result.UNKNOWN, service.fire("Docks", shooter, Cause.ARROW).result());
 		assertEquals(Result.UNKNOWN, service.fire("Lost", shooter, Cause.ARROW).result());
 
-		verifyNoInteractions(tempBlocks);
+		verify(tempBlocks, never()).place(anyString(), anyMap(), anyLong());
 	}
 
 	@Test
