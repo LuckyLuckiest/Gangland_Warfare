@@ -1,19 +1,30 @@
 package org.luckyraven.gangland.copsncrooks.detainment.transport;
 
 import lombok.CustomLog;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.copsncrooks.detainment.ArrestOrigin;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseReason;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -71,16 +82,128 @@ public class TransportService implements BeanLifecycle {
 	                    Consumer<Player> handBack) {
 	}
 
+	private final JavaPlugin                     plugin;
+	private final Supplier<TransportSettings>    settings;
+	private final StationRegistry                stations;
+	private final CopSpawnManager                spawner;
+	private final NpcMarkManager                 markManager;
+	private final DetainmentRegistry             detainmentRegistry;
+	private final DetainmentService              detainmentService;
+	private final TransportAlerts                alerts;
+	private final TransportMessages              messages;
+	private final Function<UUID, Player>         onlinePlayers;
+	private final BooleanSupplier                citizensAvailable;
+	private final LongSupplier                   clock;
+	private final Exits                          exits;
+	private final Map<UUID, TransportLeg>        legs = new LinkedHashMap<>();
+	private       BukkitTask                     task;
+
 	public TransportService(JavaPlugin plugin, Supplier<TransportSettings> settings, StationRegistry stations,
 	                        CopSpawnManager spawner, NpcMarkManager markManager,
 	                        DetainmentRegistry detainmentRegistry, DetainmentService detainmentService,
 	                        TransportAlerts alerts, TransportMessages messages, Function<UUID, Player> onlinePlayers,
 	                        BooleanSupplier citizensAvailable, LongSupplier clock, Exits exits) {
+		this.plugin              = plugin;
+		this.settings            = settings;
+		this.stations            = stations;
+		this.spawner             = spawner;
+		this.markManager         = markManager;
+		this.detainmentRegistry  = detainmentRegistry;
+		this.detainmentService   = detainmentService;
+		this.alerts              = alerts;
+		this.messages            = messages;
+		this.onlinePlayers       = onlinePlayers;
+		this.citizensAvailable   = citizensAvailable;
+		this.clock               = clock;
+		this.exits               = exits;
 	}
 
 	/** Starts a leg for a freshly cuffed {@code prisoner}, or says why not. Main thread. */
 	public Outcome start(Player prisoner) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID id = prisoner.getUniqueId();
+		if (legs.containsKey(id)) {
+			return fallback(prisoner, FALLBACK_ALREADY);
+		}
+
+		TransportSettings current = settings.get();
+		if (!current.enabled()) {
+			return fallback(prisoner, FALLBACK_DISABLED);
+		}
+		if (!citizensAvailable.getAsBoolean()) {
+			return fallback(prisoner, FALLBACK_CITIZENS);
+		}
+
+		DetainedPlayer row = detainmentRegistry.getDetainedPlayers().get(id);
+		if (row != null && row.originOrDefault() == ArrestOrigin.DEAD_OR_ALIVE) {
+			return fallback(prisoner, FALLBACK_HUNTER_CAPTURE);
+		}
+
+		Station station = pickStation(prisoner.getLocation(), current.maxDistance());
+		if (station == null) {
+			return fallback(prisoner, FALLBACK_NO_STATION);
+		}
+
+		Location spot = spawner.unwatchedNear(prisoner.getLocation());
+		if (spot == null) {
+			return fallback(prisoner, FALLBACK_NO_SPAWN_SPOT);
+		}
+
+		int          tier  = Math.max(1, spawner.getTierForWantedLevel(DetainedPlayer.wantedAtArrestOf(row)));
+		List<CopNpc> cops  = new ArrayList<>();
+		int          count = 1 + Math.max(0, current.escortSize());
+		for (int i = 0; i < count; i++) {
+			CopNpc cop = spawner.spawnAtLocation(spot, tier, false);
+			if (cop == null) {
+				cops.forEach(this::destroy);
+				return fallback(prisoner, FALLBACK_SPAWN_FAILED);
+			}
+			cops.add(cop);
+		}
+
+		for (CopNpc cop : cops) {
+			cop.transitionTo(CopState.TRANSPORTING); // never setGroup: D-22-68
+		}
+		CopNpc driver = cops.get(0);
+		driver.setGuardedPlayerId(id);
+
+		TransportLeg leg = new TransportLeg(id, driver, new ArrayList<>(cops.subList(1, cops.size())), station,
+		                                    clock.getAsLong());
+		legs.put(id, leg);
+
+		alerts.announce(leg);
+		prisoner.sendMessage(messages.format(TransportMessages.Key.PRISONER_TITLE,
+		                                     Map.of("station", String.valueOf(station.getName()))));
+		log.debug("TRANSPORT start {} station={} escort={}", prisoner.getName(), station.getId(), count - 1);
+		return Outcome.started(leg);
+	}
+
+	private Outcome fallback(Player prisoner, String reason) {
+		log.debug("TRANSPORT fallback {} reason={}", prisoner.getName(), reason);
+		return Outcome.fallback(reason);
+	}
+
+	/** The nearest station with a jail in {@code from}'s world within {@code max} blocks (horizontal, inclusive). */
+	private @Nullable Station pickStation(Location from, double max) {
+		Station best  = null;
+		double  bestD = Double.MAX_VALUE;
+		for (Station station : stations.all()) {
+			Location at = station.getLocation();
+			if (station.getJailId() == null || at == null || !Objects.equals(at.getWorld(), from.getWorld())) {
+				continue;
+			}
+			double dx = at.getX() - from.getX();
+			double dz = at.getZ() - from.getZ();
+			double d  = Math.sqrt(dx * dx + dz * dz);
+			if (d <= max && d < bestD) {
+				bestD = d;
+				best  = station;
+			}
+		}
+		return best;
+	}
+
+	private void destroy(CopNpc cop) {
+		cop.destroy(entity -> markManager.removeMark(entity));
 	}
 
 	/** Ends the prisoner's leg, if any (idempotent): despawns its cops and runs the exit {@code reason} calls for. */
@@ -89,11 +212,11 @@ public class TransportService implements BeanLifecycle {
 	}
 
 	public boolean hasLeg(UUID prisonerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return legs.containsKey(prisonerId);
 	}
 
 	public @Nullable TransportLeg legOf(UUID prisonerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return legs.get(prisonerId);
 	}
 
 	/** The leg cop whose body is {@code entity}: the {@code CopManager.addCopResolver} function. */
