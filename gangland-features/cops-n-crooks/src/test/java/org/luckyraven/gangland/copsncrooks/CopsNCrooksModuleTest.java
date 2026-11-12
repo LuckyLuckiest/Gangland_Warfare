@@ -10,6 +10,7 @@ import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksFileConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
 import org.luckyraven.gangland.copsncrooks.config.HunterModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TempBlocksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.EvasionModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.HeatModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GetawayModuleConfig;
@@ -59,7 +60,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CopsNCrooksModuleTest {
 
 	@Test
-	@DisplayName("configure registers the twenty-seven configuration classes (0.20.0 eleven seams, 0.21.0 seven shells) and the three packages")
+	@DisplayName("configure registers the thirty-three configuration classes (0.20.0 eleven seams, 0.21.0 seven shells) and the three packages")
 	void configure_declaresConfigsAndPackages() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -77,7 +78,7 @@ class CopsNCrooksModuleTest {
 				BagModuleConfig.class, LookoutModuleConfig.class, RecordModuleConfig.class,
 				JailModuleConfig.class, TransportModuleConfig.class, GangHeatModuleConfig.class,
 				PayrollModuleConfig.class, BreakerModuleConfig.class,
-				HunterModuleConfig.class), registrations.configurations());
+				HunterModuleConfig.class, TempBlocksModuleConfig.class), registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
 		assertEquals(List.of(CopsNCrooksModule.REPOSITORY_PACKAGE), registrations.repositoryPackages());

@@ -33,6 +33,7 @@ import org.luckyraven.gangland.copsncrooks.config.RegistryModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.RescueModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.StandoffModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SurrenderModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TempBlocksModuleConfig;
 import org.luckyraven.keystone.diagnostics.Diagnostics;
 import org.luckyraven.keystone.diagnostics.Fault;
 import org.luckyraven.keystone.module.KeystoneModule;
@@ -97,6 +98,7 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(BreakerModuleConfig.class)
 		         // 0.22.0 hunters
 		         .configuration(HunterModuleConfig.class)
+		         .configuration(TempBlocksModuleConfig.class) // 0.22.0 tempblocks
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);
