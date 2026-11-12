@@ -29,12 +29,15 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -65,8 +68,14 @@ class ChopperListenerTest {
 	}
 
 	private FlightBodyHitEvent hit(Entity damager) {
+		return hitOn(bodyId, null, damager);
+	}
+
+	/** A hit on body {@code id} whose location is {@code at} (null = the body reports no location). */
+	private FlightBodyHitEvent hitOn(UUID id, Location at, Entity damager) {
 		FlightBody body = mock(FlightBody.class);
-		when(body.id()).thenReturn(bodyId);
+		when(body.id()).thenReturn(id);
+		when(body.location()).thenReturn(at);
 		FlightBodyHitEvent event = mock(FlightBodyHitEvent.class);
 		when(event.getBody()).thenReturn(body);
 		when(event.getDamager()).thenReturn(damager);
@@ -148,8 +157,52 @@ class ChopperListenerTest {
 
 		listener.onHit(event);
 
-		verify(event).getBody();
+		verify(event, atLeastOnce()).getBody();
 		verify(event).getDamager();
+	}
+
+	@Test
+	@DisplayName("sameTickHits_countOncePerDamager: C-63 / D-23-42, one damage source sweeping N parts in one game tick is one hit point per body")
+	void sameTickHits_countOncePerDamager() {
+		AtomicLong tick = new AtomicLong(100);
+		World      w    = mock(World.class);
+		when(w.getGameTime()).thenAnswer(invocation -> tick.get());
+		Location at    = new Location(w, 0, 90, 0);
+		UUID     bodyB = UUID.randomUUID();
+		Player   p     = mock(Player.class);
+		when(p.getUniqueId()).thenReturn(UUID.randomUUID());
+		Arrow a = arrowFrom(p);
+		when(a.getUniqueId()).thenReturn(UUID.randomUUID());
+
+		// one sweep over three parts: three events, one point
+		listener.onHit(hitOn(bodyId, at, p));
+		listener.onHit(hitOn(bodyId, at, p));
+		listener.onHit(hitOn(bodyId, at, p));
+		// a different damager (a separate arrow, multishot) in the same tick still counts
+		listener.onHit(hitOn(bodyId, at, a));
+		// the next tick counts the same damager again
+		tick.set(101);
+		listener.onHit(hitOn(bodyId, at, p));
+		// another body in the same tick counts on its own
+		listener.onHit(hitOn(bodyB, at, p));
+		listener.onHit(hitOn(bodyB, at, p));
+
+		verify(controller, times(3)).onHit(p, bodyId);
+		verify(controller, times(1)).onHit(p, bodyB);
+	}
+
+	@Test
+	@DisplayName("sameTickHits_countOncePerDamager: a body with no location or no world cannot be deduped, so every hit counts")
+	void sameTickHits_noWorldCountsEach() {
+		Player p = mock(Player.class);
+		when(p.getUniqueId()).thenReturn(UUID.randomUUID());
+
+		listener.onHit(hitOn(bodyId, new Location(null, 0, 90, 0), p));
+		listener.onHit(hitOn(bodyId, new Location(null, 0, 90, 0), p));
+		listener.onHit(hitOn(bodyId, null, p));
+		listener.onHit(hitOn(bodyId, null, p));
+
+		verify(controller, times(4)).onHit(p, bodyId);
 	}
 
 	@Test

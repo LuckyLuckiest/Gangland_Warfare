@@ -50,6 +50,7 @@ import org.luckyraven.keystone.flight.HoverPilot;
 import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedConstruction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -74,6 +75,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -282,11 +284,14 @@ class ChopperModuleConfigTest {
 	@DisplayName("partsAreItemStacksWithCustomModelData: cmd 1001 sets it on the meta, cmd 0 sets none (A9)")
 	void partsAreItemStacksWithCustomModelData() {
 		List<FlightPart> parts = ChopperModuleConfig.parts(settings(List.of(
-				part("IRON_TRAPDOOR", 1001, 0.9, 0.0, false), part("GRAY_CONCRETE", 0, 0.0, 0.0, false))));
+				new Part("IRON_TRAPDOOR", 1001, 0.4, 0.9, -0.3, false), part("GRAY_CONCRETE", 0, 0.0, 0.0, false))));
 
 		ItemMeta withModel = parts.get(0).item().getItemMeta();
 		assertTrue(withModel.hasCustomModelData());
 		assertEquals(1001, withModel.getCustomModelData());
+		assertEquals(0.4, parts.get(0).right(), 1e-9);
+		assertEquals(0.9, parts.get(0).up(), 1e-9);
+		assertEquals(-0.3, parts.get(0).forward(), 1e-9);
 		assertFalse(parts.get(1).item().getItemMeta().hasCustomModelData());
 	}
 
@@ -360,6 +365,25 @@ class ChopperModuleConfigTest {
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.empty());
 
 		assertTrue(ChopperModuleConfig.launcher(flight, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null).isEmpty());
+		assertTrue(warnings.isEmpty(), "a plain retry logs nothing: " + warnings);
+	}
+
+	@Test
+	@DisplayName("launcher_hoverPilotArgs: the HoverPilot gets (anchors, Above, Orbit_Radius, Orbit_Seconds) in that order")
+	@SuppressWarnings("unchecked")
+	void launcher_hoverPilotArgs() {
+		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.of(mock(FlightBody.class)));
+		Supplier<Location> anchors = () -> null;
+		List<List<?>>      args    = new ArrayList<>();
+
+		try (MockedConstruction<HoverPilot> built = mockConstruction(HoverPilot.class,
+		                                                             (pilot, context) -> args.add(new ArrayList<>(context.arguments())))) {
+			ChopperModuleConfig.launcher(flight, () -> settings(25.0, 12.0, 45.0, List.of())).apply(centre(), anchors);
+		}
+
+		assertEquals(1, args.size());
+		assertSame(anchors, args.get(0).get(0));
+		assertEquals(List.of(25.0, 12.0, 45.0), args.get(0).subList(1, 4));
 	}
 
 	@Test
