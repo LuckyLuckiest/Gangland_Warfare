@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.GangHeatMessages;
@@ -7,7 +8,10 @@ import org.luckyraven.gangland.copsncrooks.wanted.gangheat.GangHeatMeter;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.GangHeatSettings;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.RaidService;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.TurfOwnerLookup;
+import org.luckyraven.gangland.copsncrooks.wanted.gangheat.TurfOwnerLookup.TurfPlace;
+import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.core.wanted.WantedCause;
 import org.luckyraven.gangland.data.gang.GangMembership;
 import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.gangland.turf.task.TurfIncomeDistributor;
@@ -19,6 +23,8 @@ import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.persistence.FileManager;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.ObjLongConsumer;
@@ -37,46 +43,97 @@ public class GangHeatModuleConfig {
 
 	@Bean
 	public GangHeatSettings.Source gangHeatSettings(FileManager fileManager) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new GangHeatSettings.Source(fileManager);
 	}
 
 	@Bean
 	public GangHeatMessages gangHeatMessages(FileManager fileManager) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new GangHeatMessages(fileManager);
 	}
 
 	@Bean
 	public TurfOwnerLookup turfOwnerLookup(PlaceNames places) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new TurfOwnerLookup(places);
 	}
 
 	@Bean
 	public RaidService.Hooks raidHooks(GangMembership gangs, TurfOwnerLookup lookup,
 	                                   @Qualifier("online") UserManager<Player> users, GangHeatMessages messages,
 	                                   TurfIncomeDistributor distributor) {
-		throw new UnsupportedOperationException("TDD stub");
+		return hooks(gangs, lookup, users, messages,
+		             (turfId, untilMillis) -> distributor.pauseIncome(turfId, untilMillis), Bukkit::getPlayer);
 	}
 
 	@Bean
 	public GangHeatMeter gangHeatMeter(GangHeatSettings.Source settings, RaidService.Hooks hooks) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new GangHeatMeter(settings, System::currentTimeMillis,
+		                         turf -> hooks.announce(turf.ownerGangId(), GangHeatMessages.Key.HEAT_WARNING, turf));
 	}
 
 	@Bean
 	public RaidService raidService(GangHeatSettings.Source settings, GangHeatMeter meter, RaidService.Hooks hooks) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new RaidService(settings, System::currentTimeMillis, meter, hooks);
 	}
 
 	/** Starts the raid tick and the cooling tick. */
 	@PostConstruct
 	public void startRaids() {
-		throw new UnsupportedOperationException("TDD stub");
+		container.getInstance(RaidService.class).start(plugin);
 	}
 
 	/** The live hooks over the given player lookup (Bukkit's by default), package-private for tests. */
 	static RaidService.Hooks hooks(GangMembership gangs, TurfOwnerLookup lookup, UserManager<Player> users,
 	                               GangHeatMessages messages, ObjLongConsumer<Integer> pauseIncome,
 	                               Function<UUID, Player> players) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new RaidService.Hooks() {
+
+			@Override
+			public List<UUID> onlineMembers(int gangId) {
+				return gangs.membersOf(gangId).stream().filter(id -> players.apply(id) != null).toList();
+			}
+
+			@Override
+			public boolean inside(UUID player, int turfId) {
+				Player online = players.apply(player);
+				return online != null && lookup.at(online.getLocation()).filter(turf -> turf.turfId() == turfId).isPresent();
+			}
+
+			@Override
+			public int wantedLevel(UUID player) {
+				User<Player> user = userOf(player, users, players);
+				return user == null ? 0 : user.getWanted().getLevel();
+			}
+
+			@Override
+			public void raiseWanted(UUID player, int stars) {
+				User<Player> user = userOf(player, users, players);
+				if (user != null) {
+					user.getWanted().setLevel(stars, WantedCause.RAID);
+				}
+			}
+
+			@Override
+			public int gangOf(UUID player) {
+				return gangs.gangIdOf(player);
+			}
+
+			@Override
+			public void announce(int gangId, GangHeatMessages.Key key, TurfPlace turf) {
+				String line = messages.format(key, Map.of("turf", turf.name()));
+				for (UUID member : onlineMembers(gangId)) {
+					players.apply(member).sendMessage(line);
+				}
+			}
+
+			@Override
+			public void pauseIncome(int turfId, long untilMillis) {
+				pauseIncome.accept(turfId, untilMillis);
+			}
+		};
+	}
+
+	private static User<Player> userOf(UUID uuid, UserManager<Player> users, Function<UUID, Player> players) {
+		Player player = players.apply(uuid);
+		return player == null ? null : users.getUser(player);
 	}
 }
