@@ -1,5 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.listener.jail;
 
+import lombok.CustomLog;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -16,16 +18,18 @@ import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.util.ActionBarManager;
 
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
  * A jailed player breaking a quarry block inside his own jail's quarry: the break is cancelled (the block stays, no
  * drop) and the block is credited against his sentence. Any other break is left to {@code DetainmentListener}, which
- * keeps it blocked (TDD skeleton, cnc22 jail).
+ * keeps it blocked.
  *
  * @since 0.22.0
  */
+@CustomLog
 @ListenerHandler
 public class QuarryListener implements Listener {
 
@@ -57,6 +61,38 @@ public class QuarryListener implements Listener {
 
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
 	public void onBreak(BlockBreakEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		JailSettings current = settings.get();
+		if (!current.quarryActive()) {
+			return;
+		}
+
+		Player player = event.getPlayer();
+		if (!detainment.isJailed(player)) {
+			return;
+		}
+		Integer jailId = jails.getJailIdForPlayer(player.getUniqueId());
+		if (jailId == null) {
+			return;
+		}
+
+		Block block = event.getBlock();
+		if (!volumes.contains(jailId, JailVolumes.Part.QUARRY, block.getLocation())) {
+			return;
+		}
+		if (!current.quarry().materials().contains(block.getType().name())) {
+			return;
+		}
+
+		event.setCancelled(true);
+
+		QuarryService.Credit credit = quarry.credit(player.getUniqueId());
+		if (credit.seconds() > 0) {
+			String text = messages.format(JailMessages.Key.QUARRY_CREDIT,
+			                              Map.of("seconds", String.valueOf(credit.seconds()),
+			                                     "remaining", String.valueOf(credit.remainingSeconds())));
+			actionBar.accept(player, text);
+			log.debug("QUARRY credit {} -{}s left={}s", player.getName(), credit.seconds(),
+			          credit.remainingSeconds());
+		}
 	}
 }
