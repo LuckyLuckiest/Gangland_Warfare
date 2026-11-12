@@ -108,13 +108,23 @@ Item:
 
 # 0.22.0 /glw bail
 Bail:
-   Paid: "&cTDD stub Bail.Paid"
-   Received: "&cTDD stub Bail.Received"
-   Self: "&cTDD stub Bail.Self"
-   Target_Not_Jailed: "&cTDD stub Bail.Target_Not_Jailed"
-   Payer_Restrained: "&cTDD stub Bail.Payer_Restrained"
-   Cooldown: "&cTDD stub Bail.Cooldown"
-   Target_Cap: "&cTDD stub Bail.Target_Cap"
-   Insufficient_Funds: "&cTDD stub Bail.Insufficient_Funds"
-   Economy_Error: "&cTDD stub Bail.Economy_Error"
-   Disabled: "&cTDD stub Bail.Disabled"
+   # Placeholders: %target% (the jailed player), %cost% (the bail), %money_symbol% (the currency symbol).
+   Paid: "&aPagaste la fianza de &f%target%&a: &f%money_symbol%%cost%&a."
+   # Placeholders: %payer% (the player who posted the bail).
+   Received: "&a¡Estás libre! &f%payer%&a pagó tu fianza."
+   # No placeholders.
+   Self: "&c¡No puedes pagar tu propia fianza!"
+   # Placeholders: %target% (the player who is not jailed).
+   Target_Not_Jailed: "&cEl jugador &f%target%&c no está encarcelado, así que no hay fianza que pagar."
+   # No placeholders.
+   Payer_Restrained: "&cNo puedes pagar una fianza mientras estés inmovilizado."
+   # No placeholders.
+   Cooldown: "&cHas pagado una fianza hace poco. Inténtalo más tarde."
+   # Placeholders: %target% (the player who has had too much bail posted).
+   Target_Cap: "&cEl jugador &f%target%&c ya ha recibido demasiadas fianzas por ahora."
+   # Placeholders: %cost% (the bail), %money_symbol% (the currency symbol).
+   Insufficient_Funds: "&cNecesitas &f%money_symbol%%cost%&c para pagar esta fianza."
+   # No placeholders.
+   Economy_Error: "&cNo se pudo pagar la fianza. No se cobró nada."
+   # No placeholders.
+   Disabled: "&cLas fianzas están desactivadas en este servidor."
