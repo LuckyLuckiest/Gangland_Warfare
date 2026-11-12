@@ -90,7 +90,7 @@ public final class RaidService implements BeanLifecycle {
 
 		Raid raid = new Raid(turf, clock.getAsLong());
 		raids.put(turf.turfId(), raid);
-		log.info("Police raid on turf {} is pending", turf.turfId());
+		log.info("Police raid on turf {} is pending", turf.name());
 		if (hasMemberInside(raid)) {
 			activate(raid);
 		}
@@ -125,7 +125,10 @@ public final class RaidService implements BeanLifecycle {
 		raid.state = State.ACTIVE;
 		raid.since = clock.getAsLong();
 		hooks.announce(raid.turf.ownerGangId(), GangHeatMessages.Key.RAID_START, raid.turf);
-		log.info("Police raid on turf {} is active", raid.turf.turfId());
+		long inside = hooks.onlineMembers(raid.turf.ownerGangId()).stream()
+				.filter(id -> hooks.inside(id, raid.turf.turfId()))
+				.count();
+		log.debug("RAID start {} members={}", raid.turf.name(), inside);
 		raiseMembers(raid);
 	}
 
@@ -153,7 +156,7 @@ public final class RaidService implements BeanLifecycle {
 			hooks.pauseIncome(raid.turf.turfId(), clock.getAsLong() + settings.get().incomeLossMinutes() * MILLIS_PER_MINUTE);
 		}
 		hooks.announce(raid.turf.ownerGangId(), key, raid.turf);
-		log.info("Police raid on turf {} ended: {}", raid.turf.turfId(), result);
+		log.debug("RAID end {} result={}", raid.turf.name(), result);
 	}
 
 	/** One running raid; {@code since} is the start while PENDING and the activation once ACTIVE. */

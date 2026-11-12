@@ -49,7 +49,7 @@ public final class GangHeatMeter {
 		}
 
 		states.put(turf.turfId(), new State(heat, cooled.at(), warned));
-		log.info("Gang heat on turf {} is now {}", turf.turfId(), heat);
+		log.debug("GANGHEAT {} +{} = {}", turf.name(), weight * current.perHeat(), heat);
 		return heat;
 	}
 
