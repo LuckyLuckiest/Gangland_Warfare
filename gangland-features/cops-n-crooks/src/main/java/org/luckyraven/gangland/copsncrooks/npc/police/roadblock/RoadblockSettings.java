@@ -1,13 +1,19 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.roadblock;
 
+import lombok.CustomLog;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.keystone.exception.PluginException;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileLoader;
 import org.luckyraven.keystone.persistence.FileManager;
+import org.luckyraven.keystone.persistence.config.ConfigReport;
+import org.luckyraven.keystone.persistence.config.FileHandlerReader;
 import org.luckyraven.keystone.persistence.config.NodeReader;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -36,9 +42,13 @@ public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, 
 	                    int durabilityCost, int restoreSeconds) {
 	}
 
-	/** TDD skeleton default (neutral: off, zeros); the green work makes it the shipped roadblocks.yml values. */
-	public static final RoadblockSettings DEFAULT = new RoadblockSettings(false, 0, 0.0, 0, 0, "", 0, 0, 0, List.of(),
-	                                                                      new Spike(0, 0, 0, "", 0.0, 0, 0));
+	/** The shipped {@code roadblocks.yml} values; the in-code default. */
+	public static final RoadblockSettings DEFAULT = new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+	                                                                      List.of("BLACK_CONCRETE", "GRAY_CONCRETE",
+	                                                                              "STONE", "ANDESITE",
+	                                                                              "POLISHED_ANDESITE", "COBBLESTONE",
+	                                                                              "STONE_BRICKS", "GRAVEL", "DIRT_PATH"),
+	                                                                      new Spike(4, 30, 5, "TRIPWIRE", 0.5, 50, 60));
 
 	public RoadblockSettings {
 		roadMaterials = roadMaterials == null ? List.of() : List.copyOf(roadMaterials);
@@ -46,11 +56,44 @@ public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, 
 
 	/** Reads the file root ({@code Roadblock} below it); a null root, or a missing block or key, is the default. */
 	public static RoadblockSettings parse(@Nullable NodeReader fileRoot) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (fileRoot == null) return DEFAULT;
+
+		NodeReader block = fileRoot.get("Roadblock").asMapping().reader();
+		if (block == null) return DEFAULT;
+
+		List<String> roads = block.get("Road_Materials").asList().ofStrings().orNull();
+		return new RoadblockSettings(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
+		                             block.get("Min_Stars").asInt().min(0).orDefault(DEFAULT.minStars()),
+		                             block.get("Min_Speed").asDouble().min(0).orDefault(DEFAULT.minSpeed()),
+		                             block.get("Distance_Ahead").asInt().min(1).orDefault(DEFAULT.distanceAhead()),
+		                             block.get("Width").asInt().min(1).orDefault(DEFAULT.width()),
+		                             block.get("Barrier_Material").asString().orDefault(DEFAULT.barrierMaterial()),
+		                             block.get("Restore_Seconds").asInt().min(1).orDefault(DEFAULT.restoreSeconds()),
+		                             block.get("Staff_Cops").asInt().min(0).orDefault(DEFAULT.staffCops()),
+		                             block.get("Cooldown_Seconds").asInt().min(0).orDefault(DEFAULT.cooldownSeconds()),
+		                             roads == null ? DEFAULT.roadMaterials() : roads,
+		                             parseSpike(block.get("Spike").asMapping().reader()));
+	}
+
+	private static Spike parseSpike(@Nullable NodeReader block) {
+		if (block == null) return DEFAULT.spike();
+
+		return new Spike(block.get("Min_Stars").asInt().min(0).orDefault(DEFAULT.spike().minStars()),
+		                 block.get("Distance_Ahead").asInt().min(1).orDefault(DEFAULT.spike().distanceAhead()),
+		                 block.get("Width").asInt().min(1).orDefault(DEFAULT.spike().width()),
+		                 block.get("Material").asString().orDefault(DEFAULT.spike().material()),
+		                 block.get("Speed_Multiplier").asDouble().min(0).orDefault(DEFAULT.spike().speedMultiplier()),
+		                 block.get("Durability_Cost").asInt().min(0).orDefault(DEFAULT.spike().durabilityCost()),
+		                 block.get("Restore_Seconds").asInt().min(1).orDefault(DEFAULT.spike().restoreSeconds()));
 	}
 
 	/** Loads {@code copsncrooks/roadblocks.yml}; {@link #get()} is never null. */
+	@CustomLog
 	public static final class Loader extends FileLoader<RoadblockSettings> {
+
+		private static final String FILE_NAME = "roadblocks";
+
+		private volatile RoadblockSettings loaded = DEFAULT;
 
 		public Loader(JavaPlugin plugin, FileManager fileManager) {
 			super(plugin, false, null, fileManager);
@@ -58,22 +101,36 @@ public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, 
 
 		/** The current settings, never null. */
 		public RoadblockSettings get() {
-			throw new UnsupportedOperationException("TDD stub");
+			return loaded;
 		}
 
 		@Override
 		public void clear() {
-			throw new UnsupportedOperationException("TDD stub");
+			loaded = DEFAULT;
 		}
 
 		@Override
 		protected void loadData(Consumer<RoadblockSettings> consumer, FileManager fileManager) {
-			throw new UnsupportedOperationException("TDD stub");
+			FileHandler handler;
+			try {
+				fileManager.checkFileLoaded(FILE_NAME);
+				handler = Objects.requireNonNull(fileManager.getFile(FILE_NAME));
+			} catch (IOException exception) {
+				throw new PluginException(exception);
+			}
+
+			ConfigReport report = new ConfigReport();
+			NodeReader   root   = FileHandlerReader.read(handler, report);
+			loaded = RoadblockSettings.parse(root);
+			if (!report.isEmpty()) report.log(log);
+			if (consumer != null) {
+				consumer.accept(loaded);
+			}
 		}
 
 		@Override
 		protected FileHandler resolvePrimaryHandler(FileManager fileManager) {
-			throw new UnsupportedOperationException("TDD stub");
+			return fileManager.getFile(FILE_NAME);
 		}
 	}
 }
