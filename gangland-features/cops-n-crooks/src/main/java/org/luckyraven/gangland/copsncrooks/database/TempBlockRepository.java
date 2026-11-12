@@ -18,12 +18,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /** Persists the temporary-block snapshot rows so a crash or a stop never loses an original. */
 @Repository(TempBlockRow.class)
 @CustomLog
 public class TempBlockRepository extends AbstractRepository<TempBlockRow> implements TempBlockStore {
+
+	private static final int DELETE_CHUNK = 500;
 
 	private final TempBlockTable tempBlockTable;
 
@@ -99,14 +100,39 @@ public class TempBlockRepository extends AbstractRepository<TempBlockRow> implem
 		}
 	}
 
+	/** One synchronous transaction for the whole set; async saveAll could land after a later delete (J1). */
 	@Override
 	public void saveSet(Collection<TempBlockRow> rows) {
-		throw new UnsupportedOperationException("C-63 skeleton");
+		if (rows.isEmpty()) {
+			return;
+		}
+		rows.forEach(row -> deletedIds.remove(row.id()));
+		try {
+			tableBackend().upsertAll(rows);
+		} catch (SQLException exception) {
+			throw new IllegalStateException("cop_temp_block saveSet failed: " + exception.getMessage(), exception);
+		}
 	}
 
+	/** Deletes by row id in chunks of {@link #DELETE_CHUNK}; marks the ids first so a queued autosave cannot resurrect them. */
 	@Override
 	public void deleteRows(Collection<TempBlockRow> rows) {
-		throw new UnsupportedOperationException("C-63 skeleton");
+		if (rows.isEmpty()) {
+			return;
+		}
+		List<Long> ids = new ArrayList<>(rows.size());
+		for (TempBlockRow row : rows) {
+			deletedIds.add(row.id());
+			ids.add(row.id());
+		}
+		try {
+			for (int from = 0; from < ids.size(); from += DELETE_CHUNK) {
+				List<Long> chunk = ids.subList(from, Math.min(from + DELETE_CHUNK, ids.size()));
+				tableBackend().delete("id IN (" + "?,".repeat(chunk.size() - 1) + "?)", chunk.toArray());
+			}
+		} catch (SQLException exception) {
+			throw new IllegalStateException("cop_temp_block deleteRows failed: " + exception.getMessage(), exception);
+		}
 	}
 
 	/** The async autosave upsert can land after a delete; re-delete every row removed meanwhile (T-1004). */
