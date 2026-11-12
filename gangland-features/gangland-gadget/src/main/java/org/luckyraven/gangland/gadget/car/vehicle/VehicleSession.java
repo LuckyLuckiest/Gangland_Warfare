@@ -64,6 +64,11 @@ public class VehicleSession {
 	 * Scales the speed {@link VehicleMovementTask} applies to the entity (clamped 0..2, default 1.0).
 	 */
 	private       double              speedMultiplier = 1.0;
+	/**
+	 * True once a spike strip shredded the tyres; the multiplier then persists across park/remount (CarService).
+	 */
+	@Setter
+	private       boolean             flat;
 
 	// WASD input state — written by VehicleInputInterceptor (Netty IO thread), read by VehicleMovementTask (main thread)
 	private volatile boolean inputForward;
