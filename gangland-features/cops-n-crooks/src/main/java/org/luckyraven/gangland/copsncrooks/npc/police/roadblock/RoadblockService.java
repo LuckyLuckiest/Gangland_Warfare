@@ -1,10 +1,12 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.roadblock;
 
 import lombok.CustomLog;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -19,6 +21,7 @@ import org.luckyraven.keystone.npc.NpcPost;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -211,17 +214,92 @@ public class RoadblockService implements BeanLifecycle {
 
 	/** One 20-tick pass: despawns staff past their time, drops invalid ones, ticks the rest, prunes spent strips. */
 	public void sweep() {
-		throw new UnsupportedOperationException("TDD stub");
+		long now = clock.getAsLong();
+		Iterator<Posted> it = posted.iterator();
+		while (it.hasNext()) {
+			Posted set = it.next();
+			if (now >= set.despawnAt()) {
+				despawn(set, "restore");
+				it.remove();
+				continue;
+			}
+			Player target = Bukkit.getPlayer(set.suspect());
+			for (Iterator<CopNpc> cops = set.cops().iterator(); cops.hasNext(); ) {
+				CopNpc cop = cops.next();
+				if (!cop.isValid()) {
+					destroy(cop);
+					cops.remove();
+					continue;
+				}
+				LivingEntity body = cop.getEntity();
+				boolean live = target != null && target.isOnline() && !target.isDead() && body != null
+				               && target.getWorld().equals(body.getWorld());
+				cop.tick(live ? target : null);
+			}
+			if (set.cops().isEmpty()) {
+				it.remove();
+			}
+		}
+		strips.prune(now);
+		cooldown.values().removeIf(until -> now >= until);
 	}
 
 	/** The suspect's chase ended: despawns his staff ({@code chase_end}); his cooldown runs out on its own. */
 	public void endChase(UUID suspect) {
-		throw new UnsupportedOperationException("TDD stub");
+		posted.removeIf(set -> {
+			if (!set.suspect().equals(suspect)) {
+				return false;
+			}
+			despawn(set, "chase_end");
+			return true;
+		});
 	}
 
 	/** The staff cop whose body is {@code entity} (a dying one too), or null: the {@code CopManager.addCopResolver} function. */
 	public @Nullable CopNpc staffCopOf(@Nullable Entity entity) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (entity == null) {
+			return null;
+		}
+		for (Posted set : posted) {
+			for (CopNpc cop : set.cops()) {
+				LivingEntity body = cop.getEntity();
+				if (body != null && (body == entity || body.getUniqueId().equals(entity.getUniqueId()))) {
+					return cop;
+				}
+			}
+		}
+		return null;
+	}
+
+	private void destroy(CopNpc cop) {
+		try {
+			cop.destroy(entity -> markManager.removeMark(entity));
+		} catch (RuntimeException e) {
+			log.warn("ROADBLOCK staff cop destroy failed", e);
+		}
+	}
+
+	private void despawn(Posted set, String reason) {
+		for (CopNpc cop : set.cops()) {
+			destroy(cop);
+		}
+		log.debug("ROADBLOCK staff despawn {} n={} reason={}", set.suspect(), set.cops().size(), reason);
+	}
+
+	private void cancelTask() {
+		if (task != null) {
+			task.cancel();
+			task = null;
+		}
+	}
+
+	private void despawnAll() {
+		for (Posted set : posted) {
+			despawn(set, "shutdown");
+		}
+		posted.clear();
+		strips.prune(Long.MAX_VALUE);
+		cooldown.clear();
 	}
 
 	/** The posted staff sets still registered. */
@@ -236,16 +314,19 @@ public class RoadblockService implements BeanLifecycle {
 
 	@Override
 	public void onInitialize(boolean firstLoad) {
-		throw new UnsupportedOperationException("TDD stub");
+		cancelTask();
+		task = Bukkit.getScheduler().runTaskTimer(plugin, this::sweep, 20L, 20L);
 	}
 
 	@Override
 	public void onClear() {
-		throw new UnsupportedOperationException("TDD stub");
+		cancelTask();
+		despawnAll();
 	}
 
 	@Override
 	public void onShutdown() {
-		throw new UnsupportedOperationException("TDD stub");
+		cancelTask();
+		despawnAll();
 	}
 }
