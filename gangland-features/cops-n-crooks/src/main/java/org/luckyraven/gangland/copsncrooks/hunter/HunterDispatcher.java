@@ -109,6 +109,8 @@ public final class HunterDispatcher implements BeanLifecycle {
 	private final HunterMessages           messages;
 	private final Hooks                    hooks;
 	private final Map<UUID, Posse>         posses        = new HashMap<>();
+	/** Per hunter (keyed by its entity id): the filter that lets it fight its mark and whoever damaged it. */
+	private final Map<UUID, HunterTargetFilter> filters  = new HashMap<>();
 	private final Map<UUID, Long>          cooldownUntil = new HashMap<>();
 	private final List<Retiree>            retiring      = new ArrayList<>();
 	private       BukkitTask               timer;
@@ -305,7 +307,10 @@ public final class HunterDispatcher implements BeanLifecycle {
 
 		for (CivilianNpc npc : hunters) {
 			npc.setFactionSquads(squads);
-			npc.setTargetFilter(new HunterTargetFilter(id, new DownedTargetFilter()));
+			HunterTargetFilter filter = new HunterTargetFilter(id, new DownedTargetFilter());
+
+			filters.put(npc.getEntity().getUniqueId(), filter);
+			npc.setTargetFilter(filter);
 			npc.joinSquad(squads.squad(), id);
 			npc.navigateTo(tip);
 		}
@@ -336,7 +341,28 @@ public final class HunterDispatcher implements BeanLifecycle {
 	/** The nearest living member of the target's posse within Capture_Radius of him; null when none. */
 	@Nullable
 	public CivilianNpc captor(Player target) {
-		throw new UnsupportedOperationException("TDD stub");
+		Posse posse = posses.get(target.getUniqueId());
+		Location at = target.getLocation();
+
+		if (posse == null || at.getWorld() == null) return null;
+
+		CivilianNpc captor  = null;
+		double      nearest = Double.MAX_VALUE;
+		double      radius  = settings.get().captureRadius();
+
+		for (CivilianNpc hunter : posse.hunters) {
+			if (!hunter.isValid() || hunter.getEntity() == null) continue;
+
+			Location spot = hunter.getEntity().getLocation();
+			if (spot.getWorld() != at.getWorld()) continue;
+
+			double distance = spot.distance(at);
+			if (distance <= radius && distance < nearest) {
+				captor  = hunter;
+				nearest = distance;
+			}
+		}
+		return captor;
 	}
 
 	/**
@@ -359,6 +385,7 @@ public final class HunterDispatcher implements BeanLifecycle {
 		if (line != null) hooks.tell().accept(posse.player, messages.format(line, Map.of()));
 
 		for (CivilianNpc hunter : posse.hunters) {
+			filters.remove(hunter.getEntity().getUniqueId());
 			if (reason == End.QUIT) {
 				despawn(hunter);
 				continue;
@@ -389,7 +416,9 @@ public final class HunterDispatcher implements BeanLifecycle {
 
 	/** The attacker damaged a hunter: that hunter may now fight back against it. */
 	public void onHunterDamaged(Entity hunterEntity, Entity attacker) {
-		throw new UnsupportedOperationException("TDD stub");
+		HunterTargetFilter filter = filters.get(hunterEntity.getUniqueId());
+
+		if (filter != null) filter.noteAttacker(attacker.getUniqueId());
 	}
 
 	/** Whether the target has a posse out. */
@@ -424,6 +453,7 @@ public final class HunterDispatcher implements BeanLifecycle {
 		retiring.forEach(retiree -> despawn(retiree.hunter()));
 		posses.clear();
 		retiring.clear();
+		filters.clear();
 	}
 
 	private void stopTimer() {
