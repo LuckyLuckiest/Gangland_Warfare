@@ -182,7 +182,16 @@ public final class HunterDispatcher implements BeanLifecycle {
 	private Location tipOf(UUID id) {
 		LastReported.Entry entry = lastReported.get(id);
 
-		return entry == null || entry.location().getWorld() == null ? null : entry.location();
+		return entry == null || !inLoadedWorld(entry.location()) ? null : entry.location();
+	}
+
+	/** False when the location's world is unloaded (getWorld() is null, or throws on 1.16.5). */
+	private static boolean inLoadedWorld(Location location) {
+		try {
+			return location.getWorld() != null;
+		} catch (IllegalArgumentException exception) {
+			return false;
+		}
 	}
 
 	/**
@@ -385,8 +394,10 @@ public final class HunterDispatcher implements BeanLifecycle {
 		if (line != null) hooks.tell().accept(posse.player, messages.format(line, Map.of()));
 
 		for (CivilianNpc hunter : posse.hunters) {
-			filters.remove(hunter.getEntity().getUniqueId());
-			if (reason == End.QUIT) {
+			LivingEntity entity = hunter.getEntity();
+
+			if (entity != null) filters.remove(entity.getUniqueId());
+			if (reason == End.QUIT || !hunter.isValid()) {
 				despawn(hunter);
 				continue;
 			}
