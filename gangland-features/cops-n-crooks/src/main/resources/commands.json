@@ -126,5 +126,13 @@
 	"jail_volume": {
 		"usage": "/glw jail volume <jailId> <part>",
 		"description": "Saves your setup-wand selection as a part of the jail."
+	},
+	"hunter": {
+		"usage": "/glw hunter <send>",
+		"description": "Bounty hunter commands."
+	},
+	"hunter_send": {
+		"usage": "/glw hunter send <player>",
+		"description": "Sends a bounty hunter posse after a player now (admin test)."
 	}
 }

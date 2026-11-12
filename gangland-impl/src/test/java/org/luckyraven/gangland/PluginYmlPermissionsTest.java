@@ -199,7 +199,8 @@ class PluginYmlPermissionsTest {
 			"gangland.command.bank.resetcap",
 			"gangland.command.bounty.set",
 			"gangland.command.bounty.clear",
-			"gangland.command.bounty.remove");
+			"gangland.command.bounty.remove",
+			"gangland.command.hunter.send");
 
 	private static Map<String, Object> permissions;
 

@@ -43,7 +43,9 @@ public class CopsNCrooksYamlConfig {
 	                               // 0.22.0 fnd
 	                               "record", "record_messages", "record_messages_es", "jail", "jail_messages",
 	                               "jail_messages_es", "transport", "transport_messages", "transport_messages_es",
-	                               "gang_heat", "gang_heat_messages", "gang_heat_messages_es", "breakers"};
+	                               "gang_heat", "gang_heat_messages", "gang_heat_messages_es", "breakers",
+	                               // 0.22.0 hunters: bounty-hunter posse tuning and text; hunter_messages_es is the Spanish variant
+	                               "hunters", "hunter_messages", "hunter_messages_es"};
 
 	private final JavaPlugin plugin;
 

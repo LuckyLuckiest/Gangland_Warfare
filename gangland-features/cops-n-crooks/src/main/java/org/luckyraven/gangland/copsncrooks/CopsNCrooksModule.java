@@ -23,6 +23,7 @@ import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GangHeatModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.PayrollModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.BreakerModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.HunterModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.EvasionModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GetawayModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.HeatModuleConfig;
@@ -94,6 +95,8 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(GangHeatModuleConfig.class)
 		         .configuration(PayrollModuleConfig.class)
 		         .configuration(BreakerModuleConfig.class)
+		         // 0.22.0 hunters
+		         .configuration(HunterModuleConfig.class)
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);

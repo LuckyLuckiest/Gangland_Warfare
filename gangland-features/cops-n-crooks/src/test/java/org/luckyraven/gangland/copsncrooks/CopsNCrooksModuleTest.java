@@ -9,6 +9,7 @@ import org.luckyraven.gangland.copsncrooks.config.ChaseModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksFileConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
+import org.luckyraven.gangland.copsncrooks.config.HunterModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.EvasionModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.HeatModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GetawayModuleConfig;
@@ -75,7 +76,8 @@ class CopsNCrooksModuleTest {
 				OverwatchModuleConfig.class, ScannerMapModuleConfig.class,
 				BagModuleConfig.class, LookoutModuleConfig.class, RecordModuleConfig.class,
 				JailModuleConfig.class, TransportModuleConfig.class, GangHeatModuleConfig.class,
-				PayrollModuleConfig.class, BreakerModuleConfig.class), registrations.configurations());
+				PayrollModuleConfig.class, BreakerModuleConfig.class,
+				HunterModuleConfig.class), registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
 		assertEquals(List.of(CopsNCrooksModule.REPOSITORY_PACKAGE), registrations.repositoryPackages());

@@ -1,0 +1,38 @@
+# 0.22.0 bounty hunters: when a wanted criminal's heat gets high enough, a posse of NPC bounty hunters rides out after him.
+# Hunters.Enabled: false switches the whole posse system off; the cops and the wanted level are unaffected.
+Hunters:
+   # Whether bounty hunters ride out at all.
+   Enabled: true
+   # The npc/civilians.yml type the posse is made of.
+   Type: bounty_hunter
+   # Posse size by bounty heat. Heat of at least Bounty sends Size hunters; the highest tier reached wins.
+   Tiers:
+      1:
+         # Heat needed to send this tier's posse.
+         Bounty: 1000
+         # Hunters sent at this tier.
+         Size: 2
+      2:
+         # Heat needed to send this tier's posse.
+         Bounty: 4000
+         # Hunters sent at this tier.
+         Size: 3
+      3:
+         # Heat needed to send this tier's posse.
+         Bounty: 12000
+         # Hunters sent at this tier.
+         Size: 4
+   # The spawn ring around the target, in blocks.
+   Spawn:
+      # Nearest a hunter may spawn to the target.
+      Min_Distance: 60.0
+      # Farthest a hunter may spawn from the target.
+      Max_Distance: 90.0
+      # Phase 1 spawns sit at least this far out.
+      Phase1_Min_Distance: 70.0
+   # Fixed gap, in seconds, after any ending before a new posse can ride out.
+   Cooldown_Seconds: 600
+   # Silence, in seconds, after which the posse gives up and leaves.
+   Give_Up_Seconds: 180
+   # A lethal hit with a hunter this close captures the criminal instead of killing him.
+   Capture_Radius: 4.0
