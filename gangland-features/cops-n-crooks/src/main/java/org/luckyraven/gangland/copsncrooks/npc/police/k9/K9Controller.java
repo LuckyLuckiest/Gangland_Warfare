@@ -320,15 +320,80 @@ public class K9Controller {
 	}
 
 	public void second() {
-		long now = clock.getAsLong();
-		if (!settings().enabled()) return;
+		long       now = clock.getAsLong();
+		K9Settings s   = settings();
+		if (!s.enabled()) {
+			for (K9Unit u : new ArrayList<>(units.values())) discard(u);
+			units.clear();
+			return;
+		}
 		dogChase.entrySet().removeIf(e -> copManager.groupOf(e.getKey()) != e.getValue());
 		for (Player p : plugin.getServer().getOnlinePlayers()) {
 			if (copManager.groupOf(p.getUniqueId()) == null) continue;
-			trails.computeIfAbsent(p.getUniqueId(), k -> new ScentTrail(settings().scentSeconds()))
+			trails.computeIfAbsent(p.getUniqueId(), k -> new ScentTrail(s.scentSeconds()))
 			      .sample(p.getLocation(), p.isInWater(), now);
 		}
-		for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) repairHandler(e.getKey(), e.getValue());
+		for (Map.Entry<UUID, K9Unit> e : new HashMap<>(units).entrySet()) secondOf(e.getKey(), e.getValue(), s, now);
+	}
+
+	/** One unit's share of the 1 Hz body: orphan sweep, vanished dog, handler repair, due check, heel line. */
+	private void secondOf(UUID id, K9Unit unit, K9Settings s, long now) {
+		Player target = plugin.getServer().getPlayer(id);
+		if (target == null || copManager.groupOf(id) != unit.group()) {
+			units.remove(id);
+			discard(unit);
+			return;
+		}
+		if (!unit.dogDown() && !unit.dog().isValid()) {
+			if (unit.state() == K9Unit.State.HEEL || unit.worried()) {
+				closeUnit(id, unit);
+				return;
+			}
+			unit.dogDownUnseen();
+			unit.dog().destroy(marks::removeMark);
+		}
+		if (!repairHandler(id, unit)) return;
+		LivingEntity handlerBody = unit.handler().getEntity();
+		if (handlerBody == null) return;
+		Location     handlerAt = handlerBody.getLocation();
+		LivingEntity dogBody   = unit.dogDown() ? null : unit.dog().getEntity();
+		Location     dogAt     = dogBody == null ? null : dogBody.getLocation();
+		if (unit.checkDue(now) && !dueCheck(id, target, unit, s, now, dogAt, handlerAt)) return;
+		if (unit.state() == K9Unit.State.HEEL && dogAt != null) {
+			log.debug("K9 {} heel dist={}", target.getName(), String.format(Locale.ROOT, "%.1f", distance(dogAt, handlerAt)));
+		}
+	}
+
+	/** Hearing answer, then the check; returns false when the pair was closed. */
+	private boolean dueCheck(UUID id, Player target, K9Unit unit, K9Settings s, long now, @Nullable Location dogAt,
+	                         Location handlerAt) {
+		unit.hear(dogAt, handlerAt, now, s);
+		K9Unit.Check result = unit.check(now, s);
+		log.debug("K9 {} check out={} silent={} result={}", target.getName(), now - unit.sentAt(),
+		          now - unit.lastAnswerAt(), result);
+		Location at = dogAt == null ? handlerAt : dogAt;
+		if (result == K9Unit.Check.RECALL) {
+			recall(target, unit, now, at);
+		} else if (result == K9Unit.Check.WORRIED) {
+			radio.sayAs(unit.group(), unit.handler(), "K9_Overdue", Map.of());
+			Location spot = unit.lastAnswerSpot();
+			CopManager.FanOut mode = copManager.fanOutToAttack(unit.group(), spot);
+			log.debug("K9 {} fanout spot={} mode={}", target.getName(),
+			          spot == null ? "-" : spot.getBlockX() + "," + spot.getBlockY() + "," + spot.getBlockZ(),
+			          mode.name().toLowerCase(Locale.ROOT));
+			if (unit.dogDown()) {
+				closeUnit(id, unit);
+				return false;
+			}
+			unit.recall(now);
+			logState(target, unit, at);
+		}
+		return true;
+	}
+
+	/** Destroys the dog of a unit that is being dropped, unless an unseen death already did. */
+	private void discard(K9Unit unit) {
+		if (!unit.dogDown()) unit.dog().destroy(marks::removeMark);
 	}
 
 	public void start() {
