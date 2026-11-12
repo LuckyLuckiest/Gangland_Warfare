@@ -112,7 +112,7 @@ public class BailService {
 		if (result == BailResult.SUCCESS || result == BailResult.INSUFFICIENT_FUNDS || result == BailResult.ECONOMY_ERROR) {
 			log.info("BAIL friend {} -> {} cost={} result={}", payer.getName(), targetName, cost, result);
 		} else {
-			log.info("BAIL friend {} -> {} result={}", payer.getName(), targetName, result);
+			log.debug("BAIL friend {} -> {} result={}", payer.getName(), targetName, result);
 		}
 		return result;
 	}
