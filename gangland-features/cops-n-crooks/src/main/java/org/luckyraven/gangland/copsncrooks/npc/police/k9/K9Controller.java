@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.keystone.npc.NpcSquad;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
 import java.util.HashMap;
@@ -36,6 +37,10 @@ public class K9Controller {
 
 	private static final double HEEL_RADIUS     = 3.0;
 	private static final double CATCH_UP_RADIUS = 48.0;
+	private static final long   TRACK_AFTER_MS  = 5_000L;
+	private static final int    TRACK_SAMPLES   = 3;
+	private static final double TRACK_ARRIVE    = 2.0;
+	private static final double TRACK_SKIP      = 3.0;
 
 	private final JavaPlugin                         plugin;
 	private final Supplier<CopConfigProvider>        provider;
@@ -144,9 +149,7 @@ public class K9Controller {
 			case HEEL -> heelTick(target, unit, s, now, dogAt, handlerAt);
 			case ATTACK -> attackTick(target, unit, s, now, dogAt);
 			case RETURN -> returnTick(target, unit, now, dogAt, handlerAt);
-			case TRACK -> {
-				// c6: scent following
-			}
+			case TRACK -> trackTick(target, unit, s, now, dogAt, handlerAt);
 		}
 	}
 
@@ -160,19 +163,39 @@ public class K9Controller {
 		}
 		if (catchUp(unit, d, dogAt, handlerAt) || !unit.canSend(now)) return;
 		Location targetAt = target.getLocation();
-		if (distance(targetAt, handlerAt) > s.attackRange()) return;
-		if (!unit.handler().hasLineOfSight(target) && !dog.hasLineOfSight(target)) return;
-		if (!attackAllowed(target, unit.group(), s)) return;
-		unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
-		dog.setAngry(true);
-		radio.sayAs(unit.group(), unit.handler(), "K9_Attack", Map.of());
+		if (!sameWorld(targetAt, handlerAt) || !attackAllowed(target, unit.group(), s)) return;
+		if (distance(targetAt, handlerAt) <= s.attackRange()
+		    && (unit.handler().hasLineOfSight(target) || dog.hasLineOfSight(target))) {
+			unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
+			dog.setAngry(true);
+			radio.sayAs(unit.group(), unit.handler(), "K9_Attack", Map.of());
+			logState(target, unit, dogAt);
+			return;
+		}
+		sendTrack(target, unit, s, now, dogAt);
+	}
+
+	/** Sends the dog after the scent when the squad has not seen the target for 5 s and the trail has 3 samples. */
+	private void sendTrack(Player target, K9Unit unit, K9Settings s, long now, Location dogAt) {
+		NpcSquad   squad = unit.group().getSquad();
+		ScentTrail trail = trails.get(target.getUniqueId());
+		if (squad == null || trail == null) return;
+		long age = squad.millisSinceSighting();
+		if (age < TRACK_AFTER_MS) return;
+		long cursor = age == Long.MAX_VALUE ? 0L : Math.max(0L, now - age);
+		ScentTrail.Scent first = trail.after(cursor);
+		int count = 0;
+		for (ScentTrail.Scent c = first; c != null && count < TRACK_SAMPLES; c = trail.after(c.time())) count++;
+		if (count < TRACK_SAMPLES) return;
+		unit.send(K9Unit.State.TRACK, first.at(), now, s.checkIntervalSeconds());
+		unit.advanceTrack(cursor);
+		radio.sayAs(unit.group(), unit.handler(), "K9_Track", Map.of());
 		logState(target, unit, dogAt);
 	}
 
 	private void attackTick(Player target, K9Unit unit, K9Settings s, long now, Location dogAt) {
 		K9Dog dog = unit.dog();
-		if (!target.isOnline() || target.isInsideVehicle() || levelOf.applyAsInt(target) <= 0 || cuffing(unit.group())
-		    || !downed.isAttackable(target)) {
+		if (huntOver(target, unit)) {
 			recall(target, unit, now, dogAt);
 			return;
 		}
@@ -184,6 +207,57 @@ public class K9Controller {
 			unit.answer(dogAt, now);
 			log.debug("K9 {} bite", target.getName());
 		}
+	}
+
+	private void trackTick(Player target, K9Unit unit, K9Settings s, long now, Location dogAt, Location handlerAt) {
+		if (huntOver(target, unit)) {
+			recall(target, unit, now, dogAt);
+			return;
+		}
+		K9Dog    dog      = unit.dog();
+		Location targetAt = target.getLocation();
+		if (sameWorld(dogAt, targetAt) && dogAt.distance(targetAt) <= s.barkRadius()) {
+			found(target, unit, s, now, dogAt, handlerAt, targetAt);
+			return;
+		}
+		ScentTrail trail = trails.get(target.getUniqueId());
+		ScentTrail.Scent next = trail == null ? null : trail.after(unit.trackCursor());
+		if (next != null && distance(dogAt, next.at()) <= TRACK_ARRIVE) {
+			for (ScentTrail.Scent c = next; c != null && distance(dogAt, c.at()) <= TRACK_SKIP; c = trail.after(c.time())) {
+				unit.advanceTrack(c.time());
+			}
+			next = trail.after(unit.trackCursor());
+		}
+		if (next == null) {
+			recall(target, unit, now, dogAt);
+			return;
+		}
+		dog.navigateTo(next.at());
+	}
+
+	/** The dog is on him: bark, a silent squad sighting, the handler's report, then attack or come back. */
+	private void found(Player target, K9Unit unit, K9Settings s, long now, Location dogAt, Location handlerAt,
+	                   Location targetAt) {
+		K9Dog    dog   = unit.dog();
+		NpcSquad squad = unit.group().getSquad();
+		dog.bark();
+		if (squad != null) squad.reportSighting(targetAt);
+		radio.sayAs(unit.group(), unit.handler(), "K9_Found",
+		            Map.of("distance", String.valueOf(Math.round(distance(handlerAt, targetAt))), "direction",
+		                   String.valueOf(radio.compassWord(handlerAt, targetAt))));
+		if (attackAllowed(target, unit.group(), s)) {
+			unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
+			dog.setAngry(true);
+		} else {
+			unit.recall(now);
+		}
+		unit.answer(dogAt, now);
+		logState(target, unit, dogAt);
+	}
+
+	private boolean huntOver(Player target, K9Unit unit) {
+		return !target.isOnline() || target.isInsideVehicle() || levelOf.applyAsInt(target) <= 0 || cuffing(unit.group())
+		       || !downed.isAttackable(target);
 	}
 
 	private void returnTick(Player target, K9Unit unit, long now, Location dogAt, Location handlerAt) {
