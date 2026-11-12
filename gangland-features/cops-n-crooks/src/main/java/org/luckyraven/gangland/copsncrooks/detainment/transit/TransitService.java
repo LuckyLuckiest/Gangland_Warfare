@@ -10,6 +10,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsContract;
+import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportService;
 
 import java.util.Map;
 import java.util.UUID;
@@ -37,6 +38,14 @@ public class TransitService {
 	 */
 	@Setter
 	private Consumer<Player> onCommit;
+
+	/**
+	 * The escorted walk asked first by {@link #schedule} (0.22.0 lane transport); {@code null} until the transport
+	 * configuration wires it (setter injection: the transit bean is built before the transport service exists), and
+	 * then the shipped timer runs alone.
+	 */
+	@Setter
+	private TransportService transport;
 
 	public TransitService(JavaPlugin plugin, DetainmentService detainmentService,
 	                      DetainmentRegistry detainmentRegistry, DetainmentCostsContract costs) {
