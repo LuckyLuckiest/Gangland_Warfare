@@ -59,9 +59,12 @@ class RapSheetTest {
 		                                            district("Docks", 200, 2000, "Store_Robbery", 1)),
 		                                    RecordFixture.spec(), null);
 
+		// both bounties are over the shipped Recognized line (1000), so each district also gets its Recognized line
 		assertEquals(List.of("SHEET_HEADER{player=Steve}",
 		                     "SHEET_ROW{bounty=3,000, crimes=Kill_Cop x2, district=Market, heat=300}",
-		                     "SHEET_ROW{bounty=2,000, crimes=Store_Robbery, district=Docks, heat=200}"), lines);
+		                     "SHEET_ROW{bounty=2,000, crimes=Store_Robbery, district=Docks, heat=200}",
+		                     "SHEET_RECOGNIZED{district=Market}",
+		                     "SHEET_RECOGNIZED{district=Docks}"), lines);
 	}
 
 	@Test
@@ -82,7 +85,24 @@ class RapSheetTest {
 		List<String> lines = RapSheet.lines(messages, "Steve", List.of(district("Market", 123456, 1234567, "Kill_Cop", 1)),
 		                                    RecordFixture.spec(), null);
 
-		assertEquals("SHEET_ROW{bounty=1,234,567, crimes=Kill_Cop, district=Market, heat=123456}", lines.get(1));
+		assertEquals("SHEET_ROW{bounty=1,234,567, crimes=Kill_Cop, district=Market, heat=123,456}", lines.get(1));
+	}
+
+	@Test
+	@DisplayName("Recognized and Dead_Or_Alive lines follow the configured thresholds, not hard-coded numbers")
+	void thresholdsComeFromSettings() {
+		RecordSettings custom = RecordFixture.with(true, 10.0, 500, 2000, 0.25, 1.0);
+
+		List<String> lines = RapSheet.lines(messages, "Steve",
+		                                    List.of(district("Market", 60, 600, "Car_Theft", 1),
+		                                            district("Docks", 250, 2500, "Kill_Cop", 1),
+		                                            district("Northside", 40, 400, "Car_Theft", 1)), custom, null);
+
+		assertTrue(lines.contains("SHEET_RECOGNIZED{district=Market}"), lines.toString());
+		assertTrue(lines.contains("SHEET_DEAD_OR_ALIVE{bounty=2,500, district=Docks}"), lines.toString());
+		assertEquals(1, lines.stream().filter(l -> l.startsWith("SHEET_RECOGNIZED")).count(),
+		             "Docks is DoA only, Northside is under 500: " + lines);
+		assertEquals(1, lines.stream().filter(l -> l.startsWith("SHEET_DEAD_OR_ALIVE")).count(), lines.toString());
 	}
 
 	@Test

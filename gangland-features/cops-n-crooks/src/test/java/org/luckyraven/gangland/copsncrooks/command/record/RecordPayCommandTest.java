@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract.ChargeResult;
 import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
+import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.gangland.copsncrooks.record.RecordMessages;
 import org.luckyraven.gangland.copsncrooks.record.RecordStatus;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
@@ -124,6 +125,18 @@ class RecordPayCommandTest {
 	}
 
 	@Test
+	@DisplayName("a pay-off is logged at debug as 'RECORD paid ... district=<name> amount=<n>' (sandbox rows grep it)")
+	void payIsLogged() {
+		try (RecordLogCapture capture = new RecordLogCapture(RecordPayCommand.class)) {
+			command().pay(player, "Market");
+
+			List<String> lines = capture.lines("RECORD paid");
+			assertEquals(1, lines.size(), lines.toString());
+			assertTrue(lines.get(0).contains("district=Market") && lines.get(0).contains("amount=5000"), lines.get(0));
+		}
+	}
+
+	@Test
 	@DisplayName("the money goes nowhere: after a successful charge the economy saw only tryCharge")
 	void moneyGoesToTheCity() {
 		command().pay(player, "Market");
@@ -174,6 +187,27 @@ class RecordPayCommandTest {
 		standAt(108.5, 64, 100);
 		command().pay(player, "Market");
 		verify(economy).tryCharge(any(Player.class), anyDouble()); // still only the first charge
+	}
+
+	@Test
+	@DisplayName("Station_Radius is read from the settings: 20 pays at 20 blocks, 2 refuses at 4")
+	void stationRadiusComesFromSettings() {
+		fx.settings = RecordFixture.withRadius(20.0);
+		standAt(120, 64, 100); // 20 blocks from the station
+
+		command().pay(player, "Market");
+
+		verify(economy).tryCharge(player, 5000.0);
+
+		fx.record.write(STEVE, "Kill_Cop", 150, "Docks");
+		fx.settings = RecordFixture.withRadius(2.0);
+		standAt(104, 64, 100); // 4 blocks from the station
+
+		command().pay(player, "Docks");
+
+		verify(economy).tryCharge(any(Player.class), anyDouble()); // still only the first charge
+		assertEquals(1500L, fx.record.districtBounty(STEVE, "Docks"));
+		assertTrue(sent().get(sent().size() - 1).startsWith("PAY_NOT_AT_STATION"), sent().toString());
 	}
 
 	@Test
@@ -334,6 +368,38 @@ class RecordPayCommandTest {
 
 		verifyNoInteractions(economy);
 		assertEquals(List.of("PAY_NOTHING{}"), sent());
+	}
+
+	@Test
+	@DisplayName("the command action reads the district from args[2] of {record, pay, <district>}")
+	void action_readsTheDistrictFromArgs() {
+		command().action().accept(mock(Argument.class), player, new String[]{"record", "pay", "Market"});
+
+		verify(economy).tryCharge(player, 5000.0);
+		assertEquals(0L, openMarket());
+		assertEquals(List.of("PAY_DONE{amount=5,000, district=Market}"), sent());
+	}
+
+	@Test
+	@DisplayName("the command action with no district ({record, pay}) pays the largest bounty")
+	void action_noDistrictPaysTheLargest() {
+		fx.record.write(STEVE, "Kill_Cop", 900, "Docks");
+
+		command().action().accept(mock(Argument.class), player, new String[]{"record", "pay"});
+
+		verify(economy).tryCharge(player, 9000.0);
+	}
+
+	@Test
+	@DisplayName("the command action from the console is told to be a player and charges nothing")
+	void action_consoleNeedsAPlayer() {
+		CommandSender console = mock(CommandSender.class);
+
+		command().action().accept(mock(Argument.class), console, new String[]{"record", "pay", "Market"});
+
+		verifyNoInteractions(economy);
+		assertEquals(5000L, openMarket());
+		verify(console).sendMessage("NEEDS_PLAYER{}");
 	}
 
 	@Test

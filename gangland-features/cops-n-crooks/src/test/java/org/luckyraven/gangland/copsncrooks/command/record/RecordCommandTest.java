@@ -10,6 +10,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.command.Command;
+import org.luckyraven.gangland.command.data.InformationManager;
+import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
+import org.luckyraven.gangland.data.region.PlaceNames;
+import org.luckyraven.keystone.command.argument.Argument;
+import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
 import org.luckyraven.gangland.copsncrooks.record.RecordMessages;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
@@ -18,6 +25,7 @@ import org.luckyraven.keystone.bean.command.CommandHandler;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -29,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.luckyraven.gangland.copsncrooks.record.RecordFixture.ALEX;
 import static org.luckyraven.gangland.copsncrooks.record.RecordFixture.STEVE;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
@@ -55,6 +64,7 @@ class RecordCommandTest {
 	@BeforeEach
 	void setUp() {
 		bukkit = BukkitStatics.install();
+		Command.setInformationManager(mock(InformationManager.class));
 		world  = RecordFixture.world("world");
 
 		messages = mock(RecordMessages.class);
@@ -74,6 +84,7 @@ class RecordCommandTest {
 
 	@AfterEach
 	void tearDown() {
+		Command.setInformationManager(null);
 		bukkit.close();
 	}
 
@@ -218,5 +229,113 @@ class RecordCommandTest {
 	void isACommandHandler() {
 		assertNotNull(RecordCommand.class.getAnnotation(CommandHandler.class), "@CommandHandler");
 		assertEquals("gangland.command.record.others", RecordCommand.OTHERS_PERMISSION);
+	}
+
+	// ---- the command tree (the sheet logic above is reached through it) ----
+
+	private final DetainmentEconomyContract economy = mock(DetainmentEconomyContract.class);
+
+	@Test
+	@DisplayName("/glw record pay <district> through the tree: the district node pays Market at the station")
+	void payDistrictNodeCharges() {
+		when(economy.tryCharge(any(Player.class), anyDouble())).thenReturn(DetainmentEconomyContract.ChargeResult.SUCCESS);
+		Argument pay      = children(registered().getArgument()).stream()
+				.filter(child -> !(child instanceof OptionalArgument)).findFirst().orElseThrow();
+		Argument district = children(pay).get(0);
+
+		district.getAction().accept(district, steve, new String[]{"record", "pay", "Market"});
+
+		verify(economy).tryCharge(steve, 3000.0);
+		assertEquals(0L, fx.record.districtBounty(STEVE, "Market"));
+	}
+
+	private RecordCommand registered() {
+		RecordCommand command = new RecordCommand(mock(JavaPlugin.class), fx.record, () -> fx.settings, messages, stations,
+		                                          new PlaceNames(), economy);
+		command.initializeArguments();
+		return command;
+	}
+
+	private static List<Argument> children(Argument parent) {
+		List<Argument> result = new ArrayList<>();
+		for (var child : parent.getNode().getChildren()) {
+			result.add(child.getData());
+		}
+		return result;
+	}
+
+	private static Argument playerNode(RecordCommand command) {
+		return children(command.getArgument()).stream().filter(OptionalArgument.class::isInstance).findFirst().orElseThrow();
+	}
+
+	@Test
+	@DisplayName("tree: /glw record has the pay sub-command and one optional player argument, nodes gangland.command.record[.pay]")
+	void treeHasPayAndOptionalPlayer() {
+		RecordCommand command = registered();
+
+		assertEquals("gangland.command.record", command.getPermission());
+		List<Argument> children = children(command.getArgument());
+		assertEquals(2, children.size(), children.toString());
+		Argument pay = children.stream().filter(child -> !(child instanceof OptionalArgument)).findFirst().orElseThrow();
+		assertEquals("pay", pay.getArguments()[0]);
+		assertEquals("gangland.command.record.pay", pay.getPermission());
+		assertEquals(1, children.stream().filter(OptionalArgument.class::isInstance).count());
+		List<Argument> payChildren = children(pay);
+		assertEquals(1, payChildren.size(), "pay takes one optional district");
+		assertTrue(payChildren.get(0) instanceof OptionalArgument, payChildren.toString());
+	}
+
+	@Test
+	@DisplayName("/glw record alone (the command's own action) shows the sender's sheet; the console is told to name a player")
+	void onExecuteShowsOwnSheet() {
+		RecordCommand command = registered();
+		CommandSender console = mock(CommandSender.class);
+
+		command.onExecute(command.getArgument(), steve, new String[]{"record"});
+		command.onExecute(command.getArgument(), console, new String[]{"record"});
+
+		assertEquals("SHEET_HEADER{player=Steve}", sent(steve).get(0));
+		assertEquals(List.of("NEEDS_PLAYER{}"), sent(console));
+	}
+
+	@Test
+	@DisplayName("/glw record <player>: the optional argument's action reads the name from args[1]")
+	void optionalPlayerArgumentRoutesTheName() {
+		RecordCommand command = registered();
+		Argument      node    = playerNode(command);
+		when(alex.hasPermission(RecordCommand.OTHERS_PERMISSION)).thenReturn(true);
+
+		node.getAction().accept(node, alex, new String[]{"record", "Steve"});
+
+		List<String> lines = sent(alex);
+		assertEquals("SHEET_HEADER{player=Steve}", lines.get(0));
+		assertEquals("SHEET_ROW{bounty=3,000, crimes=Kill_Cop x2, district=Market, heat=300}", lines.get(1));
+	}
+
+	@Test
+	@DisplayName("/glw record <player> without the others permission is refused through the tree too")
+	void optionalPlayerArgumentRefusesWithoutPermission() {
+		RecordCommand command = registered();
+		Argument      node    = playerNode(command);
+		when(alex.hasPermission(RecordCommand.OTHERS_PERMISSION)).thenReturn(false);
+
+		node.getAction().accept(node, alex, new String[]{"record", "Steve"});
+
+		assertEquals(List.of("NO_PERMISSION_OTHERS{}"), sent(alex));
+	}
+
+	@Test
+	@DisplayName("tab completion of <player>: every online name with the others permission, only your own without it")
+	void playerNameCompletion() {
+		bukkit.statics().when(Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(steve, alex));
+		Argument node = playerNode(registered());
+		when(alex.hasPermission(RecordCommand.OTHERS_PERMISSION)).thenReturn(true);
+		when(steve.hasPermission(RecordCommand.OTHERS_PERMISSION)).thenReturn(false);
+
+		List<String> asStaff  = node.getArgumentString(alex);
+		List<String> asPlayer = node.getArgumentString(steve);
+
+		assertTrue(asStaff.containsAll(List.of("Steve", "Alex")), asStaff.toString());
+		assertTrue(asPlayer.contains("Steve") && !asPlayer.contains("Alex"), asPlayer.toString());
 	}
 }

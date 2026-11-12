@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,6 +49,11 @@ class RecordModuleConfigTest {
 	Path tempDir;
 
 	private final RecordModuleConfig config = new RecordModuleConfig();
+
+	@BeforeAll
+	static void primeStatics() throws ReflectiveOperationException {
+		RecordFixture.primeMessageStatics();
+	}
 
 	@Test
 	@DisplayName("it stays a @Configuration in the CONFIG phase (the fnd skeleton test pins it)")
@@ -113,5 +120,37 @@ class RecordModuleConfigTest {
 		RecordMessages messages = config.recordMessages(fileManager);
 
 		assertNotNull(messages);
+	}
+
+	@Test
+	@DisplayName("recordMessages is wired to the file: its Pay.Nothing line is the file's text")
+	void recordMessages_rendersTheFileText() throws IOException {
+		JavaPlugin  plugin      = PluginMocks.plugin(tempDir);
+		FileManager fileManager = new FileManager(plugin);
+		Files.writeString(tempDir.resolve("record_messages.yml"), "Pay:\n   Nothing: \"nothing owed marker\"\n",
+		                  StandardCharsets.UTF_8);
+		fileManager.addFile(new FileHandler(plugin, tempDir.resolve("record_messages.yml").toFile()), false);
+
+		String line = config.recordMessages(fileManager).format(RecordMessages.Key.PAY_NOTHING, Map.of());
+
+		assertTrue(line.contains("nothing owed marker"), line);
+	}
+
+	@Test
+	@DisplayName("the recordSettings bean is live: after the files are reloaded (/glw reload) the same source reads the new values")
+	void recordSettings_followsAReload() throws IOException {
+		JavaPlugin  plugin      = PluginMocks.plugin(tempDir);
+		FileManager fileManager = new FileManager(plugin);
+		Path        file        = tempDir.resolve("record.yml");
+		Files.writeString(file, "Record:\n   Bounty_Per_Heat: 7.5\n", StandardCharsets.UTF_8);
+		fileManager.addFile(new FileHandler(plugin, file.toFile()), false);
+		RecordSettings.Source source = config.recordSettings(fileManager);
+		assertEquals(7.5, source.get().bountyPerHeat());
+
+		Files.writeString(file, "Record:\n   Bounty_Per_Heat: 2.5\n   Enabled: false\n", StandardCharsets.UTF_8);
+		fileManager.reloadFiles();
+
+		assertEquals(2.5, source.get().bountyPerHeat());
+		assertFalse(source.get().enabled());
 	}
 }

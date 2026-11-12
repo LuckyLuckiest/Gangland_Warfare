@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.record.RecordEntry;
 import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
+import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.gangland.copsncrooks.wanted.config.ChaseConfig;
 import org.luckyraven.gangland.copsncrooks.wanted.config.ChaseConfigLoader;
 import org.luckyraven.gangland.data.region.PlaceNames;
@@ -57,6 +58,21 @@ class RecordCrimeListenerTest {
 
 	private List<RecordEntry> written() {
 		return fx.record.sheet(STEVE);
+	}
+
+	@Test
+	@DisplayName("a write is logged at debug as 'RECORD write ... crime=<id> heat=<n> district=<name>' (sandbox rows grep it)")
+	void writeIsLogged() {
+		try (RecordLogCapture capture = new RecordLogCapture(RecordCrimeListener.class)) {
+			listener(RecordFixture.placesWith(RecordFixture.district("Market", 500))).onCrime(crime("Store_Robbery"));
+			listener(RecordFixture.placesWith(RecordFixture.district("Market", 500)))
+					.onCrime(new CrimeCommittedEvent(player, "Not_A_Crime", spot, true, 1));
+
+			List<String> lines = capture.lines("RECORD write");
+			assertEquals(1, lines.size(), "a crime with no heat weight writes and logs nothing: " + lines);
+			assertTrue(lines.get(0).contains("crime=Store_Robbery") && lines.get(0).contains("heat=200") &&
+			           lines.get(0).contains("district=Market"), lines.get(0));
+		}
 	}
 
 	@Test

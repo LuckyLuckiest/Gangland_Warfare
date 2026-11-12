@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.events.police.ArrestedEvent;
 import org.luckyraven.gangland.copsncrooks.record.RecordEntry;
 import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
+import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.gangland.copsncrooks.record.RecordStatus;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
@@ -49,6 +50,23 @@ class RecordArrestListenerTest {
 		assertTrue(fx.record.sheet(STEVE).stream().allMatch(e -> e.status() == RecordStatus.SERVED));
 		assertEquals(2, fx.record.sheet(STEVE).size(), "kept on the sheet");
 		assertEquals(600L, fx.record.districtBounty(ALEX, "Docks"));
+	}
+
+	@Test
+	@DisplayName("a serve is logged at debug as 'RECORD served ... n=<count>'; an arrest with nothing open logs nothing")
+	void serveIsLogged() {
+		fx.record.write(STEVE, "Kill_Cop", 150, "Market");
+		fx.record.write(STEVE, "Store_Robbery", 200, "Docks");
+
+		try (RecordLogCapture capture = new RecordLogCapture(RecordArrestListener.class)) {
+			RecordArrestListener listener = new RecordArrestListener(fx.record);
+			listener.onArrested(new ArrestedEvent(player(STEVE, "Steve")));
+			listener.onArrested(new ArrestedEvent(player(ALEX, "Alex")));
+
+			List<String> lines = capture.lines("RECORD served");
+			assertEquals(1, lines.size(), lines.toString());
+			assertTrue(lines.get(0).contains("n=2"), lines.get(0));
+		}
 	}
 
 	@Test

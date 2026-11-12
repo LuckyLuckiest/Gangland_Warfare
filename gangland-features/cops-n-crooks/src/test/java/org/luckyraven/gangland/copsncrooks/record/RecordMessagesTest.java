@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.testkit.PluginMocks;
@@ -14,7 +13,6 @@ import org.luckyraven.keystone.testkit.PluginMocks;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,14 +53,10 @@ class RecordMessagesTest {
 	@TempDir
 	Path tempDir;
 
-	/** Colouring a line reads {@code Settings.moneySymbol}, which only a loaded settings.yml sets. */
+	/** Both statics a rendered line reads are set here so no test depends on another's order. */
 	@BeforeAll
-	static void primeMoneySymbol() throws ReflectiveOperationException {
-		Field field = Settings.class.getDeclaredField("moneySymbol");
-		field.setAccessible(true);
-		if (field.get(null) == null) {
-			field.set(null, "$");
-		}
+	static void primeStatics() throws ReflectiveOperationException {
+		RecordFixture.primeMessageStatics();
 	}
 
 	private RecordMessages messages(String yaml) throws IOException {
@@ -76,14 +70,15 @@ class RecordMessagesTest {
 	@Test
 	@DisplayName("format replaces every %name% from the file, and falls back to the in-code text when the key is missing")
 	void format_replacesPlaceholders_fallsBackWhenMissing() throws IOException {
-		RecordMessages messages = messages("Sheet:\n   Header: \"&7Rap sheet &f%player%\"\n");
+		// "Dossier" is not the in-code fallback wording, so only text read from the file can contain it
+		RecordMessages messages = messages("Sheet:\n   Header: \"&7Dossier &f%player%\"\n");
 
 		String header = messages.format(RecordMessages.Key.SHEET_HEADER, Map.of("player", "Steve"));
 		String paid   = messages.format(RecordMessages.Key.PAY_DONE, Map.of("district", "Market", "amount", "5,000"));
 
-		assertTrue(header.contains("Rap sheet") && header.contains("Steve") && !header.contains("%"), header);
-		assertTrue(paid.contains("Market") && paid.contains("5,000") && !paid.contains("%"), paid);
-	}
+		assertTrue(header.contains("Dossier") && header.contains("Steve"), header);
+		assertFalse(header.contains("&") || header.contains("%"), "colour codes converted, placeholder replaced: " + header);
+		assertTrue(paid.contains("Market") && paid.contains("5,000") && !paid.contains("%"), paid);	}
 
 	@Test
 	@DisplayName("the placeholder table covers every key (a new key must be added to it)")

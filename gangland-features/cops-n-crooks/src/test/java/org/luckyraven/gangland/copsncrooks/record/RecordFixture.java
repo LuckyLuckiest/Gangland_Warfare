@@ -7,7 +7,11 @@ import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.gangland.data.region.PlaceRegion;
 import org.luckyraven.gangland.data.region.RegionProvider;
 import org.luckyraven.gangland.data.region.RegionShape;
+import org.luckyraven.gangland.file.configuration.Messages;
+import org.luckyraven.gangland.file.configuration.Settings;
+import org.luckyraven.keystone.message.MessageProvider;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -43,6 +47,35 @@ public final class RecordFixture {
 	                                  double cool, double multiplier) {
 		return new RecordSettings(enabled, bountyPerHeat, recognized, deadOrAlive, cool, "City", 8.0, multiplier, 24.0,
 		                          120);
+	}
+
+	/**
+	 * Colouring a line reads {@code Settings.moneySymbol} (only a loaded settings.yml sets it) and a COMMAND-style line
+	 * reads the command prefix through {@code Messages}: a {@code @BeforeAll} of a test that renders real text calls this
+	 * so it never depends on another test class having run first.
+	 */
+	public static void primeMessageStatics() throws ReflectiveOperationException {
+		Field field = Settings.class.getDeclaredField("moneySymbol");
+		field.setAccessible(true);
+		if (field.get(null) == null) {
+			field.set(null, "$");
+		}
+		Messages.init(new MessageProvider() {
+			@Override
+			public String getString(String path) {
+				return path;
+			}
+
+			@Override
+			public List<String> getStringList(String path) {
+				return List.of();
+			}
+		});
+	}
+
+	/** The spec values with only {@code Payoff.Station_Radius} changed. */
+	public static RecordSettings withRadius(double stationRadius) {
+		return new RecordSettings(true, 10.0, 1000, 10000, 0.25, "City", stationRadius, 1.0, 24.0, 120);
 	}
 
 	/** A {@link PlaceNames} that answers one district at every location, plus any extra non-district regions. */
