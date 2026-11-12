@@ -104,6 +104,8 @@ class PluginYmlPermissionsTest {
 			"gangland.command.car.info",
 			"gangland.command.grapple",
 			"gangland.command.jetpack",
+			"gangland.command.record",
+			"gangland.command.record.pay",
 			"gangland.inventory.gang_stat",
 			"gangland.inventory.gang_info",
 			"gangland.inventory.alliance_stat",
@@ -200,7 +202,8 @@ class PluginYmlPermissionsTest {
 			"gangland.command.bounty.set",
 			"gangland.command.bounty.clear",
 			"gangland.command.bounty.remove",
-			"gangland.command.hunter.send");
+			"gangland.command.hunter.send",
+			"gangland.command.record.others");
 
 	private static Map<String, Object> permissions;
 
@@ -283,6 +286,14 @@ class PluginYmlPermissionsTest {
 				assertFalse(isTrue(defaultOf(node)), node + " must not default to true");
 			}
 		}
+	}
+
+	@Test
+	@DisplayName("0.22.0 record: gangland.command.record.others is declared and is not default true (staff see other sheets)")
+	void recordOthers_isDeclaredAndNotDefaultTrue() {
+		assertTrue(permissions.containsKey("gangland.command.record.others"),
+		           "gangland.command.record.others must be declared in plugin.yml");
+		assertFalse(isTrue(defaultOf("gangland.command.record.others")), "must not default to true");
 	}
 
 	@Test

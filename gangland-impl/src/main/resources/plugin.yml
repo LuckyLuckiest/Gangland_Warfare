@@ -176,6 +176,13 @@ permissions:
    # Bounty hunter root (/glw hunter): op by default; its send child is staff-only (HunterSendCommand).
    gangland.command.hunter:
       default: op
+   # 0.22.0 record: /glw record and /glw record pay are player verbs; reading another player's sheet is staff-only.
+   gangland.command.record:
+      default: true
+   gangland.command.record.pay:
+      default: true
+   gangland.command.record.others:
+      default: op
    # Gang menus (W1-G): gang_stat / alliance_stat check these before opening. gang_info defaults to true (T-226) so
    # members open it again from /glw gang; its Open.Condition hands gangless players to the onboarding screen.
    gangland.inventory.gang_info:
@@ -363,6 +370,8 @@ permissions:
          gangland.command.car.info: true
          gangland.command.grapple: true
          gangland.command.jetpack: true
+         gangland.command.record: true
+         gangland.command.record.pay: true
    # Gang staff tools; never default true (a default-true gangland.gang.* node would bypass every rank gate).
    gangland.admin.gang:
       default: op
