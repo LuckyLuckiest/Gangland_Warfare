@@ -1,13 +1,15 @@
 package org.luckyraven.gangland.copsncrooks.jail;
 
 import org.luckyraven.gangland.file.configuration.LocalizedModuleYaml;
+import org.luckyraven.gangland.util.GanglandChatUtil;
 import org.luckyraven.keystone.persistence.FileManager;
 
 import java.util.Map;
 
 /**
  * The player-facing text of the playable jail, from {@code copsncrooks/jail_messages.yml} (and {@code _es}). Every key
- * has an in-code fallback equal to the shipped value (TDD skeleton, cnc22 jail: modelled on {@code SetupMessages}).
+ * has an in-code fallback equal to the shipped value, so a file that predates a key still reads (modelled on
+ * {@code SetupMessages}).
  *
  * @since 0.22.0
  */
@@ -24,32 +26,31 @@ public class JailMessages extends LocalizedModuleYaml {
 
 	/** One line of {@code jail_messages.yml}: its path under {@code Jail}, the text used when the file lacks it, and its style. */
 	public enum Key {
-		ARGUMENTS_MISSING("Arguments_Missing", Style.COMMAND),
-		NOT_PLAYER("Not_Player", Style.ERROR),
-		BAD_ID("Bad_Id", Style.ERROR),
-		UNKNOWN_JAIL("Unknown_Jail", Style.ERROR),
-		UNKNOWN_PART("Unknown_Part", Style.ERROR),
-		INCOMPLETE_SELECTION("Incomplete_Selection", Style.ERROR),
-		VOLUME_SAVED("Volume_Saved", Style.COMMAND),
-		INFO_VOLUMES("Info_Volumes", Style.NONE),
-		INFO_NO_VOLUMES("Info_No_Volumes", Style.NONE),
-		QUARRY_CREDIT("Quarry_Credit", Style.NONE),
-		COMMISSARY_TITLE("Commissary_Title", Style.NONE),
-		COMMISSARY_BUTTON_NAME("Commissary_Button_Name", Style.NONE),
-		COMMISSARY_BUTTON_LORE("Commissary_Button_Lore", Style.NONE),
-		COMMISSARY_ITEM_LORE("Commissary_Item_Lore", Style.NONE),
-		COMMISSARY_BOUGHT("Commissary_Bought", Style.COMMAND),
-		COMMISSARY_INSUFFICIENT("Commissary_Insufficient", Style.ERROR),
-		COMMISSARY_NO_ECONOMY("Commissary_No_Economy", Style.ERROR);
+		ARGUMENTS_MISSING("Arguments_Missing", "&4Missing Arguments&7: ", Style.COMMAND),
+		NOT_PLAYER("Not_Player", "&cOnly a player can do that.", Style.ERROR),
+		BAD_ID("Bad_Id", "&c%value% is not a number.", Style.ERROR),
+		UNKNOWN_JAIL("Unknown_Jail", "&cNo jail with id %id%.", Style.ERROR),
+		UNKNOWN_PART("Unknown_Part", "&cThe part must be cells, quarry or yard.", Style.ERROR),
+		INCOMPLETE_SELECTION("Incomplete_Selection", "&cSelect both corners with the setup wand first.", Style.ERROR),
+		VOLUME_SAVED("Volume_Saved", "&aSaved the %part% of jail %id%.", Style.COMMAND),
+		INFO_VOLUMES("Info_Volumes", "&7Volumes: &f%volumes%", Style.NONE),
+		INFO_NO_VOLUMES("Info_No_Volumes", "&7Volumes: &fnone", Style.NONE),
+		QUARRY_CREDIT("Quarry_Credit", "&6-%seconds%s &7| &f%remaining%s left", Style.NONE),
+		COMMISSARY_TITLE("Commissary_Title", "&8Commissary", Style.NONE),
+		COMMISSARY_BUTTON_NAME("Commissary_Button_Name", "&6Commissary", Style.NONE),
+		COMMISSARY_BUTTON_LORE("Commissary_Button_Lore", "&7Buy snacks with your wallet money.", Style.NONE),
+		COMMISSARY_ITEM_LORE("Commissary_Item_Lore", "&7Price: &f%price%", Style.NONE),
+		COMMISSARY_BOUGHT("Commissary_Bought", "&aBought %item% for %price%.", Style.COMMAND),
+		COMMISSARY_INSUFFICIENT("Commissary_Insufficient", "&cYou cannot afford that.", Style.ERROR),
+		COMMISSARY_NO_ECONOMY("Commissary_No_Economy", "&cThe commissary is closed.", Style.ERROR);
 
 		public final String path;
-		/** Skeleton: empty; the messages chunk sets the shipped English text. */
 		public final String fallback;
 		public final Style  style;
 
-		Key(String path, Style style) {
+		Key(String path, String fallback, Style style) {
 			this.path     = "Jail." + path;
-			this.fallback = "";
+			this.fallback = fallback;
 			this.style    = style;
 		}
 	}
@@ -60,11 +61,26 @@ public class JailMessages extends LocalizedModuleYaml {
 
 	/** The line for {@code key}, rendered in its style, with every {@code %name%} in {@code values} replaced. */
 	public String format(Key key, Map<String, String> values) {
-		throw new UnsupportedOperationException("TDD stub");
+		String line = render(key);
+		for (Map.Entry<String, String> entry : values.entrySet())
+			line = line.replace("%" + entry.getKey() + "%", entry.getValue());
+		return line;
 	}
 
-	/** The usage line for a missing or bad operand: {@code fullUsage} starts with {@code /glw}. */
+	/**
+	 * The usage line for a missing or bad operand: {@code fullUsage} starts with {@code /glw}, so its command is coloured.
+	 * ponytail: no GLW prefix here; command() needs Messages.init (unwired in JailMessagesTest), add it when usage goes
+	 * through a wired context.
+	 */
 	public String usage(String fullUsage) {
-		throw new UnsupportedOperationException("TDD stub");
+		return GanglandChatUtil.setArguments(color(Key.ARGUMENTS_MISSING.path, Key.ARGUMENTS_MISSING.fallback), fullUsage);
+	}
+
+	private String render(Key key) {
+		return switch (key.style) {
+			case COMMAND -> command(key.path, key.fallback);
+			case ERROR -> error(key.path, key.fallback);
+			case NONE -> color(key.path, key.fallback);
+		};
 	}
 }
