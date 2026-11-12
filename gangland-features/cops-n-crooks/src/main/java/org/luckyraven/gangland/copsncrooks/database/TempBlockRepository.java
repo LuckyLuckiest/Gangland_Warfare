@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.world.BlockKey;
 import org.luckyraven.gangland.copsncrooks.world.TempBlockRow;
+import org.luckyraven.gangland.copsncrooks.world.TempBlockStore;
 import org.luckyraven.keystone.persistence.database.DatabaseHandler;
 import org.luckyraven.keystone.persistence.database.backend.DatabaseBackend;
 import org.luckyraven.keystone.persistence.database.component.Table;
@@ -22,7 +23,7 @@ import java.util.function.Supplier;
 /** Persists the temporary-block snapshot rows so a crash or a stop never loses an original. */
 @Repository(TempBlockRow.class)
 @CustomLog
-public class TempBlockRepository extends AbstractRepository<TempBlockRow> {
+public class TempBlockRepository extends AbstractRepository<TempBlockRow> implements TempBlockStore {
 
 	private final TempBlockTable tempBlockTable;
 
@@ -96,6 +97,16 @@ public class TempBlockRepository extends AbstractRepository<TempBlockRow> {
 		} catch (SQLException exception) {
 			throw new IllegalStateException("cop_temp_block delete failed: " + exception.getMessage(), exception);
 		}
+	}
+
+	@Override
+	public void saveSet(Collection<TempBlockRow> rows) {
+		throw new UnsupportedOperationException("C-63 skeleton");
+	}
+
+	@Override
+	public void deleteRows(Collection<TempBlockRow> rows) {
+		throw new UnsupportedOperationException("C-63 skeleton");
 	}
 
 	/** The async autosave upsert can land after a delete; re-delete every row removed meanwhile (T-1004). */

@@ -3,6 +3,7 @@ package org.luckyraven.gangland.copsncrooks.listener.world;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
@@ -130,6 +131,35 @@ class TempBlockListenerTest {
 		when(event.getBlocks()).thenReturn(List.of(temporary));
 
 		listener.onPistonRetract(event);
+
+		verify(event).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("B1 minor 4: a normal block pushed INTO a temporary cell is cancelled, or the restore overwrites it")
+	void pistonExtendPushingIntoTempCellIsCancelled() {
+		Block                  pushed = mock(Block.class);
+		BlockPistonExtendEvent event  = mock(BlockPistonExtendEvent.class);
+		when(event.getBlocks()).thenReturn(List.of(pushed));
+		when(event.getDirection()).thenReturn(BlockFace.EAST);
+		when(pushed.getRelative(BlockFace.EAST)).thenReturn(temporary);
+
+		listener.onPistonExtend(event);
+
+		verify(event).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("B1 minor 4: a piston head extending into a temporary cell with nothing to push is cancelled too")
+	void pistonHeadIntoTempCellIsCancelled() {
+		Block                  piston = mock(Block.class);
+		BlockPistonExtendEvent event  = mock(BlockPistonExtendEvent.class);
+		when(event.getBlocks()).thenReturn(List.of());
+		when(event.getBlock()).thenReturn(piston);
+		when(event.getDirection()).thenReturn(BlockFace.EAST);
+		when(piston.getRelative(BlockFace.EAST)).thenReturn(temporary);
+
+		listener.onPistonExtend(event);
 
 		verify(event).setCancelled(true);
 	}

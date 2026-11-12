@@ -154,11 +154,16 @@ final class TempBlockFixture implements AutoCloseable {
 	}
 
 	/** Upserts by row id; records {@code save:}/{@code delete:} in {@link #events}. */
-	final class MemoryRepository implements IRepository<TempBlockRow> {
+	final class MemoryRepository implements IRepository<TempBlockRow>, TempBlockStore {
 
 		final Map<Long, TempBlockRow> rows = new LinkedHashMap<>();
 
 		boolean failSave;
+
+		/** C-63: sizes of the one-transaction writes; {@link #singleWrites} counts the per-row save/delete calls. */
+		final List<Integer> saveBatches   = new ArrayList<>();
+		final List<Integer> deleteBatches = new ArrayList<>();
+		int                 singleWrites;
 		Supplier<Collection<TempBlockRow>> supplier;
 
 		@Override
@@ -168,6 +173,7 @@ final class TempBlockFixture implements AutoCloseable {
 
 		@Override
 		public void save(TempBlockRow data) {
+			singleWrites++;
 			if (failSave) {
 				throw new IllegalStateException("disk full");
 			}
@@ -189,8 +195,30 @@ final class TempBlockFixture implements AutoCloseable {
 
 		@Override
 		public void delete(TempBlockRow data) {
+			singleWrites++;
 			rows.remove(data.id());
 			events.add("delete:" + data.id());
+		}
+
+		@Override
+		public void saveSet(Collection<TempBlockRow> batch) {
+			if (failSave) {
+				throw new IllegalStateException("disk full");
+			}
+			for (TempBlockRow row : batch) {
+				rows.put(row.id(), row);
+				events.add("save:" + row.id());
+			}
+			saveBatches.add(batch.size());
+		}
+
+		@Override
+		public void deleteRows(Collection<TempBlockRow> batch) {
+			for (TempBlockRow row : batch) {
+				rows.remove(row.id());
+				events.add("delete:" + row.id());
+			}
+			deleteBatches.add(batch.size());
 		}
 
 		@Override

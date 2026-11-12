@@ -228,6 +228,60 @@ class TempBlockRepositoryTest {
 	}
 
 	@Test
+	@DisplayName("C-63: saveSet writes every row in one synchronous transaction, nothing is queued")
+	void saveSetIsOneSyncWrite() {
+		try (BukkitStatics bukkit = BukkitStatics.install()) {
+			List<Runnable>      queued = new ArrayList<>();
+			TempBlockRepository live   = liveRepository(bukkit, queued, backend);
+
+			live.saveSet(List.of(row(1L, 1L, "world", 1, 64, 1, "minecraft:stone"),
+			                     row(2L, 1L, "world", 2, 64, 1, "minecraft:stone"),
+			                     row(3L, 1L, "world", 3, 64, 1, "minecraft:stone")));
+
+			assertTrue(queued.isEmpty(), "no async write queued");
+			assertEquals(3, live.loadAll().size(), "all rows are in the table before saveSet returns");
+		}
+	}
+
+	@Test
+	@DisplayName("C-63: deleteRows removes exactly those rows by id in one synchronous pass")
+	void deleteRowsIsOneSyncWrite() {
+		try (BukkitStatics bukkit = BukkitStatics.install()) {
+			List<Runnable>      queued = new ArrayList<>();
+			TempBlockRepository live   = liveRepository(bukkit, queued, backend);
+			TempBlockRow        one    = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
+			TempBlockRow        two    = row(2L, 1L, "world", 2, 64, 1, "minecraft:stone");
+			TempBlockRow        three  = row(3L, 1L, "world", 3, 64, 1, "minecraft:stone");
+			live.saveSet(List.of(one, two, three));
+
+			live.deleteRows(List.of(one, two));
+
+			assertTrue(queued.isEmpty(), "no async write queued");
+			Collection<TempBlockRow> loaded = live.loadAll();
+			assertEquals(1, loaded.size());
+			assertEquals(3L, loaded.iterator().next().id());
+		}
+	}
+
+	@Test
+	@DisplayName("C-63 + T-1004: deleteRows still guards a queued async autosave that holds the deleted rows")
+	void deleteRowsGuardsTheQueuedAutosave() {
+		try (BukkitStatics bukkit = BukkitStatics.install()) {
+			List<Runnable>      queued = new ArrayList<>();
+			TempBlockRepository live   = liveRepository(bukkit, queued, backend);
+			TempBlockRow        row    = row(1L, 1L, "world", 1, 64, 1, "minecraft:stone");
+			live.saveSet(List.of(row));
+			live.setDataSupplier(() -> List.of(row));
+
+			live.saveAllFromMemory(null);
+			live.deleteRows(List.of(row));
+			queued.get(0).run();
+
+			assertTrue(live.loadAll().isEmpty(), "the restored row must stay deleted");
+		}
+	}
+
+	@Test
 	@DisplayName("T-1004: a row restored (deleted) while its async autosave is still queued is not brought back by that write")
 	void asyncAutosaveDoesNotResurrectARestoredRow() {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {

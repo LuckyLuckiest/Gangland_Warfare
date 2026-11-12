@@ -319,4 +319,63 @@ class TempBlockServiceTest {
 		assertFalse(service.isTemporary(fx.block(1, 64, 0)));
 		verify(fx.block(1, 64, 0), never()).setBlockData(any(BlockData.class), eq(false));
 	}
+
+	@Test
+	@DisplayName("C-63: place writes the whole set in ONE transaction, every row before the first block change")
+	void place_writesTheSetInOneTransaction() {
+		service.place("breaker", changes(fence, 1, 2, 3), DELAY);
+
+		assertEquals(List.of(3), repository.saveBatches, "one saveSet of 3 rows");
+		assertEquals(0, repository.singleWrites, "no per-row save/delete call");
+		int firstSet = -1;
+		int lastSave = -1;
+		for (int i = 0; i < fx.events.size(); i++) {
+			String event = fx.events.get(i);
+			if (event.startsWith("set:") && firstSet < 0) {
+				firstSet = i;
+			}
+			if (event.startsWith("save:")) {
+				lastSave = i;
+			}
+		}
+		assertTrue(lastSave >= 0 && lastSave < firstSet, "rows saved before the first change: " + fx.events);
+	}
+
+	@Test
+	@DisplayName("C-63: a restore pass deletes its rows in ONE batch, after every original is written back")
+	void restore_deletesThePassInOneBatch() {
+		service.place("breaker", changes(fence, 1, 2, 3), DELAY);
+		fx.events.clear();
+		fx.clock.addAndGet(DELAY + 1);
+
+		service.tick();
+
+		assertEquals(List.of(3), repository.deleteBatches, "one deleteRows of 3 rows");
+		assertEquals(0, repository.singleWrites, "no per-row save/delete call");
+		int lastSet     = -1;
+		int firstDelete = Integer.MAX_VALUE;
+		for (int i = 0; i < fx.events.size(); i++) {
+			String event = fx.events.get(i);
+			if (event.startsWith("set:")) {
+				lastSet = i;
+			}
+			if (event.startsWith("delete:")) {
+				firstDelete = Math.min(firstDelete, i);
+			}
+		}
+		assertEquals(3, fx.writesOf(TempBlockFixture.ORIGINAL));
+		assertTrue(lastSet < firstDelete, "all 3 originals written before the first delete: " + fx.events);
+	}
+
+	@Test
+	@DisplayName("B1 minor 1: any tile entity (a sign) is never replaced, not only containers: its text would be lost")
+	void place_skipsTileStates() {
+		when(fx.block(1, 64, 0).getState()).thenReturn(mock(org.bukkit.block.Sign.class));
+
+		TempBlockSet set = service.place("breaker", changes(fence, 1, 2), DELAY);
+
+		assertEquals(1, set.blocks().size(), "only the plain block is placed");
+		assertFalse(service.isTemporary(fx.block(1, 64, 0)));
+		verify(fx.block(1, 64, 0), never()).setBlockData(any(BlockData.class), eq(false));
+	}
 }

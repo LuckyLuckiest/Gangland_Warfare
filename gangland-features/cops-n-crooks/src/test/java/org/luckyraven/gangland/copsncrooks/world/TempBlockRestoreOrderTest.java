@@ -182,6 +182,19 @@ class TempBlockRestoreOrderTest {
 	}
 
 	@Test
+	@DisplayName("C-63: 250 due: one delete batch per tick, [200] then [200, 50]")
+	void capPerTick_oneDeleteBatchPerTick() {
+		service.place("roadblock", line(0, 250), DELAY);
+		fx.clock.addAndGet(DELAY + 1);
+
+		service.tick();
+		assertEquals(List.of(TempBlockService.MAX_RESTORES_PER_TICK), repository.deleteBatches);
+
+		service.tick();
+		assertEquals(List.of(TempBlockService.MAX_RESTORES_PER_TICK, 50), repository.deleteBatches);
+	}
+
+	@Test
 	@DisplayName("250 blocks due at once: 200 on the first tick, the other 50 on the second")
 	void capPerTick() {
 		service.place("roadblock", line(0, 250), DELAY);
