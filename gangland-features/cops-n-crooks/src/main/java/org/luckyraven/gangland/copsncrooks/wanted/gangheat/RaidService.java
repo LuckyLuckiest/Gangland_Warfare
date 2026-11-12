@@ -1,10 +1,13 @@
 package org.luckyraven.gangland.copsncrooks.wanted.gangheat;
 
+import lombok.CustomLog;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.TurfOwnerLookup.TurfPlace;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.LongSupplier;
@@ -18,6 +21,7 @@ import java.util.function.Supplier;
  *
  * @since 0.22.0
  */
+@CustomLog
 public final class RaidService implements BeanLifecycle {
 
 	public enum State {
@@ -55,18 +59,110 @@ public final class RaidService implements BeanLifecycle {
 		void pauseIncome(int turfId, long untilMillis);
 	}
 
+	private static final long MILLIS_PER_MINUTE = 60_000L;
+
+	private final Supplier<GangHeatSettings> settings;
+	private final LongSupplier               clock;
+	private final GangHeatMeter              meter;
+	private final Hooks                      hooks;
+	private final Map<Integer, Raid>         raids = new HashMap<>();
+
 	public RaidService(Supplier<GangHeatSettings> settings, LongSupplier clock, GangHeatMeter meter, Hooks hooks) {
-		throw new UnsupportedOperationException("TDD stub");
+		this.settings = settings;
+		this.clock    = clock;
+		this.meter    = meter;
+		this.hooks    = hooks;
 	}
 
 	/** Starts a raid on {@code turf} when its heat is at {@code Raid_At} and none runs there. */
 	public void onHeat(TurfPlace turf) {
-		throw new UnsupportedOperationException("TDD stub");
+		GangHeatSettings current = settings.get();
+		if (!current.enabled() || raids.containsKey(turf.turfId())) {
+			return;
+		}
+		if (meter.heatOf(turf.turfId()) < current.raidAt()) {
+			return;
+		}
+
+		Raid raid = new Raid(turf, clock.getAsLong());
+		raids.put(turf.turfId(), raid);
+		log.info("Police raid on turf {} is pending", turf.turfId());
+		if (hasMemberInside(raid)) {
+			activate(raid);
+		}
 	}
 
 	/** The 1 s tick: activates, raises, lapses or ends every raid. */
 	public void tick() {
-		throw new UnsupportedOperationException("TDD stub");
+		long now = clock.getAsLong();
+		GangHeatSettings current = settings.get();
+
+		for (Raid raid : List.copyOf(raids.values())) {
+			if (raid.state == State.PENDING) {
+				if (hasMemberInside(raid)) {
+					activate(raid);
+				} else if (now - raid.since >= current.pendingMinutes() * MILLIS_PER_MINUTE) {
+					end(raid, Result.LAPSED);
+				}
+			} else if (now - raid.since >= current.raidDurationSeconds() * 1000L) {
+				end(raid, Result.SURVIVED);
+			} else {
+				raiseMembers(raid);
+			}
+		}
+	}
+
+	private boolean hasMemberInside(Raid raid) {
+		return hooks.onlineMembers(raid.turf.ownerGangId()).stream().anyMatch(id -> hooks.inside(id, raid.turf.turfId()));
+	}
+
+	/** PENDING to ACTIVE: the duration clock starts now, the gang is told and the members inside are raised. */
+	private void activate(Raid raid) {
+		raid.state = State.ACTIVE;
+		raid.since = clock.getAsLong();
+		hooks.announce(raid.turf.ownerGangId(), GangHeatMessages.Key.RAID_START, raid.turf);
+		log.info("Police raid on turf {} is active", raid.turf.turfId());
+		raiseMembers(raid);
+	}
+
+	/** Raises every online member inside the turf to {@code Raid.Stars}; a member already higher is left alone. */
+	private void raiseMembers(Raid raid) {
+		int stars = settings.get().raidStars();
+		for (UUID member : hooks.onlineMembers(raid.turf.ownerGangId())) {
+			if (hooks.inside(member, raid.turf.turfId()) && hooks.wantedLevel(member) < stars) {
+				hooks.raiseWanted(member, stars);
+			}
+		}
+	}
+
+	/** Ends {@code raid}: the turf's heat resets, the gang is told, a LOST raid pauses the income. */
+	private void end(Raid raid, Result result) {
+		raids.remove(raid.turf.turfId());
+		meter.reset(raid.turf.turfId());
+
+		GangHeatMessages.Key key = switch (result) {
+			case LOST -> GangHeatMessages.Key.RAID_LOST;
+			case SURVIVED -> GangHeatMessages.Key.RAID_SURVIVED;
+			case LAPSED -> GangHeatMessages.Key.RAID_LAPSED;
+		};
+		if (result == Result.LOST) {
+			hooks.pauseIncome(raid.turf.turfId(), clock.getAsLong() + settings.get().incomeLossMinutes() * MILLIS_PER_MINUTE);
+		}
+		hooks.announce(raid.turf.ownerGangId(), key, raid.turf);
+		log.info("Police raid on turf {} ended: {}", raid.turf.turfId(), result);
+	}
+
+	/** One running raid; {@code since} is the start while PENDING and the activation once ACTIVE. */
+	private static final class Raid {
+
+		final TurfPlace turf;
+		State           state = State.PENDING;
+		long            since;
+
+		Raid(TurfPlace turf, long since) {
+			this.turf  = turf;
+			this.since = since;
+		}
 	}
 
 	/** A player was jailed: every ACTIVE raid of his gang is lost. */
@@ -75,7 +171,7 @@ public final class RaidService implements BeanLifecycle {
 	}
 
 	public Optional<State> stateOf(int turfId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return Optional.ofNullable(raids.get(turfId)).map(raid -> raid.state);
 	}
 
 	/** Schedules the 1 s raid tick and the 60 s cooling tick. */
