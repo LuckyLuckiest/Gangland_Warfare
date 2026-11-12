@@ -49,7 +49,8 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 			int    maxFuel        = num(result[v++]).intValue();
 			int    durability     = num(result[v++]).intValue();
 			Object placerRaw      = result[v++];
-			Object exhaustSideRaw = result[v];
+			Object exhaustSideRaw = result[v++];
+			Object tyreRaw        = result.length > v ? result[v] : null;
 
 			UUID placerUUID = null;
 			if (placerRaw != null) {
@@ -66,8 +67,14 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 				exhaustSide = ExhaustSide.fromString(exhaustSideRaw.toString());
 			}
 
-			cars.add(new ParkedCar(dbId, carId, world, x, y, z, yaw, fuel, maxFuel, durability, placerUUID,
-			                       exhaustSide));
+			// a pre-0.22 (12-column) row, a NULL or a non-positive value all mean fresh tyres
+			double tyreMultiplier = tyreRaw instanceof Number number && number.doubleValue() > 0
+			                        ? number.doubleValue() : 1.0;
+
+			ParkedCar car = new ParkedCar(dbId, carId, world, x, y, z, yaw, fuel, maxFuel, durability, placerUUID,
+			                              exhaustSide);
+			car.setTyreMultiplier(tyreMultiplier);
+			cars.add(car);
 		}
 
 		return cars;
