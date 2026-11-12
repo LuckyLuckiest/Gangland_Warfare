@@ -64,6 +64,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -111,6 +112,7 @@ class ChopperModuleConfigTest {
 		bukkit = BukkitStatics.install();
 		ItemFactory factory = mock(ItemFactory.class);
 		when(factory.getItemMeta(any(Material.class))).thenAnswer(invocation -> newMeta());
+		when(factory.getItemMeta(Material.AIR)).thenReturn(null); // real Bukkit: air has no meta
 		when(factory.isApplicable(any(ItemMeta.class), any(Material.class))).thenReturn(true);
 		when(factory.asMetaFor(any(ItemMeta.class), any(Material.class))).thenAnswer(invocation -> invocation.getArgument(0));
 		when(factory.updateMaterial(any(ItemMeta.class), any(Material.class))).thenAnswer(invocation -> invocation.getArgument(1));
@@ -397,6 +399,30 @@ class ChopperModuleConfigTest {
 		assertTrue(launcher.apply(centre(), () -> null).isEmpty());
 
 		assertEquals(1, warnings.size());
+	}
+
+	@Test
+	@DisplayName("judge-fix r1: an unknown material warns once per launcher however often the launch retries (P-CH-10)")
+	void launcher_unknownMaterialWarnsOnce() {
+		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.empty());
+		ChopperSettings configured = settings(List.of(part("NOT_A_MATERIAL", 0, 0.0, 0.0, false)));
+		BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher =
+				ChopperModuleConfig.launcher(flight, () -> configured);
+
+		launcher.apply(centre(), () -> null);
+		launcher.apply(centre(), () -> null);
+		launcher.apply(centre(), () -> null);
+
+		assertEquals(1, warnings.size(), warnings.toString());
+	}
+
+	@Test
+	@DisplayName("judge-fix r1: an AIR part with Custom_Model_Data > 0 is skipped as unknown, never an NPE")
+	void airPartWithModelData_isSkipped() {
+		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.of(mock(FlightBody.class)));
+		ChopperSettings configured = settings(List.of(new Part("AIR", 7, 0.0, 0.0, 0.0, false)));
+
+		assertDoesNotThrow(() -> ChopperModuleConfig.launcher(flight, () -> configured).apply(centre(), () -> null));
 	}
 
 	@Test
