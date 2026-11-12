@@ -390,6 +390,22 @@ class TurfIncomeDistributorTest {
 	}
 
 	@Test
+	@DisplayName("a pause that has run out is forgotten by the next distribution, even for a turf that no longer exists")
+	void expiredPausesArePruned() throws ReflectiveOperationException {
+		TurfIncomeDistributor distributor = distributor();
+		distributor.pauseIncome(99, NOW - 1);
+		distributor.pauseIncome(98, NOW + HOUR_MS);
+
+		distributor.distribute();
+
+		java.lang.reflect.Field field = TurfIncomeDistributor.class.getDeclaredField("pausedUntil");
+		field.setAccessible(true);
+		java.util.Map<?, ?> map = (java.util.Map<?, ?>) field.get(distributor);
+		org.junit.jupiter.api.Assertions.assertFalse(map.containsKey(99), "the expired pause is pruned");
+		org.junit.jupiter.api.Assertions.assertTrue(map.containsKey(98), "a live pause stays");
+	}
+
+	@Test
 	@DisplayName("a second pause never shortens the first, and a longer one extends it")
 	void laterPauseNeverShortens() {
 		java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(NOW);

@@ -85,6 +85,15 @@ public class GangHeatModuleConfig {
 	static RaidService.Hooks hooks(GangMembership gangs, TurfOwnerLookup lookup, UserManager<Player> users,
 	                               GangHeatMessages messages, ObjLongConsumer<Integer> pauseIncome,
 	                               Function<UUID, Player> players) {
+		return hooks(gangs, lookup, users, messages, pauseIncome, players, p -> false, u -> {
+		});
+	}
+
+	/** As above, plus the jail test and the callback run once a RAID raise took effect (the decay clock start). */
+	static RaidService.Hooks hooks(GangMembership gangs, TurfOwnerLookup lookup, UserManager<Player> users,
+	                               GangHeatMessages messages, ObjLongConsumer<Integer> pauseIncome,
+	                               Function<UUID, Player> players, java.util.function.Predicate<Player> jailed,
+	                               java.util.function.Consumer<User<Player>> raised) {
 		return new RaidService.Hooks() {
 
 			@Override

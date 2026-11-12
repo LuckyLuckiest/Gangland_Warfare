@@ -185,6 +185,39 @@ class GangHeatModuleConfigTest {
 	}
 
 	@Test
+	@DisplayName("P-JAIL-5: a jailed member standing in the owned turf is not inside, so no raid raises him")
+	void insideIsFalseForAJailedMember() {
+		Location here  = mock(Location.class);
+		World    world = mock(World.class);
+		when(world.getName()).thenReturn("world");
+		when(here.getWorld()).thenReturn(world);
+		when(alicePlayer.getLocation()).thenReturn(here);
+
+		RaidService.Hooks jailedHooks = GangHeatModuleConfig.hooks(gangs, lookup, users, messages, (t, u) -> {
+		}, online::get, p -> p == alicePlayer, u -> {
+		});
+
+		assertFalse(jailedHooks.inside(alice, 1));
+		assertTrue(hooks.inside(alice, 1), "the 6-arg factory treats nobody as jailed");
+	}
+
+	@Test
+	@DisplayName("a RAID raise that took effect starts the safety-net decay clock; an unchanged level starts nothing")
+	void raiseWantedStartsTheDecayClock() {
+		List<User<Player>> started = new java.util.ArrayList<>();
+		RaidService.Hooks  clocked = GangHeatModuleConfig.hooks(gangs, lookup, users, messages, (t, u) -> {
+		}, online::get, p -> false, started::add);
+
+		when(aliceWanted.getLevel()).thenReturn(0, 2);
+		clocked.raiseWanted(alice, 2);
+		assertEquals(1, started.size(), "raised 0 -> 2 starts the clock once");
+
+		when(aliceWanted.getLevel()).thenReturn(2, 2);
+		clocked.raiseWanted(alice, 2);
+		assertEquals(1, started.size(), "a level that did not change starts nothing");
+	}
+
+	@Test
 	@DisplayName("wantedLevel reads the player's stars; an offline or unloaded player has none")
 	void wantedLevelReadsTheUser() {
 		when(aliceWanted.getLevel()).thenReturn(3);
