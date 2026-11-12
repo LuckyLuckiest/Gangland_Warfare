@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.roadblock;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -11,6 +12,9 @@ import java.util.List;
  * @since 0.22.0
  */
 public final class RoadFinder {
+
+	/** How far above and below the car's y the road surface is searched. */
+	private static final int SEARCH_BLOCKS = 2;
 
 	/** The world as the finder sees it; names are XMaterial names ({@code GRAY_CONCRETE}, {@code AIR}). */
 	public interface Terrain {
@@ -48,6 +52,50 @@ public final class RoadFinder {
 	 */
 	public static List<Cell> line(Terrain terrain, double fromX, double fromZ, double toX, double toY, double toZ,
 	                              int distance, int width, Collection<String> roadMaterials) {
-		throw new UnsupportedOperationException("TDD stub");
+		double headingX = toX - fromX;
+		double headingZ = toZ - fromZ;
+		double length = Math.hypot(headingX, headingZ);
+		if (length == 0 || width <= 0) {
+			return List.of();
+		}
+		headingX /= length;
+		headingZ /= length;
+
+		int centreX = (int) Math.floor(toX + headingX * distance);
+		int centreZ = (int) Math.floor(toZ + headingZ * distance);
+		int floorY = (int) Math.floor(toY);
+
+		List<Cell> cells = new ArrayList<>();
+		int first = -(width - 1) / 2;
+		for (int offset = first; offset < first + width; offset++) {
+			int x = centreX + (int) Math.round(-headingZ * offset);
+			int z = centreZ + (int) Math.round(headingX * offset);
+			Cell cell = surface(terrain, x, z, floorY, roadMaterials);
+			if (cell != null) {
+				cells.add(cell);
+			}
+		}
+		return cells;
+	}
+
+	/**
+	 * The barrier cell over the first road block found top-down in the search window, or null when there is no road
+	 * there or the cell above the road is not air.
+	 */
+	private static Cell surface(Terrain terrain, int x, int z, int floorY, Collection<String> roadMaterials) {
+		for (int y = floorY + SEARCH_BLOCKS; y >= floorY - SEARCH_BLOCKS; y--) {
+			if (road(terrain, x, y, z, roadMaterials)) {
+				return terrain.air(x, y + 1, z) ? new Cell(x, y + 1, z) : null;
+			}
+		}
+		return null;
+	}
+
+	private static boolean road(Terrain terrain, int x, int y, int z, Collection<String> roadMaterials) {
+		if (!terrain.solid(x, y, z)) {
+			return false;
+		}
+		String material = terrain.material(x, y, z);
+		return material != null && (roadMaterials.isEmpty() || roadMaterials.contains(material));
 	}
 }
