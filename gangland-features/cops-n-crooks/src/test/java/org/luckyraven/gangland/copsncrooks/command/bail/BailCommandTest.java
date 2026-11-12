@@ -15,16 +15,20 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.bail.BailResult;
 import org.luckyraven.gangland.copsncrooks.detainment.bail.BailService;
 import org.luckyraven.keystone.testkit.BukkitStatics;
+import org.luckyraven.keystone.command.argument.Argument;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -158,5 +162,83 @@ class BailCommandTest {
 		bukkit.statics().when(Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(jailed, free, cuffed));
 
 		assertEquals(List.of("Steve"), command.completions());
+	}
+
+	@Test
+	@DisplayName("the price is quoted BEFORE the bail is paid: the release deletes the row the price is read from")
+	void costIsQuotedBeforeThePayment() {
+		Player payer  = online("Alex");
+		Player target = online("Steve");
+		when(bailService.tryPayBailFor(payer, target)).thenReturn(BailResult.SUCCESS);
+		when(bailService.computeCost(target)).thenReturn(3_500.0);
+
+		command.pay(payer, "Steve");
+
+		InOrder order = inOrder(bailService);
+		order.verify(bailService).computeCost(target);
+		order.verify(bailService).tryPayBailFor(payer, target);
+	}
+
+	@Test
+	@DisplayName("placeholders carry the right values: RECEIVED the payer, refusals the target, INSUFFICIENT_FUNDS the quote")
+	void placeholders_carryTheValues() {
+		Player payer  = online("Alex");
+		Player target = online("Steve");
+		when(bailService.computeCost(target)).thenReturn(1_250_000.0);
+
+		when(bailService.tryPayBailFor(payer, target)).thenReturn(BailResult.SUCCESS);
+		command.pay(payer, "Steve");
+		ArgumentCaptor<Map<String, String>> received = ArgumentCaptor.forClass(Map.class);
+		verify(messages).format(eq(CommandMessages.Key.BAIL_RECEIVED), received.capture());
+		assertEquals("Alex", received.getValue().get("payer"));
+
+		when(bailService.tryPayBailFor(payer, target)).thenReturn(BailResult.TARGET_NOT_JAILED);
+		command.pay(payer, "Steve");
+		ArgumentCaptor<Map<String, String>> notJailed = ArgumentCaptor.forClass(Map.class);
+		verify(messages).format(eq(CommandMessages.Key.BAIL_TARGET_NOT_JAILED), notJailed.capture());
+		assertEquals("Steve", notJailed.getValue().get("target"));
+
+		when(bailService.tryPayBailFor(payer, target)).thenReturn(BailResult.TARGET_CAP);
+		command.pay(payer, "Steve");
+		ArgumentCaptor<Map<String, String>> capped = ArgumentCaptor.forClass(Map.class);
+		verify(messages).format(eq(CommandMessages.Key.BAIL_TARGET_CAP), capped.capture());
+		assertEquals("Steve", capped.getValue().get("target"));
+
+		when(bailService.tryPayBailFor(payer, target)).thenReturn(BailResult.INSUFFICIENT_FUNDS);
+		command.pay(payer, "Steve");
+		ArgumentCaptor<Map<String, String>> broke = ArgumentCaptor.forClass(Map.class);
+		verify(messages).format(eq(CommandMessages.Key.BAIL_INSUFFICIENT_FUNDS), broke.capture());
+		assertEquals("1,250,000", broke.getValue().get("cost"));
+	}
+
+	@Test
+	@DisplayName("/glw bail Steve reaches pay(): a player holding only gangland.command.bail pays the bail")
+	void dispatch_reachesPay() {
+		Player payer  = online("Alex");
+		Player target = online("Steve");
+		when(payer.hasPermission(anyString())).thenReturn(false);
+		when(payer.hasPermission("gangland.command.bail")).thenReturn(true);
+		when(bailService.tryPayBailFor(payer, target)).thenReturn(BailResult.SUCCESS);
+		command.initializeArguments();
+
+		command.runExecute("glw", payer, new String[]{"bail", "Steve"});
+
+		verify(bailService).tryPayBailFor(payer, target);
+		verify(payer).sendMessage("BAIL_PAID");
+	}
+
+	@Test
+	@DisplayName("the player node of the argument chain tab-completes the JAILED names")
+	void argumentNode_completesJailedNames() {
+		Player payer  = online("Alex");
+		Player jailed = online("Steve");
+		when(detainment.isJailed(jailed)).thenReturn(true);
+		bukkit.statics().when(Bukkit::getOnlinePlayers).thenAnswer(invocation -> List.of(payer, jailed));
+		command.initializeArguments();
+
+		assertFalse(command.getArgument().getNode().getChildren().isEmpty());
+		Argument node = command.getArgument().getNode().getChildren().get(0).getData();
+
+		assertEquals(List.of("Steve"), node.getArgumentString(payer));
 	}
 }

@@ -73,6 +73,7 @@ class PluginYmlPermissionsTest {
 			"gangland.command.gang.bounty",
 			"gangland.command.bounty",
 			"gangland.command.bounty.pay",
+			"gangland.command.bail",
 			"gangland.command.gang.delete",
 			"gangland.command.gang.rename",
 			"gangland.command.gang.transfer",

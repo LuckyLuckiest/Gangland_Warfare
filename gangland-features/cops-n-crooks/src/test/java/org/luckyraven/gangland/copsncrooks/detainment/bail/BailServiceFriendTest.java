@@ -252,8 +252,8 @@ class BailServiceFriendTest {
 	}
 
 	@Test
-	@DisplayName("a changed Cooldown_Seconds applies without rebuilding the service (detainment.yml reload)")
-	void cooldownFollowsReloadedSettings() {
+	@DisplayName("a reload to Cooldown_Seconds: 0 lifts a cooldown that was started under the old value")
+	void cooldownZero_liftsARunningCooldown() {
 		Player payer  = payer(1);
 		Player second = jailed(UUID.randomUUID());
 		assertEquals(BailResult.SUCCESS, bail.tryPayBailFor(payer, target));
@@ -275,6 +275,33 @@ class BailServiceFriendTest {
 
 		verify(economy, never()).tryCharge(eq(third), anyDouble());
 		verify(release, times(2)).release(target, ReleaseReason.BAIL);
+	}
+
+	@Test
+	@DisplayName("the cap is kept per target: capping one target does not refuse another")
+	void targetCapIsPerTarget() {
+		Player other = jailed(UUID.randomUUID());
+		bail.tryPayBailFor(payer(1), target);
+		bail.tryPayBailFor(payer(2), target);
+		assertEquals(BailResult.TARGET_CAP, bail.tryPayBailFor(payer(3), target));
+
+		assertEquals(BailResult.SUCCESS, bail.tryPayBailFor(payer(3), other));
+	}
+
+	@Test
+	@DisplayName("a refused charge does not count toward the cap, even at Target_Cap 1")
+	void refusedChargeDoesNotCountTowardCap() {
+		settings = new FriendBailSettings(true, 300, 1, 24);
+		Player broke = payer(1);
+		Player glitch = payer(2);
+		when(economy.tryCharge(eq(broke), anyDouble())).thenReturn(ChargeResult.INSUFFICIENT_FUNDS);
+		when(economy.tryCharge(eq(glitch), anyDouble())).thenReturn(ChargeResult.ECONOMY_ERROR);
+
+		assertEquals(BailResult.INSUFFICIENT_FUNDS, bail.tryPayBailFor(broke, target));
+		assertEquals(BailResult.ECONOMY_ERROR, bail.tryPayBailFor(glitch, target));
+
+		assertEquals(BailResult.SUCCESS, bail.tryPayBailFor(payer(3), target));
+		assertEquals(BailResult.TARGET_CAP, bail.tryPayBailFor(payer(4), target));
 	}
 
 	@Test
