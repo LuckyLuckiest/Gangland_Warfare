@@ -16,6 +16,7 @@ import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
+import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.mockito.ArgumentCaptor;
@@ -59,6 +60,12 @@ class K9ModuleConfigTest {
 		                                          CopSpawnManager.class, CopRadio.class, NpcMarkManager.class,
 		                                          DownedTargetFilter.class, UserManager.class)
 		                               .isAnnotationPresent(Bean.class));
+		java.lang.annotation.Annotation[] usersAnnotations = K9ModuleConfig.class.getMethod("k9Controller", CopLoader.class,
+				CopManager.class, CopSpawnManager.class, CopRadio.class, NpcMarkManager.class, DownedTargetFilter.class,
+				UserManager.class).getParameterAnnotations()[6];
+		assertTrue(java.util.Arrays.stream(usersAnnotations)
+		                           .anyMatch(a -> a instanceof Qualifier q && q.value().equals("online")),
+		           "the online UserManager must be named, two UserManager beans exist");
 
 		assertNotNull(config.k9Controller(mock(CopLoader.class), manager, mock(CopSpawnManager.class),
 		                                  mock(CopRadio.class), mock(NpcMarkManager.class),

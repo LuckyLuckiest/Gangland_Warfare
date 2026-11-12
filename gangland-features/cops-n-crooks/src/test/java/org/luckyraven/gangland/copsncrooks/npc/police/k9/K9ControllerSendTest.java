@@ -266,11 +266,11 @@ class K9ControllerSendTest {
 	}
 
 	@Test
-	@DisplayName("P-K9-3 a find while attack is not allowed (cease-fire) still barks and reports, then RETURN")
+	@DisplayName("P-K9-3 a find while attack is not allowed (post-escape search) still barks and reports, then RETURN")
 	void track_found_attackNotAllowed_returns() {
 		K9Unit unit = fx.sendTrack();
 		fx.moveDog(29);
-		fx.ceaseFire.set(true);
+		fx.searching.set(true);
 		fx.advance(250L);
 
 		fx.tick();

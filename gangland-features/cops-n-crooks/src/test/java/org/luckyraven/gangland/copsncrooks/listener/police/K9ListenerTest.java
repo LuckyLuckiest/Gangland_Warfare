@@ -11,11 +11,15 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.projectiles.BlockProjectileSource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.npc.police.k9.K9Controller;
 import org.luckyraven.gangland.copsncrooks.npc.police.k9.K9Unit;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
+import org.luckyraven.keystone.npc.NpcSupport;
+import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +46,19 @@ class K9ListenerTest {
 	private final LivingEntity dog      = mock(LivingEntity.class);
 	private final Player       player   = mock(Player.class);
 
+	private MockedStatic<NpcSupport> npcs;
+
+	@BeforeEach
+	void setUp() {
+		// every entity is a real player unless a test says it is a Citizens NPC player
+		npcs = mockStatic(NpcSupport.class);
+	}
+
+	@AfterEach
+	void tearDown() {
+		npcs.close();
+	}
+
 	private EntityDamageByEntityEvent damage(Entity damager, Entity victim) {
 		return new EntityDamageByEntityEvent(damager, victim, DamageCause.ENTITY_ATTACK, 3.0);
 	}
@@ -50,7 +68,7 @@ class K9ListenerTest {
 	}
 
 	@Test
-	@DisplayName("wiring: a @ListenerHandler taking the K9Controller; onDamage is MONITOR + ignoreCancelled, onDeath runs no later than NORMAL (A-K9-11)")
+	@DisplayName("wiring: a @ListenerHandler taking the K9Controller; onDamage is MONITOR + ignoreCancelled, onDeath is LOWEST: Citizens despawns the NPC at LOW (A-K9-11)")
 	void wiring_isDeclared() throws Exception {
 		assertTrue(K9Listener.class.isAnnotationPresent(ListenerHandler.class));
 		assertEquals(1, K9Listener.class.getConstructors().length);
@@ -60,7 +78,8 @@ class K9ListenerTest {
 		assertTrue(hit != null && hit.ignoreCancelled() && hit.priority() == EventPriority.MONITOR);
 		EventHandler die = K9Listener.class.getDeclaredMethod("onDeath", EntityDeathEvent.class)
 		                                   .getAnnotation(EventHandler.class);
-		assertTrue(die != null && die.priority().compareTo(EventPriority.NORMAL) <= 0);
+		assertTrue(die != null);
+		assertEquals(EventPriority.LOWEST, die.priority(), "Citizens despawns the NPC at LOW; at NORMAL unitOfDog sees null");
 	}
 
 	@Test
@@ -166,5 +185,44 @@ class K9ListenerTest {
 		verify(k9, never()).onDogDeath(any(), any());
 		assertEquals(1, event.getDrops().size());
 		assertEquals(5, event.getDroppedExp());
+	}
+
+	@Test
+	@DisplayName("a Citizens NPC player (cop, civilian, hunter) hitting the dog is ignored, no alert against the NPC")
+	void npcPlayerDamager_isIgnored() {
+		when(k9.unitOfDog(dog)).thenReturn(unit);
+		npcs.when(() -> NpcSupport.isNpc(player)).thenReturn(true);
+
+		listener.onDamage(damage(player, dog));
+
+		verify(k9, never()).onDogHit(any(), any());
+	}
+
+	@Test
+	@DisplayName("an arrow shot by a Citizens NPC player is ignored too")
+	void npcShotProjectile_isIgnored() {
+		when(k9.unitOfDog(dog)).thenReturn(unit);
+		npcs.when(() -> NpcSupport.isNpc(player)).thenReturn(true);
+		Projectile byNpc = mock(Projectile.class);
+		when(byNpc.getShooter()).thenReturn(player);
+
+		listener.onDamage(damage(byNpc, dog));
+
+		verify(k9, never()).onDogHit(any(), any());
+	}
+
+	@Test
+	@DisplayName("a dog killed by a Citizens NPC player -> onDogDeath(unit, null), drops and xp still cleared")
+	void dogDeath_npcKiller() {
+		when(k9.unitOfDog(dog)).thenReturn(unit);
+		when(dog.getKiller()).thenReturn(player);
+		npcs.when(() -> NpcSupport.isNpc(player)).thenReturn(true);
+		EntityDeathEvent event = death(dog, new ArrayList<>(List.of(mock(ItemStack.class))), 5);
+
+		listener.onDeath(event);
+
+		verify(k9).onDogDeath(unit, null);
+		assertTrue(event.getDrops().isEmpty());
+		assertEquals(0, event.getDroppedExp());
 	}
 }

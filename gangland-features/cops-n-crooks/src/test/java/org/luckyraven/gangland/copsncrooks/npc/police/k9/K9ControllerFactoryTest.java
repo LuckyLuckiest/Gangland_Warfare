@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -131,6 +132,7 @@ class K9ControllerFactoryTest {
 		tick();
 
 		npcs.verify(() -> NpcSupport.create(EntityType.WOLF, "K9"), times(1));
-		verify(store, never()).setPersistent(NPC.Metadata.SHOULD_SAVE, true);
+		// any(Class) matcher: naming NPC.Metadata.SHOULD_SAVE would run Metadata.<clinit>, which needs a shaded lib the test classpath lacks
+		verify(store, never()).setPersistent(any(NPC.Metadata.class), eq(true));
 	}
 }
