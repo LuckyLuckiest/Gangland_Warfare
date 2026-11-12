@@ -707,6 +707,16 @@ class HunterDispatcherTest {
 		assertEquals(0, noNpc.spawned.size());
 	}
 
+	@Test
+	@DisplayName("dispatchNow honours the Hunters.Enabled master switch: disabled sends nobody")
+	void dispatchNowRefusedWhenDisabled() {
+		Rig rig = new Rig();
+		rig.settings = new HunterSettings(false, "bounty_hunter", SETTINGS.tiers(), SETTINGS.spawn(), 600, 180, 4.0);
+
+		assertFalse(rig.dispatcher.dispatchNow(rig.player));
+		assertEquals(0, rig.spawned.size());
+	}
+
 	// ---- capture and damage plumbing ----
 
 	@Test

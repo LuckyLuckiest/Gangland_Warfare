@@ -12,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSpawnLocator;
 import org.luckyraven.gangland.copsncrooks.hunter.LastReported;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.wanted.escape.PostEscapeSearch;
 import org.luckyraven.gangland.copsncrooks.wanted.report.CopCrimeReports;
@@ -54,7 +55,13 @@ public class HunterModuleConfig {
 
 	@Bean
 	public HunterSpawnLocator hunterSpawnLocator(HunterSettings.Loader settings, CopLoader copLoader) {
-		return HunterSpawnLocator.create(settings::get, copLoader::getLoadedProvider);
+		return HunterSpawnLocator.create(settings::get, () -> {
+			CopConfigProvider provider = copLoader.getLoadedProvider();
+
+			// cleared by CopLoader.clear() during a reload, until cops.yml loads again
+			if (provider == null) throw new IllegalStateException("cops.yml is not loaded");
+			return provider;
+		});
 	}
 
 	@Bean

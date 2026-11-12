@@ -154,6 +154,8 @@ public final class HunterDispatcher implements BeanLifecycle {
 
 			if (cooldownUntil.getOrDefault(id, 0L) > now) continue;
 
+			// ponytail: a sendPosse that finds no hidden spot starts no cooldown (noSpotNoPosseNoCooldown pins it), so the
+			// locator is retried every tick per eligible player; add a short back-off if that ever shows in a profile
 			int size = sizeFor(player, config);
 			if (size > 0) sendPosse(player, size, tipOf(id));
 		}
@@ -202,7 +204,12 @@ public final class HunterDispatcher implements BeanLifecycle {
 	private void steer(Posse posse) {
 		UUID id = posse.player.getUniqueId();
 
-		posse.hunters.removeIf(hunter -> !hunter.isValid());
+		posse.hunters.removeIf(hunter -> {
+			if (hunter.isValid()) return false;
+
+			dropFilter(hunter);
+			return true;
+		});
 		if (posse.hunters.isEmpty()) {
 			end(id, End.WIPED);
 			return;
@@ -229,6 +236,8 @@ public final class HunterDispatcher implements BeanLifecycle {
 			return;
 		}
 
+		// ponytail: lastKnown is null only when the tip's world unloaded mid-posse (T-1006); nothing to walk to, the posse
+		// idles until Give_Up_Seconds ends it. A stale tip is not re-validated each tick.
 		Location lastKnown = squad.lastKnownLocation();
 
 		for (CivilianNpc hunter : posse.hunters) {
@@ -332,15 +341,16 @@ public final class HunterDispatcher implements BeanLifecycle {
 	}
 
 	/**
-	 * {@code /glw hunter send}: a tier-1 sized posse now, ignoring cooldown, tier, heat and stars; still needs Citizens
-	 * and a spawn spot, and uses the player's own location as the tip when none was reported.
+	 * {@code /glw hunter send}: a tier-1 sized posse now, ignoring cooldown, tier, heat and stars; still needs
+	 * {@code Hunters.Enabled}, Citizens and a spawn spot, and uses the player's own location as the tip when none was reported.
 	 *
 	 * @return whether a posse went out
 	 */
 	public boolean dispatchNow(Player target) {
 		List<HunterSettings.Tier> tiers = settings.get().tiers();
 
-		if (!hooks.citizens().getAsBoolean() || tiers.isEmpty() || posses.containsKey(target.getUniqueId())) return false;
+		if (!settings.get().enabled() || !hooks.citizens().getAsBoolean() || tiers.isEmpty()
+		    || posses.containsKey(target.getUniqueId())) return false;
 
 		Location tip = tipOf(target.getUniqueId());
 
@@ -394,9 +404,7 @@ public final class HunterDispatcher implements BeanLifecycle {
 		if (line != null) hooks.tell().accept(posse.player, messages.format(line, Map.of()));
 
 		for (CivilianNpc hunter : posse.hunters) {
-			LivingEntity entity = hunter.getEntity();
-
-			if (entity != null) filters.remove(entity.getUniqueId());
+			dropFilter(hunter);
 			if (reason == End.QUIT || !hunter.isValid()) {
 				despawn(hunter);
 				continue;
@@ -405,6 +413,13 @@ public final class HunterDispatcher implements BeanLifecycle {
 			disarm(hunter);
 			retiring.add(new Retiree(hunter, posse.player));
 		}
+	}
+
+	/** Forgets the hunter's target filter; null-safe for a hunter whose entity is already gone. */
+	private void dropFilter(CivilianNpc hunter) {
+		LivingEntity entity = hunter.getEntity();
+
+		if (entity != null) filters.remove(entity.getUniqueId());
 	}
 
 	/** The hunter stops fighting: a filter that attacks nobody, no target, and COMBAT back to IDLE. */
@@ -420,6 +435,7 @@ public final class HunterDispatcher implements BeanLifecycle {
 		for (Posse posse : new ArrayList<>(posses.values())) {
 			if (!posse.hunters.remove(hunter)) continue;
 
+			dropFilter(hunter);
 			if (posse.hunters.isEmpty()) end(posse.player.getUniqueId(), End.WIPED);
 			return;
 		}

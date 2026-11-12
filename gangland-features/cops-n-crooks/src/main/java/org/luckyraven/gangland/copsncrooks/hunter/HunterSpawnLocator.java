@@ -125,11 +125,18 @@ public final class HunterSpawnLocator extends EntitySpawner<HunterSpawnLocator.N
 	/** A spot Min_Distance..Max_Distance from the target, out of every player's sight; null when none. */
 	@Nullable
 	public Location locate(Player target) {
-		return findHiddenSpawnLocation(target, loc -> true);
+		try {
+			return findHiddenSpawnLocation(target, loc -> true);
+		} catch (IllegalStateException exception) {
+			// cops.yml is mid-reload (HunterModuleConfig's provider supplier says so): no spot this tick, the next one retries
+			return null;
+		}
 	}
 
 	/** Whether the spot is out of sight of every online player. */
 	public boolean unseenByAll(Location at) {
+		// ponytail: players x retirees x per-player line-of-sight work, every tick; isOutOfSight is Keystone's, so the
+		// per-world part cannot be hoisted from here. Cap the posse size, or move the check upstream, if it shows in a profile
 		for (Player player : Bukkit.getOnlinePlayers()) {
 			if (!isOutOfSight(at, player)) {
 				return false;
