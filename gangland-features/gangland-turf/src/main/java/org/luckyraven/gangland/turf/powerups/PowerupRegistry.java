@@ -50,8 +50,7 @@ public final class PowerupRegistry {
 	 * @param minSearchZoneScale smallest multiplier on the police search radius, in (0, 1]
 	 */
 	public record PayrollLimits(double maxDispatchDelay, double minSearchZoneScale) {
-		// TDD stub: neutral (no clamping room); the payroll lane sets 3.0 / 0.25
-		public static final PayrollLimits DEFAULT = new PayrollLimits(1.0, 1.0);
+		public static final PayrollLimits DEFAULT = new PayrollLimits(3.0, 0.25);
 	}
 
 	private volatile PayrollLimits payrollLimits = PayrollLimits.DEFAULT;
