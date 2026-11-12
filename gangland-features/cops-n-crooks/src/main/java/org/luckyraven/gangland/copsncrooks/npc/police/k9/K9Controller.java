@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import net.citizensnpcs.api.npc.NPC;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +21,7 @@ import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 
 import java.util.HashMap;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +33,9 @@ import java.util.function.ToIntFunction;
 
 @CustomLog
 public class K9Controller {
+
+	private static final double HEEL_RADIUS     = 3.0;
+	private static final double CATCH_UP_RADIUS = 48.0;
 
 	private final JavaPlugin                         plugin;
 	private final Supplier<CopConfigProvider>        provider;
@@ -90,6 +95,7 @@ public class K9Controller {
 		if (unit != null) {
 			unit.dog().tick();
 			unit.dog().refreshBody();
+			runState(target, unit, s, clock.getAsLong());
 			return;
 		}
 		long now = clock.getAsLong();
@@ -124,8 +130,118 @@ public class K9Controller {
 		units.put(id, new K9Unit(group, handler, dog, now));
 		dogChase.put(id, group);
 		retryAt.remove(id);
-		log.debug("K9 {} state=heel handler={} dog={} at={},{},{}", target.getName(), handler.getNpc().getId(),
-		          npc.getId(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+		logState(target, units.get(id), at);
+	}
+
+	/** Exactly one state handler per tick: a transition inside a handler never runs the next handler. */
+	private void runState(Player target, K9Unit unit, K9Settings s, long now) {
+		LivingEntity dogBody     = unit.dog().getEntity();
+		LivingEntity handlerBody = unit.handler().getEntity();
+		if (dogBody == null || handlerBody == null) return;
+		Location dogAt     = dogBody.getLocation();
+		Location handlerAt = handlerBody.getLocation();
+		switch (unit.state()) {
+			case HEEL -> heelTick(target, unit, s, now, dogAt, handlerAt);
+			case ATTACK -> attackTick(target, unit, s, now, dogAt);
+			case RETURN -> returnTick(target, unit, now, dogAt, handlerAt);
+			case TRACK -> {
+				// c6: scent following
+			}
+		}
+	}
+
+	private void heelTick(Player target, K9Unit unit, K9Settings s, long now, Location dogAt, Location handlerAt) {
+		K9Dog  dog = unit.dog();
+		double d   = distance(dogAt, handlerAt);
+		if (d > HEEL_RADIUS) {
+			dog.navigateTo(handlerAt);
+		} else {
+			dog.pauseNavigation();
+		}
+		if (catchUp(unit, d, dogAt, handlerAt) || !unit.canSend(now)) return;
+		Location targetAt = target.getLocation();
+		if (distance(targetAt, handlerAt) > s.attackRange()) return;
+		if (!unit.handler().hasLineOfSight(target) && !dog.hasLineOfSight(target)) return;
+		if (!attackAllowed(target, unit.group(), s)) return;
+		unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
+		dog.setAngry(true);
+		radio.sayAs(unit.group(), unit.handler(), "K9_Attack", Map.of());
+		logState(target, unit, dogAt);
+	}
+
+	private void attackTick(Player target, K9Unit unit, K9Settings s, long now, Location dogAt) {
+		K9Dog dog = unit.dog();
+		if (!target.isOnline() || target.isInsideVehicle() || levelOf.applyAsInt(target) <= 0 || cuffing(unit.group())
+		    || !downed.isAttackable(target)) {
+			recall(target, unit, now, dogAt);
+			return;
+		}
+		Location targetAt = target.getLocation();
+		if (!sameWorld(dogAt, targetAt)) return;
+		dog.pursue(target, null, s.attackRange());
+		if (dogAt.distance(targetAt) <= dog.biteReach() && dog.canAttack()) {
+			dog.attackEntity(target);
+			unit.answer(dogAt, now);
+			log.debug("K9 {} bite", target.getName());
+		}
+	}
+
+	private void returnTick(Player target, K9Unit unit, long now, Location dogAt, Location handlerAt) {
+		K9Dog dog = unit.dog();
+		dog.setAngry(false);
+		double d = distance(dogAt, handlerAt);
+		if (d <= HEEL_RADIUS) {
+			unit.answer(dogAt, now);
+			boolean wasWorried = unit.worried();
+			unit.back(now);
+			if (wasWorried) radio.sayAs(unit.group(), unit.handler(), "K9_Back", Map.of());
+			logState(target, unit, dogAt);
+			return;
+		}
+		dog.navigateTo(handlerAt);
+		catchUp(unit, d, dogAt, handlerAt);
+	}
+
+	/** Teleports a dog more than {@link #CATCH_UP_RADIUS} away when neither body is watched. */
+	private boolean catchUp(K9Unit unit, double d, Location dogAt, Location handlerAt) {
+		if (d <= CATCH_UP_RADIUS || spawns.watched(dogAt) || spawns.watched(handlerAt)) return false;
+		LivingEntity body = unit.dog().getEntity();
+		if (body == null) return false;
+		body.teleport(handlerAt);
+		return true;
+	}
+
+	private void recall(Player target, K9Unit unit, long now, Location dogAt) {
+		unit.recall(now);
+		radio.sayAs(unit.group(), unit.handler(), "K9_Recall", Map.of());
+		logState(target, unit, dogAt);
+	}
+
+	private boolean attackAllowed(Player target, CopGroup group, K9Settings s) {
+		return levelOf.applyAsInt(target) >= s.minLevel() && !copManager.isSearching(target.getUniqueId())
+		       && !group.isCeaseFire() && !group.isStandoff(radio.now()) && !cuffing(group) && downed.isAttackable(target);
+	}
+
+	private static boolean cuffing(CopGroup group) {
+		for (CopNpc cop : group.getCops()) {
+			if (cop.isValid() && cop.getCurrentState() == CopState.CUFFING) return true;
+		}
+		return false;
+	}
+
+	private static boolean sameWorld(Location a, Location b) {
+		return a.getWorld() != null && a.getWorld() == b.getWorld();
+	}
+
+	/** Distance in blocks, infinite across worlds (Location.distance throws there). */
+	private static double distance(Location a, Location b) {
+		return sameWorld(a, b) ? a.distance(b) : Double.MAX_VALUE;
+	}
+
+	private void logState(Player target, K9Unit unit, Location at) {
+		log.debug("K9 {} state={} handler={} dog={} at={},{},{}", target.getName(),
+		          unit.state().name().toLowerCase(Locale.ROOT), unit.handler().getNpc().getId(),
+		          unit.dog().getNpc().getId(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 
 	public void second() {
