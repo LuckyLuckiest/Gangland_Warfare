@@ -888,7 +888,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	/**
 	 * 0.23.0 Cops.Chopper. An absent {@code Parts} list is the three DEFAULT parts; a present one is parsed and any part
 	 * outside the helicopter box is dropped with one warning. If nothing survives (empty list or all dropped), the DEFAULT
-		 * parts are used so the chopper is never invisible.
+	 * parts are used so the chopper is never invisible.
 	 */
 	private ChopperSettings parseChopperSettings(@Nullable NodeReader cops, ConfigReport report) {
 		ChopperSettings defaults = ChopperSettings.DEFAULT;
@@ -898,6 +898,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		List<MappingNode> partSections = chopperReader.get("Parts").asList().ofMappings().orNull();
 		List<ChopperSettings.Part> parsed = partSections == null ? List.of() : parseChopperParts(partSections, report);
 		List<ChopperSettings.Part> parts  = parsed.isEmpty() ? defaults.parts() : parsed;
+		// DECISIONS-DEFAULTED (D-23-30): Bark_Radius floor 0.5 lives in K9Settings, not here; negative Second_Min_Level
+		// becomes 0 in the ChopperSettings record; empty or all-dropped Parts fall back to ChopperSettings.DEFAULT.
 		return new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
 		                           chopperReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
 		                           chopperReader.get("Second_Min_Level").asInt().orDefault(defaults.secondMinLevel()),
@@ -923,7 +925,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 			double     up              = part.get("Up").asDouble().orDefault(0.0);
 			double     forward         = part.get("Forward").asDouble().orDefault(0.0);
 			boolean    small           = part.get("Small").asBool().orDefault(false);
-			if (Math.abs(right) > 1.5 || Math.abs(forward) > 1.5 || Math.abs(up) > 1.0) {
+			if (Double.isNaN(right) || Double.isNaN(up) || Double.isNaN(forward)
+			    || Math.abs(right) > 1.5 || Math.abs(forward) > 1.5 || Math.abs(up) > 1.0) {
 				report.add(Severity.WARNING, section.location(), "Cops.Chopper.Parts",
 				           "part " + material + " at Right " + right + " Up " + up + " Forward " + forward
 				           + " is outside the chopper box (1.5 wide, 1.0 high), dropped", "config.range");
