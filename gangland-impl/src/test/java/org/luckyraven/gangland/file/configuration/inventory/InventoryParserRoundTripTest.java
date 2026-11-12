@@ -362,6 +362,26 @@ class InventoryParserRoundTripTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 P-BAIL-3: phone.yml has a 'Bail a friend' button whose anvil asks for a Name and runs /glw bail")
+	void phone_bailAFriendButton() throws IOException {
+		java.util.concurrent.atomic.AtomicReference<org.luckyraven.gangland.menu.condition.ConditionalSlotData.AnvilAction> opened =
+				new java.util.concurrent.atomic.AtomicReference<>();
+		InventoryBuilder.setAnvilLauncher((pl, ph, p, action) -> opened.set(action));
+
+		registerAndBuild("phone", menu -> {
+			assertNotNull(menu.bukkitInventory().getItem(29), "slot 29 (Bail a friend) must hold an item");
+			assertEquals(Material.IRON_BARS, menu.bukkitInventory().getItem(29).getType());
+
+			menu.dispatchClick(clickEvent(menu, 29), player);
+
+			assertNotNull(opened.get(), "clicking Bail a friend must open the anvil");
+			assertEquals("Bail a friend", opened.get().title());
+			assertEquals("Name", opened.get().text());
+			assertEquals("/glw bail %gangland_anvil_output%", opened.get().successCommand());
+		});
+	}
+
+	@Test
 	@DisplayName("openInventoryForPlayer tells the player when Permission denies the open, not just the server log")
 	void openInventoryForPlayer_permissionDenied_notifiesPlayer() throws IOException {
 		// phone.yml declares Permission: gangland.inventory.phone (unrelated to the other tests' default

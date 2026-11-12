@@ -283,7 +283,9 @@ public class CopsNCrooksModuleConfig {
 	@Bean
 	public BailService bailService(DetainmentService detainmentService, DetainmentRegistry detainmentRegistry,
 	                               DetainmentCostsContract costs, DetainmentEconomyContract economy,
-	                               ReleasePipeline releasePipeline, DetainmentSoundContract sounds) {
+	                               ReleasePipeline releasePipeline, DetainmentSoundContract sounds,
+	                               DetainmentSettings detainmentSettings) {
+		// 0.22.0 bail: TDD stub, the green chunk passes detainmentSettings::getFriendBail and a CooldownService
 		return new BailService(detainmentService, detainmentRegistry, costs, economy, releasePipeline, sounds);
 	}
 

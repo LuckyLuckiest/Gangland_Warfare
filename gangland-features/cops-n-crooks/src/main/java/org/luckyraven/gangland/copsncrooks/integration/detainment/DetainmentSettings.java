@@ -4,6 +4,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
+import org.luckyraven.gangland.copsncrooks.detainment.settings.FriendBailSettings;
 import org.luckyraven.gangland.copsncrooks.detainment.settings.RescueSettings;
 import org.luckyraven.gangland.copsncrooks.detainment.settings.SurrenderSettings;
 import org.luckyraven.gangland.file.configuration.MovedSetting;
@@ -59,6 +60,8 @@ public final class DetainmentSettings implements FileInitializer {
 	private int               lockpickTapWeight = 2;
 	private double            lockpickSnapChance = 0.05;
 	private RescueSettings    rescue = new RescueSettings(true, 3, 1);
+	// 0.22.0 bail: Detainment.Bail.Friend, read straight from detainment.yml (TDD stub: initialize() does not read it yet)
+	private FriendBailSettings friendBail = FriendBailSettings.DEFAULT;
 
 	public DetainmentSettings(FileManager fileManager) {
 		this.fileManager = fileManager;

@@ -77,6 +77,17 @@ public class CommandMessages extends LocalizedModuleYaml {
 		CUFF_RELEASED("Cuff.Released", "&aReleased &f%target%&a from handcuffs.", Style.COMMAND),
 		CUFF_ALREADY_CUFFED("Cuff.Already_Cuffed", "&cThis player is already cuffed!", Style.ERROR),
 		CUFF_NOT_CUFFED("Cuff.Not_Cuffed", "&cThis player is not handcuffed!", Style.ERROR),
+		// 0.22.0 /glw bail <player> (TDD stub: fallbacks and YAML text are filled by the green chunk)
+		BAIL_PAID("Bail.Paid", "&cTDD stub Bail.Paid", Style.ERROR),
+		BAIL_RECEIVED("Bail.Received", "&cTDD stub Bail.Received", Style.ERROR),
+		BAIL_SELF("Bail.Self", "&cTDD stub Bail.Self", Style.ERROR),
+		BAIL_TARGET_NOT_JAILED("Bail.Target_Not_Jailed", "&cTDD stub Bail.Target_Not_Jailed", Style.ERROR),
+		BAIL_PAYER_RESTRAINED("Bail.Payer_Restrained", "&cTDD stub Bail.Payer_Restrained", Style.ERROR),
+		BAIL_COOLDOWN("Bail.Cooldown", "&cTDD stub Bail.Cooldown", Style.ERROR),
+		BAIL_TARGET_CAP("Bail.Target_Cap", "&cTDD stub Bail.Target_Cap", Style.ERROR),
+		BAIL_INSUFFICIENT_FUNDS("Bail.Insufficient_Funds", "&cTDD stub Bail.Insufficient_Funds", Style.ERROR),
+		BAIL_ECONOMY_ERROR("Bail.Economy_Error", "&cTDD stub Bail.Economy_Error", Style.ERROR),
+		BAIL_DISABLED("Bail.Disabled", "&cTDD stub Bail.Disabled", Style.ERROR),
 		// 0.20.0 /glw cop item (TDD stub: fallbacks and YAML text are filled by the green chunk)
 		ITEM_GIVEN("Item.Given", "&aGave &f%item%&a to &f%target%&a.", Style.COMMAND),
 		ITEM_UNKNOWN("Item.Unknown", "&cUnknown item &f%item%&c. Items: &f%items%", Style.ERROR),
