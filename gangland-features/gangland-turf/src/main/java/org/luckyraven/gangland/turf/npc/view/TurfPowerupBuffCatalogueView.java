@@ -185,7 +185,7 @@ public final class TurfPowerupBuffCatalogueView implements Panel<TurfPowerupFlow
 			case FASTER_REINFORCEMENTS -> messages.text("Quartermaster.Effect_Reinforcements",
 			                                            "&fReplacements arrive &a%percent%% &fsooner",
 			                                            "percent", less);
-			case CAPTURE_DEFENSE_BONUS -> null;
+			case CAPTURE_DEFENSE_BONUS, DISPATCH_DELAY, SEARCH_ZONE_SCALE -> null; // TDD stub: payroll lane words the last two
 		};
 	}
 

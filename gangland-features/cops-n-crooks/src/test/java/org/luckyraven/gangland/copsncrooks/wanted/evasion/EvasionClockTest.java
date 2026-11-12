@@ -1319,4 +1319,54 @@ class EvasionClockTest {
 		tickSeconds(1);
 		assertEquals(EvasionState.SEARCHING, clock.snapshot(id).state());
 	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a radius scale of 0.75 for the player shrinks the search zone from 60 to 45")
+	void searchRadiusScaledByPayroll() {
+		clock.setRadiusScale(p -> p == player ? 0.75 : 1.0);
+		unseenMs = 3_000;
+
+		tickSeconds(1);
+
+		WantedEvasionStateEvent e = states().get(0);
+		assertEquals(EvasionState.SEARCHING, e.getState());
+		assertEquals(45.0, e.getZoneRadius());
+		assertEquals(centre, e.getZoneCentre());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the shrunk radius also shows on the EVADED event (40 -> 30)")
+	void searchRadiusScaled_onTheEvadedEvent() {
+		clock.setRadiusScale(p -> 0.75);
+		unseenMs = 10_000;
+
+		tickSeconds(21);
+
+		WantedEvasionStateEvent last = states().get(states().size() - 1);
+		assertEquals(EvasionState.EVADED, last.getState());
+		assertEquals(30.0, last.getZoneRadius());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a bad scale (zero) counts as 1.0, the radius stays the unscaled 60")
+	void badRadiusScale_countsAsOne() {
+		clock.setRadiusScale(p -> 0.0);
+		unseenMs = 3_000;
+
+		tickSeconds(1);
+
+		assertEquals(60.0, states().get(0).getZoneRadius());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a scale reset with null leaves the radius the unscaled 60")
+	void radiusScaleResetWithNull_isUnchanged() {
+		clock.setRadiusScale(p -> 0.5);
+		clock.setRadiusScale(null);
+		unseenMs = 3_000;
+
+		tickSeconds(1);
+
+		assertEquals(60.0, states().get(0).getZoneRadius());
+	}
 }

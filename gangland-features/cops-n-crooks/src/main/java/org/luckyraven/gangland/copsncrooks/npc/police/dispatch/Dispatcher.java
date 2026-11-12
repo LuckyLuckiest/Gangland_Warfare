@@ -11,6 +11,7 @@ import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 
 import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 
 import static java.util.Objects.requireNonNullElse;
 
@@ -28,6 +29,17 @@ public final class Dispatcher {
 	public Dispatcher(StationRegistry stations, Supplier<CopConfigProvider> config) {
 		this.stations = stations;
 		this.config   = config;
+	}
+
+	/** TDD stub (0.22.0 payroll): the scale is stored but not yet applied; null = no scale. */
+	private volatile ToDoubleFunction<Player> etaScale = player -> 1.0;
+
+	/**
+	 * Multiplier on a plan's ETA for a target (precinct payroll, 0.22.0). Non-finite or non-positive results count as
+	 * 1.0; {@code null} restores the default (always 1.0).
+	 */
+	public void setEtaScale(@Nullable ToDoubleFunction<Player> etaScale) {
+		this.etaScale = etaScale == null ? player -> 1.0 : etaScale;
 	}
 
 	/** The station a unit leaves from ({@code null} = the ring around the target) and its ETA in ms. */
