@@ -13,6 +13,7 @@ import org.luckyraven.keystone.persistence.config.NodeReader;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -51,7 +52,12 @@ public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, 
 	                                                                      new Spike(4, 30, 5, "TRIPWIRE", 0.5, 50, 60));
 
 	public RoadblockSettings {
-		roadMaterials = roadMaterials == null ? List.of() : List.copyOf(roadMaterials);
+		roadMaterials = roadMaterials == null ? List.of() : List.copyOf(roadMaterials.stream()
+		                                                                       .filter(Objects::nonNull)
+		                                                                       .map(name -> name.trim()
+		                                                                                        .toUpperCase(Locale.ROOT))
+		                                                                       .filter(name -> !name.isEmpty())
+		                                                                       .toList());
 	}
 
 	/** Reads the file root ({@code Roadblock} below it); a null root, or a missing block or key, is the default. */
