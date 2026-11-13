@@ -134,5 +134,13 @@
 	"hunter_send": {
 		"usage": "/glw hunter send <player>",
 		"description": "Sends a bounty hunter posse after a player now (admin test)."
+	},
+	"hunter_license": {
+		"usage": "/glw hunter license",
+		"description": "Buys a bounty hunter licence or shows when yours expires."
+	},
+	"hunter_contracts": {
+		"usage": "/glw hunter contracts",
+		"description": "Lists the bounty contracts you can take."
 	}
 }
