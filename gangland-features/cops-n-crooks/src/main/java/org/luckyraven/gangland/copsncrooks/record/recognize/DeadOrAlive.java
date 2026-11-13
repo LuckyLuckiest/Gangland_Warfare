@@ -127,6 +127,12 @@ public class DeadOrAlive implements BeanLifecycle {
 				continue;
 			}
 
+			// A group cop hunting another player must not be forced onto this one
+			UUID target = cop.getTargetPlayerId();
+			if (target != null && !target.equals(id)) {
+				continue;
+			}
+
 			boolean wasForced = cop.isCombatForced();
 			cop.setCombatForced(true);
 			if (!wasForced) {
