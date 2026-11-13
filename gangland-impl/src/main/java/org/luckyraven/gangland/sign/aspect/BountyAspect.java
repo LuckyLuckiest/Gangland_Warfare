@@ -59,6 +59,8 @@ public class BountyAspect implements SignAspect {
 
 				yield result.paid() ? AspectResult.success(result.rawText()) : AspectResult.failure(result.rawText());
 			}
+			// ponytail: placeholder until the poster board is wired; a POSTER sign does nothing on click for now.
+			case POSTER -> AspectResult.failure(Messages.SIGN_INVALID.toString(Messages.Type.NO_CHANGE));
 		};
 	}
 
