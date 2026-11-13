@@ -3,6 +3,7 @@ package org.luckyraven.gangland.copsncrooks.config;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.GangHeatMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.GangHeatMeter;
 import org.luckyraven.gangland.copsncrooks.wanted.gangheat.GangHeatSettings;
@@ -12,6 +13,7 @@ import org.luckyraven.gangland.copsncrooks.wanted.gangheat.TurfOwnerLookup.TurfP
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.WantedCause;
+import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.data.gang.GangMembership;
 import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.gangland.turf.task.TurfIncomeDistributor;
@@ -59,9 +61,11 @@ public class GangHeatModuleConfig {
 	@Bean
 	public RaidService.Hooks raidHooks(GangMembership gangs, TurfOwnerLookup lookup,
 	                                   @Qualifier("online") UserManager<Player> users, GangHeatMessages messages,
-	                                   TurfIncomeDistributor distributor) {
+	                                   TurfIncomeDistributor distributor, DetainmentService detainment,
+	                                   WantedStars wantedStars) {
 		return hooks(gangs, lookup, users, messages,
-		             (turfId, untilMillis) -> distributor.pauseIncome(turfId, untilMillis), Bukkit::getPlayer);
+		             (turfId, untilMillis) -> distributor.pauseIncome(turfId, untilMillis), Bukkit::getPlayer,
+		             detainment::isJailed, wantedStars::startDecayClock);
 	}
 
 	@Bean
@@ -104,7 +108,7 @@ public class GangHeatModuleConfig {
 			@Override
 			public boolean inside(UUID player, int turfId) {
 				Player online = players.apply(player);
-				return online != null && lookup.at(online.getLocation()).filter(turf -> turf.turfId() == turfId).isPresent();
+				return online != null && !jailed.test(online) && lookup.at(online.getLocation()).filter(turf -> turf.turfId() == turfId).isPresent();
 			}
 
 			@Override
@@ -117,7 +121,11 @@ public class GangHeatModuleConfig {
 			public void raiseWanted(UUID player, int stars) {
 				User<Player> user = userOf(player, users, players);
 				if (user != null) {
+					int before = user.getWanted().getLevel();
 					user.getWanted().setLevel(stars, WantedCause.RAID);
+					if (user.getWanted().getLevel() > before) {
+						raised.accept(user);
+					}
 				}
 			}
 

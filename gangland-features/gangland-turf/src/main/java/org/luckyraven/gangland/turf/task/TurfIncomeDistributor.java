@@ -152,6 +152,7 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 			owned.computeIfAbsent(gang.getId(), id -> new ArrayList<>()).add(turf);
 		}
 		long now = clock.getAsLong();
+		pausedUntil.values().removeIf(until -> until <= now);
 		for (Map.Entry<Integer, List<Turf>> entry : owned.entrySet()) {
 			payGang(owners.get(entry.getKey()), entry.getValue(), now);
 		}
