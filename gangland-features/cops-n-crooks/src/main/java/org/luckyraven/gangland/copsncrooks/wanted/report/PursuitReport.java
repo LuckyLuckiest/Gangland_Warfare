@@ -10,6 +10,7 @@ import org.luckyraven.gangland.core.wanted.Wanted;
 import org.luckyraven.gangland.core.wanted.WantedCause;
 import org.luckyraven.gangland.file.configuration.Settings;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,7 +50,7 @@ public final class PursuitReport {
 	}
 
 	/**
-	 * Header, Ending, Duration, Peak, Cops_Down, Busts, Cost; {@code heat} is the sum of the chase's ledger crimes. Later
+	 * Header, Ending, Duration, Peak, Cops_Down, Busts, Cost, then Breakers when &gt; 0 (always last); {@code heat} is the sum of the chase's ledger crimes. Later
 	 * releases append lines (Clean getaway XP).
 	 */
 	public static List<String> lines(ChaseArc arc, WantedCause cause, @Nullable ArrestOrigin origin, double heat,
@@ -59,7 +60,7 @@ public final class PursuitReport {
 		double cost  = settings.perCopDown() * arc.copsDown() + settings.perHeat() * heat;
 		// ponytail: whole-dollar grouped figure, not Settings.formatAmount (compact 6.5K) - the rundown shows the full sum.
 
-		return List.of(
+		List<String> lines = new ArrayList<>(List.of(
 				messages.format(Key.REPORT_HEADER, Map.of()),
 				messages.format(Key.REPORT_ENDING,
 				                Map.of("ending", messages.format(ending(cause, origin), Map.of()))),
@@ -68,6 +69,12 @@ public final class PursuitReport {
 				messages.format(Key.REPORT_COPS_DOWN, Map.of("count", String.valueOf(arc.copsDown()))),
 				messages.format(Key.REPORT_BUSTS, Map.of("count", String.valueOf(arc.busts()))),
 				messages.format(Key.REPORT_COST, Map.of("money_symbol", Settings.getMoneySymbol(), "amount",
-				                                        String.format(Locale.ROOT, "%,d", Math.round(cost)))));
+				                                        String.format(Locale.ROOT, "%,d", Math.round(cost))))));
+
+		// 0.22.0 breakers: always the last line, only when one was fired
+		if (arc.breakers() > 0) {
+			lines.add(messages.format(Key.REPORT_BREAKERS, Map.of("count", String.valueOf(arc.breakers()))));
+		}
+		return lines;
 	}
 }

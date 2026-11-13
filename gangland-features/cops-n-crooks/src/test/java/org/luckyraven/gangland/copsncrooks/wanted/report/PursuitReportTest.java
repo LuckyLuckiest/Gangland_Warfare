@@ -165,4 +165,46 @@ class PursuitReportTest {
 
 		assertTrue(lines.get(3).contains("★★★★"), lines.get(3));
 	}
+
+	@Test
+	@DisplayName("0.22.0 breakers: the Breakers line is appended LAST (after Cost) only when n > 0; with 0 the seven default lines are unchanged")
+	void breakerLineOnlyWhenPositive() {
+		ChaseArc arc = startChase(2);
+
+		List<String> none = PursuitReport.lines(arc, WantedCause.EVASION, null, 0, settings, messages, arcs.now());
+
+		assertEquals(7, none.size());
+
+		arcs.breaker(id);
+		List<String> one = PursuitReport.lines(arc, WantedCause.EVASION, null, 0, settings, messages, arcs.now());
+
+		assertEquals(8, one.size(), "Breakers 1 adds one line");
+		assertEquals(none, one.subList(0, 7), "the seven default lines are untouched");
+		assertTrue(plain(one.get(6)).startsWith("Cost"), one.get(6));
+		assertTrue(plain(one.get(7)).contains("Breakers") && plain(one.get(7)).endsWith("1"), one.get(7));
+
+		arcs.breaker(id);
+		List<String> two = PursuitReport.lines(arc, WantedCause.EVASION, null, 0, settings, messages, arcs.now());
+
+		assertEquals(8, two.size());
+		assertTrue(plain(two.get(7)).endsWith("2"), two.get(7));
+	}
+
+	@Test
+	@DisplayName("0.22.0 breakers: Cops down, Cuffed and Cost keep their positions when the Breakers line is present")
+	void breakerLineKeepsTheOtherPositions() {
+		ChaseArc arc = startChase(4);
+		arcs.copDown(id);
+		arcs.bust(id);
+		arcs.breaker(id);
+
+		List<String> lines = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                         messages, arcs.now());
+
+		assertEquals(8, lines.size());
+		assertTrue(plain(lines.get(4)).contains("Cops down") && plain(lines.get(4)).endsWith("1"), lines.get(4));
+		assertTrue(plain(lines.get(5)).contains("cuffed") && plain(lines.get(5)).endsWith("1"), lines.get(5));
+		assertTrue(plain(lines.get(6)).startsWith("Cost"), lines.get(6));
+		assertTrue(plain(lines.get(7)).contains("Breakers"), lines.get(7));
+	}
 }

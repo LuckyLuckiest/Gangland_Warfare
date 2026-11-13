@@ -33,3 +33,8 @@ Disguise:
    # Se dice una vez cuando ningún policía te ha visto durante la memoria; %suspect% es lo que buscan, %changes% cuántas
    # piezas deben ser distintas con tus estrellas
    Lost: "&eLa policía te ha perdido. Busca a: &7%suspect%&e. Deben ser distintos %changes% de: cabeza, pecho, piernas, botas, a pie / en auto."
+
+# 0.22.0 breakers: derrumbes provocados durante una persecución
+Pursuit_Report:
+   # Derrumbes que provocaste en la persecución; %count% es cuántos
+   Breakers: "&7Derrumbes: &f%count%"
