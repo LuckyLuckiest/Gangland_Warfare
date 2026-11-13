@@ -4,10 +4,12 @@ import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +47,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -114,6 +117,12 @@ class JailbreakListenerTest {
 		when(event.getPlayer()).thenReturn(player);
 		when(event.getAction()).thenReturn(action);
 		when(event.getClickedBlock()).thenReturn(clicked);
+		return event;
+	}
+
+	private PlayerInteractEvent clickWith(Action action, Block clicked, EquipmentSlot hand) {
+		PlayerInteractEvent event = click(action, clicked);
+		when(event.getHand()).thenReturn(hand);
 		return event;
 	}
 
@@ -192,10 +201,12 @@ class JailbreakListenerTest {
 		Block stone = mock(Block.class);
 		when(service.isWall(player, stone)).thenReturn(false);
 
-		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, stone));
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, stone);
+		listener.onInteract(event);
 
 		verify(service).isWall(player, stone);
 		verify(service, never()).interact(any(), any(), any());
+		verify(event, never()).setUseItemInHand(any());
 		verifyNoInteractions(pipeline, crimes);
 		assertTrue(actionBars.isEmpty());
 	}
@@ -206,9 +217,11 @@ class JailbreakListenerTest {
 		Block bricksOutside = mock(Block.class);
 		when(service.isWall(player, bricksOutside)).thenReturn(false);
 
-		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, bricksOutside));
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, bricksOutside);
+		listener.onInteract(event);
 
 		verify(service, never()).interact(any(), any(), any());
+		verify(event, never()).setUseItemInHand(any());
 		verifyNoInteractions(pipeline, crimes);
 	}
 
@@ -217,11 +230,13 @@ class JailbreakListenerTest {
 	void noLockpick_nothing() {
 		lockpicks.when(() -> Lockpicks.has(player)).thenReturn(false);
 
-		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, wall));
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, wall);
+		listener.onInteract(event);
 
 		verify(service, never()).interact(any(), any(), any());
 		verifyNoInteractions(pipeline, crimes);
 		assertTrue(actionBars.isEmpty());
+		verify(event, never()).setUseItemInHand(any());
 	}
 
 	@Test
@@ -229,20 +244,24 @@ class JailbreakListenerTest {
 	void notJailed_nothing() {
 		when(detainment.isJailed(player)).thenReturn(false);
 
-		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, wall));
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, wall);
+		listener.onInteract(event);
 
 		verifyNoInteractions(service, pipeline, crimes);
+		verify(event, never()).setUseItemInHand(any());
 	}
 
 	@Test
 	@DisplayName("only a right click on a block counts: left click, air click and a missing block do nothing")
 	void otherActions_nothing() {
-		listener.onInteract(click(Action.LEFT_CLICK_BLOCK, wall));
-		listener.onInteract(click(Action.RIGHT_CLICK_AIR, null));
-		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, null));
-		listener.onInteract(click(Action.PHYSICAL, wall));
+		List<PlayerInteractEvent> events = List.of(click(Action.LEFT_CLICK_BLOCK, wall),
+		                                           click(Action.RIGHT_CLICK_AIR, null),
+		                                           click(Action.RIGHT_CLICK_BLOCK, null),
+		                                           click(Action.PHYSICAL, wall));
+		events.forEach(listener::onInteract);
 
 		verifyNoInteractions(service, pipeline, crimes);
+		events.forEach(event -> verify(event, never()).setUseItemInHand(any()));
 	}
 
 	@Test
@@ -252,8 +271,10 @@ class JailbreakListenerTest {
 		settings = new JailSettings(true, false, on.quarry(), on.commissary(), on.yard(),
 		                            new JailSettings.Jailbreak(false, "CRACKED_STONE_BRICKS", 8, true));
 
-		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, wall));
+		PlayerInteractEvent off = click(Action.RIGHT_CLICK_BLOCK, wall);
+		listener.onInteract(off);
 		verifyNoInteractions(service, pipeline, crimes);
+		verify(off, never()).setUseItemInHand(any());
 
 		settings = on;
 		result(Outcome.STARTED, 8);
@@ -269,6 +290,92 @@ class JailbreakListenerTest {
 		listener.onInteract(click(Action.RIGHT_CLICK_BLOCK, wall));
 
 		verify(service).interact(playerId, wall.getLocation(), standing);
+	}
+
+	@Test
+	@DisplayName("the lockpick is a tripwire hook: all four outcomes deny the item use so the click cannot place it")
+	void everyOutcomeDeniesItemUse() {
+		for (Outcome outcome : Outcome.values()) {
+			PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, wall);
+			result(outcome, outcome == Outcome.DONE ? 0 : 5);
+
+			listener.onInteract(event);
+
+			verify(event).setUseItemInHand(Event.Result.DENY);
+		}
+	}
+
+	@Test
+	@DisplayName("DONE with the lockpick already gone still denies the item use (nothing is placed)")
+	void doneWithoutLockpickStillDenies() {
+		result(Outcome.DONE, 0);
+		lockpicks.when(() -> Lockpicks.consumeOne(player)).thenReturn(false);
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, wall);
+
+		listener.onInteract(event);
+
+		verify(event).setUseItemInHand(Event.Result.DENY);
+	}
+
+	@Test
+	@DisplayName("the item use is denied before the service is asked (so a throwing service cannot leak a placement)")
+	void denyComesBeforeService() {
+		result(Outcome.HOLDING, 5);
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, wall);
+
+		listener.onInteract(event);
+
+		InOrder order = inOrder(event, service);
+		order.verify(event).setUseItemInHand(Event.Result.DENY);
+		order.verify(service).interact(any(UUID.class), any(Location.class), any(Location.class));
+	}
+
+	@Test
+	@DisplayName("the block use itself is not cancelled: only the item use is denied")
+	void blockUseNotCancelled() {
+		result(Outcome.HOLDING, 5);
+		PlayerInteractEvent event = click(Action.RIGHT_CLICK_BLOCK, wall);
+
+		listener.onInteract(event);
+
+		verify(event, never()).setCancelled(true);
+		verify(event, never()).setUseInteractedBlock(any());
+	}
+
+	@Test
+	@DisplayName("one right click fires the main-hand and the off-hand event: the hold counts it once")
+	void offHandDuplicateCountsOnce() {
+		result(Outcome.HOLDING, 5);
+		PlayerInteractEvent main = clickWith(Action.RIGHT_CLICK_BLOCK, wall, EquipmentSlot.HAND);
+		PlayerInteractEvent off  = clickWith(Action.RIGHT_CLICK_BLOCK, wall, EquipmentSlot.OFF_HAND);
+
+		listener.onInteract(main);
+		listener.onInteract(off);
+
+		verify(service, times(1)).interact(any(UUID.class), any(Location.class), any(Location.class));
+		assertEquals(1, actionBars.size(), "one progress line per click");
+	}
+
+	@Test
+	@DisplayName("the off-hand event of a wall click still denies the item use (a lockpick in the off hand is not placed)")
+	void offHandStillDenies() {
+		PlayerInteractEvent off = clickWith(Action.RIGHT_CLICK_BLOCK, wall, EquipmentSlot.OFF_HAND);
+
+		listener.onInteract(off);
+
+		verify(off).setUseItemInHand(Event.Result.DENY);
+		verify(service, never()).interact(any(), any(), any());
+		verifyNoInteractions(pipeline, crimes);
+	}
+
+	@Test
+	@DisplayName("an off-hand DONE cannot finish the break-out twice: the pipeline and the crime are not reached")
+	void offHandNeverReleases() {
+		result(Outcome.DONE, 0);
+
+		listener.onInteract(clickWith(Action.RIGHT_CLICK_BLOCK, wall, EquipmentSlot.OFF_HAND));
+
+		verifyNoInteractions(pipeline, crimes);
 	}
 
 	@Test
