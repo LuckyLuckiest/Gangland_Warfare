@@ -244,4 +244,12 @@ class QuarryListenerTest {
 		assertTrue(event.isCancelled());
 		verify(quarry, never()).credit(any(UUID.class));
 	}
+
+	@Test
+	@DisplayName("M4: a player quitting has his quarry allowance forgotten, so the ledger map cannot grow")
+	void quitForgetsTheLedger() {
+		listener.onQuit(new org.bukkit.event.player.PlayerQuitEvent(player, "bye"));
+
+		verify(quarry).forget(playerId);
+	}
 }

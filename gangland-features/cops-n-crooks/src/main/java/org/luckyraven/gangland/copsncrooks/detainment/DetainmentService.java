@@ -48,6 +48,15 @@ public class DetainmentService {
 		this.blindInJail = blindInJail;
 	}
 
+	/** 0.22.0 jail judge-fix r1 skeleton: whether a jailed player may start digging this block (own-jail quarry). */
+	public void setQuarryDig(java.util.function.BiPredicate<Player, org.bukkit.block.Block> quarryDig) {
+	}
+
+	/** Skeleton, always false until the fix lands. */
+	public boolean canDigQuarry(Player player, org.bukkit.block.Block block) {
+		return false;
+	}
+
 	public DetainmentState getState(Player player) {
 		return getState(player.getUniqueId());
 	}

@@ -1,5 +1,8 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
 import org.luckyraven.gangland.copsncrooks.jail.JailConfigLoader;
 import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
+import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailSettings;
 import org.luckyraven.gangland.copsncrooks.jail.JailTestSupport;
 import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
@@ -25,6 +29,8 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
@@ -132,6 +138,10 @@ class JailModuleConfigTest {
 		when(container.getInstance(CommissaryView.class)).thenReturn(commissary);
 		when(container.getInstance(JailConfigLoader.class)).thenReturn(loader);
 		when(loader.get()).thenReturn(JailTestSupport.settings(false, 5, 0.5, 1000L));
+		JailRegistry jailRegistry = new JailRegistry();
+		JailVolumes  volumes      = new JailTestSupport().volumes;
+		when(container.getInstance(JailRegistry.class)).thenReturn(jailRegistry);
+		when(container.getInstance(JailVolumes.class)).thenReturn(volumes);
 
 		new JailModuleConfig(mock(JavaPlugin.class), container).installJail();
 
@@ -142,5 +152,60 @@ class JailModuleConfigTest {
 
 		when(loader.get()).thenReturn(JailTestSupport.settings(true, 5, 0.5, 1000L));
 		assertTrue(blind.getValue().getAsBoolean(), "the switch is read live from the loader");
+	}
+
+	@Test
+	@DisplayName("installJail hands DetainmentService a quarryDig predicate: own jail's quarry volume and a quarry material only")
+	@SuppressWarnings("rawtypes")
+	void installJailWiresTheQuarryDigPredicate() {
+		JailTestSupport support = new JailTestSupport();
+		support.regions.create("jail-1-quarry", support.at(0, 60, 0), support.at(10, 70, 10), "jail_quarry");
+		JailRegistry jails = new JailRegistry();
+		jails.setJailLocation(1, support.at(50, 64, 50), 4);
+		jails.setJailLocation(2, support.at(80, 64, 80), 4);
+		UUID inmate = UUID.randomUUID();
+		jails.detainPlayer(1, inmate);
+		UUID other = UUID.randomUUID();
+		jails.detainPlayer(2, other);
+
+		DependencyContainer container  = mock(DependencyContainer.class);
+		DetainmentService   detainment = mock(DetainmentService.class);
+		JailConfigLoader    loader     = mock(JailConfigLoader.class);
+		when(container.getInstance(DetainmentService.class)).thenReturn(detainment);
+		when(container.getInstance(PaperworkView.class)).thenReturn(mock(PaperworkView.class));
+		when(container.getInstance(CommissaryView.class)).thenReturn(mock(CommissaryView.class));
+		when(container.getInstance(JailConfigLoader.class)).thenReturn(loader);
+		when(container.getInstance(JailRegistry.class)).thenReturn(jails);
+		when(container.getInstance(JailVolumes.class)).thenReturn(support.volumes);
+		when(loader.get()).thenReturn(JailTestSupport.shipped());
+
+		new JailModuleConfig(mock(JavaPlugin.class), container).installJail();
+
+		ArgumentCaptor<BiPredicate> captor = ArgumentCaptor.forClass(BiPredicate.class);
+		verify(detainment).setQuarryDig(captor.capture());
+		BiPredicate<Player, Block> dig = captor.getValue();
+
+		Player inmatePlayer = mock(Player.class);
+		when(inmatePlayer.getUniqueId()).thenReturn(inmate);
+		Player otherPlayer = mock(Player.class);
+		when(otherPlayer.getUniqueId()).thenReturn(other);
+		Block stoneInside = block(Material.STONE, support.at(5, 65, 5));
+		assertTrue(dig.test(inmatePlayer, stoneInside), "own quarry, quarry material");
+		assertFalse(dig.test(otherPlayer, stoneInside), "another jail's inmate");
+		assertFalse(dig.test(inmatePlayer, block(Material.DIRT, support.at(5, 65, 5))), "not a quarry material");
+		assertFalse(dig.test(inmatePlayer, block(Material.STONE, support.at(30, 65, 30))), "outside the quarry volume");
+
+		when(loader.get()).thenReturn(new JailSettings(true, false,
+		                                               new JailSettings.Quarry(false, 5, 0.5, 1000L, List.of("STONE")),
+		                                               JailTestSupport.shipped().commissary(),
+		                                               JailTestSupport.shipped().yard()));
+		assertFalse(dig.test(inmatePlayer, stoneInside), "Quarry.Enabled false, read live");
+	}
+
+	private static Block block(Material type, org.bukkit.Location at) {
+		Block block = mock(Block.class);
+		when(block.getType()).thenReturn(type);
+		when(block.getLocation()).thenReturn(at);
+		return block;
 	}
 }

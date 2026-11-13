@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
  * P-JAIL-2: Slowness and Blindness apply only while HANDCUFFED (cuffed or in transit). Once JAILED they are removed
  * and never re-applied, whichever path asks for them ({@code jail}, {@code setState}, {@code tickVisuals},
  * {@code handleJoin}, {@code handleRespawn}), unless {@code Jail.Visuals.Blind_In_Jail} is true (0.21.8 behaviour).
- * Docket T-1001: {@code tickVisuals} re-applied them on every restrained event, undoing any arrival-only clear.
+ * Docket T-1041: {@code tickVisuals} re-applied them on every restrained event, undoing any arrival-only clear.
  */
 @DisplayName("DetainmentService - visuals only while handcuffed (P-JAIL-2)")
 class DetainmentServiceVisualsTest {
@@ -138,7 +138,7 @@ class DetainmentServiceVisualsTest {
 	}
 
 	@Test
-	@DisplayName("tickVisuals while JAILED applies none (T-1001: it used to re-apply on every restrained event)")
+	@DisplayName("tickVisuals while JAILED applies none (T-1041: it used to re-apply on every restrained event)")
 	void tickVisualsWhileJailedAppliesNone() {
 		registry.setState(PLAYER_ID, DetainmentState.JAILED);
 

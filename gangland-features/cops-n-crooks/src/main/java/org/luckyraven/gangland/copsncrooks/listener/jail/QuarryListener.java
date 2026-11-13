@@ -59,6 +59,10 @@ public class QuarryListener implements Listener {
 		this.actionBar  = actionBar;
 	}
 
+	/** Skeleton for judge-fix r1 (M4): must call {@code quarry.forget(uuid)}. */
+	public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+	}
+
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
 	public void onBreak(BlockBreakEvent event) {
 		JailSettings current = settings.get();
