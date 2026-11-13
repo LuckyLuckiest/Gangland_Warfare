@@ -271,4 +271,17 @@ class LicensePayoutListenerTest {
 
 		verify(contracts, never()).end(any(UUID.class), any(Contracts.End.class));
 	}
+
+	@Test
+	@DisplayName("judge-fix r1 B2: the payout line is filled with the captured player's name as 'player' (the line says %player%)")
+	@SuppressWarnings("unchecked")
+	void payoutNamesThePlayer() {
+		bounty.addBounty(poster, BigDecimal.valueOf(2000));
+
+		listener.onArrested(aliveDelivery(20_000));
+
+		org.mockito.ArgumentCaptor<java.util.Map<String, String>> values = org.mockito.ArgumentCaptor.forClass(java.util.Map.class);
+		verify(messages).format(org.mockito.ArgumentMatchers.eq(HunterMessages.Key.CAPTURE_PAYOUT), values.capture());
+		assertEquals("Steve", values.getValue().get("player"));
+	}
 }

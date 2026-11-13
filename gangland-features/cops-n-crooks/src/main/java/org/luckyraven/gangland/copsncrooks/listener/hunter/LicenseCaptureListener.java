@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.detainment.ArrestOrigin;
@@ -86,6 +87,11 @@ public class LicenseCaptureListener implements Listener {
 	/** Test seam: how a downed target is stood up. */
 	void setRevival(Revival revival) {
 		this.revival = revival;
+	}
+
+	/** TDD stub (judge-fix r1 M5): drops the quitting hunter's hold; filled in by the fix chunk. */
+	@EventHandler
+	public void onQuit(PlayerQuitEvent event) {
 	}
 
 	@EventHandler

@@ -126,4 +126,18 @@ class Bundled022HuntersYamlTest {
 		}
 		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
 	}
+
+	@Test
+	@DisplayName("C-66 licence Q2: the Capture_Hold_Seconds comment names the Respawn settings capture needs")
+	void captureCommentNamesRespawnSettings() throws IOException {
+		String yaml  = resource("copsncrooks/hunters.yml");
+		int    key   = yaml.indexOf("Capture_Hold_Seconds:");
+		int    start = yaml.lastIndexOf("Compass_Update_Seconds:", key);
+		String comment = yaml.substring(start, key);
+
+		assertTrue(comment.contains("Respawn.Enable"), comment);
+		assertTrue(comment.contains("adventure"), comment);
+		assertTrue(comment.contains("spectator"), comment);
+		assertTrue(comment.contains("Allow_Fly"), comment);
+	}
 }

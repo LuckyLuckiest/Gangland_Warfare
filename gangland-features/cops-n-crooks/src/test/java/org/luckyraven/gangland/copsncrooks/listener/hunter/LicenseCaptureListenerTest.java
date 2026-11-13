@@ -258,4 +258,17 @@ class LicenseCaptureListenerTest {
 		verify(hunter).sendMessage("CAPTURE_FAILED");
 		verify(contracts, never()).end(any(UUID.class), any(Contracts.End.class));
 	}
+
+	@Test
+	@DisplayName("judge-fix r1 M5: a hunter who quits loses his hold; coming back inside the gap does not resume it")
+	void quitClearsTheHold() {
+		holdFrom(0, 2500);
+		org.bukkit.event.player.PlayerQuitEvent quit = mock(org.bukkit.event.player.PlayerQuitEvent.class);
+		when(quit.getPlayer()).thenReturn(hunter);
+		listener.onQuit(quit);
+
+		clickAt(3000);
+
+		verify(detainment, never()).handcuff(any(Player.class), any(ArrestOrigin.class));
+	}
 }

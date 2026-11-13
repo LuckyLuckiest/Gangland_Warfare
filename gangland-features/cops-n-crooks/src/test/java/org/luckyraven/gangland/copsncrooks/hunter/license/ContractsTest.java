@@ -261,4 +261,26 @@ class ContractsTest {
 		assertNull(contracts.endOnTarget(target.getUniqueId(), Contracts.End.KILLED));
 		assertEquals(List.of(target.getUniqueId() + ":KILLED"), ended);
 	}
+
+	@Test
+	@DisplayName("judge-fix r1 M1: a target already under contract, or still cooling after one, is not listed")
+	void eligibleSkipsContractedAndCooling() {
+		Player rival = player("Rival", 0);
+		when(licenses.isLicensed(rival.getUniqueId())).thenReturn(true);
+		Player held  = player("Held", 2000);
+		Player fresh = player("Fresh", 1000);
+		contracts.take(hunter, held.getUniqueId());
+
+		assertEquals(List.of(fresh.getUniqueId()),
+		             contracts.eligibleTargets(rival).stream().map(Contracts.Entry::target).toList(),
+		             "a held target is not offered to a rival");
+
+		contracts.end(hunter.getUniqueId(), Contracts.End.QUIT);
+		assertEquals(List.of(fresh.getUniqueId()),
+		             contracts.eligibleTargets(rival).stream().map(Contracts.Entry::target).toList(),
+		             "a cooling target is not offered either");
+
+		now.addAndGet(1_800_000L);
+		assertEquals(2, contracts.eligibleTargets(rival).size(), "back on the list after the cooldown");
+	}
 }

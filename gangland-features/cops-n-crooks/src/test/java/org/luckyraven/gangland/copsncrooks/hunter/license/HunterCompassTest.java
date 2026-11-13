@@ -242,4 +242,33 @@ class HunterCompassTest {
 
 		verify(hunter, never()).sendMessage(any(String.class));
 	}
+
+	@Test
+	@DisplayName("judge-fix r1 B2: the end line is filled with the target's name as 'player'")
+	@SuppressWarnings("unchecked")
+	void endingNamesTheTarget() {
+		when(target.getName()).thenReturn("Steve");
+		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(contracts).addEndListener(listener.capture());
+
+		listener.getValue().accept(contract, Contracts.End.EXPIRED);
+
+		ArgumentCaptor<Map<String, String>> values = ArgumentCaptor.forClass(Map.class);
+		verify(messages).format(org.mockito.ArgumentMatchers.eq(HunterMessages.Key.CONTRACT_EXPIRED), values.capture());
+		assertEquals("Steve", values.getValue().get("player"));
+	}
+
+	@Test
+	@DisplayName("judge-fix r1 M2: when the contract ends the compass stops at the world spawn instead of the old spot")
+	@SuppressWarnings("unchecked")
+	void endingResetsTheCompassTarget() {
+		Location spawn = new Location(world, 1, 70, 1);
+		when(world.getSpawnLocation()).thenReturn(spawn);
+		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(contracts).addEndListener(listener.capture());
+
+		listener.getValue().accept(contract, Contracts.End.CAPTURED);
+
+		verify(hunter).setCompassTarget(spawn);
+	}
 }
