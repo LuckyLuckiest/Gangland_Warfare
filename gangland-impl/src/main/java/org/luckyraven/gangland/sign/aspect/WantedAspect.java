@@ -10,7 +10,9 @@ import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.Wanted;
 import org.luckyraven.gangland.core.wanted.WantedCause;
 import org.luckyraven.gangland.core.wanted.WantedStars;
-import org.luckyraven.gangland.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.aspect.AspectResult;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 import org.luckyraven.gangland.sign.type.WantedSign;
 
 import java.util.Locale;
