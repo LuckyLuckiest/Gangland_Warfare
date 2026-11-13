@@ -246,8 +246,18 @@ class QuarryListenerTest {
 	}
 
 	@Test
-	@DisplayName("M4: a player quitting has his quarry allowance forgotten, so the ledger map cannot grow")
-	void quitForgetsTheLedger() {
+	@DisplayName("a jailed inmate quitting keeps his quarry ledger, so a relog cannot grant a fresh Max_Share")
+	void jailedQuitKeepsTheLedger() {
+		listener.onQuit(new org.bukkit.event.player.PlayerQuitEvent(player, "bye"));
+
+		verify(quarry, never()).forget(any(UUID.class));
+	}
+
+	@Test
+	@DisplayName("M4: a released player quitting has his quarry allowance forgotten, so the ledger map cannot grow")
+	void releasedQuitForgetsTheLedger() {
+		when(detainment.isJailed(player)).thenReturn(false);
+
 		listener.onQuit(new org.bukkit.event.player.PlayerQuitEvent(player, "bye"));
 
 		verify(quarry).forget(playerId);
