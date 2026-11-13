@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -78,5 +79,6 @@ class SignListenerWiringTest {
 		Gangland gangland = mock(Gangland.class);
 
 		assertEquals(3, registeredUnder(gangland).size());
+		verify(gangland, never()).getName();
 	}
 }

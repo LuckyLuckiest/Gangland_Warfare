@@ -127,6 +127,7 @@ class SignApiSurfaceTest {
 	@DisplayName("noSourceFileAnywhereStillNamesARemovedFqn")
 	void noSourceFileAnywhereStillNamesARemovedFqn() throws IOException {
 		Path root = Path.of(System.getProperty("user.dir")).resolve("..").normalize();
+		assertTrue(Files.exists(root.resolve("gangland-api/pom.xml")), "run from the gangland-api module, not " + root);
 		Set<String> skipDirs = Set.of("target", "graphify-out", "brainstorming", "floorplan", ".git", "docs",
 		                              "documentation", "node_modules");
 		Pattern removed = Pattern.compile(

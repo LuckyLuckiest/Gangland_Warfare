@@ -41,7 +41,8 @@ class SignMigrationDocTest {
 
 		for (String needle : List.of("keystone-sign", "Host_Api: 3.0", "org.luckyraven.gangland." + "sign.SignType",
 		                             "org.luckyraven.keystone.sign.SignType", "SimpleParsedSign",
-		                             "module.host.incompatible", "sign-api")) {
+		                             "module.host.incompatible", "sign-api", "Debug.Modules",
+		                             "gangland.sign.create")) {
 			assertTrue(doc.contains(needle), "migration-0.22.0.md must mention " + needle);
 		}
 	}
