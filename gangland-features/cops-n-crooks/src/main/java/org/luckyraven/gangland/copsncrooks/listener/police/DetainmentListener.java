@@ -209,6 +209,12 @@ public class DetainmentListener implements Listener {
 			return;
 		}
 
+		// 0.22.0 jailbreak: a jailed player's right click on the loose wall is not cancelled, so the restraint never ticks.
+		if (detainmentService.isJailed(player) && action == Action.RIGHT_CLICK_BLOCK &&
+		    event.getClickedBlock() != null && detainmentService.canJailbreakWall(player, event.getClickedBlock())) {
+			return;
+		}
+
 		event.setCancelled(true);
 		detainmentService.tickVisuals(player);
 	}
@@ -236,6 +242,8 @@ public class DetainmentListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onPickup(EntityPickupItemEvent event) {
 		if (!(event.getEntity() instanceof Player player)) return;
+		// 0.22.0 jailbreak: a jailed player may pick up a smuggled item (a thrown-in lockpick). Handcuffed players never reach canSmuggle.
+		if (detainmentService.isJailed(player) && detainmentService.canSmuggle(player, event.getItem().getItemStack())) return;
 		blockWhileRestrained(player, event);
 	}
 
