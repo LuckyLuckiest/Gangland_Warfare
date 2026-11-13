@@ -18,6 +18,7 @@ import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.gangland.data.region.PlaceRegion;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,7 +31,8 @@ import java.util.function.Supplier;
 /**
  * 0.22.0 lane recognized (P-RECOG-2, D-22-30, D-22-70): while a player is wanted inside a district where his record
  * bounty is at least {@code Record.Dead_Or_Alive}, the cops chasing him are forced into combat once a second through
- * the existing {@code CopNpc.setCombatForced(true)}; no cop-AI file changes.
+ * the existing {@code CopNpc.setCombatForced(true)}; no cop-AI file changes. The flags this class raised are lowered when
+ * the cops cease fire, stand off, or the chase ends (wanted end, arrest) or the rule is switched off.
  *
  * @since 0.22.0
  */
@@ -76,6 +78,9 @@ public class DeadOrAlive implements BeanLifecycle {
 	public void tick() {
 		RecordSettings cfg = settings.get();
 		if (!cfg.enabled() || cfg.deadOrAlive() <= 0) {
+			for (UUID id : new ArrayList<>(raised.keySet())) {
+				release(id);
+			}
 			return;
 		}
 
@@ -103,11 +108,11 @@ public class DeadOrAlive implements BeanLifecycle {
 			}
 
 			CopGroup group = copManager.groupOf(id);
-			if (copManager.isSearching(id) || (group != null && group.isCeaseFire())) {
+			if (copManager.isSearching(id)) {
 				continue;
 			}
 
-			if (group != null && group.isStandoff(radioClock.getAsLong())) {
+			if (group != null && (group.isCeaseFire() || group.isStandoff(radioClock.getAsLong()))) {
 				release(id);
 				continue;
 			}
@@ -145,7 +150,7 @@ public class DeadOrAlive implements BeanLifecycle {
 	/** The chase ended (wanted end, arrest): the next chase gets its message again. */
 	public void endChase(UUID playerId) {
 		told.remove(playerId);
-		raised.remove(playerId);
+		release(playerId);
 	}
 
 	/** A player left: drop his chase state. */
