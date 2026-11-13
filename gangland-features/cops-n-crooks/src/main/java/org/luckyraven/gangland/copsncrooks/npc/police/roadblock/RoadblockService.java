@@ -37,7 +37,7 @@ import java.util.function.ToIntFunction;
 
 /**
  * 0.22.0 lane roadblocks (P-ROAD-1..4): decides, places and staffs the barrier or spike strip ahead of a fast-driving
- * suspect, owns the posted staff cops (ungrouped, ticked and despawned here, D-22-68/69) and the spike strips. Main
+ * suspect (searching further out when a spot is watched or has no road), owns the posted staff cops (ungrouped, ticked and despawned here, D-22-68/69) and the spike strips. Main
  * thread only. The task that runs {@link #sweep()} every 20 ticks starts in {@link #onInitialize} and stops in
  * {@link #onClear}/{@link #onShutdown}.
  *
@@ -108,8 +108,10 @@ public class RoadblockService implements BeanLifecycle {
 
 	/**
 	 * One car move of {@code player}: places a barrier (stars below {@code Spike.Min_Stars}) or a spike strip ahead of
-	 * him when enabled, stars and speed are enough, the cooldown is over, there is road and nobody watches the spot.
-	 * A skipped move (watched, no road) does not start the cooldown.
+	 * him when enabled, stars and speed are enough and the cooldown is over. The spot is searched along the road ahead:
+	 * from {@code Distance_Ahead} every {@code Search_Step} blocks up to {@code Max_Distance_Ahead}; a candidate with no
+	 * road or that somebody watches is skipped and the search goes further out. The set lives {@code Restore_Seconds}
+	 * plus the driver's travel time to it (at most 30 s). A move with no usable candidate does not start the cooldown.
 	 *
 	 * @return what was placed; {@link Decision#NONE} when nothing
 	 */
@@ -132,21 +134,44 @@ public class RoadblockService implements BeanLifecycle {
 		}
 
 		boolean spike = level >= s.spike().minStars();
-		int distance = spike ? s.spike().distanceAhead() : s.distanceAhead();
+		int nearest = spike ? s.spike().distanceAhead() : s.distanceAhead();
+		int max = Math.max(nearest, spike ? s.spike().maxDistanceAhead() : s.maxDistanceAhead());
+		int step = Math.max(1, spike ? s.spike().searchStep() : s.searchStep());
 		int width = spike ? s.spike().width() : s.width();
 		String material = spike ? s.spike().material() : s.barrierMaterial();
 		long restoreMillis = (spike ? s.spike().restoreSeconds() : s.restoreSeconds()) * 1000L;
 
-		List<RoadFinder.Cell> cells = RoadFinder.line(terrain.apply(world), from.getX(), from.getZ(), to.getX(),
-		                                              to.getY(), to.getZ(), distance, width, s.roadMaterials());
-		if (cells.isEmpty()) {
+		RoadFinder.Terrain t = terrain.apply(world);
+		List<RoadFinder.PathPoint> route = RoadFinder.corridor(t, to.getX(), to.getY(), to.getZ(), to.getX() - from.getX(),
+		                                                       to.getZ() - from.getZ(), max, s.roadMaterials());
+		List<RoadFinder.Cell> cells = List.of();
+		RoadFinder.PathPoint at = null;
+		Location centre = null;
+		int usedDistance = nearest;
+		for (int d = nearest; d <= max && d <= route.size(); d += step) {
+			RoadFinder.PathPoint point = route.get(d - 1);
+			List<RoadFinder.Cell> line = RoadFinder.lineAt(t, (int) Math.floor(point.x()), (int) Math.floor(point.z()),
+			                                               point.headingX(), point.headingZ(), point.floorY(), width,
+			                                               s.roadMaterials());
+			if (line.isEmpty()) {
+				continue;
+			}
+			RoadFinder.Cell middle = line.get(line.size() / 2);
+			Location spot = new Location(world, middle.x() + 0.5, middle.y(), middle.z() + 0.5);
+			if (spawner.watched(spot)) {
+				continue;
+			}
+			cells = line;
+			at = point;
+			centre = spot;
+			usedDistance = d;
+			break;
+		}
+		if (at == null) {
 			return Decision.NONE;
 		}
 		RoadFinder.Cell mid = cells.get(cells.size() / 2);
-		Location centre = new Location(world, mid.x() + 0.5, mid.y(), mid.z() + 0.5);
-		if (spawner.watched(centre)) {
-			return Decision.NONE;
-		}
+		restoreMillis += Math.min(30_000L, (long) (usedDistance * 1000.0 / blocksPerSecond));
 
 		if (unknownMaterials.contains(material)) {
 			return Decision.NONE;
@@ -169,13 +194,13 @@ public class RoadblockService implements BeanLifecycle {
 
 		if (spike) {
 			strips.add(set);
-			log.debug("SPIKE place {} at={},{},{}", player.getName(), mid.x(), mid.y(), mid.z());
+			log.debug("SPIKE place {} at={},{},{} distance={}", player.getName(), mid.x(), mid.y(), mid.z(), usedDistance);
 			return Decision.SPIKE;
 		}
 		names.put(id, player.getName());
-		int staffed = staff(id, level, from, to, world, cells, centre, set, s.staffCops());
-		log.debug("ROADBLOCK place {} at={},{},{} width={} staff={}", player.getName(), mid.x(), mid.y(), mid.z(),
-		          cells.size(), staffed);
+		int staffed = staff(id, level, at.headingX(), at.headingZ(), world, cells, centre, set, s.staffCops());
+		log.debug("ROADBLOCK place {} at={},{},{} width={} staff={} distance={}", player.getName(), mid.x(), mid.y(),
+		          mid.z(), cells.size(), staffed, usedDistance);
 		return Decision.BARRIER;
 	}
 
@@ -185,13 +210,10 @@ public class RoadblockService implements BeanLifecycle {
 	 *
 	 * @return how many cops stand at the barrier
 	 */
-	private int staff(UUID suspect, int level, Location from, Location to, World world, List<RoadFinder.Cell> cells,
+	private int staff(UUID suspect, int level, double headingX, double headingZ, World world, List<RoadFinder.Cell> cells,
 	                  Location centre, TempBlockSet set, int wanted) {
-		double dx = to.getX() - from.getX();
-		double dz = to.getZ() - from.getZ();
-		double len = Math.sqrt(dx * dx + dz * dz);
-		int bx = (int) Math.round(dx / len);
-		int bz = (int) Math.round(dz / len);
+		int bx = (int) Math.round(headingX);
+		int bz = (int) Math.round(headingZ);
 		int tier = spawner.getTierForWantedLevel(level);
 
 		RoadFinder.Terrain t = terrain.apply(world);
