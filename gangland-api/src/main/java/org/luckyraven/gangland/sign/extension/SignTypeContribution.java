@@ -1,6 +1,6 @@
 package org.luckyraven.gangland.sign.extension;
 
-import org.luckyraven.gangland.sign.type.Sign;
+import org.luckyraven.keystone.sign.type.Sign;
 
 import java.util.List;
 
