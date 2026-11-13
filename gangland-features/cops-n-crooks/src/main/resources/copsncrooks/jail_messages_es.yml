@@ -38,3 +38,9 @@ Jail:
    Commissary_Insufficient: "&cNo te alcanza para eso."
    # La economía no está disponible, así que no se puede comprar nada
    Commissary_No_Economy: "&cEl economato está cerrado."
+   # Action bar while a jailbreak attempt is held
+   Jailbreak_Progress: "&6Trabajando el muro suelto... &f%seconds%s"
+   # The jailbreak worked
+   Jailbreak_Done: "&aEstas fuera. Corre."
+   # The jailbreak attempt was abandoned
+   Jailbreak_Cancelled: "&cPerdiste el agarre del muro."

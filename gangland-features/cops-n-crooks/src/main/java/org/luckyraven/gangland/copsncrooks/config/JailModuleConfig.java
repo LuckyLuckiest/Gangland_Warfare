@@ -8,6 +8,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
 import org.luckyraven.gangland.copsncrooks.jail.JailConfigLoader;
 import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.breakout.JailbreakService;
 import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
 import org.luckyraven.gangland.copsncrooks.jail.quarry.QuarryService;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
@@ -61,6 +62,13 @@ public class JailModuleConfig {
 	@Bean
 	public QuarryService quarryService(SentenceService sentences, JailConfigLoader config) {
 		return new QuarryService(sentences, config::get, System::currentTimeMillis);
+	}
+
+	/** Reads {@code Jail.Jailbreak} live on every interact. */
+	@Bean
+	public JailbreakService jailbreakService(JailRegistry jails, JailVolumes volumes, JailConfigLoader config) {
+		// jailbreak pending
+		return null;
 	}
 
 	@Bean

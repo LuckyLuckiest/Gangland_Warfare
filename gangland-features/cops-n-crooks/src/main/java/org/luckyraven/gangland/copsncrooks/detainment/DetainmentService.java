@@ -62,6 +62,38 @@ public class DetainmentService {
 		return quarryDig.test(player, block);
 	}
 
+	/**
+	 * 0.22.0 jailbreak: whether a jailed player may pick up this item (a smuggled lockpick); installed by
+	 * JailModuleConfig.
+	 *
+	 * @since 0.22.0
+	 */
+	public void setSmuggle(BiPredicate<Player, org.bukkit.inventory.ItemStack> smuggle) {
+		// jailbreak pending
+	}
+
+	/** @since 0.22.0 */
+	public boolean canSmuggle(Player player, org.bukkit.inventory.ItemStack item) {
+		// jailbreak pending
+		return false;
+	}
+
+	/**
+	 * 0.22.0 jailbreak: whether a jailed player right-clicking this block works the loose wall; installed by
+	 * JailModuleConfig.
+	 *
+	 * @since 0.22.0
+	 */
+	public void setJailbreakWall(BiPredicate<Player, Block> jailbreakWall) {
+		// jailbreak pending
+	}
+
+	/** @since 0.22.0 */
+	public boolean canJailbreakWall(Player player, Block block) {
+		// jailbreak pending
+		return false;
+	}
+
 	public DetainmentState getState(Player player) {
 		return getState(player.getUniqueId());
 	}

@@ -14,7 +14,13 @@ import java.util.Locale;
  * @param blindInJail {@code true} keeps Blindness and Slowness for the whole sentence (0.21.8 behaviour).
  * @since 0.22.0
  */
-public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, Commissary commissary, Yard yard) {
+public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, Commissary commissary, Yard yard,
+                           Jailbreak jailbreak) {
+
+	/** The settings without a {@code Jailbreak} block: the jailbreak defaults. */
+	public JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, Commissary commissary, Yard yard) {
+		this(enabled, blindInJail, quarry, commissary, yard, Jailbreak.DEFAULT);
+	}
 
 	/**
 	 * {@code Jail.Quarry}.
@@ -40,6 +46,20 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 	public record Yard(boolean enabled) {
 	}
 
+	/**
+	 * {@code Jail.Jailbreak}.
+	 *
+	 * @param enabled          a jailed player with a lockpick can break out through a loose wall.
+	 * @param wallMaterial     upper-case material name of the loose wall; must lie in the jail's cell block.
+	 * @param holdSeconds      hold right-click this long without moving to break out.
+	 * @param smuggleLockpicks a jailed player may pick up a lockpick item.
+	 */
+	public record Jailbreak(boolean enabled, String wallMaterial, int holdSeconds, boolean smuggleLockpicks) {
+
+		/** Placeholder until the jailbreak chunk sets the shipped values. */
+		public static final Jailbreak DEFAULT = new Jailbreak(false, "", 0, false);
+	}
+
 	/** The shipped {@code Jail}: the values of {@code copsncrooks/jail.yml}. */
 	public static final JailSettings DEFAULT = new JailSettings(true, false,
 	                                                            new Quarry(true, 5, 0.5, 1000L,
@@ -60,6 +80,18 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 	/** The commissary button is on: the master switch and {@code Commissary.Enabled}. */
 	public boolean commissaryActive() {
 		return enabled && commissary.enabled();
+	}
+
+	/** A jailed player can break out: the master switch and {@code Jailbreak.Enabled}. */
+	public boolean jailbreakActive() {
+		// jailbreak pending
+		return false;
+	}
+
+	/** A jailed player may pick up a lockpick: {@link #jailbreakActive()} and {@code Jailbreak.Smuggle_Lockpicks}. */
+	public boolean smuggleActive() {
+		// jailbreak pending
+		return false;
 	}
 
 	/** The yard exemption is on: the master switch and {@code Yard.Enabled}. */

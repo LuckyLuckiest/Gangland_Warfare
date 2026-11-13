@@ -17,6 +17,12 @@ public final class Lockpicks {
 	private Lockpicks() {
 	}
 
+	/** The stack is a lockpick unique item; false for null. @since 0.22.0 */
+	public static boolean isLockpick(ItemStack stack) {
+		// jailbreak pending
+		return false;
+	}
+
 	public static boolean has(Player player) {
 		PlayerInventory inventory = inventoryOf(player);
 		return inventory != null && pickSlot(inventory.getContents()) >= 0;
