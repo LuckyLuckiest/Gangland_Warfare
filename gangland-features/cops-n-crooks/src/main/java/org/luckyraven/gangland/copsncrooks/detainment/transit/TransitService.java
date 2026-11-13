@@ -69,11 +69,12 @@ public class TransitService {
 
 	/**
 	 * A throwing transport must not swallow the shipped timer: treat it as not started so {@link #schedule} falls
-	 * back to the timer.
+	 * back to the timer. A player who already has a live leg counts as handled: the leg ends the transit itself.
 	 */
 	private boolean startedTransport(Player player) {
 		try {
-			return transport.start(player).isStarted();
+			TransportService.Outcome outcome = transport.start(player);
+			return outcome.isStarted() || TransportService.FALLBACK_ALREADY.equals(outcome.fallbackReason());
 		} catch (RuntimeException e) {
 			log.warn("Transport start threw; running the shipped transit timer instead", e);
 			return false;
