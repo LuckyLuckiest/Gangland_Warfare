@@ -81,9 +81,9 @@ class RoadblockStaffCopManagerTest {
 			staff.add(cop);
 			return cop;
 		});
-		RoadblockSettings settings = new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+		RoadblockSettings settings = new RoadblockSettings(true, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 2, 45,
 		                                                   List.of("GRAY_CONCRETE"),
-		                                                   new RoadblockSettings.Spike(4, 30, 5, "TRIPWIRE", 0.5, 50, 60));
+		                                                   new RoadblockSettings.Spike(4, 30, 160, 8, 5, "TRIPWIRE", 0.5, 50, 60));
 		service = new RoadblockService(mock(JavaPlugin.class), () -> settings, tempBlocks, fx.spawner,
 		                               mock(NpcMarkManager.class), player -> 3, name -> mock(BlockData.class),
 		                               world -> RoadTerrain.straight("GRAY_CONCRETE"),

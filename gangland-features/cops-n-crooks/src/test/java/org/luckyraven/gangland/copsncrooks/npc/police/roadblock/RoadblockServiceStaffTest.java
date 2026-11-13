@@ -60,7 +60,7 @@ class RoadblockServiceStaffTest {
 
 	private void staffCops(int count) {
 		RoadblockSettings s = RoadblockFixture.SHIPPED;
-		fx.settings = new RoadblockSettings(s.enabled(), s.minStars(), s.minSpeed(), s.distanceAhead(), s.width(),
+		fx.settings = new RoadblockSettings(s.enabled(), s.minStars(), s.minSpeed(), s.distanceAhead(), s.maxDistanceAhead(), s.searchStep(), s.width(),
 		                                    s.barrierMaterial(), s.restoreSeconds(), count, s.cooldownSeconds(),
 		                                    s.roadMaterials(), s.spike());
 	}
@@ -83,7 +83,7 @@ class RoadblockServiceStaffTest {
 		assertEquals(Set.of("258,65,-2", "258,65,2"), Set.copyOf(spawnCells()));
 		assertEquals(2, spawnCells().size());
 		verify(fx.tempBlocks).place(eq("roadblock"), argThat(changes -> changes.size() == 5
-				&& changes.keySet().stream().allMatch(l -> l.getBlockX() == 259)), eq(60_000L));
+				&& changes.keySet().stream().allMatch(l -> l.getBlockX() == 259)), eq(65_000L));
 	}
 
 	@Test

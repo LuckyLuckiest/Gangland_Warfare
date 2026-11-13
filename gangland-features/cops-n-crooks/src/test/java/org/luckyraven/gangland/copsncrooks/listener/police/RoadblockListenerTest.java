@@ -43,9 +43,9 @@ import static org.mockito.Mockito.when;
 @DisplayName("RoadblockListener - car moves and chase end")
 class RoadblockListenerTest {
 
-	private static final RoadblockSettings SETTINGS = new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+	private static final RoadblockSettings SETTINGS = new RoadblockSettings(true, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 2, 45,
 	                                                                        java.util.List.of(),
-	                                                                        new RoadblockSettings.Spike(4, 30, 5,
+	                                                                        new RoadblockSettings.Spike(4, 30, 160, 8, 5,
 	                                                                                                    "TRIPWIRE", 0.3,
 	                                                                                                    70, 60));
 
@@ -97,7 +97,7 @@ class RoadblockListenerTest {
 		listener.onCarMove(move());
 		verify(service).decide(any(), any(), any(), anyDouble());
 
-		RoadblockSettings off = new RoadblockSettings(false, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+		RoadblockSettings off = new RoadblockSettings(false, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 2, 45,
 		                                              SETTINGS.roadMaterials(), SETTINGS.spike());
 		RoadblockService quiet = mock(RoadblockService.class);
 		when(loader.get()).thenReturn(off);

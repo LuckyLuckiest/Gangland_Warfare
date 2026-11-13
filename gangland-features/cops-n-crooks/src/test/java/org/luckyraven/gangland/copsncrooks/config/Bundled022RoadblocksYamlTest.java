@@ -59,10 +59,10 @@ class Bundled022RoadblocksYamlTest {
 		ConfigReport report = new ConfigReport();
 		NodeReader   file   = root(resource("copsncrooks/roadblocks.yml"), report);
 
-		assertEquals(Set.of("Enabled", "Min_Stars", "Min_Speed", "Distance_Ahead", "Width", "Barrier_Material",
+		assertEquals(Set.of("Enabled", "Min_Stars", "Min_Speed", "Distance_Ahead", "Max_Distance_Ahead", "Search_Step", "Width", "Barrier_Material",
 		                    "Restore_Seconds", "Staff_Cops", "Cooldown_Seconds", "Road_Materials", "Spike"),
 		             keys(file, "Roadblock"));
-		assertEquals(Set.of("Min_Stars", "Distance_Ahead", "Width", "Material", "Speed_Multiplier", "Durability_Cost",
+		assertEquals(Set.of("Min_Stars", "Distance_Ahead", "Max_Distance_Ahead", "Search_Step", "Width", "Material", "Speed_Multiplier", "Durability_Cost",
 		                    "Restore_Seconds"), keys(file, "Roadblock", "Spike"));
 
 		assertEquals(RoadblockSettings.DEFAULT, RoadblockSettings.parse(file));

@@ -301,7 +301,7 @@ class RoadblockServiceLifecycleTest {
 		fx.service.sweep();
 		assertEquals(1, fx.service.stripCount());
 
-		fx.advance(60_000L);
+		fx.advance(63_750L);
 		fx.service.sweep();
 
 		assertEquals(0, fx.service.stripCount());

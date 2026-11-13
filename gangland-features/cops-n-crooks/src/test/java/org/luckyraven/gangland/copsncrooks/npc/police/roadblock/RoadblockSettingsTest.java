@@ -45,8 +45,8 @@ class RoadblockSettingsTest {
 
 		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
 		RoadblockSettings s = RoadblockFixture.SHIPPED;
-		assertEquals(new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 4, 45, s.roadMaterials(),
-		                                   new RoadblockSettings.Spike(5, 30, 5, "TRIPWIRE", 0.5, 50, 60)), parsed);
+		assertEquals(new RoadblockSettings(true, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 4, 45, s.roadMaterials(),
+		                                   new RoadblockSettings.Spike(5, 30, 160, 8, 5, "TRIPWIRE", 0.5, 50, 60)), parsed);
 	}
 
 	@Test
@@ -58,6 +58,8 @@ class RoadblockSettingsTest {
 		                 Min_Stars: 2
 		                 Min_Speed: 9.5
 		                 Distance_Ahead: 25
+		                 Max_Distance_Ahead: 90
+		                 Search_Step: 6
 		                 Width: 3
 		                 Barrier_Material: OAK_FENCE
 		                 Restore_Seconds: 30
@@ -69,6 +71,8 @@ class RoadblockSettingsTest {
 		                 Spike:
 		                    Min_Stars: 5
 		                    Distance_Ahead: 20
+		                    Max_Distance_Ahead: 70
+		                    Search_Step: 4
 		                    Width: 3
 		                    Material: COBWEB
 		                    Speed_Multiplier: 0.25
@@ -80,8 +84,25 @@ class RoadblockSettingsTest {
 		RoadblockSettings parsed = RoadblockSettings.parse(read(yaml, report));
 
 		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
-		assertEquals(new RoadblockSettings(false, 2, 9.5, 25, 3, "OAK_FENCE", 30, 4, 20, List.of("STONE", "DIRT"),
-		                                   new RoadblockSettings.Spike(5, 20, 3, "COBWEB", 0.25, 80, 15)), parsed);
+		assertEquals(new RoadblockSettings(false, 2, 9.5, 25, 90, 6, 3, "OAK_FENCE", 30, 4, 20, List.of("STONE", "DIRT"),
+		                                   new RoadblockSettings.Spike(5, 20, 70, 4, 3, "COBWEB", 0.25, 80, 15)), parsed);
+	}
+
+	@Test
+	@DisplayName("C-69: a Max_Distance_Ahead below Distance_Ahead is lifted to it (only the nearest distance is tried), for the barrier and the spike")
+	void maxBelowNearest_liftedToNearest() {
+		RoadblockSettings parsed = RoadblockSettings.parse(read("""
+		                                                       Roadblock:
+		                                                          Distance_Ahead: 50
+		                                                          Max_Distance_Ahead: 20
+		                                                          Spike:
+		                                                             Distance_Ahead: 30
+		                                                             Max_Distance_Ahead: 10
+		                                                       """, new ConfigReport()));
+
+		assertEquals(50, parsed.maxDistanceAhead());
+		assertEquals(30, parsed.spike().maxDistanceAhead());
+		assertEquals(8, parsed.searchStep());
 	}
 
 	@Test

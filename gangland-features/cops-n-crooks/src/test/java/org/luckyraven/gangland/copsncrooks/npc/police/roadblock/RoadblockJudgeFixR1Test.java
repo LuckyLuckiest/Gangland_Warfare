@@ -146,7 +146,7 @@ class RoadblockJudgeFixR1Test {
 	@DisplayName("Road_Materials names are normalised (trimmed, upper-case) so a lower-case name matches the terrain")
 	void roadMaterials_normalised() {
 		RoadblockSettings s = RoadblockFixture.SHIPPED;
-		RoadblockSettings lower = new RoadblockSettings(s.enabled(), s.minStars(), s.minSpeed(), s.distanceAhead(),
+		RoadblockSettings lower = new RoadblockSettings(s.enabled(), s.minStars(), s.minSpeed(), s.distanceAhead(), s.maxDistanceAhead(), s.searchStep(),
 		                                                s.width(), s.barrierMaterial(), s.restoreSeconds(),
 		                                                s.staffCops(), s.cooldownSeconds(),
 		                                                List.of(" gray_concrete ", "stone"), s.spike());

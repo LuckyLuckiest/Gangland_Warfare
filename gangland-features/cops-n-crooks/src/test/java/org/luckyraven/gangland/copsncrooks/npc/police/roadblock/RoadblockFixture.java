@@ -40,11 +40,11 @@ import static org.mockito.Mockito.when;
 final class RoadblockFixture implements AutoCloseable {
 
 	/** The shipped roadblocks.yml values (D-22-51, D-22-53), independent of {@code RoadblockSettings.DEFAULT}. */
-	static final RoadblockSettings SHIPPED = new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+	static final RoadblockSettings SHIPPED = new RoadblockSettings(true, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 2, 45,
 	                                                               List.of("BLACK_CONCRETE", "GRAY_CONCRETE", "STONE",
 	                                                                       "ANDESITE", "POLISHED_ANDESITE", "COBBLESTONE",
 	                                                                       "STONE_BRICKS", "GRAVEL", "DIRT_PATH"),
-	                                                               new RoadblockSettings.Spike(4, 30, 5, "TRIPWIRE", 0.5,
+	                                                               new RoadblockSettings.Spike(4, 30, 160, 8, 5, "TRIPWIRE", 0.5,
 	                                                                                           50, 60));
 
 	final PatrolFixture patrol = new PatrolFixture();

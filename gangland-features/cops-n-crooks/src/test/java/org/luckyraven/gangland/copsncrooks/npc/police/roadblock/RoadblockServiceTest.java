@@ -65,11 +65,11 @@ class RoadblockServiceTest {
 	}
 
 	@Test
-	@DisplayName("three stars at 8 b/s: a barrier of 5 SPRUCE_FENCE in column x 140, 60 s, owner roadblock")
+	@DisplayName("three stars at 8 b/s: a barrier of 5 SPRUCE_FENCE in column x 140, 60 s + 5 s travel (40 blocks / 8 b/s), owner roadblock")
 	void threeStars_barrierPlaced() {
 		assertEquals(Decision.BARRIER, fx.drive(suspect));
 
-		Map<Location, BlockData> changes = placedChanges("roadblock", 60_000L);
+		Map<Location, BlockData> changes = placedChanges("roadblock", 65_000L);
 		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(140, -2, 2)), java.util.Set.copyOf(cells(changes)));
 		for (BlockData blockData : changes.values()) {
 			assertSame(fx.data.get("SPRUCE_FENCE"), blockData);
@@ -101,7 +101,7 @@ class RoadblockServiceTest {
 	@Test
 	@DisplayName("Enabled false places nothing; enabled again it does")
 	void disabled_none() {
-		fx.settings = new RoadblockSettings(false, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+		fx.settings = new RoadblockSettings(false, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 2, 45,
 		                                    RoadblockFixture.SHIPPED.roadMaterials(), RoadblockFixture.SHIPPED.spike());
 
 		assertEquals(Decision.NONE, fx.drive(suspect));
@@ -195,7 +195,7 @@ class RoadblockServiceTest {
 
 		assertEquals(Decision.SPIKE, fx.drive(suspect));
 
-		Map<Location, BlockData> changes = placedChanges("spike", 60_000L);
+		Map<Location, BlockData> changes = placedChanges("spike", 63_750L);
 		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(130, -2, 2)), java.util.Set.copyOf(cells(changes)));
 		for (BlockData blockData : changes.values()) {
 			assertSame(fx.data.get("TRIPWIRE"), blockData);
@@ -258,32 +258,35 @@ class RoadblockServiceTest {
 	}
 
 	@Test
-	@DisplayName("R6 pins the barrier SPOT, not just any view: only the line centre (column x 140) is watched, the car's own position is not -> nothing placed")
-	void watchedBarrierSpot_only() {
+	@DisplayName("C-69 R6: only the line centre at the nearest distance (column x 140) is watched -> the barrier goes one step further out, column x 148, restore 60 s + 6 s travel")
+	void watchedBarrierSpot_nextStepOut() {
 		when(fx.spawner.watched(org.mockito.ArgumentMatchers.argThat(l -> l != null && l.getBlockX() == 140)))
 				.thenReturn(true);
 
-		assertEquals(Decision.NONE, fx.drive(suspect));
-		verify(fx.tempBlocks, never()).place(anyString(), anyMap(), anyLong());
-		verify(fx.spawner, never()).spawnAtLocation(any(), anyInt(), anyBoolean());
+		assertEquals(Decision.BARRIER, fx.drive(suspect));
+
+		Map<Location, BlockData> changes = placedChanges("roadblock", 66_000L);
+		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(148, -2, 2)), java.util.Set.copyOf(cells(changes)));
 	}
 
 	@Test
-	@DisplayName("R6 for the strip: only the strip centre (column x 130) is watched -> nothing placed, no strip")
-	void watchedStripSpot_only() {
+	@DisplayName("C-69 R6 for the strip: only the strip centre (column x 130) is watched -> the strip goes to column x 138, restore 60 s + 4.75 s travel")
+	void watchedStripSpot_nextStepOut() {
 		fx.stars = 4;
 		when(fx.spawner.watched(org.mockito.ArgumentMatchers.argThat(l -> l != null && l.getBlockX() == 130)))
 				.thenReturn(true);
 
-		assertEquals(Decision.NONE, fx.drive(suspect));
-		verify(fx.tempBlocks, never()).place(anyString(), anyMap(), anyLong());
-		assertEquals(0, fx.service.stripCount());
+		assertEquals(Decision.SPIKE, fx.drive(suspect));
+
+		Map<Location, BlockData> changes = placedChanges("spike", 64_750L);
+		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(138, -2, 2)), java.util.Set.copyOf(cells(changes)));
+		assertEquals(1, fx.service.stripCount());
 	}
 
 	/** Every number differs from the shipped one: Min_Stars 2, Distance 20, Width 3, Restore 30, Cooldown 20, spike Min_Stars 5, 15, 3, 15. */
-	private static final RoadblockSettings CUSTOM = new RoadblockSettings(true, 2, 6.0, 20, 3, "SPRUCE_FENCE", 30, 2, 20,
+	private static final RoadblockSettings CUSTOM = new RoadblockSettings(true, 2, 6.0, 20, 160, 8, 3, "SPRUCE_FENCE", 30, 2, 20,
 	                                                                      RoadblockFixture.SHIPPED.roadMaterials(),
-	                                                                      new RoadblockSettings.Spike(5, 15, 3,
+	                                                                      new RoadblockSettings.Spike(5, 15, 160, 8, 3,
 	                                                                                                  "TRIPWIRE", 0.5, 50,
 	                                                                                                  15));
 
@@ -295,7 +298,7 @@ class RoadblockServiceTest {
 
 		assertEquals(Decision.BARRIER, fx.drive(suspect));
 
-		Map<Location, BlockData> changes = placedChanges("roadblock", 30_000L);
+		Map<Location, BlockData> changes = placedChanges("roadblock", 32_500L);
 		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(120, -1, 1)), java.util.Set.copyOf(cells(changes)));
 
 		fx.advance(19_999L);
@@ -323,7 +326,7 @@ class RoadblockServiceTest {
 
 		assertEquals(Decision.SPIKE, fx.drive(suspect));
 
-		Map<Location, BlockData> changes = placedChanges("spike", 15_000L);
+		Map<Location, BlockData> changes = placedChanges("spike", 16_875L);
 		assertEquals(java.util.Set.copyOf(RoadblockFixture.column(115, -1, 1)), java.util.Set.copyOf(cells(changes)));
 		for (BlockData blockData : changes.values()) {
 			assertSame(fx.data.get("TRIPWIRE"), blockData);
