@@ -57,6 +57,8 @@ existing files keep your values. Edit the rest by hand, as listed here.
   `jail_messages.yml` + `_es`, `transport.yml`, `transport_messages.yml` + `_es`, `gang_heat.yml`,
   `gang_heat_messages.yml` + `_es`, `breakers.yml`, `hunters.yml`, `hunter_messages.yml` + `_es`, `roadblocks.yml`.
   All live in `plugins/Gangland_Warfare/copsncrooks/`.
+- **`roadblocks.yml` route search:** the barrier and the Spike block gain `Max_Distance_Ahead` 160 and `Search_Step` 8.
+  `Distance_Ahead` is now the nearest distance tried, not the only one.
 - **Existing files to add to by hand:**
   - `copsncrooks/detainment.yml`: optional. A missing `Detainment.Bail.Friend` block reads the built-in defaults (on,
     300 s cooldown, 2 friend bails per 24 hours). Copy the block from the shipped file only to tune it.

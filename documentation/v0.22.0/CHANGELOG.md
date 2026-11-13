@@ -59,7 +59,7 @@ poster setting are not copied into files that already exist. Config files are ne
   up to half the original sentence. Other blocks stay unbreakable.
 - **Commissary:** the paperwork menu has a Commissary button. Bread costs 50, an apple 30, cooked beef 120 from your wallet.
 - **Yard:** a crime committed in your jail's yard while jailed is dropped: no heat, no stars, no sentence change.
-- **Known issue:** commissary food cannot be eaten while jailed yet (T-1048). The fix is due before release; see Open items.
+- Jailed players can eat commissary food.
 
 ### Friend bail
 - **`/glw bail <player>`** pays a jailed player's bail from your wallet, at exactly the price on his paperwork. He is
@@ -99,7 +99,10 @@ poster setting are not copied into files that already exist. Config files are ne
 
 ### Roadblocks and spike strips
 - **Barrier:** a suspect at 3 stars or more driving over 6 blocks per second gets a 5-block SPRUCE_FENCE barrier across the
-  road, 40 blocks ahead. It is placed only where nobody can see it. One per suspect per 45 seconds.
+  road. The barrier is searched for ahead along the route, from the nearest distance (`Distance_Ahead`, 40 blocks) out to
+  `Max_Distance_Ahead` (160), in `Search_Step` (8) block steps. It waits beyond the driver's view. With no spot, nothing is
+  placed and no cooldown starts. One per suspect per 45 seconds.
+- **New keys** (`roadblocks.yml`): `Max_Distance_Ahead` and `Search_Step`, for the barrier and the Spike strip.
 - **Staff:** two cops stand at the barrier. They are real cops and count for kill crimes. They leave when the barrier goes or
   the chase ends.
 - **Restore:** the barrier vanishes after 60 seconds, also across a restart.
@@ -142,16 +145,13 @@ poster setting are not copied into files that already exist. Config files are ne
 - **T-1042** Breaker trigger at the admin's feet (see Pursuit breakers).
 
 ## Docket
-- Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042.
-- Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1030 (roadblock placement,
-  see Open items), T-1039 (jailbreak escapee stays in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays
-  assault, as decided), T-1048 (commissary food while jailed).
+- Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route
+  search), T-1048 (commissary food while jailed).
+- Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays
+  in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided).
 - WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.
 
 ## Open items
-- **Commissary food while jailed (T-1048):** a defect in a headline feature. Fix before release.
-- **Roadblock placement (T-1030):** barriers are placed out of sight 40 blocks ahead. The route-ahead search is due before
-  release so a barrier waits beyond the driver's view on the road he takes.
 - **Owner decisions:** the defaults are listed in the programme's DECISIONS-DEFAULTED file. The main ones: the downed capture
   Respawn settings (documented, not shipped); jailbreak escapees are released where they stand; the quarry credit base resets
   on sentence growth, reload or restart; licence shielding (a friend can retake a contract the moment it expires).

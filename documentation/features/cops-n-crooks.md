@@ -1291,6 +1291,9 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
   Both release the force flags they raised when the wanted episode ends.
 - `/glw record`, `/glw record pay [district]`, `/glw record <player>` (`gangland.command.record.others`, op).
 
+### Jail food
+- A jailed player may eat edible items, including commissary food (T-1048). Chorus fruit is excepted (C-67).
+
 ### Bounty hunters (`copsncrooks/hunters.yml`)
 - Heat-triggered posse (notoriety plus posted money) of civilian type `bounty_hunter` (Citizens needed). One
   `NpcSquad` per posse, seeded from `LastReported`. Hunters never call 911 and never attack bystanders.
@@ -1311,11 +1314,15 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
   `Raid.Income_Loss_Minutes`. Heat and raids are memory only.
 
 ### Roadblocks and spike strips (`copsncrooks/roadblocks.yml`, gadget `Car_Tyres_Shredded`)
-- At `Min_Stars` and above `Min_Speed`, a barrier of `Barrier_Material` is laid `Distance_Ahead` blocks ahead, only where
+- At `Min_Stars` and above `Min_Speed`, a barrier of `Barrier_Material` is laid on the road ahead of the suspect, only where
   `CopSpawnManager.watched` says no player can see it. `Staff_Cops` cops stand at it. It vanishes after `Restore_Seconds`
   through temp blocks.
-- At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier. A car crossing it fires `CarSpikedEvent` once per strip.
-- Known gap (T-1030): the placement is a single fixed distance. A route-ahead search is due before release.
+- Route search: the barrier is searched for along the route, starting at the nearest distance (`Distance_Ahead`) and moving
+  out in `Search_Step` blocks up to `Max_Distance_Ahead`. The corridor is checked first; a straight road is the fallback.
+  A spot is taken only if nobody watches it. With no candidate, nothing is placed and no cooldown starts.
+- Restore and travel time are capped at 30 seconds (D-22-51c).
+- At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier, with the same route search and keys under `Spike`.
+  A car crossing it fires `CarSpikedEvent` once per strip.
 
 ### Pursuit breakers (`copsncrooks/breakers.yml`)
 - The setup wand's BREAKER save stores the targeted block (6-block ray trace) as trigger. An arrow or Bartizan bullet hitting
