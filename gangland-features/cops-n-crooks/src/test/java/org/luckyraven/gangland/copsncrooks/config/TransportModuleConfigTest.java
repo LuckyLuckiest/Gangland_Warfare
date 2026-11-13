@@ -17,6 +17,7 @@ import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.Phase;
 import org.luckyraven.keystone.bean.PostConstruct;
+import org.luckyraven.gangland.copsncrooks.detainment.rescue.RescueService;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.mockito.ArgumentCaptor;
 
@@ -123,5 +124,42 @@ class TransportModuleConfigTest {
 		when(service.legCopOf(body)).thenReturn(cop);
 		assertSame(cop, resolver.getValue().apply(body), "the resolver is the service's legCopOf");
 		verify(service).legCopOf(any());
+	}
+
+	@Test
+	@DisplayName("installTransport hands the group lookup and the attacker-release hook over (M16)")
+	void installTransportWiresGroupLookupAndRelease() {
+		DependencyContainer container = mock(DependencyContainer.class);
+		CopManager          cops      = mock(CopManager.class);
+		TransportService    service   = mock(TransportService.class);
+		when(container.getInstance(CopManager.class)).thenReturn(cops);
+		when(container.getInstance(TransitService.class)).thenReturn(mock(TransitService.class));
+		when(container.getInstance(TransportService.class)).thenReturn(service);
+
+		new TransportModuleConfig(mock(JavaPlugin.class), container).installTransport();
+
+		verify(service).setGroupLookup(any());
+		verify(cops).addCopAttackerReleaseHook(any());
+	}
+
+	@Test
+	@DisplayName("the service bean gives the rescue service an end hook (M16)")
+	void serviceBeanWiresRescueTransportEnd() throws ReflectiveOperationException {
+		Method factory = Arrays.stream(TransportModuleConfig.class.getDeclaredMethods())
+		                       .filter(method -> method.isAnnotationPresent(Bean.class))
+		                       .filter(method -> method.getReturnType() == TransportService.class).findFirst()
+		                       .orElse(null);
+		assertNotNull(factory, "no @Bean method producing the TransportService");
+		factory.setAccessible(true);
+		RescueService rescue = mock(RescueService.class);
+		Object[]      args   = new Object[factory.getParameterCount()];
+		for (int i = 0; i < args.length; i++) {
+			Class<?> type = factory.getParameterTypes()[i];
+			args[i] = type == RescueService.class ? rescue : mock(type);
+		}
+
+		factory.invoke(new TransportModuleConfig(mock(JavaPlugin.class), mock(DependencyContainer.class)), args);
+
+		verify(rescue).setTransportEnd(any());
 	}
 }

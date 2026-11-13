@@ -1,0 +1,92 @@
+package org.luckyraven.gangland.copsncrooks.detainment.rescue;
+
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
+import org.luckyraven.gangland.copsncrooks.detainment.settings.RescueSettings;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
+import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
+import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.core.wanted.WantedStars;
+import org.luckyraven.gangland.data.gang.GangMembership;
+import org.luckyraven.keystone.util.ActionBarManager;
+import org.mockito.MockedStatic;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+/** 0.22.0 transport M17: a hold-click on a trailing cuffing GUARD of a leg ends the leg as a rescue too. */
+@DisplayName("RescueService - guard click ends the transport leg")
+class RescueServiceGuardEndTest {
+
+	private final UUID       rescuerId  = UUID.randomUUID();
+	private final UUID       prisonerId = UUID.randomUUID();
+	private final List<UUID> ended      = new ArrayList<>();
+	private final long[]     now        = {0L};
+
+	private MockedStatic<ActionBarManager> bar;
+	private RescueService                  service;
+	private Entity                         copEntity;
+	private Player                         rescuer;
+
+	@BeforeEach
+	void setUp() {
+		CopManager        copManager = mock(CopManager.class);
+		DetainmentService detainment = mock(DetainmentService.class);
+		GangMembership    gangs      = mock(GangMembership.class);
+		WantedMessages    messages   = mock(WantedMessages.class);
+		Player            prisoner   = mock(Player.class);
+		CopNpc            cop        = mock(CopNpc.class);
+		rescuer   = mock(Player.class);
+		copEntity = mock(Entity.class);
+		when(rescuer.getUniqueId()).thenReturn(rescuerId);
+		when(prisoner.getUniqueId()).thenReturn(prisonerId);
+		when(prisoner.getName()).thenReturn("Alex");
+		when(copManager.findCopByEntity(copEntity)).thenReturn(cop);
+		when(cop.isValid()).thenReturn(true);
+		when(cop.getCurrentState()).thenReturn(CopState.GUARDING);
+		when(cop.getGuardedPlayerId()).thenReturn(prisonerId);
+		when(detainment.isHandcuffed(prisoner)).thenReturn(true);
+		when(gangs.alliedOrSame(rescuerId, prisonerId)).thenReturn(true);
+		when(messages.format(any(), any())).thenReturn("msg");
+		bar = mockStatic(ActionBarManager.class);
+
+		service = new RescueService(() -> new RescueSettings(true, 1, 0), copManager, detainment,
+		                            mock(CuffLockRegistry.class), mock(ReleasePipeline.class), gangs,
+		                            mock(WantedStars.class), mock(UserManager.class), messages,
+		                            mock(JavaPlugin.class), id -> id.equals(prisonerId) ? prisoner : null,
+		                            () -> now[0]);
+		service.setTransportEnd(ended::add);
+	}
+
+	@AfterEach
+	void tearDown() {
+		bar.close();
+	}
+
+	@Test
+	@DisplayName("freeing a prisoner through a GUARDING cop still runs the transport end hook")
+	void guardClick_endsLeg() {
+		service.onClick(rescuer, copEntity);
+		now[0] = 1_000L;
+		service.onClick(rescuer, copEntity);
+
+		assertEquals(List.of(prisonerId), ended);
+	}
+}
