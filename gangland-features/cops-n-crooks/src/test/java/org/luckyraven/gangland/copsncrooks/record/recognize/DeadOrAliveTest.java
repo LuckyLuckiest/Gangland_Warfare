@@ -245,16 +245,38 @@ class DeadOrAliveTest {
 	}
 
 	@Test
-	@DisplayName("the release is standoff-only: a cease-fire after DoA lowers no flag (CombatBehavior and PursuingBehavior hold it)")
-	void ceaseFire_doesNotLowerFlags() {
+	@DisplayName("C-66 Q1: a cease-fire after DoA lowers exactly the flags DoA raised, once")
+	void ceaseFire_lowersRaisedFlags() {
 		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
 		doa.tick();
-
 		group(true, false);
 		doa.tick();
+		assertFalse(flag.get());
+		verify(cop1, times(1)).setCombatForced(true);
+		verify(cop1, times(1)).setCombatForced(false);
+	}
 
+	@Test
+	@DisplayName("endChase (wanted end) lowers the flags DoA raised")
+	void endChase_lowersRaisedFlags() {
+		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
+		doa.tick();
 		assertTrue(flag.get());
-		verify(cop1, never()).setCombatForced(false);
+		doa.endChase(RecognizeFixture.STEVE);
+		assertFalse(flag.get());
+		verify(cop1).setCombatForced(false);
+	}
+
+	@Test
+	@DisplayName("reload switching Dead_Or_Alive off lowers the flags DoA raised")
+	void reloadOff_lowersRaisedFlags() {
+		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
+		doa.tick();
+		assertTrue(flag.get());
+		f.fx.settings = RecordFixture.with(true, 10.0, 1000, 0, 0.25, 1.0);
+		doa.tick();
+		assertFalse(flag.get());
+		verify(cop1).setCombatForced(false);
 	}
 
 	@Test

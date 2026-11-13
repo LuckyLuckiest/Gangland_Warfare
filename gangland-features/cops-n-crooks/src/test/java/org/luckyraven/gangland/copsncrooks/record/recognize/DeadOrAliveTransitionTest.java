@@ -133,7 +133,8 @@ class DeadOrAliveTransitionTest {
 		verify(cop, never()).attack(any(Player.class));
 
 		doa.tick();
-		verify(cop, never()).setCombatForced(anyBoolean());
+		verify(cop, never()).setCombatForced(true);
+		assertFalse(flag.get());
 
 		clearInvocations(cop);
 		pursuing.tick(cop);

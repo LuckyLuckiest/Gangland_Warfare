@@ -126,6 +126,42 @@ class RecognitionTickTest {
 	}
 
 	@Test
+	@DisplayName("a dead player is never starred")
+	void deadPlayer_nothing() {
+		f.crime("Market", 150);
+		sightedCop();
+		when(f.player.isDead()).thenReturn(true);
+		tick.tick();
+		verifyNoInteractions(stars);
+	}
+
+	@Test
+	@DisplayName("a downed player is never starred")
+	void downedPlayer_nothing() {
+		f.crime("Market", 150);
+		sightedCop();
+		org.luckyraven.gangland.core.downed.DownedPlayerRegistry.add(RecognizeFixture.STEVE);
+		try {
+			tick.tick();
+			verifyNoInteractions(stars);
+		} finally {
+			org.luckyraven.gangland.core.downed.DownedPlayerRegistry.remove(RecognizeFixture.STEVE);
+		}
+	}
+
+	@Test
+	@DisplayName("a spectator or creative player is never starred")
+	void spectatorAndCreative_nothing() {
+		f.crime("Market", 150);
+		sightedCop();
+		when(f.player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+		tick.tick();
+		when(f.player.getGameMode()).thenReturn(org.bukkit.GameMode.CREATIVE);
+		tick.tick();
+		verifyNoInteractions(stars);
+	}
+
+	@Test
 	@DisplayName("already wanted (2 stars) -> untouched")
 	void alreadyWanted_nothing() {
 		f.crime("Market", 150);
