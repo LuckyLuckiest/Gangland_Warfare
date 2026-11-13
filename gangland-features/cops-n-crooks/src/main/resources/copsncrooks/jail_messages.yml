@@ -37,3 +37,9 @@ Jail:
    Commissary_Insufficient: "&cYou cannot afford that."
    # The economy is not available, so nothing can be bought
    Commissary_No_Economy: "&cThe commissary is closed."
+   # Action bar while a jailbreak attempt is held
+   Jailbreak_Progress: "&6Working the loose wall... &f%seconds%s"
+   # The jailbreak worked
+   Jailbreak_Done: "&aYou are out. Run."
+   # The jailbreak attempt was abandoned
+   Jailbreak_Cancelled: "&cYou lost your grip on the wall."

@@ -2,12 +2,14 @@ package org.luckyraven.gangland.copsncrooks.config;
 
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.breakfree.Lockpicks;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
 import org.luckyraven.gangland.copsncrooks.jail.JailConfigLoader;
 import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.breakout.JailbreakService;
 import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
 import org.luckyraven.gangland.copsncrooks.jail.quarry.QuarryService;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
@@ -63,6 +65,12 @@ public class JailModuleConfig {
 		return new QuarryService(sentences, config::get, System::currentTimeMillis);
 	}
 
+	/** Reads {@code Jail.Jailbreak} live on every interact. */
+	@Bean
+	public JailbreakService jailbreakService(JailRegistry jails, JailVolumes volumes, JailConfigLoader config) {
+		return new JailbreakService(jails, volumes, config::get, System::currentTimeMillis);
+	}
+
 	@Bean
 	public CommissaryView commissaryView(InventoryService inventoryService, DetainmentEconomyContract economy,
 	                                     JailConfigLoader config, JailMessages messages) {
@@ -87,6 +95,10 @@ public class JailModuleConfig {
 			       && volumes.contains(jailId, JailVolumes.Part.QUARRY, block.getLocation())
 			       && loader.get().quarry().materials().contains(block.getType().name());
 		});
+		// 0.22.0 jailbreak: lambdas on purpose, a method reference on a null bean would throw at install time.
+		JailbreakService jailbreak = container.getInstance(JailbreakService.class);
+		detainment.setSmuggle((player, item) -> jailbreak.canSmuggle(player, item));
+		detainment.setJailbreakWall((player, block) -> jailbreak.isWall(player, block) && Lockpicks.has(player));
 		container.getInstance(PaperworkView.class).setCommissary(container.getInstance(CommissaryView.class));
 	}
 }

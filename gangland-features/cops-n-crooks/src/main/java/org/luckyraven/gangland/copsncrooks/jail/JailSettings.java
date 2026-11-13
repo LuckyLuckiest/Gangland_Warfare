@@ -14,7 +14,13 @@ import java.util.Locale;
  * @param blindInJail {@code true} keeps Blindness and Slowness for the whole sentence (0.21.8 behaviour).
  * @since 0.22.0
  */
-public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, Commissary commissary, Yard yard) {
+public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, Commissary commissary, Yard yard,
+                           Jailbreak jailbreak) {
+
+	/** The settings without a {@code Jailbreak} block: the jailbreak defaults. */
+	public JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, Commissary commissary, Yard yard) {
+		this(enabled, blindInJail, quarry, commissary, yard, Jailbreak.DEFAULT);
+	}
 
 	/**
 	 * {@code Jail.Quarry}.
@@ -40,6 +46,20 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 	public record Yard(boolean enabled) {
 	}
 
+	/**
+	 * {@code Jail.Jailbreak}.
+	 *
+	 * @param enabled          a jailed player with a lockpick can break out through a loose wall.
+	 * @param wallMaterial     upper-case material name of the loose wall; must lie in the jail's cell block.
+	 * @param holdSeconds      hold right-click this long without moving to break out.
+	 * @param smuggleLockpicks a jailed player may pick up a lockpick item.
+	 */
+	public record Jailbreak(boolean enabled, String wallMaterial, int holdSeconds, boolean smuggleLockpicks) {
+
+		/** The shipped {@code Jail.Jailbreak}: on, a CRACKED_STONE_BRICKS wall, 8 s hold, lockpicks smuggled in. */
+		public static final Jailbreak DEFAULT = new Jailbreak(true, "CRACKED_STONE_BRICKS", 8, true);
+	}
+
 	/** The shipped {@code Jail}: the values of {@code copsncrooks/jail.yml}. */
 	public static final JailSettings DEFAULT = new JailSettings(true, false,
 	                                                            new Quarry(true, 5, 0.5, 1000L,
@@ -62,6 +82,16 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 		return enabled && commissary.enabled();
 	}
 
+	/** A jailed player can break out: the master switch and {@code Jailbreak.Enabled}. */
+	public boolean jailbreakActive() {
+		return enabled && jailbreak.enabled();
+	}
+
+	/** A jailed player may pick up a lockpick: {@link #jailbreakActive()} and {@code Jailbreak.Smuggle_Lockpicks}. */
+	public boolean smuggleActive() {
+		return jailbreakActive() && jailbreak.smuggleLockpicks();
+	}
+
 	/** The yard exemption is on: the master switch and {@code Yard.Enabled}. */
 	public boolean yardActive() {
 		return enabled && yard.enabled();
@@ -76,7 +106,7 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 		                        visuals == null ? DEFAULT.blindInJail()
 		                                        : visuals.get("Blind_In_Jail").asBool().orDefault(DEFAULT.blindInJail()),
 		                        quarry(block(jail, "Quarry")), commissary(block(jail, "Commissary")),
-		                        yard(block(jail, "Yard")));
+		                        yard(block(jail, "Yard")), jailbreak(block(jail, "Jailbreak")));
 	}
 
 	@Nullable
@@ -134,5 +164,16 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 		if (block == null) return DEFAULT.yard();
 
 		return new Yard(block.get("Enabled").asBool().orDefault(DEFAULT.yard().enabled()));
+	}
+
+	private static Jailbreak jailbreak(@Nullable NodeReader block) {
+		Jailbreak d = DEFAULT.jailbreak();
+		if (block == null) return d;
+
+		String wall = block.get("Wall_Material").asString().orNull();
+		return new Jailbreak(block.get("Enabled").asBool().orDefault(d.enabled()),
+		                     wall == null || wall.isBlank() ? d.wallMaterial() : wall.toUpperCase(Locale.ROOT),
+		                     block.get("Hold_Seconds").asInt().min(1).orDefault(d.holdSeconds()),
+		                     block.get("Smuggle_Lockpicks").asBool().orDefault(d.smuggleLockpicks()));
 	}
 }

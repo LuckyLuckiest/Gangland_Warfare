@@ -48,7 +48,10 @@ public class JailMessages implements FileInitializer {
 		COMMISSARY_ITEM_LORE("Commissary_Item_Lore", "&7Price: &f%price%", Style.NONE),
 		COMMISSARY_BOUGHT("Commissary_Bought", "&aBought %item% for %price%.", Style.COMMAND),
 		COMMISSARY_INSUFFICIENT("Commissary_Insufficient", "&cYou cannot afford that.", Style.ERROR),
-		COMMISSARY_NO_ECONOMY("Commissary_No_Economy", "&cThe commissary is closed.", Style.ERROR);
+		COMMISSARY_NO_ECONOMY("Commissary_No_Economy", "&cThe commissary is closed.", Style.ERROR),
+		JAILBREAK_PROGRESS("Jailbreak_Progress", "&6Working the loose wall... &f%seconds%s", Style.NONE),
+		JAILBREAK_DONE("Jailbreak_Done", "&aYou are out. Run.", Style.COMMAND),
+		JAILBREAK_CANCELLED("Jailbreak_Cancelled", "&cYou lost your grip on the wall.", Style.NONE);
 
 		public final String path;
 		public final String fallback;
