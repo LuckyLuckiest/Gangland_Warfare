@@ -142,9 +142,7 @@ public class RescueService {
 	private void free(Player rescuer, Player prisoner, CopNpc cop, RescueSettings config) {
 		holds.remove(rescuer.getUniqueId());
 		cuffLockRegistry.forceRelease(prisoner.getUniqueId());
-		if (cop.getCurrentState() == CopState.TRANSPORTING) {
-			transportEnd.accept(prisoner.getUniqueId());
-		}
+		transportEnd.accept(prisoner.getUniqueId());
 		releasePipeline.release(prisoner, ReleaseReason.RESCUED);
 		if (cop.getCurrentState() == CopState.GUARDING) {
 			cop.setGuardedPlayerId(null);
