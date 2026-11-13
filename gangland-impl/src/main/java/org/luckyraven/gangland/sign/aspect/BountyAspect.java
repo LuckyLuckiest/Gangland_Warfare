@@ -23,7 +23,9 @@ import org.luckyraven.keystone.sign.aspect.SignAspect;
 import org.luckyraven.keystone.sign.model.ParsedSign;
 import org.luckyraven.gangland.sign.type.BountySign;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -85,6 +87,31 @@ public class BountyAspect implements SignAspect {
 	@Override
 	public String getName() {
 		return "BountyAspect";
+	}
+
+	/** One face on a bounty board: {@code payable} is the price a killer would collect. */
+	record Face(UUID id, BigDecimal heat, BigDecimal payable, boolean online) { }
+
+	/** VIEW board: every user with a bounty, online first, then offline, in manager order. */
+	static List<Face> viewFaces(Collection<User<Player>> online, Collection<User<OfflinePlayer>> offline) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** POSTER board: heat >= Settings.getBountyPosterMinimum(), richest first. */
+	static List<Face> posterFaces(Collection<User<Player>> online, Collection<User<OfflinePlayer>> offline) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	static List<String> faceLore(Face face) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	static String viewTitle() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	static String posterTitle() {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	private void openBountyView(Player player) {

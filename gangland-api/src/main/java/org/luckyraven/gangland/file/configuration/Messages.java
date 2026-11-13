@@ -336,6 +336,8 @@ public enum Messages {
 	SIGN_CREATED("Signs.Created", Type.COMMAND),
 	SIGN_CREATION_FAILED("Signs.Creation_Failed", Type.ERROR),
 	SIGN_INVALID("Signs.Invalid", Type.ERROR),
+	SIGN_POSTER_TITLE("Signs.Poster.Title", Type.NO_CHANGE),
+	SIGN_BOUNTY_VIEW_TITLE("Signs.Bounty.View_Title", Type.NO_CHANGE),
 	SIGN_BULK_CONFIRM_EXPIRED("Signs.Bulk.Confirm_Expired", Type.ERROR),
 	SIGN_BULK_CONFIRM_REQUEST("Signs.Bulk.Confirm_Request", Type.COMMAND),
 	SIGN_BULK_EXPIRED("Signs.Bulk.Expired", Type.ERROR),

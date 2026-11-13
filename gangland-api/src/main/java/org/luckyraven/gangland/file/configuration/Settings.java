@@ -89,6 +89,7 @@ public class Settings implements FileInitializer {
 	private static @Getter String     respawnTeleportWaypoint;
 	// bounty configuration
 	private static @Getter BigDecimal bountyMinimum, bountyTakedownMinimum;
+	private static BigDecimal bountyPosterMinimum;
 	private static @Getter BigDecimal bountyEachKillValue;
 	private static @Getter BigDecimal bountyMaxKill;
 	private static @Getter boolean    bountyTimerEnabled;
@@ -361,6 +362,11 @@ public class Settings implements FileInitializer {
 
 	public static String formatDouble(double value) {
 		return NumberUtil.formatDouble(format(value), value);
+	}
+
+	/** Bounty heat at which a face goes up on a [glw-bounty] poster sign (api 3.0 addition). */
+	public static BigDecimal getBountyPosterMinimum() {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	/**
