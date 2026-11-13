@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.sign.aspect;
 
 import com.cryptomorin.xseries.XMaterial;
+import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -26,11 +27,13 @@ import org.luckyraven.gangland.sign.type.BountySign;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
+@CustomLog
 @RequiredArgsConstructor
 public class BountyAspect implements SignAspect {
 
@@ -51,7 +54,7 @@ public class BountyAspect implements SignAspect {
 
 		return switch (type) {
 			case VIEW -> {
-				openBountyView(player);
+				openBoard(player, board(type));
 				yield AspectResult.success("Opened bounty view!");
 			}
 			case PAY, CLEAR -> {
@@ -59,8 +62,14 @@ public class BountyAspect implements SignAspect {
 
 				yield result.paid() ? AspectResult.success(result.rawText()) : AspectResult.failure(result.rawText());
 			}
-			// ponytail: placeholder until the poster board is wired; a POSTER sign does nothing on click for now.
-			case POSTER -> AspectResult.failure(Messages.SIGN_INVALID.toString(Messages.Type.NO_CHANGE));
+			case POSTER -> {
+				Board board = board(type);
+
+				log.info("POSTER open " + player.getName() + " shown=" + board.faces().size() + " minimum="
+				         + Settings.getBountyPosterMinimum());
+				openBoard(player, board);
+				yield AspectResult.success("Opened bounty poster!");
+			}
 		};
 	}
 
@@ -96,12 +105,42 @@ public class BountyAspect implements SignAspect {
 
 	/** VIEW board: every user with a bounty, online first, then offline, in manager order. */
 	static List<Face> viewFaces(Collection<User<Player>> online, Collection<User<OfflinePlayer>> offline) {
-		throw new UnsupportedOperationException("TDD stub");
+		List<Face> faces = new ArrayList<>();
+
+		collect(online, true, BigDecimal.ZERO, false, faces);
+		collect(offline, false, BigDecimal.ZERO, false, faces);
+
+		return faces;
 	}
 
 	/** POSTER board: heat >= Settings.getBountyPosterMinimum(), richest first. */
 	static List<Face> posterFaces(Collection<User<Player>> online, Collection<User<OfflinePlayer>> offline) {
-		throw new UnsupportedOperationException("TDD stub");
+		List<Face> faces   = new ArrayList<>();
+		BigDecimal minimum = Settings.getBountyPosterMinimum();
+
+		collect(online, true, minimum, true, faces);
+		collect(offline, false, minimum, true, faces);
+		faces.sort(Comparator.comparing(Face::heat).reversed());
+
+		return faces;
+	}
+
+	private static void collect(Collection<? extends User<? extends OfflinePlayer>> users, boolean online,
+	                            BigDecimal minimum, boolean poster, List<Face> faces) {
+		boolean payAll = !poster || Settings.isBountyPayNotoriety();
+
+		for (User<? extends OfflinePlayer> user : users) {
+			if (!user.getBounty().hasBounty()) continue;
+
+			BigDecimal heat = user.getBounty().getAmount();
+
+			if (heat.compareTo(minimum) < 0) continue;
+
+			// the poster shows what a killer collects; VIEW keeps showing the whole amount
+			BigDecimal payable = payAll ? heat : user.getBounty().getPostedAmount();
+
+			faces.add(new Face(user.getUser().getUniqueId(), heat, payable, online));
+		}
 	}
 
 	/** What a sign opens: the (already localised) title and the faces in display order. */
@@ -109,67 +148,46 @@ public class BountyAspect implements SignAspect {
 
 	/** The board for a VIEW or POSTER sign, built from the two managers' current users. */
 	Board board(BountySign.BountyType type) {
-		throw new UnsupportedOperationException("TDD stub");
+		List<User<Player>>        online  = new ArrayList<>(onlinePlayerUserManager.getUsers().values());
+		List<User<OfflinePlayer>> offline = new ArrayList<>(offlinePlayerUserManager.getUsers().values());
+
+		return switch (type) {
+			case VIEW -> new Board(viewTitle(), viewFaces(online, offline));
+			case POSTER -> new Board(posterTitle(), posterFaces(online, offline));
+			default -> throw new IllegalArgumentException("No board for " + type);
+		};
 	}
 
 	static List<String> faceLore(Face face) {
-		throw new UnsupportedOperationException("TDD stub");
+		return List.of(String.format("&7&lBounty: &a%s&e%s", Settings.getMoneySymbol(),
+		                             Settings.formatAmount(face.payable())),
+		               "&7&lStatus: " + (face.online() ? "&aONLINE" : "&cOFFLINE"));
 	}
 
 	static String viewTitle() {
-		throw new UnsupportedOperationException("TDD stub");
+		return Messages.SIGN_BOUNTY_VIEW_TITLE.toString();
 	}
 
 	static String posterTitle() {
-		throw new UnsupportedOperationException("TDD stub");
+		return Messages.SIGN_POSTER_TITLE.toString();
 	}
 
-	private void openBountyView(Player player) {
-		// view all the players who have a bounty on them
-		List<User<OfflinePlayer>> offlinePlayers = new ArrayList<>(offlinePlayerUserManager.getUsers().values());
-		List<User<Player>>        onlinePlayers  = new ArrayList<>(onlinePlayerUserManager.getUsers().values());
-
-		// convert the uuids to a list of items
+	private void openBoard(Player player, Board board) {
+		Material        type  = Objects.requireNonNull(XMaterial.PLAYER_HEAD.get());
 		List<ItemStack> heads = new ArrayList<>();
 
-		Material type = Objects.requireNonNull(XMaterial.PLAYER_HEAD.get());
-		for (User<Player> user : onlinePlayers) {
-			if (!user.getBounty().hasBounty()) continue;
+		for (Face face : board.faces()) {
+			ItemBuilder headBuilder = new ItemBuilder(new ItemStack(type));
 
-			generateData(user, type, heads, "&aONLINE");
+			headBuilder.customHead(face.id());
+			headBuilder.setDisplayName("&8&l[&c&lWANTED&8&l] &c" + Bukkit.getOfflinePlayer(face.id()).getName());
+			headBuilder.setLore(faceLore(face));
+
+			heads.add(headBuilder.build());
 		}
 
-		for (User<OfflinePlayer> user : offlinePlayers) {
-			if (!user.getBounty().hasBounty()) continue;
-
-			generateData(user, type, heads, "&cOFFLINE");
-		}
-
-		SimplePagedMenu.open(inventoryService, player, heads, "&c&lBounties", InventoryBuilder.DEFAULT_FILL_ITEM,
+		SimplePagedMenu.open(inventoryService, player, heads, board.title(), InventoryBuilder.DEFAULT_FILL_ITEM,
 		                     InventoryBuilder.DEFAULT_FILL_NAME, ButtonTags.DEFAULT);
-	}
-
-	private void generateData(User<? extends OfflinePlayer> user, Material type, List<ItemStack> heads, String status) {
-		ItemStack   headItem    = new ItemStack(type);
-		ItemBuilder headBuilder = new ItemBuilder(headItem);
-
-		OfflinePlayer offlinePlayer = user.getUser();
-		UUID          uniqueId      = offlinePlayer.getUniqueId();
-
-		headBuilder.customHead(uniqueId);
-
-		// add a description
-		headBuilder.setDisplayName("&8&l[&c&lWANTED&8&l] &c" + Bukkit.getOfflinePlayer(uniqueId).getName());
-
-		List<String> lore = new ArrayList<>();
-
-		lore.add(String.format("&7&lBounty: &a%s&e%s", Settings.getMoneySymbol(),
-		                       Settings.formatAmount(user.getBounty().getAmount())));
-		lore.add("&7&lStatus: " + status);
-
-		headBuilder.setLore(lore);
-
-		heads.add(headBuilder.build());
 	}
 
 }
