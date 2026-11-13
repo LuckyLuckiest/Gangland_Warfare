@@ -561,6 +561,12 @@ Signs:
    Created: '¡Señal creada con éxito!'
    Creation_Failed: 'Señal inválida: %reason%'
    Invalid: '¡Señal inválida!'
+   Poster:
+      # Título del tablón de carteles de se busca (el menú de la señal de cartel).
+      Title: '&4Se busca'
+   Bounty:
+      # Título del tablón de vista de recompensas.
+      View_Title: '&c&lRecompensas'
    Bulk:
       Confirm_Expired: 'La confirmación masiva ha expirado - inténtalo de nuevo.'
       Confirm_Request: 'Acción masiva: &f%quantity%x %content% &7por &a%money_symbol%%price% &7- Shift-click la señal de nuevo en &f%time%s &7para confirmar.'
