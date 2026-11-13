@@ -24,8 +24,10 @@ import java.util.function.Consumer;
  * @param enabled         {@code Roadblock.Enabled}
  * @param minStars        {@code Roadblock.Min_Stars}
  * @param minSpeed        {@code Roadblock.Min_Speed}: blocks per second; only a faster car triggers one
- * @param distanceAhead   {@code Roadblock.Distance_Ahead}
- * @param width           {@code Roadblock.Width}
+ * @param distanceAhead    {@code Roadblock.Distance_Ahead}: the nearest distance tried
+ * @param maxDistanceAhead {@code Roadblock.Max_Distance_Ahead}: the farthest distance tried; lifted to distanceAhead
+ * @param searchStep       {@code Roadblock.Search_Step}: blocks between the distances tried
+ * @param width            {@code Roadblock.Width}
  * @param barrierMaterial {@code Roadblock.Barrier_Material}: XMaterial name
  * @param restoreSeconds  {@code Roadblock.Restore_Seconds}
  * @param staffCops       {@code Roadblock.Staff_Cops}
@@ -34,22 +36,24 @@ import java.util.function.Consumer;
  * @param spike           {@code Roadblock.Spike}
  * @since 0.22.0
  */
-public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, int distanceAhead, int width,
-                                String barrierMaterial, int restoreSeconds, int staffCops, int cooldownSeconds,
-                                List<String> roadMaterials, Spike spike) {
+public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, int distanceAhead, int maxDistanceAhead,
+                                int searchStep, int width, String barrierMaterial, int restoreSeconds, int staffCops,
+                                int cooldownSeconds, List<String> roadMaterials, Spike spike) {
 
 	/** {@code Roadblock.Spike}: the strip laid from {@code minStars} on. */
-	public record Spike(int minStars, int distanceAhead, int width, String material, double speedMultiplier,
-	                    int durabilityCost, int restoreSeconds) {
+	public record Spike(int minStars, int distanceAhead, int maxDistanceAhead, int searchStep, int width, String material,
+	                    double speedMultiplier, int durabilityCost, int restoreSeconds) {
 	}
 
 	/** The shipped {@code roadblocks.yml} values; the in-code default. */
-	public static final RoadblockSettings DEFAULT = new RoadblockSettings(true, 3, 6.0, 40, 5, "SPRUCE_FENCE", 60, 2, 45,
+	public static final RoadblockSettings DEFAULT = new RoadblockSettings(true, 3, 6.0, 40, 160, 8, 5, "SPRUCE_FENCE", 60, 2,
+	                                                                      45,
 	                                                                      List.of("BLACK_CONCRETE", "GRAY_CONCRETE",
 	                                                                              "STONE", "ANDESITE",
 	                                                                              "POLISHED_ANDESITE", "COBBLESTONE",
 	                                                                              "STONE_BRICKS", "GRAVEL", "DIRT_PATH"),
-	                                                                      new Spike(4, 30, 5, "TRIPWIRE", 0.5, 50, 60));
+	                                                                      new Spike(4, 30, 160, 8, 5, "TRIPWIRE", 0.5, 50,
+	                                                                                60));
 
 	public RoadblockSettings {
 		roadMaterials = roadMaterials == null ? List.of() : List.copyOf(roadMaterials.stream()
@@ -67,11 +71,15 @@ public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, 
 		NodeReader block = fileRoot.get("Roadblock").asMapping().reader();
 		if (block == null) return DEFAULT;
 
-		List<String> roads = block.get("Road_Materials").asList().ofStrings().orNull();
+		List<String> roads    = block.get("Road_Materials").asList().ofStrings().orNull();
+		int          distance = block.get("Distance_Ahead").asInt().min(1).orDefault(DEFAULT.distanceAhead());
 		return new RoadblockSettings(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
 		                             block.get("Min_Stars").asInt().min(0).orDefault(DEFAULT.minStars()),
 		                             block.get("Min_Speed").asDouble().min(0).orDefault(DEFAULT.minSpeed()),
-		                             block.get("Distance_Ahead").asInt().min(1).orDefault(DEFAULT.distanceAhead()),
+		                             distance,
+		                             Math.max(distance, block.get("Max_Distance_Ahead").asInt().min(1)
+		                                                     .orDefault(DEFAULT.maxDistanceAhead())),
+		                             block.get("Search_Step").asInt().min(1).orDefault(DEFAULT.searchStep()),
 		                             block.get("Width").asInt().min(1).orDefault(DEFAULT.width()),
 		                             block.get("Barrier_Material").asString().orDefault(DEFAULT.barrierMaterial()),
 		                             block.get("Restore_Seconds").asInt().min(1).orDefault(DEFAULT.restoreSeconds()),
@@ -84,8 +92,12 @@ public record RoadblockSettings(boolean enabled, int minStars, double minSpeed, 
 	private static Spike parseSpike(@Nullable NodeReader block) {
 		if (block == null) return DEFAULT.spike();
 
+		int distance = block.get("Distance_Ahead").asInt().min(1).orDefault(DEFAULT.spike().distanceAhead());
 		return new Spike(block.get("Min_Stars").asInt().min(0).orDefault(DEFAULT.spike().minStars()),
-		                 block.get("Distance_Ahead").asInt().min(1).orDefault(DEFAULT.spike().distanceAhead()),
+		                 distance,
+		                 Math.max(distance, block.get("Max_Distance_Ahead").asInt().min(1)
+		                                         .orDefault(DEFAULT.spike().maxDistanceAhead())),
+		                 block.get("Search_Step").asInt().min(1).orDefault(DEFAULT.spike().searchStep()),
 		                 block.get("Width").asInt().min(1).orDefault(DEFAULT.spike().width()),
 		                 block.get("Material").asString().orDefault(DEFAULT.spike().material()),
 		                 block.get("Speed_Multiplier").asDouble().min(0).orDefault(DEFAULT.spike().speedMultiplier()),

@@ -7,8 +7,12 @@ Roadblock:
    Min_Stars: 3
    # Blocks per second; only a suspect driving faster than this triggers a roadblock.
    Min_Speed: 6.0
-   # How far ahead of the suspect, in blocks, the barrier line is laid.
+   # The nearest distance tried, in blocks ahead of the suspect.
    Distance_Ahead: 40
+   # The farthest distance tried, in blocks ahead of the suspect; a lower value is lifted to Distance_Ahead.
+   Max_Distance_Ahead: 160
+   # Blocks between the distances tried, from Distance_Ahead out to Max_Distance_Ahead.
+   Search_Step: 8
    # Width of the barrier line, in blocks; a wider road can be driven around.
    Width: 5
    # The XMaterial name of the barrier block.
@@ -34,8 +38,12 @@ Roadblock:
    Spike:
       # Wanted stars needed before a spike strip replaces the barrier.
       Min_Stars: 4
-      # How far ahead of the suspect, in blocks, the spike strip is laid.
+      # The nearest distance tried, in blocks ahead of the suspect.
       Distance_Ahead: 30
+      # The farthest distance tried, in blocks ahead of the suspect; a lower value is lifted to Distance_Ahead.
+      Max_Distance_Ahead: 160
+      # Blocks between the distances tried, from Distance_Ahead out to Max_Distance_Ahead.
+      Search_Step: 8
       # Width of the spike strip, in blocks.
       Width: 5
       # The XMaterial name of the spike strip block.
