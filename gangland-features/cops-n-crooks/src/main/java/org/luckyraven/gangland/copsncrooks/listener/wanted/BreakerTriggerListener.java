@@ -34,9 +34,9 @@ public class BreakerTriggerListener implements Listener {
 
 	@EventHandler(ignoreCancelled = true)
 	public void onProjectileHit(ProjectileHitEvent event) {
+		if (!(event.getEntity() instanceof AbstractArrow arrow)) return;
 		BreakerSettings current = settings.get();
 		if (!current.enabled() || !current.arrowTrigger()) return;
-		if (!(event.getEntity() instanceof AbstractArrow arrow)) return;
 		fireTrigger(event.getHitBlock(), arrow.getShooter(), Cause.ARROW);
 	}
 
