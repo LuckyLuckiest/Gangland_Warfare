@@ -1,9 +1,11 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.civilians.npc.spawn.CivilianSpawnManager;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterCapture;
@@ -12,16 +14,26 @@ import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSpawnLocator;
 import org.luckyraven.gangland.copsncrooks.hunter.LastReported;
+import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
+import org.luckyraven.gangland.copsncrooks.hunter.license.ContractsView;
+import org.luckyraven.gangland.copsncrooks.hunter.license.HunterCompass;
+import org.luckyraven.gangland.copsncrooks.hunter.license.HunterLicense;
+import org.luckyraven.gangland.copsncrooks.hunter.license.LicenseService;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.wanted.escape.PostEscapeSearch;
 import org.luckyraven.gangland.copsncrooks.wanted.report.CopCrimeReports;
 import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.data.gang.GangMembership;
+import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.Qualifier;
+import org.luckyraven.keystone.inventory.InventoryService;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.luckyraven.keystone.persistence.FileManager;
+import org.luckyraven.keystone.persistence.repository.IRepository;
+import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
 /**
  * 0.22.0 NPC bounty hunters: the beans of the hunter package (settings loader, messages, last-reported tips, spawn
@@ -80,5 +92,32 @@ public class HunterModuleConfig {
 	                                   TransitService transit, CopCrimeReports reports,
 	                                   @Qualifier("online") UserManager<Player> users, HunterMessages messages) {
 		return new HunterCapture(hunters, detainment, transit, reports, users, messages);
+	}
+
+	@Bean
+	public LicenseService licenseService(HunterSettings.Loader settings, RepositoryRegistry repositoryRegistry,
+	                                     DetainmentEconomyContract economy) {
+		IRepository<HunterLicense> repository = repositoryRegistry.getRepository(HunterLicense.class);
+		return new LicenseService(() -> settings.get().license(), repository, economy, System::currentTimeMillis);
+	}
+
+	@Bean
+	public Contracts contracts(HunterSettings.Loader settings, LicenseService licenses,
+	                           @Qualifier("online") UserManager<Player> users, GangMembership gangs) {
+		return new Contracts(() -> settings.get().license(), licenses, users, gangs, Settings::getBountyTakedownMinimum,
+		                     () -> Bukkit.getOnlinePlayers(), System::currentTimeMillis);
+	}
+
+	@Bean
+	public HunterCompass hunterCompass(JavaPlugin plugin, HunterSettings.Loader settings, Contracts contracts,
+	                                   LastReported lastReported, HunterMessages messages) {
+		return new HunterCompass(plugin, () -> settings.get().license(), contracts, lastReported, Bukkit::getPlayer,
+		                         messages, HunterCompass.live(plugin, messages));
+	}
+
+	@Bean
+	public ContractsView contractsView(InventoryService inventoryService, Contracts contracts, HunterCompass compass,
+	                                   HunterMessages messages) {
+		return new ContractsView(inventoryService, contracts, compass, messages);
 	}
 }
