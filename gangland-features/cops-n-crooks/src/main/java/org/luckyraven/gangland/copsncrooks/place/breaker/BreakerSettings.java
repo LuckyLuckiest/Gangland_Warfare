@@ -24,13 +24,30 @@ public record BreakerSettings(boolean enabled, int restoreSeconds, double stunRa
                               boolean bulletTrigger) {
 
 	/** The shipped {@code Breakers} block (equal to {@code copsncrooks/breakers.yml}). */
-	// TDD stub: neutral zeros; the lane's settings chunk sets the spec values (true, 90, 6.0, 2, 5, 4.0, 400, true, true).
-	public static final BreakerSettings DEFAULT = new BreakerSettings(false, 0, 0.0, 0, 0, 0.0, 0, false, false);
+	public static final BreakerSettings DEFAULT = new BreakerSettings(true, 90, 6.0, 2, 5, 4.0, 400, true, true);
 
 	/** Reads the {@code Breakers} block of the file; a null file, a missing block or key is its default. */
 	public static BreakerSettings parse(@Nullable NodeReader file) {
-		// TDD stub: the lane's settings chunk reads the file.
-		return DEFAULT;
+		if (file == null) {
+			return DEFAULT;
+		}
+
+		NodeReader block = file.get("Breakers").asMapping().reader();
+		if (block == null) {
+			return DEFAULT;
+		}
+
+		return new BreakerSettings(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
+		                           block.get("Restore_Seconds").asInt().min(1)
+		                                .orDefault(DEFAULT.restoreSeconds()),
+		                           block.get("Stun_Radius").asDouble().min(0).orDefault(DEFAULT.stunRadius()),
+		                           block.get("Slowness_Level").asInt().min(1).orDefault(DEFAULT.slownessLevel()),
+		                           block.get("Slowness_Seconds").asInt().min(1)
+		                                .orDefault(DEFAULT.slownessSeconds()),
+		                           block.get("Damage").asDouble().min(0).orDefault(DEFAULT.damage()),
+		                           block.get("Max_Blocks").asInt().min(1).orDefault(DEFAULT.maxBlocks()),
+		                           block.get("Arrow_Trigger").asBool().orDefault(DEFAULT.arrowTrigger()),
+		                           block.get("Bullet_Trigger").asBool().orDefault(DEFAULT.bulletTrigger()));
 	}
 
 	/** Live settings: {@link #get()} reads again every call, so a reloaded file is seen at once. */
