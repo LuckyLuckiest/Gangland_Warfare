@@ -6,8 +6,12 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.FallingBlock;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
@@ -172,14 +176,59 @@ public class BreakerService {
 		return new Outcome(Result.FIRED, changes.size(), stunned);
 	}
 
-	/** The cosmetic falling blocks of one fire; the visuals chunk fills it in. */
+	/** The cosmetic falling blocks of one fire (at most {@link #MAX_VISUALS}); tagged so their landing is cancelled. */
 	private void spawnVisuals(World world, List<Block> shown, List<BlockData> originals) {
-		// TDD stub: brk-visuals
+		for (int i = 0; i < shown.size() && i < MAX_VISUALS; i++) {
+			FallingBlock faller = world.spawnFallingBlock(shown.get(i).getLocation().clone().add(0.5, 0, 0.5),
+			                                              originals.get(i));
+
+			faller.setDropItem(false);
+			faller.setHurtEntities(false);
+			// A faller saved at stop or chunk unload must not reload untagged and land.
+			faller.setPersistent(false);
+			faller.setMetadata(FALLING_TAG, new FixedMetadataValue(plugin, true));
+		}
 	}
 
-	/** Slows and hurts the cops near the structure and returns how many; the stun chunk fills it in. */
+	/** Slows and hurts the live cops within {@code Stun_Radius} of the structure box and returns how many. */
 	private int stunNearby(World world, AdminRegion region, BreakerSettings config) {
-		// TDD stub: brk-stun
-		return 0;
+		PotionEffectType type  = slowness.get();
+		int              count = 0;
+
+		for (CopNpc cop : cops.get()) {
+			LivingEntity entity = cop.getEntity();
+
+			if (entity == null || !cop.isValid()) {
+				continue;
+			}
+
+			Location at = entity.getLocation();
+
+			if (at.getWorld() == null || !at.getWorld().getName().equals(world.getName())) {
+				continue;
+			}
+
+			// Squared distance from the cop to the box [min, max + 1] on each axis; 0 inside.
+			double dx = clampGap(at.getX(), region.getMinX(), region.getMaxX() + 1);
+			double dy = clampGap(at.getY(), region.getMinY(), region.getMaxY() + 1);
+			double dz = clampGap(at.getZ(), region.getMinZ(), region.getMaxZ() + 1);
+
+			if (Math.sqrt(dx * dx + dy * dy + dz * dz) > config.stunRadius()) {
+				continue;
+			}
+
+			if (type != null) {
+				entity.addPotionEffect(new PotionEffect(type, config.slownessSeconds() * 20, config.slownessLevel() - 1));
+			}
+
+			entity.damage(config.damage());
+			count++;
+		}
+
+		return count;
+	}
+
+	private static double clampGap(double value, double min, double max) {
+		return value < min ? min - value : Math.max(value - max, 0);
 	}
 }
