@@ -7,8 +7,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.bootstrap.GanglandContext;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
