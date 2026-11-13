@@ -7,6 +7,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageContract;
@@ -62,20 +63,25 @@ public class DetainmentService {
 		return quarryDig.test(player, block);
 	}
 
+	/** 0.22.0 jailbreak: smuggle predicate, installed by JailModuleConfig. Default false. */
+	private BiPredicate<Player, ItemStack> smuggle = (player, item) -> false;
+
+	/** 0.22.0 jailbreak: loose-wall predicate, installed by JailModuleConfig. Default false. */
+	private BiPredicate<Player, Block> jailbreakWall = (player, block) -> false;
+
 	/**
 	 * 0.22.0 jailbreak: whether a jailed player may pick up this item (a smuggled lockpick); installed by
 	 * JailModuleConfig.
 	 *
 	 * @since 0.22.0
 	 */
-	public void setSmuggle(BiPredicate<Player, org.bukkit.inventory.ItemStack> smuggle) {
-		// jailbreak pending
+	public void setSmuggle(BiPredicate<Player, ItemStack> smuggle) {
+		this.smuggle = smuggle;
 	}
 
 	/** @since 0.22.0 */
-	public boolean canSmuggle(Player player, org.bukkit.inventory.ItemStack item) {
-		// jailbreak pending
-		return false;
+	public boolean canSmuggle(Player player, ItemStack item) {
+		return smuggle.test(player, item);
 	}
 
 	/**
@@ -85,13 +91,12 @@ public class DetainmentService {
 	 * @since 0.22.0
 	 */
 	public void setJailbreakWall(BiPredicate<Player, Block> jailbreakWall) {
-		// jailbreak pending
+		this.jailbreakWall = jailbreakWall;
 	}
 
 	/** @since 0.22.0 */
 	public boolean canJailbreakWall(Player player, Block block) {
-		// jailbreak pending
-		return false;
+		return jailbreakWall.test(player, block);
 	}
 
 	public DetainmentState getState(Player player) {
