@@ -1,7 +1,9 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
+import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
 import org.luckyraven.gangland.copsncrooks.jail.JailConfigLoader;
 import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
@@ -19,8 +21,7 @@ import org.luckyraven.keystone.persistence.FileManager;
 
 /**
  * 0.22.0 lane jail (SPEC-0.22.0 section 6): the playable-jail beans and the two seams it installs
- * ({@code DetainmentService#setBlindInJail}, {@code PaperworkView#setCommissary}). TDD skeleton: the bodies arrive
- * with the green chunks.
+ * ({@code DetainmentService#setBlindInJail}, {@code PaperworkView#setCommissary}).
  */
 @Configuration(phase = Phase.CONFIG)
 public class JailModuleConfig {
@@ -36,35 +37,43 @@ public class JailModuleConfig {
 	/** {@code copsncrooks/jail.yml}, registered with the file manager and read once at bean time. */
 	@Bean
 	public JailConfigLoader jailConfigLoader(FileManager fileManager) {
-		throw new UnsupportedOperationException("TDD stub");
+		JailConfigLoader loader = new JailConfigLoader(plugin, fileManager);
+		fileManager.registerInitializer(loader);
+		fileManager.initializeAll();
+		return loader;
 	}
 
 	/** {@code copsncrooks/jail_messages.yml} (and {@code _es}). */
 	@Bean
 	public JailMessages jailMessages(FileManager fileManager) {
-		throw new UnsupportedOperationException("TDD stub");
+		JailMessages messages = new JailMessages(fileManager);
+		fileManager.registerInitializer(messages);
+		return messages;
 	}
 
 	@Bean
 	public JailVolumes jailVolumes(AdminRegionRegistry regions) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new JailVolumes(regions);
 	}
 
 	/** Reads {@code Jail.Quarry} live on every credit. */
 	@Bean
 	public QuarryService quarryService(SentenceService sentences, JailConfigLoader config) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new QuarryService(sentences, config::get, System::currentTimeMillis);
 	}
 
 	@Bean
 	public CommissaryView commissaryView(InventoryService inventoryService, DetainmentEconomyContract economy,
 	                                     JailConfigLoader config, JailMessages messages) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new CommissaryView(plugin, inventoryService, economy, config::get, messages);
 	}
 
 	/** Installs the live Blind_In_Jail switch into the detainment service and the commissary into the paperwork menu. */
 	@PostConstruct
 	public void installJail() {
-		throw new UnsupportedOperationException("TDD stub");
+		JailConfigLoader loader = container.getInstance(JailConfigLoader.class);
+
+		container.getInstance(DetainmentService.class).setBlindInJail(() -> loader.get().blindInJail());
+		container.getInstance(PaperworkView.class).setCommissary(container.getInstance(CommissaryView.class));
 	}
 }
