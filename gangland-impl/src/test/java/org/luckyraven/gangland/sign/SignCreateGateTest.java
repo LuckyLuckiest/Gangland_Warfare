@@ -10,14 +10,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.bootstrap.GanglandContext;
 import org.luckyraven.gangland.config.GameplayConfig;
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.listener.SignCreation;
-import org.luckyraven.gangland.sign.registry.SignFormatRegistry;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
-import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
-import org.luckyraven.gangland.sign.service.SignFormatterService;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.listener.SignCreation;
+import org.luckyraven.keystone.sign.registry.SignFormatRegistry;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
+import org.luckyraven.keystone.sign.service.SignFormatterService;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
 import org.luckyraven.keystone.permission.PermissionManager;
 
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -45,7 +45,7 @@ class SignCreateGateTest {
 
 	@BeforeEach
 	void setUp() {
-		SignTypeRegistry registry = new SignTypeRegistry();
+		SignTypeRegistry registry = new SignTypeRegistry("Gangland_Warfare");
 		information = mock(SignInformation.class);
 		when(information.getSignNoPermission()).thenReturn("no create");
 		when(information.getSignBreakNoPermission()).thenReturn("no break");

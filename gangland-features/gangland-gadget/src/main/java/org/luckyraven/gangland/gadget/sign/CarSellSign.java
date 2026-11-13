@@ -3,7 +3,7 @@ package org.luckyraven.gangland.gadget.sign;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.gadget.car.CarManager;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.gangland.sign.aspect.ItemTransferAspect;
 import org.luckyraven.gangland.sign.aspect.MoneyAspect;
 import org.luckyraven.keystone.bean.Qualifier;

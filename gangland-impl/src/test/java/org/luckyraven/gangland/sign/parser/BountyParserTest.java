@@ -3,10 +3,10 @@ package org.luckyraven.gangland.sign.parser;
 import org.bukkit.Location;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.gangland.sign.model.BountyParsedSign;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.validation.SignValidationException;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;

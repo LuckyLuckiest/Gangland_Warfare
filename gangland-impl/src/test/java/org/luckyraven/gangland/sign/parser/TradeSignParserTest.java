@@ -4,9 +4,9 @@ import org.bukkit.Location;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.file.configuration.Settings;
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.validation.SignValidationException;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

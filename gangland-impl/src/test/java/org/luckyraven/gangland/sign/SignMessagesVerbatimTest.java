@@ -8,16 +8,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.luckyraven.gangland.sign.handler.SignHandler;
-import org.luckyraven.gangland.sign.listener.SignCreation;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.registry.SignFormatRegistry;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
-import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
-import org.luckyraven.gangland.sign.service.SignFormatterService;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
-import org.luckyraven.gangland.sign.validation.AbstractSignValidator;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.handler.SignHandler;
+import org.luckyraven.keystone.sign.listener.SignCreation;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.registry.SignFormatRegistry;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
+import org.luckyraven.keystone.sign.service.SignFormatterService;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.validation.AbstractSignValidator;
 
 import java.util.stream.Stream;
 
@@ -43,10 +44,10 @@ class SignMessagesVerbatimTest {
 
 	@BeforeEach
 	void setUp() {
-		registry    = new SignTypeRegistry();
+		registry    = new SignTypeRegistry("Gangland_Warfare");
 		information = mock(SignInformation.class);
 		when(information.getSignCreationFailed(anyString())).thenAnswer(call -> "FAILED[" + call.getArgument(0) + "]");
-		interaction = new SignInteraction("glw-", registry, new SignFormatterService(new SignFormatRegistry()),
+		interaction = new SignInteraction("glw-", "gangland.sign.create", "gangland.sign.break", registry, new SignFormatterService(new SignFormatRegistry()),
 		                                  information);
 		player = mock(Player.class);
 		when(player.hasPermission("gangland.sign.create")).thenReturn(true);

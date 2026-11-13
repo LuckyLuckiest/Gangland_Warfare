@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.sign;
 
+import org.luckyraven.keystone.sign.SignType;
 import org.bukkit.ChatColor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,12 +15,12 @@ import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.data.wanted.ContactDesk;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
-import org.luckyraven.gangland.sign.registry.SignFormatRegistry;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
-import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
-import org.luckyraven.gangland.sign.service.SignFormatterService;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.registry.SignFormatRegistry;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
+import org.luckyraven.keystone.sign.service.SignFormatterService;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
@@ -63,8 +64,8 @@ class SignHeaderCompatibilityTest {
 	@BeforeEach
 	@SuppressWarnings("unchecked")
 	void setUp() throws Exception {
-		registry = new SignTypeRegistry();
-		SignInteraction signInteraction = new SignInteraction("glw", registry,
+		registry = new SignTypeRegistry("Gangland_Warfare");
+		SignInteraction signInteraction = new SignInteraction("glw", "gangland.sign.create", "gangland.sign.break", registry,
 		                                                      new SignFormatterService(new SignFormatRegistry()),
 		                                                      mock(SignInformation.class));
 
@@ -143,7 +144,7 @@ class SignHeaderCompatibilityTest {
 	@Test
 	@DisplayName("typedBeatsGenerated: a line matching one typed key and another generated key resolves the typed owner")
 	void typedBeatsGenerated() {
-		SignTypeRegistry   plain          = new SignTypeRegistry();
+		SignTypeRegistry   plain          = new SignTypeRegistry("Gangland_Warfare");
 		SignTypeDefinition generatedOwner = definition("x-typed", "CLASH");
 		SignTypeDefinition typedOwner     = definition("clash", "Y-GEN");
 
