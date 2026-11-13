@@ -79,6 +79,8 @@ public class JailModuleConfig {
 		DetainmentService detainment = container.getInstance(DetainmentService.class);
 
 		detainment.setBlindInJail(() -> loader.get().blindInJail());
+		// Mirrors QuarryListener.onBreak: quarry active, jail id known (its isJailed check, folded into this one),
+		// block in own jail's QUARRY volume, material in the quarry list. Change both together; this is a copy.
 		detainment.setQuarryDig((player, block) -> {
 			Integer jailId = jails.getJailIdForPlayer(player.getUniqueId());
 			return loader.get().quarryActive() && jailId != null
