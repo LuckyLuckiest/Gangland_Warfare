@@ -1,8 +1,8 @@
 package org.luckyraven.gangland.sign.extension;
 
 import org.bukkit.entity.Player;
-import org.luckyraven.gangland.sign.type.Sign;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
+import org.luckyraven.keystone.sign.type.Sign;
 
 import java.util.ArrayList;
 import java.util.List;
