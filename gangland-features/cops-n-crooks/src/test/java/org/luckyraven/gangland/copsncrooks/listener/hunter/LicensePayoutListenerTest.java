@@ -80,9 +80,7 @@ class LicensePayoutListenerTest {
 		when(users.getUser(hunter)).thenReturn(hunterUser);
 		when(users.getUser(target)).thenReturn(targetUser);
 
-		// the capture ended the hunter's contract (End.CAPTURED): at intake nobody holds one on the target
 		contract = new Contracts.Contract(hunterId, targetId, 0L, 1_800_000L);
-		when(contracts.endOnTarget(any(UUID.class), any(Contracts.End.class))).thenReturn(contract);
 
 		HunterSettings.License license = new HunterSettings.License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
 		when(loader.get()).thenReturn(new HunterSettings(true, "bounty_hunter", List.of(),

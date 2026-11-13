@@ -105,8 +105,8 @@ public class LicensePayoutListener implements Listener {
 		                                                                              "posted", Settings.formatAmount(posted),
 		                                                                              "share", Settings.formatAmount(share),
 		                                                                              "amount", Settings.formatAmount(total),
-		                                                                              "target", arrested.getName())));
-		log.debug("CONTRACT payout {} posted={} share={}", captor.getName(), posted, share);
+		                                                                              "player", arrested.getName())));
+		log.debug("CONTRACT payout {} posted={} share={}", captor.getName(), posted.toPlainString(), share.toPlainString());
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR)

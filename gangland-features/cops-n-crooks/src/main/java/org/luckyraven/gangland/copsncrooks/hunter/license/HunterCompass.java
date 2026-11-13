@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.hunter.license;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -153,13 +154,24 @@ public final class HunterCompass implements BeanLifecycle {
 			return;
 		}
 		remove(hunter);
+		World world = hunter.getWorld();
+		if (world != null) {
+			hunter.setCompassTarget(world.getSpawnLocation());
+		}
 		if (reason == Contracts.End.CAPTURED) {
 			return;
 		}
 		HunterMessages.Key key = reason == Contracts.End.EXPIRED
 		                         ? HunterMessages.Key.CONTRACT_EXPIRED
 		                         : HunterMessages.Key.CONTRACT_ENDED;
-		hunter.sendMessage(messages.format(key, Map.of()));
+		hunter.sendMessage(messages.format(key, Map.of("player", targetName(contract.target()))));
+	}
+
+	/** The target's name for the end line: online first, else the offline record, '?' when neither has one. */
+	private String targetName(UUID id) {
+		Player online = onlinePlayers.apply(id);
+		String name = online != null ? online.getName() : Bukkit.getOfflinePlayer(id).getName();
+		return name == null ? "?" : name;
 	}
 
 	@Override
