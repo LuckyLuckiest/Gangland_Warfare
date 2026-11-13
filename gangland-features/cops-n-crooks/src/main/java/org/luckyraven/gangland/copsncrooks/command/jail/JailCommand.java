@@ -34,7 +34,6 @@ public final class JailCommand extends Command {
 	private final JailExitService    jailExitService;
 	private final DetainmentSettings detainmentSettings;
 	private final CommandMessages    commandMessages;
-	/** 0.22.0 jail (TDD skeleton: stored, wired by the green chunk). */
 	private final JailVolumes        jailVolumes;
 	private final SetupSelections    setupSelections;
 	private final JailMessages       jailMessages;
@@ -94,11 +93,13 @@ public final class JailCommand extends Command {
 		Argument listArg     = new JailListCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
 		                                           commandMessages);
 		Argument infoArg     = new JailInfoCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
-		                                           commandMessages);
+		                                           commandMessages, jailVolumes, jailMessages);
 		Argument teleportArg = new JailTeleportCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
 		                                               commandMessages);
 		Argument setExitArg = new JailSetExitCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
 		                                             jailExitService, commandMessages);
+		Argument volumeArg = new JailVolumeCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
+		                                           jailVolumes, setupSelections, jailMessages);
 
 		List<Argument> arguments = new ArrayList<>();
 
@@ -110,6 +111,7 @@ public final class JailCommand extends Command {
 		arguments.add(infoArg);
 		arguments.add(teleportArg);
 		arguments.add(setExitArg);
+		arguments.add(volumeArg);
 
 		getArgument().addAllSubArguments(arguments);
 	}
