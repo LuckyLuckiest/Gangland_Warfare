@@ -2,6 +2,8 @@ package org.luckyraven.gangland;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.keystone.module.ModuleDescriptor;
+import org.luckyraven.keystone.update.PluginVersion;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
@@ -21,13 +23,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every shipped module.yml declares a Host_Api the host satisfies (same major, minor at most the host's), and the
- * modules that use members added in the current api line declare exactly that line (0.20.0, api 2.7).
+ * modules that use members added in the current api line declare exactly that line. 0.22.0 (api 3.0, the sign
+ * switch, DESIGN-sign D1) re-declares every module on the 3.0 line (council C-57) and a 2.x module is refused.
  */
-@DisplayName("module.yml Host_Api - at most GanglandApi.VERSION; the 2.7 readers carry 2.7")
+@DisplayName("module.yml Host_Api - at most GanglandApi.VERSION; every module carries 3.0 (GL-T4)")
 class HostApiConsistencyTest {
 
-	/** Module ids that read gangland-api members added in the current VERSION (0.20.0: the 2.7 readers). */
-	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget", "npcshops", "lootchest");
+	/** Module ids that read gangland-api members added in the current VERSION (0.22.0: all of them, a major bump). */
+	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget", "npcshops", "lootchest", "civilians", "turf",
+	                                             "gang", "fights", "mail", "healthbars");
 
 	private static List<Map<String, Object>> descriptors() throws IOException {
 		List<Map<String, Object>> out = new ArrayList<>();
@@ -72,9 +76,35 @@ class HostApiConsistencyTest {
 			String id = String.valueOf(descriptor.get("Id"));
 			if (ON_CURRENT.contains(id)) {
 				seen.add(id);
-				assertEquals(GanglandApi.VERSION, String.valueOf(descriptor.get("Host_Api")), id + " Host_Api");
+				assertEquals("3.0", String.valueOf(descriptor.get("Host_Api")), id + " Host_Api");
 			}
 		}
 		assertEquals(ON_CURRENT, seen, "every current-line module ships a module.yml");
+	}
+
+	@Test
+	@DisplayName("everyModuleDeclaresHostMajor3")
+	void everyModuleDeclaresHostMajor3() throws IOException {
+		assertEquals(3, parse(GanglandApi.VERSION)[0], "GanglandApi major");
+		for (Map<String, Object> descriptor : descriptors()) {
+			int[] wanted = parse(descriptor.get("Host_Api"));
+			assertEquals(3, wanted[0], descriptor.get("Id") + " Host_Api major");
+			assertTrue(wanted[1] <= parse(GanglandApi.VERSION)[1], descriptor.get("Id") + " Host_Api minor");
+		}
+	}
+
+	private static ModuleDescriptor module(String hostApi) {
+		return new ModuleDescriptor("gadget", "Gangland Gadget", "0.22.0", "org.luckyraven.gangland.gadget.GadgetModule",
+		                            hostApi, List.of(), List.of(), "", Path.of("gadget.jar"));
+	}
+
+	@Test
+	@DisplayName("a stale 2.7 module is refused by the host (P13: module.host.incompatible, different major)")
+	void staleTwoSevenModuleIsRefused() {
+		PluginVersion host = PluginVersion.parse(GanglandApi.VERSION);
+
+		assertFalse(module("2.7").isCompatibleWith(host), "a 2.7 module must not load on the 3.0 host");
+		assertFalse(module("2.0").isCompatibleWith(host), "any 2.x module must not load on the 3.0 host");
+		assertTrue(module("3.0").isCompatibleWith(host), "a 3.0 module loads");
 	}
 }

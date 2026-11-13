@@ -75,6 +75,9 @@ import java.util.List;
 @Configuration
 public class GameplayConfig {
 
+	/** TDD stub: the sign-switch lane sets this to {@code "Gangland_Warfare"} (DESIGN-sign 2.2). */
+	public static final String SIGN_OWNER = "";
+
 	private final Gangland        gangland;
 	private final GanglandContext context;
 
@@ -232,7 +235,7 @@ public class GameplayConfig {
 	}
 
 	@Bean
-	public BulkActionManager bulkActionManager(SignInformation signInformation) {
+	public BulkActionManager bulkActionManager(SignInteraction signInteraction, SignInformation signInformation) {
 		return new BulkActionManager(gangland, signInformation);
 	}
 
