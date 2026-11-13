@@ -38,7 +38,7 @@ class WantedSignValidatorTest {
 		bukkit = BukkitStatics.install();
 		SettingsFixture.initializeMinimal(dir);
 
-		validator = new WantedSignValidator(new SignType("[Wanted]", "glw-wanted"));
+		validator = new WantedSignValidator(new SignType("glw-wanted", "WANTED"));
 	}
 
 	@AfterEach
