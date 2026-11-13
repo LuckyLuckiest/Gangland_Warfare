@@ -37,9 +37,13 @@ public interface GanglandApi {
 	 * members listed in documentation/gangland-api.md, section Api 2.6.
 	 * <p>2.7 (0.20.0) adds the five vehicle events ({@code events.vehicle}), six Crimes ids and {@code RadioVoice.overhears};
 	 * see documentation/gangland-api.md, section Api 2.7. Its wave-2 additions are {@code data.economy.HotCash},
- * {@code HotCashRouter}, {@code RadioVoice.relaysTo} and {@code MoneyDepositService.depositPickup}; VERSION stays 2.7.
+	 * {@code HotCashRouter}, {@code RadioVoice.relaysTo} and {@code MoneyDepositService.depositPickup}.
+	 * <p>3.0 (0.22.0, cnc22) is a <b>major bump</b>: the sign types moved out of {@code gangland-api} into
+	 * {@code keystone-sign} (DESIGN-sign D1), a breaking change for any module that compiled against the old sign
+	 * types. A {@code Host_Api: 2.x} module is refused by a 3.0 host ({@code module.host.incompatible}); every
+	 * official module re-declares {@code Host_Api: 3.0} in the same release.
 	 */
-	String VERSION = "2.7";
+	String VERSION = "3.0";
 
 	/**
 	 * The permission namespace and long command alias ({@code /gangland}).
