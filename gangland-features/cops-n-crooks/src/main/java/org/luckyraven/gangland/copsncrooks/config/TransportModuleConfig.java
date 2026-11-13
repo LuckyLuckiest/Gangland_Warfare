@@ -5,6 +5,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
+import org.luckyraven.gangland.copsncrooks.detainment.rescue.RescueService;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportAlerts;
 import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportMessages;
@@ -50,27 +51,39 @@ public class TransportModuleConfig {
 
 	/**
 	 * The transit bean is built before this service exists, so {@link #installTransport} hands the service back to it;
-	 * the exits go the other way round (commit, release, hand-back).
+	 * the exits go the other way round (commit, release, hand-back). The hold-click rescue is wired here, not in
+	 * {@code installTransport}, so the rescue bean is a graph edge rather than a container lookup.
 	 */
 	@Bean
 	public TransportService transportService(FileManager fileManager, StationRegistry stations,
 	                                         CopSpawnManager spawner, NpcMarkManager markManager,
 	                                         DetainmentRegistry detainmentRegistry, DetainmentService detainmentService,
 	                                         TransportAlerts alerts, TransportMessages messages,
-	                                         TransitService transit, ReleasePipeline releasePipeline) {
-		return new TransportService(plugin, () -> TransportSettings.load(fileManager), stations, spawner, markManager,
-		                            detainmentRegistry, detainmentService, alerts, messages, Bukkit::getPlayer,
-		                            Settings::isCitizensAvailable, System::currentTimeMillis,
-		                            new TransportService.Exits(transit::commitNow, releasePipeline::release,
-		                                                       transit::resumeOnJoin));
+	                                         TransitService transit, ReleasePipeline releasePipeline,
+	                                         RescueService rescue) {
+		TransportService service = new TransportService(plugin, () -> TransportSettings.load(fileManager), stations,
+		                                                spawner, markManager, detainmentRegistry, detainmentService,
+		                                                alerts, messages, Bukkit::getPlayer,
+		                                                Settings::isCitizensAvailable, System::currentTimeMillis,
+		                                                new TransportService.Exits(transit::commitNow,
+		                                                                           releasePipeline::release,
+		                                                                           transit::resumeOnJoin));
+		rescue.setTransportEnd(id -> service.end(id, TransportService.End.RESCUE_CLICK));
+		return service;
 	}
 
-	/** Hands the transport service to the transit service and registers the leg cops with the cop manager. */
+	/**
+	 * Hands the transport service to the transit service, registers the leg cops with the cop manager, and gives the
+	 * transport the squad lookup for the cease-fire and the attacker release hook (same as the patrol wiring).
+	 */
 	@PostConstruct
 	public void installTransport() {
 		TransportService transport = container.getInstance(TransportService.class);
+		CopManager       copManager = container.getInstance(CopManager.class);
 
 		container.getInstance(TransitService.class).setTransport(transport);
-		container.getInstance(CopManager.class).addCopResolver(transport::legCopOf);
+		copManager.addCopResolver(transport::legCopOf);
+		transport.setGroupLookup(copManager::groupOf);
+		copManager.addCopAttackerReleaseHook(transport::releaseAttacker);
 	}
 }
