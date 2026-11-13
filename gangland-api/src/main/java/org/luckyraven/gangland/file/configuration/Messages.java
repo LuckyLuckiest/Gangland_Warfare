@@ -342,6 +342,8 @@ public enum Messages {
 	SIGN_BULK_CONFIRM_REQUEST("Signs.Bulk.Confirm_Request", Type.COMMAND),
 	SIGN_BULK_EXPIRED("Signs.Bulk.Expired", Type.ERROR),
 	SIGN_BULK_CANCELLED("Signs.Bulk.Cancelled", Type.ERROR),
+	SIGN_BOUNTY_VIEW_OPENED("Signs.Bounty.View_Opened", Type.NO_CHANGE),
+	SIGN_POSTER_OPENED("Signs.Poster.Opened", Type.NO_CHANGE),
 
 	// shop framework (reusable across any shop integration)
 	SHOP_PURCHASE_SUCCESS("Commands.Shop.Purchase.Success", Type.COMMAND),

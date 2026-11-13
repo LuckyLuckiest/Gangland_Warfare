@@ -55,7 +55,7 @@ public class BountyAspect implements SignAspect {
 		return switch (type) {
 			case VIEW -> {
 				openBoard(player, board(type));
-				yield AspectResult.success("Opened bounty view!");
+				yield AspectResult.success(openedText(type));
 			}
 			case PAY, CLEAR -> {
 				BountyPayoff.Result result = BountyPayoff.pay(user);
@@ -68,14 +68,16 @@ public class BountyAspect implements SignAspect {
 				log.info("POSTER open " + player.getName() + " shown=" + board.faces().size() + " minimum="
 				         + Settings.getBountyPosterMinimum());
 				openBoard(player, board);
-				yield AspectResult.success("Opened bounty poster!");
+				yield AspectResult.success(openedText(type));
 			}
 		};
 	}
 
-	/** Chat line after a board opens (T-839); skeleton stub, returns hard-coded English until the Messages keys land. */
+	/** Chat line after a board opens (T-839), read from the language file. */
 	static String openedText(BountySign.BountyType type) {
-		return type == BountySign.BountyType.POSTER ? "Opened bounty poster!" : "Opened bounty view!";
+		return type == BountySign.BountyType.POSTER
+		       ? Messages.SIGN_POSTER_OPENED.toString()
+		       : Messages.SIGN_BOUNTY_VIEW_OPENED.toString();
 	}
 
 	@Override
