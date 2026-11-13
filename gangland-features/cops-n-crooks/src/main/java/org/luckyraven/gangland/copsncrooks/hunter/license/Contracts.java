@@ -105,7 +105,12 @@ public final class Contracts {
 	/** Online players other than {@code hunter}, not gang mates or allies, whose others' escrow reaches the minimum. */
 	public List<Entry> eligibleTargets(Player hunter) {
 		List<Entry> entries = new ArrayList<>();
+		long now = clock.getAsLong();
+		int cooldownSeconds = settings.get().contractCooldownSeconds();
 		for (Player target : online.get()) {
+			if (isHeldOrCooling(target.getUniqueId(), now, cooldownSeconds)) {
+				continue;
+			}
 			BigDecimal posted = postedByOthers(hunter, target);
 			if (posted != null) {
 				entries.add(new Entry(target.getUniqueId(), target.getName(), posted));
@@ -131,16 +136,22 @@ public final class Contracts {
 		if (player == null || postedByOthers(hunter, player) == null) {
 			return Take.NOT_ELIGIBLE;
 		}
-		long now  = clock.getAsLong();
-		Long last = lastTaken.get(target);
-		if (onTarget(target) != null || (last != null && now - last < config.contractCooldownSeconds() * 1000L)) {
+		long now = clock.getAsLong();
+		if (isHeldOrCooling(target, now, config.contractCooldownSeconds())) {
 			return Take.ON_COOLDOWN;
 		}
 		byHunter.put(hunter.getUniqueId(), new Contract(hunter.getUniqueId(), target, now,
 		                                                now + config.contractMinutes() * 60_000L));
 		lastTaken.put(target, now);
 		log.info("Hunter contract taken hunter={} target={}", hunter.getUniqueId(), target);
+		log.debug("CONTRACT take {} -> {}", hunter.getName(), player.getName());
 		return Take.TAKEN;
+	}
+
+	/** True while {@code target} is under an active contract or still inside its cooldown after the last take. */
+	private boolean isHeldOrCooling(UUID target, long now, int cooldownSeconds) {
+		Long last = lastTaken.get(target);
+		return onTarget(target) != null || (last != null && now - last < cooldownSeconds * 1000L);
 	}
 
 	/** The hunter's active contract, or null. */
