@@ -43,14 +43,14 @@ import org.luckyraven.gangland.sign.LegacySignRewriter;
 import org.luckyraven.gangland.data.wanted.BountyBoardSources;
 import org.luckyraven.gangland.data.wanted.ContactDesk;
 import org.luckyraven.gangland.sign.SignManager;
-import org.luckyraven.gangland.sign.bulk.BulkActionManager;
-import org.luckyraven.gangland.sign.registry.SignFormatRegistry;
-import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
-import org.luckyraven.gangland.sign.service.SignFormatterService;
-import org.luckyraven.gangland.sign.SignPermissions;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
-import org.luckyraven.gangland.sign.service.SignInteractionService;
+import org.luckyraven.keystone.sign.SignListeners;
+import org.luckyraven.keystone.sign.bulk.BulkActionManager;
+import org.luckyraven.keystone.sign.registry.SignFormatRegistry;
+import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
+import org.luckyraven.keystone.sign.service.SignFormatterService;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.service.SignInteractionService;
 
 import java.util.List;
 
@@ -63,7 +63,8 @@ import java.util.List;
  * <p>The structural ordering inside the topo sort:
  * <ol>
  *     <li>Sign system: registries → {@link SignFormatterService} → {@link SignInteraction} → {@link SignManager}
- *     and {@link BulkActionManager}.</li>
+ *     and {@link BulkActionManager}; the keystone-sign listeners are registered once, explicitly, by the
+ *     {@code bulkActionManager} bean.</li>
  *     <li>Money + items: {@link MoneyDepositService} (must precede the parser; {@code MoneyConverter} resolves the
  *     currency symbol via the contract on instantiation), then the converter beans → {@link ItemConverterRegistry}
  *     → {@link ItemParser}, which cops-n-crooks and the loot chest module transitively consume.</li>
@@ -74,6 +75,12 @@ import java.util.List;
 @CustomLog
 @Configuration
 public class GameplayConfig {
+
+	/** The owner every Gangland sign registry claims its glw-* headers under (DESIGN-sign 2.2); never the plugin name. */
+	public static final String SIGN_OWNER = "Gangland_Warfare";
+
+	private static final String SIGN_CREATE = "gangland.sign.create";
+	private static final String SIGN_BREAK  = "gangland.sign.break";
 
 	private final Gangland        gangland;
 	private final GanglandContext context;
@@ -206,7 +213,7 @@ public class GameplayConfig {
 
 	@Bean
 	public SignTypeRegistry signTypeRegistry() {
-		return new SignTypeRegistry();
+		return new SignTypeRegistry(SIGN_OWNER);
 	}
 
 	@Bean
@@ -224,16 +231,19 @@ public class GameplayConfig {
 	                                       SignInformation signInformation, PermissionManager permissionManager) {
 		// LS-19: sign creation and breaking are permission-gated; surface both nodes the same way every other
 		// gangland permission is discovered.
-		permissionManager.addPermission(SignPermissions.CREATE);
-		permissionManager.addPermission(SignPermissions.BREAK);
+		permissionManager.addPermission(SIGN_CREATE);
+		permissionManager.addPermission(SIGN_BREAK);
 
 		String prefix = Gangland.SHORT_PREFIX + "-";
-		return new SignInteraction(prefix, signTypeRegistry, signFormatterService, signInformation);
+		return new SignInteraction(prefix, SIGN_CREATE, SIGN_BREAK, signTypeRegistry, signFormatterService,
+		                           signInformation);
 	}
 
 	@Bean
-	public BulkActionManager bulkActionManager(SignInformation signInformation) {
-		return new BulkActionManager(gangland, signInformation);
+	public BulkActionManager bulkActionManager(SignInteraction signInteraction, SignInformation signInformation) {
+		BulkActionManager bulk = new BulkActionManager(gangland, signInformation);
+		SignListeners.register(gangland, signInteraction, signInformation, bulk);
+		return bulk;
 	}
 
 	@Bean

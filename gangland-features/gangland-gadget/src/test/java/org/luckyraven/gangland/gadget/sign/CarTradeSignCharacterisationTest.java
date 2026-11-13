@@ -13,18 +13,18 @@ import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarKey;
 import org.luckyraven.gangland.gadget.car.CarManager;
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.aspect.AspectResult;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.aspect.AspectResult;
 import org.luckyraven.gangland.sign.aspect.ItemTransferAspect;
 import org.luckyraven.gangland.sign.aspect.MoneyAspect;
-import org.luckyraven.gangland.sign.aspect.SignAspect;
-import org.luckyraven.gangland.sign.bulk.BulkActionPreview;
-import org.luckyraven.gangland.sign.handler.AspectBasedSignHandler;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.model.SignFormat;
-import org.luckyraven.gangland.sign.model.SignLineFormat;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.bulk.BulkActionPreview;
+import org.luckyraven.keystone.sign.handler.AspectBasedSignHandler;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.model.SignFormat;
+import org.luckyraven.keystone.sign.model.SignLineFormat;
 import org.luckyraven.gangland.sign.parser.TradeSignParser;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
 import org.luckyraven.gangland.sign.type.trade.BaseTradeSign;
 import org.luckyraven.keystone.color.Color;
 import org.luckyraven.keystone.item.ItemBuilder;
@@ -150,7 +150,7 @@ class CarTradeSignCharacterisationTest {
 
 	private void assertDefinition(BaseTradeSign sign, SignType type, String moneyName, String itemName,
 	                              int moneyPriority) throws Exception {
-		SignTypeDefinition definition = ((org.luckyraven.gangland.sign.type.Sign) sign).createDefinition();
+		SignTypeDefinition definition = ((org.luckyraven.keystone.sign.type.Sign) sign).createDefinition();
 
 		assertSame(type, definition.getSignType());
 		assertInstanceOf(CarSignValidator.class, definition.getSignValidator());
@@ -206,7 +206,7 @@ class CarTradeSignCharacterisationTest {
 		assertFalse(checker.isSimilar(player, stamped("a", 7), new ItemStack(Material.MINECART, 8)));
 	}
 
-	private record CarBuySignOrSell(org.luckyraven.gangland.sign.type.Sign sign) {}
+	private record CarBuySignOrSell(org.luckyraven.keystone.sign.type.Sign sign) {}
 
 	@Test
 	@DisplayName("buy: the item provider builds the named car (null when unknown); similarity compares car ids")
@@ -260,7 +260,7 @@ class CarTradeSignCharacterisationTest {
 		assertTrue(after.get(0).getMessage().endsWith(": Preconditions not met"));
 	}
 
-	private void assertFormat(org.luckyraven.gangland.sign.type.Sign sign, SignType type) throws Exception {
+	private void assertFormat(org.luckyraven.keystone.sign.type.Sign sign, SignType type) throws Exception {
 		SignFormat format = sign.createFormat();
 
 		assertEquals(type.generated().toLowerCase(), format.getFormatName());

@@ -2,10 +2,11 @@ package org.luckyraven.gangland.sign.parser;
 
 import org.bukkit.Location;
 import org.luckyraven.gangland.file.configuration.Settings;
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.model.WeaponParsedSign;
-import org.luckyraven.gangland.sign.validation.SignValidationException;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.model.SimpleParsedSign;
+import org.luckyraven.keystone.sign.parser.AbstractSignParser;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 
 public class TradeSignParser extends AbstractSignParser {
 
@@ -19,7 +20,7 @@ public class TradeSignParser extends AbstractSignParser {
 		double price   = parsePrice(lines[2], Settings.getMoneySymbol());
 		int    amount  = parseAmount(lines[3]);
 
-		return new WeaponParsedSign(signType, content, price, amount, location, lines);
+		return new SimpleParsedSign(signType, content, price, amount, location, lines);
 	}
 
 }

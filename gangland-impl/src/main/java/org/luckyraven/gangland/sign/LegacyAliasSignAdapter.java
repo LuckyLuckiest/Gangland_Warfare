@@ -1,10 +1,11 @@
 package org.luckyraven.gangland.sign;
 
 import org.bukkit.Location;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.parser.SignParser;
-import org.luckyraven.gangland.sign.validation.SignValidationException;
-import org.luckyraven.gangland.sign.validation.SignValidator;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.parser.SignParser;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
+import org.luckyraven.keystone.sign.validation.SignValidator;
 
 /**
  * Read-time redirection for a pre-0.9.0 weapon/ammo/wearable trade-sign header (gangland-0.9.0.md T-G4b): resolves

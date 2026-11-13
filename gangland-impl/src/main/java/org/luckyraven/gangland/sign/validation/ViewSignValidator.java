@@ -1,7 +1,9 @@
 package org.luckyraven.gangland.sign.validation;
 
 import org.luckyraven.gangland.file.configuration.Settings;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.validation.AbstractSignValidator;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 
 public class ViewSignValidator extends AbstractSignValidator {
 

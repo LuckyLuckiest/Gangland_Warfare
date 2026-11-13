@@ -2,8 +2,8 @@ package org.luckyraven.gangland.sign.validation.trade;
 
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.validation.AbstractSignValidator;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.validation.AbstractSignValidator;
 import org.luckyraven.keystone.item.ItemParser;
 
 /**

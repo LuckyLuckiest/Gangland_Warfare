@@ -3,9 +3,9 @@ package org.luckyraven.gangland.sign.extension;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.luckyraven.gangland.sign.model.SignFormat;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
-import org.luckyraven.gangland.sign.type.Sign;
+import org.luckyraven.keystone.sign.model.SignFormat;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.type.Sign;
 
 import java.util.List;
 

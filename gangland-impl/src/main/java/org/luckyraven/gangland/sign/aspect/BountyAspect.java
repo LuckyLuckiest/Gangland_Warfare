@@ -18,7 +18,9 @@ import org.luckyraven.gangland.menu.InventoryBuilder;
 import org.luckyraven.gangland.menu.SimplePagedMenu;
 import org.luckyraven.gangland.menu.part.ButtonTags;
 import org.luckyraven.gangland.data.wanted.BountyPayoff;
-import org.luckyraven.gangland.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.aspect.AspectResult;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 import org.luckyraven.gangland.sign.type.BountySign;
 
 import java.util.ArrayList;

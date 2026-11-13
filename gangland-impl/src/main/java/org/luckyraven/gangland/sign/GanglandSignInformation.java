@@ -3,9 +3,9 @@ package org.luckyraven.gangland.sign;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.file.configuration.Settings;
-import org.luckyraven.gangland.sign.bulk.BulkActionPreview;
-import org.luckyraven.gangland.sign.service.SignInformation;
 import org.luckyraven.gangland.util.GanglandChatUtil;
+import org.luckyraven.keystone.sign.bulk.BulkActionPreview;
+import org.luckyraven.keystone.sign.service.SignInformation;
 
 public class GanglandSignInformation implements SignInformation {
 
