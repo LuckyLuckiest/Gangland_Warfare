@@ -1277,3 +1277,58 @@ feature doc:
 ---
 
 [← Changelog](../v0.7.5-DEV/CHANGELOG.md) | [Back to Index](../README.md) | [Next: Traders →](./traders.md)
+
+## Record, jail and the road (0.22.0)
+Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facing detail is in
+[the 0.22.0 changelog](../v0.22.0/CHANGELOG.md); this section is the reference for what the cops side does.
+
+### Criminal record and Dead or Alive
+- Every uncancelled crime the city learns about is written to the record (`criminal_record`) with its heat, district and
+  time. Jail intake marks open crimes SERVED; escape and death keep them OPEN. Config: `copsncrooks/record.yml`
+  (`Bounty_Per_Heat`, `Recognized`, `Dead_Or_Alive`, `Cool_Share_Per_Day`, `Payoff.*`, `Recognize.*`).
+- Recognition (0 stars, district record >= `Recognized`, a cop within `Recognize.Sight_Range` with line of sight) starts
+  you at one star with cause `RECOGNIZED`. Dead or Alive (record >= `Dead_Or_Alive`) keeps the chasing cops in combat.
+  Both release the force flags they raised when the wanted episode ends.
+- `/glw record`, `/glw record pay [district]`, `/glw record <player>` (`gangland.command.record.others`, op).
+
+### Bounty hunters (`copsncrooks/hunters.yml`)
+- Heat-triggered posse (notoriety plus posted money) of civilian type `bounty_hunter` (Citizens needed). One
+  `NpcSquad` per posse, seeded from `LastReported`. Hunters never call 911 and never attack bystanders.
+- Capture replaces the lethal hit when a posse member is within `Capture_Radius`: `DEAD_OR_ALIVE` handcuffing, transit,
+  posted money burned. Endings: `CAPTURE`, `DEATH`, `GAVE_UP`, `STOOD_DOWN`, `QUIT`, `WIPED`.
+- `/glw hunter send <player>` (op) is the test hook. `/glw hunter license` and `/glw hunter contracts` are the licence
+  lane: `Hunters.License` (price, days, contract cooldown and minutes, compass refresh, capture hold, fine share and cap).
+  The `captor_id` column on `detainment` records who captured a prisoner.
+
+### Prisoner transport (`copsncrooks/transport.yml`)
+- After a cuff, a driver cop and `Escort_Size` escorts (state `TRANSPORTING`) walk the prisoner to the nearest station with
+  a jail. The leg is memory only and ends at the station (intake as before), on RESCUED, or by falling back to the timer.
+- Gang mates and allies get the `Alert` line every `Alert.Interval_Seconds`.
+
+### Gang heat and raids (`copsncrooks/gang_heat.yml`)
+- Gang crimes inside the gang's own turf heat it. Warning at `Warn_Share` of `Raid_At`; at `Raid_At` members inside get
+  `Raid.Stars` stars (cause `RAID`). A jailed member during a raid loses that turf's income for
+  `Raid.Income_Loss_Minutes`. Heat and raids are memory only.
+
+### Roadblocks and spike strips (`copsncrooks/roadblocks.yml`, gadget `Car_Tyres_Shredded`)
+- At `Min_Stars` and above `Min_Speed`, a barrier of `Barrier_Material` is laid `Distance_Ahead` blocks ahead, only where
+  `CopSpawnManager.watched` says no player can see it. `Staff_Cops` cops stand at it. It vanishes after `Restore_Seconds`
+  through temp blocks.
+- At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier. A car crossing it fires `CarSpikedEvent` once per strip.
+- Known gap (T-1030): the placement is a single fixed distance. A route-ahead search is due before release.
+
+### Pursuit breakers (`copsncrooks/breakers.yml`)
+- The setup wand's BREAKER save stores the targeted block (6-block ray trace) as trigger. An arrow or Bartizan bullet hitting
+  it drops the structure through temp blocks as cosmetic falling blocks; cops within `Stun_Radius` are slowed and damaged.
+- The structure is rebuilt after `Restore_Seconds`. A fired breaker cannot fire again until rebuilt. The pursuit report
+  shows `Breakers <n>` last (`Pursuit_Report.Breakers` in `wanted_messages.yml`).
+
+### Temporary blocks (`TempBlocks`)
+- Used by roadblocks and breakers. Table `cop_temp_block` saves the original block data before the change. Restores run at
+  the timer, at shutdown, when the chunk loads, and at startup. Placing over an already-temporary block keeps the first
+  original.
+
+### Cop and bounty docs in the rest of the card
+- Sign changes (`keystone-sign`), posters, the phone board, friend bail and the precinct payroll powerups are documented in
+  [wanted-bounty.md](wanted-bounty.md), [jail-detainment.md](jail-detainment.md), [trade-signs.md](trade-signs.md) and
+  [turf.md](turf.md).

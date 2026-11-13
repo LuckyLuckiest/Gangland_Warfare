@@ -530,3 +530,18 @@ clearBounty(user);
 ---
 
 [← Weapons](./weapons.md) | [Back to Index](../README.md) | [Next: Trade Signs →](./trade-signs.md)
+
+## Wanted posters, the phone board and licences (0.22.0)
+- **Wanted posters:** a `[glw-bounty]` sign whose second line is `poster` opens the wanted board: players whose bounty heat
+  (notoriety plus posted money) is at least `Bounty.Poster.Minimum` (`settings.yml`, default 1000), highest first. Heads
+  show the payable price. `view`, `pay` and `clear` are unchanged. The title comes from `Signs.Poster.Title`.
+- **Phone board** (`phone_bounty.yml` slots 21 and 23): Active Bounties lists online players with posted money; Wanted List
+  lists online players at one star or more. Clicking a row opens the Place Bounty anvil. You never appear in your own lists.
+- **Bounty hunter licence** (`/glw hunter license`, `/glw hunter contracts`, `Hunters.License` in `hunters.yml`): 5000 for
+  7 real days. A contract takes one target at a time whose posted money above `Bounty.Takedown_Minimum` (excluding yours)
+  is not zero; it ends on capture, kill, release, quit or after 30 minutes. The compass points at the target's last
+  reported spot, never his live position. Capture holds right-click for 3 seconds on a downed target, which needs the
+  downed state on (see the migration note). The payout is posted money (excluding yours) plus a quarter of the fine,
+  capped at 2500. Gang mates and allies are never paid.
+- **Bounty hunter posse:** heat-triggered NPC hunters, documented in [cops-n-crooks.md](cops-n-crooks.md).
+- **Recognized and Dead or Alive** (criminal record, `record.yml`): documented in [cops-n-crooks.md](cops-n-crooks.md).

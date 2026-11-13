@@ -47,3 +47,53 @@ needs the same permissions and shows the same messages.
 
 - The `sign-api` Maven module and its root `<module>` line are removed from the build. Dependency management now pins
   `keystone-sign` (`provided`) instead of `sign-api`.
+
+## 2. Records, jail, the road and the rest (0.22.0)
+
+Nothing in a file you already have is rewritten. New YAML files are copied out of the module jars at first start;
+existing files keep your values. Edit the rest by hand, as listed here.
+
+- **New files (copied at first start):** `copsncrooks/record.yml`, `record_messages.yml` + `_es`, `jail.yml`,
+  `jail_messages.yml` + `_es`, `transport.yml`, `transport_messages.yml` + `_es`, `gang_heat.yml`,
+  `gang_heat_messages.yml` + `_es`, `breakers.yml`, `hunters.yml`, `hunter_messages.yml` + `_es`, `roadblocks.yml`.
+  All live in `plugins/Gangland_Warfare/copsncrooks/`.
+- **Existing files to add to by hand:**
+  - `copsncrooks/detainment.yml`: add the `Detainment.Bail.Friend` block (`Enabled`, `Cooldown_Seconds`, `Target_Cap`,
+    `Target_Cap_Hours`) from the shipped copy. Without it, `/glw bail <player>` has no settings to read.
+  - `copsncrooks/wanted_messages.yml` (and `_es`): add `Pursuit_Report.Breakers` at the end of the `Pursuit_Report`
+    block. Without it a breaker line is missing from the pursuit report.
+  - `turf/turf_powerups.yml`: add the two entries `precinct_delay` (`DISPATCH_DELAY`, 1.5, cost 2500, 3600 s) and
+    `precinct_blind_eye` (`SEARCH_ZONE_SCALE`, 0.75, cost 2500, 3600 s), with their `Limits.Max_Dispatch_Delay` 3.0 and
+    `Limits.Min_Search_Zone_Scale` 0.25, from the shipped copy. The Quartermaster does not sell them until you do.
+  - `copsncrooks/hunters.yml`: the `Hunters.License` block is in the shipped file. An existing `hunters.yml` is kept
+    as it is, so copy `Hunters.License` in from the shipped copy.
+  - `settings.yml`: add `Bounty.Poster.Minimum: 1000` under `Bounty`. A missing key reads as 1000.
+  - `npc/civilians.yml` (gangland-civilians): the `bounty_hunter` civilian type is in the shipped file. Existing files
+    keep working because the code falls back to the built-in type; copy the block in if you want to tune it.
+- **Respawn settings for licence captures (not changed by the defaults):** a bounty hunter captures a downed target
+  only if the downed state is on and the player is not in spectator mode. Shipped `settings.yml` has `Respawn.Enable:
+  false`, `Respawn.GameMode.Change_To: spectator` and `Respawn.GameMode.Allow_Fly: true`, so a downed capture cannot
+  happen until you set `Respawn.Enable: true`, `Respawn.GameMode.Change_To: adventure` and `Respawn.GameMode.Allow_Fly:
+  false`. The 0.22.0 defaults are unchanged on purpose; the licence docs say this too.
+- **Database:** new tables `cop_temp_block`, `criminal_record` and `hunter_license` are created at first start. The
+  nullable column `detainment.captor_id` is added by the schema migration. Nothing needs running by hand.
+  Temporary blocks left in a loaded chunk are restored at the next start (see `features/cops-n-crooks.md`).
+- **Breakers:** a breaker saved before 0.22.0 keeps the block under the admin's feet as its trigger. Re-save it with the
+  setup wand, looking at the trigger block, to use the new targeted trigger.
+- **Jail visuals:** Blindness and Slowness now lift when a player is jailed. Set `Jail.Visuals.Blind_In_Jail: true` in
+  `jail.yml` to restore the 0.21.8 behaviour.
+- **Commands and permissions:** `/glw record` and `/glw record pay` are player verbs
+  (`gangland.command.record`, `gangland.command.record.pay`, default true); reading another player's sheet needs
+  `gangland.command.record.others` (default op). `/glw bail <player>`, `/glw hunter license` and `/glw hunter
+  contracts` are default true. `/glw hunter send <player>` and `/glw jail volume <id> <cells|quarry|yard>` are op.
+- **Requirements:** cops-n-crooks needs Bartizan (as before). Bounty hunters, staffed roadblocks and transport escorts
+  need Citizens. Without Citizens, hunters stay idle and transport falls back to the timer. Gang heat needs turf regions.
+  Keystone below 1.17.0 stops Gangland at start.
+
+## 3. Migrating from 0.21.8: checklist
+
+1. Stop the server. Replace `Keystone.jar` (1.17.0), the core jar and every jar in `modules/` in one go.
+2. Start once. Read the log for `module.host.incompatible` or `module.dependency.missing`; both mean a jar was missed.
+3. Make the by-hand edits in section 2 above, then restart.
+4. Check `/glw help` lists `record`, `bail`, `hunter` and `jail volume` for your staff.
+5. Test the new systems on a copy of the world before a live restart: a bounty poster, a jail volume, a bail, a roadblock.

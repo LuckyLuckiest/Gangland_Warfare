@@ -108,6 +108,14 @@ Added on 3.0 for the wanted poster sign (0.22.0, additive, `VERSION` unchanged):
 | `Messages.SIGN_BOUNTY_VIEW_OPENED` | same | `Signs.Bounty.View_Opened`. Chat line after the bounty view opens. |
 | `Settings.getBountyPosterMinimum()` | same | `Bounty.Poster.Minimum` (`settings.yml`, default `1000`). Heat a face needs to appear on a poster. |
 
+Added on 3.0 for the 0.22.0 features (additive, `VERSION` unchanged):
+
+| Addition | Where | Kind |
+|---|---|---|
+| `CarSpikedEvent` | `org.luckyraven.gangland.events.vehicle` | Fired once per spike strip a car crosses: driver `Player`, vehicle `Entity`, `Location`, `double speedMultiplier`, `int durabilityCost`. Not cancellable. |
+| `Crimes.JAILBREAK` | `org.luckyraven.gangland.crime.Crimes` | `"Jailbreak"`. Committed when a jailed player breaks out through a cell-block wall. |
+| `WantedCause.RECOGNIZED`, `WantedCause.RAID` | `org.luckyraven.gangland.core.wanted.WantedCause` (re-exported by the api) | Wanted causes for record recognition and gang raids. |
+
 ## Api 2.7 (0.20.0)
 
 `GanglandApi.VERSION` is `"2.7"`. Additive only: nothing was removed, renamed or re-signed. Modules that use the new
