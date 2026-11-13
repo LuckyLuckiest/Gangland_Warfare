@@ -374,10 +374,13 @@ public class TransportService implements BeanLifecycle {
 		}
 	}
 
-	/** A target whose squad is standing down (cease-fire) is not a live fight for the escort. */
+	/**
+	 * A target whose squad is standing down (cease-fire) or holding a standoff (C-66 Q4) is not a live fight for
+	 * the escort.
+	 */
 	private boolean ceaseFire(UUID targetId) {
 		CopGroup group = groupLookup.apply(targetId);
-		return group != null && group.isCeaseFire();
+		return group != null && (group.isCeaseFire() || group.isStandoff(clock.getAsLong()));
 	}
 
 	/** Inclusive 3 blocks, horizontal, same world: the same measure {@link #pickStation} uses. */
