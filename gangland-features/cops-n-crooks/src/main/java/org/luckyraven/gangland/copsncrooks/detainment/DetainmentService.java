@@ -5,6 +5,7 @@ import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
@@ -17,6 +18,7 @@ import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 
 public class DetainmentService {
@@ -48,13 +50,16 @@ public class DetainmentService {
 		this.blindInJail = blindInJail;
 	}
 
-	/** 0.22.0 jail judge-fix r1 skeleton: whether a jailed player may start digging this block (own-jail quarry). */
-	public void setQuarryDig(java.util.function.BiPredicate<Player, org.bukkit.block.Block> quarryDig) {
+	/** 0.22.0 jail: whether a jailed player may start digging this block (own-jail quarry); installed by JailModuleConfig. Default false. */
+	private BiPredicate<Player, Block> quarryDig = (player, block) -> false;
+
+	/** @since 0.22.0 */
+	public void setQuarryDig(BiPredicate<Player, Block> quarryDig) {
+		this.quarryDig = quarryDig;
 	}
 
-	/** Skeleton, always false until the fix lands. */
-	public boolean canDigQuarry(Player player, org.bukkit.block.Block block) {
-		return false;
+	public boolean canDigQuarry(Player player, Block block) {
+		return quarryDig.test(player, block);
 	}
 
 	public DetainmentState getState(Player player) {
