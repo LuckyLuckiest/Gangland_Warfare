@@ -2,6 +2,8 @@ package org.luckyraven.gangland.copsncrooks.jail;
 
 import org.luckyraven.gangland.file.configuration.LocalizedModuleYaml;
 import org.luckyraven.gangland.util.GanglandChatUtil;
+import org.luckyraven.keystone.persistence.FileHandler;
+import org.luckyraven.keystone.persistence.FileInitializer;
 import org.luckyraven.keystone.persistence.FileManager;
 
 import java.util.Map;
@@ -13,9 +15,13 @@ import java.util.Map;
  *
  * @since 0.22.0
  */
-public class JailMessages extends LocalizedModuleYaml {
+public class JailMessages implements FileInitializer {
 
 	private static final String BASE_NAME = "jail_messages";
+
+	private final FileManager fileManager;
+	/** Built on first use, so a bare FileManager can construct this bean before the file is registered. */
+	private       Source      source;
 
 	/** How a line is rendered: {@code COMMAND} gets the GLW prefix, {@code ERROR} the error prefix, {@code NONE} none. */
 	public enum Style {
@@ -56,7 +62,18 @@ public class JailMessages extends LocalizedModuleYaml {
 	}
 
 	public JailMessages(FileManager fileManager) {
-		super(fileManager, BASE_NAME);
+		this.fileManager = fileManager;
+	}
+
+	@Override
+	public FileHandler getFileHandler() {
+		return source().getFileHandler();
+	}
+
+	/** Drops the cached file binding so the next read starts from the registered file again. */
+	@Override
+	public void initialize() {
+		source = null;
 	}
 
 	/** The line for {@code key}, rendered in its style, with every {@code %name%} in {@code values} replaced. */
@@ -82,5 +99,44 @@ public class JailMessages extends LocalizedModuleYaml {
 			case ERROR -> error(key.path, key.fallback);
 			case NONE -> color(key.path, key.fallback);
 		};
+	}
+
+	private String color(String key, String fallback) {
+		return source().colorLine(key, fallback);
+	}
+
+	private String command(String key, String fallback) {
+		return source().commandLine(key, fallback);
+	}
+
+	private String error(String key, String fallback) {
+		return source().errorLine(key, fallback);
+	}
+
+	private Source source() {
+		if (source == null) {
+			source = new Source(fileManager);
+		}
+		return source;
+	}
+
+	/** The localized file reader; its protected base methods are reachable only from inside this subclass. */
+	private static final class Source extends LocalizedModuleYaml {
+
+		private Source(FileManager fileManager) {
+			super(fileManager, BASE_NAME);
+		}
+
+		private String colorLine(String key, String fallback) {
+			return color(key, fallback);
+		}
+
+		private String commandLine(String key, String fallback) {
+			return command(key, fallback);
+		}
+
+		private String errorLine(String key, String fallback) {
+			return error(key, fallback);
+		}
 	}
 }
