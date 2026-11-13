@@ -7,5 +7,6 @@ public enum ReleaseReason {
 	SENTENCE_COMPLETE,
 	BREAK_FREE,
 	ADMIN,
-	RESCUED // 0.21.0
+	RESCUED, // 0.21.0
+	ESCAPED // 0.22.0
 }
