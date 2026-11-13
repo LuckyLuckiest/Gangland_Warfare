@@ -13,6 +13,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseReason;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
@@ -101,6 +102,7 @@ public class TransportService implements BeanLifecycle {
 	private final Exits                          exits;
 	private final Map<UUID, TransportLeg>        legs = new LinkedHashMap<>();
 	private       BukkitTask                     task;
+	private       Function<UUID, CopGroup>       groupLookup = id -> null;
 
 	public TransportService(JavaPlugin plugin, Supplier<TransportSettings> settings, StationRegistry stations,
 	                        CopSpawnManager spawner, NpcMarkManager markManager,
@@ -120,6 +122,24 @@ public class TransportService implements BeanLifecycle {
 		this.citizensAvailable   = citizensAvailable;
 		this.clock               = clock;
 		this.exits               = exits;
+	}
+
+	/** Maps a target to its cop squad, so a cease-fire squad stands its escort down. Null restores the default. */
+	public void setGroupLookup(@Nullable Function<UUID, CopGroup> lookup) {
+		this.groupLookup = lookup == null ? id -> null : lookup;
+	}
+
+	/** The attacker is out of the fight: a leg cop fighting them goes back to TRANSPORTING. Other fights are kept. */
+	public void releaseAttacker(UUID attackerId) {
+		for (TransportLeg leg : legs.values()) {
+			for (CopNpc cop : leg.liveCops()) {
+				if (attackerId.equals(cop.getTargetPlayerId())) {
+					cop.setTargetPlayerId(null);
+					cop.setCombatForced(false);
+					cop.transitionTo(CopState.TRANSPORTING);
+				}
+			}
+		}
 	}
 
 	/** Starts a leg for a freshly cuffed {@code prisoner}, or says why not. Main thread. */
@@ -329,14 +349,17 @@ public class TransportService implements BeanLifecycle {
 			Location prisonerAt = prisoner.getLocation();
 			if (!Objects.equals(prisonerAt.getWorld(), leadAt.getWorld())
 			    || prisonerAt.distance(leadAt) > current.leashDistance()) {
-				prisoner.teleport(leadAt.clone());
+				Location to = leadAt.clone();
+				to.setYaw(prisonerAt.getYaw());
+				to.setPitch(prisonerAt.getPitch());
+				prisoner.teleport(to);
 			}
 
 			for (CopNpc cop : leg.liveCops()) {
 				if (cop.getCurrentState() == CopState.COMBAT) {
 					UUID   targetId = cop.getTargetPlayerId();
 					Player target   = targetId == null ? null : onlinePlayers.apply(targetId);
-					if (target != null && target.isOnline() && !target.isDead()) {
+					if (target != null && target.isOnline() && !target.isDead() && !ceaseFire(targetId)) {
 						cop.tick(target);
 						continue;
 					}
@@ -349,6 +372,12 @@ public class TransportService implements BeanLifecycle {
 			}
 			alerts.tick(leg);
 		}
+	}
+
+	/** A target whose squad is standing down (cease-fire) is not a live fight for the escort. */
+	private boolean ceaseFire(UUID targetId) {
+		CopGroup group = groupLookup.apply(targetId);
+		return group != null && group.isCeaseFire();
 	}
 
 	/** Inclusive 3 blocks, horizontal, same world: the same measure {@link #pickStation} uses. */
