@@ -89,9 +89,10 @@ public class LicenseCaptureListener implements Listener {
 		this.revival = revival;
 	}
 
-	/** TDD stub (judge-fix r1 M5): drops the quitting hunter's hold; filled in by the fix chunk. */
+	/** judge-fix r1 M5: a hunter who quits drops his hold, so coming back inside the gap does not resume it. */
 	@EventHandler
 	public void onQuit(PlayerQuitEvent event) {
+		holds.remove(event.getPlayer().getUniqueId());
 	}
 
 	@EventHandler
