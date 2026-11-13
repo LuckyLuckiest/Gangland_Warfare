@@ -1,8 +1,8 @@
 package org.luckyraven.gangland.sign.type.trade;
 
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.model.SignFormat;
-import org.luckyraven.gangland.sign.model.SignLineFormat;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.model.SignFormat;
+import org.luckyraven.keystone.sign.model.SignLineFormat;
 import org.luckyraven.keystone.color.Color;
 
 import java.util.List;
