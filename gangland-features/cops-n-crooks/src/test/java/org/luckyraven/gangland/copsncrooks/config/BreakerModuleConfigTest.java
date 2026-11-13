@@ -171,8 +171,10 @@ class BreakerModuleConfigTest {
 		regions.create("Gate", new Location(world, 0, 64, 0), new Location(world, 0, 64, 0), "breaker");
 		points.create(SetupPoint.BREAKER_TRIGGER, "Gate", new Location(world, 5, 64, 5));
 		TempBlocks tempBlocks = mock(TempBlocks.class);
-		when(tempBlocks.place(anyString(), anyMap(), anyLong())).thenReturn(
-				new TempBlockSet(1L, "breaker:Gate", new ArrayList<>(), 0L));
+		when(tempBlocks.place(anyString(), anyMap(), anyLong())).thenAnswer(invocation -> {
+			Map<Location, BlockData> changes = invocation.getArgument(1);
+			return new TempBlockSet(1L, invocation.getArgument(0), new ArrayList<>(changes.keySet()), 0L);
+		});
 		CopManager copManager = mock(CopManager.class);
 		CopNpc       cop    = mock(CopNpc.class);
 		LivingEntity entity = mock(LivingEntity.class);

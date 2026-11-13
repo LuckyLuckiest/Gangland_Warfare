@@ -20,12 +20,15 @@ import org.luckyraven.gangland.copsncrooks.place.AdminRegionRegistry;
 import org.luckyraven.gangland.copsncrooks.place.SetupPoint;
 import org.luckyraven.gangland.copsncrooks.place.SetupPointRegistry;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
+import org.luckyraven.gangland.copsncrooks.world.TempBlockSet;
 import org.luckyraven.gangland.copsncrooks.world.TempBlocks;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -163,24 +166,38 @@ public class BreakerService {
 			originals.add(block.getBlockData());
 		}
 
-		tempBlocks.place("breaker:" + name, changes, config.restoreSeconds() * 1000L);
-		spawnVisuals(world, shown, originals);
+		TempBlockSet set = tempBlocks.place("breaker:" + name, changes, config.restoreSeconds() * 1000L);
+
+		if (set == null || set.blocks().isEmpty()) {
+			log.warn("BREAKER fire {} placed nothing ({} solid blocks in the structure)", name, changes.size());
+			return new Outcome(Result.EMPTY, 0, 0);
+		}
+
+		spawnVisuals(world, shown, originals, new HashSet<>(set.blocks()));
 		int stunned = stunNearby(world, region, config);
 
 		if (by != null) {
 			arcs.breaker(by.getUniqueId());
 		}
 
-		log.debug("BREAKER fire {} by={} blocks={} stunned={}", name, by == null ? "none" : by.getName(), changes.size(),
-		          stunned);
-		return new Outcome(Result.FIRED, changes.size(), stunned);
+		log.debug("BREAKER fire {} by={} blocks={} stunned={}", name, by == null ? "none" : by.getName(),
+		          set.blocks().size(), stunned);
+		return new Outcome(Result.FIRED, set.blocks().size(), stunned);
 	}
 
-	/** The cosmetic falling blocks of one fire (at most {@link #MAX_VISUALS}); tagged so their landing is cancelled. */
-	private void spawnVisuals(World world, List<Block> shown, List<BlockData> originals) {
+	/**
+	 * The cosmetic falling blocks of one fire (at most {@link #MAX_VISUALS}), only for the blocks {@code placed} really
+	 * changed; tagged so their landing is cancelled.
+	 */
+	private void spawnVisuals(World world, List<Block> shown, List<BlockData> originals, Set<Location> placed) {
 		for (int i = 0; i < shown.size() && i < MAX_VISUALS; i++) {
-			FallingBlock faller = world.spawnFallingBlock(shown.get(i).getLocation().clone().add(0.5, 0, 0.5),
-			                                              originals.get(i));
+			Location at = shown.get(i).getLocation();
+
+			if (!placed.contains(at)) {
+				continue;
+			}
+
+			FallingBlock faller = world.spawnFallingBlock(at.clone().add(0.5, 0, 0.5), originals.get(i));
 
 			faller.setDropItem(false);
 			faller.setHurtEntities(false);
@@ -221,7 +238,10 @@ public class BreakerService {
 				entity.addPotionEffect(new PotionEffect(type, config.slownessSeconds() * 20, config.slownessLevel() - 1));
 			}
 
-			entity.damage(config.damage());
+			if (config.damage() > 0) {
+				entity.damage(config.damage());
+			}
+
 			count++;
 		}
 
