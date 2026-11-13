@@ -3,6 +3,7 @@ package org.luckyraven.gangland.copsncrooks.record.recognize;
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
@@ -14,6 +15,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.record.CriminalRecord;
 import org.luckyraven.gangland.copsncrooks.record.RecordMessages;
 import org.luckyraven.gangland.copsncrooks.record.RecordSettings;
+import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.Wanted;
@@ -103,6 +105,11 @@ public class RecognitionTick implements BeanLifecycle {
 			User<Player> user   = users.getUser(player);
 			Wanted       wanted = user == null ? null : user.getWanted();
 			if (wanted == null || wanted.getLevel() > 0 || held.test(id) || now < cooldownUntil.getOrDefault(id, 0L)) {
+				continue;
+			}
+			GameMode mode = player.getGameMode();
+			if (player.isDead() || DownedPlayerRegistry.isDowned(id) || mode == GameMode.SPECTATOR
+			    || mode == GameMode.CREATIVE) {
 				continue;
 			}
 
