@@ -7,6 +7,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.jail.JailConfigLoader;
@@ -59,8 +60,9 @@ public class QuarryListener implements Listener {
 		this.actionBar  = actionBar;
 	}
 
-	/** Skeleton for judge-fix r1 (M4): must call {@code quarry.forget(uuid)}. */
-	public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+	@EventHandler
+	public void onQuit(PlayerQuitEvent event) {
+		quarry.forget(event.getPlayer().getUniqueId());
 	}
 
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
