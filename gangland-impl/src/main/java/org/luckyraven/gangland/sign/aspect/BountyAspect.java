@@ -73,6 +73,11 @@ public class BountyAspect implements SignAspect {
 		};
 	}
 
+	/** Chat line after a board opens (T-839); skeleton stub, returns hard-coded English until the Messages keys land. */
+	static String openedText(BountySign.BountyType type) {
+		return type == BountySign.BountyType.POSTER ? "Opened bounty poster!" : "Opened bounty view!";
+	}
+
 	@Override
 	public boolean canExecute(Player player, ParsedSign sign) {
 		return onlinePlayerUserManager.getUser(player) != null && parseType(sign) != null;

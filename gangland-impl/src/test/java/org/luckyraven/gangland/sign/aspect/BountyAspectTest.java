@@ -324,6 +324,32 @@ class BountyAspectTest {
 		assertEquals("Signs.Bounty.View_Title", Messages.SIGN_BOUNTY_VIEW_TITLE.getPath());
 	}
 
+	@Test
+	@DisplayName("the opened chat lines come from Messages, not hard-coded English (T-839)")
+	void openedTextFromMessages() {
+		Messages.init(new FakeMessageProvider().withString("Signs.Bounty.View_Opened", "VIEW-OPENED-X")
+		                                       .withString("Signs.Poster.Opened", "POSTER-OPENED-X"));
+
+		assertEquals("Signs.Bounty.View_Opened", Messages.valueOf("SIGN_BOUNTY_VIEW_OPENED").getPath());
+		assertEquals("Signs.Poster.Opened", Messages.valueOf("SIGN_POSTER_OPENED").getPath());
+		assertTrue(BountyAspect.openedText(BountySign.BountyType.VIEW).contains("VIEW-OPENED-X"));
+		assertTrue(BountyAspect.openedText(poster()).contains("POSTER-OPENED-X"));
+	}
+
+	@Test
+	@DisplayName("both bundled languages carry the two opened lines (T-839)")
+	void bundledMessages_carryOpenedLines() throws IOException {
+		for (String file : List.of("/message/message_en.yml", "/message/message_es.yml")) {
+			org.bukkit.configuration.file.YamlConfiguration yaml;
+			try (java.io.Reader reader = new java.io.InputStreamReader(
+					BountyAspectTest.class.getResourceAsStream(file), java.nio.charset.StandardCharsets.UTF_8)) {
+				yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(reader);
+			}
+			assertTrue(yaml.isString("Signs.Bounty.View_Opened"), file + " lacks Signs.Bounty.View_Opened");
+			assertTrue(yaml.isString("Signs.Poster.Opened"), file + " lacks Signs.Poster.Opened");
+		}
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"poster", "POSTER", " Poster "})
 	@DisplayName("poster is an operation the aspect recognises, in any case")
