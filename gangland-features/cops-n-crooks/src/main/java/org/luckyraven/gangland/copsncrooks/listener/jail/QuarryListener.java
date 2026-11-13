@@ -62,7 +62,11 @@ public class QuarryListener implements Listener {
 
 	@EventHandler
 	public void onQuit(PlayerQuitEvent event) {
-		quarry.forget(event.getPlayer().getUniqueId());
+		Player player = event.getPlayer();
+		// A jailed inmate keeps his ledger so a relog cannot reset his Max_Share.
+		if (!detainment.isJailed(player)) {
+			quarry.forget(player.getUniqueId());
+		}
 	}
 
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
