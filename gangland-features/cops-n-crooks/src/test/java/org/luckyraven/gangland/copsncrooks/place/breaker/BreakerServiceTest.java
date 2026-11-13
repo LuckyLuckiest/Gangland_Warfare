@@ -543,4 +543,41 @@ class BreakerServiceTest {
 			assertEquals("BREAKER fire Bank Wall by=Steve blocks=27 stunned=1", lines.get(0));
 		}
 	}
+
+	// ---- judge-fix r1 ----
+
+	@Test
+	@DisplayName("TempBlocks.place changes nothing (empty set): no falling blocks, no stun, no damage, no arc count, not FIRED")
+	void placeChangesNothing_noVisualsNoStunNoCount() {
+		bankWall();
+		arcs.start(shooterId, WantedCause.CRIME, 3);
+		CopNpc near = cop(world, 1);
+		when(tempBlocks.place(anyString(), anyMap(), anyLong())).thenReturn(
+				new TempBlockSet(7L, "breaker:Bank Wall", new ArrayList<>(), 0L));
+
+		Outcome outcome = service.fire("Bank Wall", shooter, Cause.ARROW);
+
+		assertEquals(Result.EMPTY, outcome.result());
+		assertEquals(0, outcome.blocks());
+		assertEquals(0, outcome.stunned());
+		verify(world, never()).spawnFallingBlock(any(Location.class), any(BlockData.class));
+		verify(near.getEntity(), never()).addPotionEffect(any(PotionEffect.class));
+		verify(near.getEntity(), never()).damage(anyDouble());
+		assertEquals(0, arcs.arc(shooterId).breakers());
+	}
+
+	@Test
+	@DisplayName("Damage 0 = no damage: a stunned cop is slowed but entity.damage is never called")
+	void zeroDamageNeverCallsDamage() {
+		bankWall();
+		settings = new BreakerSettings(true, 90, 6.0, 2, 5, 0.0, 400, true, true);
+		CopNpc near = cop(world, 1);
+
+		Outcome outcome = service.fire("Bank Wall", shooter, Cause.ARROW);
+
+		assertEquals(1, outcome.stunned());
+		verify(near.getEntity()).addPotionEffect(any(PotionEffect.class));
+		verify(near.getEntity(), never()).damage(anyDouble());
+	}
+
 }

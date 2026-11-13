@@ -258,4 +258,22 @@ class BreakerTriggerListenerTest {
 
 		verify(service, never()).fire(anyString(), any(), any());
 	}
+
+	@Test
+	@DisplayName("a projectile that is not an arrow never reads the settings (it is every snowball and egg on the server)")
+	void nonArrowProjectileDoesNotReadSettings() {
+		int[] reads = {0};
+		BreakerTriggerListener counting = new BreakerTriggerListener(service, () -> {
+			reads[0]++;
+			return settings;
+		});
+		ProjectileHitEvent event = mock(ProjectileHitEvent.class);
+		when(event.getEntity()).thenReturn(mock(Snowball.class));
+		when(event.getHitBlock()).thenReturn(trigger);
+
+		counting.onProjectileHit(event);
+
+		assertEquals(0, reads[0]);
+	}
+
 }
