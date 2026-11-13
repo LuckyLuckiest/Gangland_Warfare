@@ -27,8 +27,8 @@ Hunters:
       License_Bought: "&a&lLICENCIA &7Eres cazarrecompensas con licencia hasta &f%date%&7."
       # Se dice cuando el jugador usa el comando de licencia ya teniendo una; %date% es el día hasta el que dura
       License_Active: "&7Ya tienes licencia hasta &f%date%&7."
-      # Se dice cuando el jugador no puede pagar una licencia; %price% es el precio de la licencia
-      License_No_Funds: "&cNecesitas %price% para comprar una licencia de cazarrecompensas."
+      # Se dice cuando el jugador no puede pagar una licencia
+      License_No_Funds: "&cNo puedes pagar una licencia de cazarrecompensas."
       # Se dice cuando la licencia está desactivada en este servidor
       License_Disabled: "&cEn este servidor no se venden licencias de cazarrecompensas."
       # Se dice cuando la acción necesita licencia y el jugador no tiene ninguna
@@ -39,29 +39,29 @@ Hunters:
       Contract_Title: "&6&lCONTRATOS DE RECOMPENSA"
       # Se dice en la lista de contratos cuando no hay ningún objetivo disponible ahora mismo
       Contract_None_Available: "&7No hay objetivos disponibles para un contrato ahora mismo."
-      # El nombre del objetivo en la lista de contratos; %target% es el nombre del objetivo
-      Contract_Entry_Name: "&e%target%"
-      # La línea de descripción del objetivo en la lista de contratos; %amount% es el depósito sobre el objetivo, sin contar el tuyo
-      Contract_Entry_Lore: "&7Depósito: &6%amount% &7(sin contar el tuyo)"
-      # Se dice cuando el jugador toma un contrato; %target% es el nombre del objetivo
-      Contract_Taken: "&aHas tomado el contrato sobre %target%. Sigue tu brújula."
+      # El nombre del objetivo en la lista de contratos; %player% es el nombre del objetivo
+      Contract_Entry_Name: "&e%player%"
+      # La línea de descripción del objetivo en la lista de contratos; %money_symbol% es el símbolo de moneda y %amount% es el depósito sobre el objetivo, sin contar el tuyo
+      Contract_Entry_Lore: "&7Depósito: &6%money_symbol%%amount% &7(sin contar el tuyo)"
+      # Se dice cuando el jugador toma un contrato; %player% es el nombre del objetivo
+      Contract_Taken: "&aHas tomado el contrato sobre %player%. Sigue tu brújula."
       # Se dice cuando el jugador intenta un segundo contrato mientras tiene uno abierto
       Contract_Already_Have_One: "&cYa tienes un contrato. Termínalo primero."
       # Se dice cuando el jugador elige un objetivo que no se puede contratar
       Contract_Not_Eligible: "&cNo puedes tomar un contrato sobre ese objetivo."
-      # Se dice cuando el objetivo se contrató hace poco; %seconds% son los segundos que quedan de enfriamiento
-      Contract_On_Cooldown: "&cPuedes contratar a %target% de nuevo en %seconds% segundos."
-      # Se dice cuando un contrato se agota por tiempo; %target% es el nombre del objetivo
-      Contract_Expired: "&7Tu contrato sobre %target% expiró."
-      # Se dice cuando un contrato termina por otro motivo (capturado, muerto, liberado o desconectado); %target% es el nombre del objetivo
-      Contract_Ended: "&7Tu contrato sobre %target% terminó."
-      # El nombre de la brújula de seguimiento de un contrato; %target% es el nombre del objetivo
-      Contract_Compass_Name: "&6Contrato: %target%"
+      # Se dice cuando el objetivo se contrató hace poco
+      Contract_On_Cooldown: "&cEse objetivo se contrató hace poco. Inténtalo más tarde."
+      # Se dice cuando un contrato se agota por tiempo; %player% es el nombre del objetivo
+      Contract_Expired: "&7Tu contrato sobre %player% expiró."
+      # Se dice cuando un contrato termina por otro motivo (capturado, muerto, liberado o desconectado); %player% es el nombre del objetivo
+      Contract_Ended: "&7Tu contrato sobre %player% terminó."
+      # El nombre de la brújula de seguimiento de un contrato
+      Contract_Compass_Name: "&6Brújula de contrato"
       # La barra de acción mientras se retiene al objetivo para capturarlo; %seconds% son los segundos que quedan
-      Capture_Progress: "&7Capturando a %target%... quedan %seconds% segundos"
-      # Se dice cuando la captura termina y el objetivo queda bajo custodia; %target% es el nombre del objetivo
-      Capture_Done: "&a&lCAPTURADO &7%target% está bajo custodia."
-      # Se dice cuando la captura se interrumpe antes de terminar; %target% es el nombre del objetivo
-      Capture_Failed: "&cFracasó la captura de %target%."
-      # Se dice al pagar la recompensa en la entrada; %amount% es la cantidad pagada y %target% el jugador capturado
-      Capture_Payout: "&a+%amount% &7por traer a %target%."
+      Capture_Progress: "&7Capturando a %player%... quedan %seconds% segundos"
+      # Se dice cuando la captura termina y el objetivo queda bajo custodia; %player% es el nombre del objetivo
+      Capture_Done: "&a&lCAPTURADO &7%player% está bajo custodia."
+      # Se dice cuando la captura se interrumpe antes de terminar; %player% es el nombre del objetivo
+      Capture_Failed: "&cFracasó la captura de %player%."
+      # Se dice al pagar la recompensa en la entrada; %amount% es la cantidad pagada y %player% el jugador capturado
+      Capture_Payout: "&a+%amount% &7por traer a %player%."
