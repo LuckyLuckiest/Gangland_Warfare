@@ -45,3 +45,12 @@ Jail:
    Yard:
       # Inmates fighting inside the yard commit no crime.
       Enabled: true
+   Jailbreak:
+      # A jailed player with a lockpick can break out through a loose wall.
+      Enabled: true
+      # Loose-wall block; must be inside the jail's cell block.
+      Wall_Material: CRACKED_STONE_BRICKS
+      # Hold right-click this long without moving to break out.
+      Hold_Seconds: 8
+      # Jailed players may pick up lockpick items thrown in.
+      Smuggle_Lockpicks: true

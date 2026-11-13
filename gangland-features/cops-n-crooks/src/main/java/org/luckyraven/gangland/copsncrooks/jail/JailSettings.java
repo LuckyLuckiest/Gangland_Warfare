@@ -56,8 +56,8 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 	 */
 	public record Jailbreak(boolean enabled, String wallMaterial, int holdSeconds, boolean smuggleLockpicks) {
 
-		/** Placeholder until the jailbreak chunk sets the shipped values. */
-		public static final Jailbreak DEFAULT = new Jailbreak(false, "", 0, false);
+		/** The shipped {@code Jail.Jailbreak}: on, a CRACKED_STONE_BRICKS wall, 8 s hold, lockpicks smuggled in. */
+		public static final Jailbreak DEFAULT = new Jailbreak(true, "CRACKED_STONE_BRICKS", 8, true);
 	}
 
 	/** The shipped {@code Jail}: the values of {@code copsncrooks/jail.yml}. */
@@ -84,14 +84,12 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 
 	/** A jailed player can break out: the master switch and {@code Jailbreak.Enabled}. */
 	public boolean jailbreakActive() {
-		// jailbreak pending
-		return false;
+		return enabled && jailbreak.enabled();
 	}
 
 	/** A jailed player may pick up a lockpick: {@link #jailbreakActive()} and {@code Jailbreak.Smuggle_Lockpicks}. */
 	public boolean smuggleActive() {
-		// jailbreak pending
-		return false;
+		return jailbreakActive() && jailbreak.smuggleLockpicks();
 	}
 
 	/** The yard exemption is on: the master switch and {@code Yard.Enabled}. */
@@ -108,7 +106,7 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 		                        visuals == null ? DEFAULT.blindInJail()
 		                                        : visuals.get("Blind_In_Jail").asBool().orDefault(DEFAULT.blindInJail()),
 		                        quarry(block(jail, "Quarry")), commissary(block(jail, "Commissary")),
-		                        yard(block(jail, "Yard")));
+		                        yard(block(jail, "Yard")), jailbreak(block(jail, "Jailbreak")));
 	}
 
 	@Nullable
@@ -166,5 +164,16 @@ public record JailSettings(boolean enabled, boolean blindInJail, Quarry quarry, 
 		if (block == null) return DEFAULT.yard();
 
 		return new Yard(block.get("Enabled").asBool().orDefault(DEFAULT.yard().enabled()));
+	}
+
+	private static Jailbreak jailbreak(@Nullable NodeReader block) {
+		Jailbreak d = DEFAULT.jailbreak();
+		if (block == null) return d;
+
+		String wall = block.get("Wall_Material").asString().orNull();
+		return new Jailbreak(block.get("Enabled").asBool().orDefault(d.enabled()),
+		                     wall == null || wall.isBlank() ? d.wallMaterial() : wall.toUpperCase(Locale.ROOT),
+		                     block.get("Hold_Seconds").asInt().min(1).orDefault(d.holdSeconds()),
+		                     block.get("Smuggle_Lockpicks").asBool().orDefault(d.smuggleLockpicks()));
 	}
 }
