@@ -406,6 +406,17 @@ A bounty is a monetary reward placed on a player or gang. Any player who kills t
   `.pay` blocks the command only: a placed `[BOUNTY]` `pay` (or legacy `clear`) sign still pays off, since sign use has no
   permission check, so remove or avoid those signs to turn pay-off fully off for a group.
 
+### The wanted poster (0.22.0)
+
+A `[BOUNTY]` sign with `glw-bounty` on line 1 and `poster` on line 2 opens the wanted-poster board. It lists every
+player whose bounty heat (notoriety plus posted money) is at least `Bounty.Poster.Minimum` in `settings.yml` (default
+`1000`; `0` lists everyone with a bounty), richest first. Online and offline players both appear. The board title is
+`Signs.Poster.Title`, and `Signs.Poster.Opened` is the chat line after it opens.
+
+- **The face price** is what a killer collects. With `Bounty.Pay_Notoriety` on it is the full heat; with it off it is
+  only the posted money.
+- `view` on line 2 still opens the bounty view, which keeps the whole amount for every player with a bounty.
+
 ### Multiplier
 
 The kill bounty multiplier doubles every **300 seconds** of consecutive activity, up to a configurable cap (default 2×

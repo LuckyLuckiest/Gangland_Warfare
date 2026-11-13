@@ -687,6 +687,14 @@ Signs:
    Created: 'Sign created successfully!'
    Creation_Failed: 'Invalid sign: %reason%'
    Invalid: 'Invalid sign!'
+   Poster:
+      # Title of the wanted-poster board (the bounty poster sign's menu).
+      Title: '&4Wanted'
+      Opened: '&aOpened bounty poster!'
+   Bounty:
+      # Title of the bounty view board.
+      View_Title: '&c&lBounties'
+      View_Opened: '&aOpened bounty view!'
    Bulk:
       Confirm_Expired: 'Bulk confirmation expired - please try again.'
       Confirm_Request: 'Bulk action: &f%quantity%x %content% &7for &a%money_symbol%%price% &7- Shift-click the sign again within &f%time%s &7to confirm.'

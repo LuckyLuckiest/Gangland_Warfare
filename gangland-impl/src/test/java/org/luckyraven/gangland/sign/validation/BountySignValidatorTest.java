@@ -61,4 +61,12 @@ class BountySignValidatorTest {
 		assertFalse(validator.isValidContent(""));
 	}
 
+	@Test
+	@DisplayName("0.22.0: poster is accepted, in any case, and an unknown word is still rejected")
+	void acceptsPoster() {
+		assertTrue(validator.isValidContent("poster"));
+		assertTrue(validator.isValidContent("POSTER"));
+		assertFalse(validator.isValidContent("posters"));
+	}
+
 }

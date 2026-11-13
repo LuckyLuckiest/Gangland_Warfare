@@ -49,4 +49,14 @@ class BountyParserTest {
 		assertSame(location, parsed.getLocation());
 		assertSame(lines, parsed.getRawLines());
 	}
+
+	@Test
+	@DisplayName("0.22.0: a poster line parses to the cleaned content with zero price and amount")
+	void parse_posterContent() throws SignValidationException {
+		ParsedSign parsed = parser.parse(new String[] {"[Bounty]", " &cposter ", "", ""}, mock(Location.class));
+
+		assertEquals("poster", parsed.getContent());
+		assertEquals(0D, parsed.getPrice(), 0D);
+		assertEquals(0, parsed.getAmount());
+	}
 }

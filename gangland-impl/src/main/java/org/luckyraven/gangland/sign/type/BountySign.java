@@ -85,7 +85,8 @@ public class BountySign implements Sign {
 	public enum BountyType {
 		VIEW,
 		PAY,
-		CLEAR;
+		CLEAR,
+		POSTER;
 	}
 
 }
