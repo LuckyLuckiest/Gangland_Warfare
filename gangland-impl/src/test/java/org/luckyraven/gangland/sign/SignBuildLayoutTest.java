@@ -32,7 +32,10 @@ class SignBuildLayoutTest {
 	@Test
 	@DisplayName("gangland-ui aggregator and sign-api sources are deleted")
 	void signApiModuleIsDeleted() {
-		assertFalse(Files.exists(ROOT.resolve("gangland-ui/sign-api")), "gangland-ui/sign-api must be deleted");
+		// The module is gone when its pom and sources are gone. A checkout that built it before the switch still
+		// holds a git-ignored gangland-ui/sign-api/target folder, which must not fail the build.
+		assertFalse(Files.exists(ROOT.resolve("gangland-ui/sign-api/pom.xml")), "gangland-ui/sign-api must be deleted");
+		assertFalse(Files.exists(ROOT.resolve("gangland-ui/sign-api/src")), "gangland-ui/sign-api must be deleted");
 		assertFalse(Files.exists(ROOT.resolve("gangland-ui/pom.xml")), "the aggregator held only sign-api");
 	}
 
