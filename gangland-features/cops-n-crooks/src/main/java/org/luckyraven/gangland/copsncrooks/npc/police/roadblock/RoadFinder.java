@@ -17,7 +17,7 @@ public final class RoadFinder {
 	private static final int SEARCH_BLOCKS = 2;
 
 	/** The straight run of road ahead that keeps a corridor walk on its heading. */
-	private static final int KEEP_AHEAD = 8;
+	private static final int KEEP_AHEAD = 4;
 
 	/** How far a candidate heading is looked down when the walk has to re-pick. */
 	private static final int LOOK_AHEAD = 24;
