@@ -1,8 +1,10 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
 import lombok.RequiredArgsConstructor;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -213,6 +215,18 @@ public class DetainmentListener implements Listener {
 		if (detainmentService.isJailed(player) && action == Action.RIGHT_CLICK_BLOCK &&
 		    event.getClickedBlock() != null && detainmentService.canJailbreakWall(player, event.getClickedBlock())) {
 			return;
+		}
+
+		// T-1048: a jailed player may eat (chorus fruit teleports, so it stays denied). Right click on a block also
+		// denies the block use, so the food is not placed or interacted with.
+		if (detainmentService.isJailed(player) && (action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK)) {
+			ItemStack held = event.getItem();
+			if (held != null && held.getType().isEdible() && held.getType() != Material.CHORUS_FRUIT) {
+				if (action == Action.RIGHT_CLICK_BLOCK) {
+					event.setUseInteractedBlock(Event.Result.DENY);
+				}
+				return;
+			}
 		}
 
 		event.setCancelled(true);
