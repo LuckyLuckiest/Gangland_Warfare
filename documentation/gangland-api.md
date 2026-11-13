@@ -95,6 +95,10 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 3.0 (0.22.0)
+
+`GanglandApi.VERSION` is `"3.0"`. A major bump: the sign framework left `gangland-api` for Keystone. Removed: the 31 `sign-api` types, `sign.type.Sign` and `WeaponParsedSign`. Kept: the FQN list of sign types that remain in the api. `SignTypeContribution` now returns Keystone's `Sign`. Modules declare `Host_Api: 3.0`; a `2.x` module is refused with `module.host.incompatible`.
+
 ## Api 2.7 (0.20.0)
 
 `GanglandApi.VERSION` is `"2.7"`. Additive only: nothing was removed, renamed or re-signed. Modules that use the new
