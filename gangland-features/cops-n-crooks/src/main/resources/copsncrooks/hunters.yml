@@ -51,6 +51,8 @@ Hunters:
       # Seconds between compass moves to the last reported spot.
       Compass_Update_Seconds: 5
       # Seconds to hold right-click on a downed target to capture him.
+      # Capture needs the downed state, settings.yml Respawn.Enable true, Respawn.GameMode.Change_To adventure
+      # (not spectator) and Allow_Fly false. The shipped defaults (off / spectator) make capture impossible.
       Capture_Hold_Seconds: 3
       # Share of the target's fine paid on an alive delivery, 0 to 1.
       Fine_Share: 0.25
