@@ -2,7 +2,46 @@
 # |                      File: jail.yml                      | #
 #   +------------------------------------------------------+   #
 #
-# Stub for the 0.22.0 jail rules. Keys are added by the chunk that reads them.
+# The playable jail (0.22.0): visuals, quarry, commissary and yard.
 Jail:
-   # Playable jail: volumes, quarry, commissary, yard (0.22.0).
+   # Master switch of the volume features (quarry, commissary, yard).
    Enabled: true
+   Visuals:
+      # true keeps Blindness and Slowness for the whole sentence (0.21.8 behaviour).
+      Blind_In_Jail: false
+   Quarry:
+      # Quarry credit switch; the master switch above must be on too.
+      Enabled: true
+      # Seconds taken off the sentence per mined block.
+      Seconds_Per_Block: 5
+      # Most of the original sentence the quarry can cut (0.5 = half).
+      Max_Share: 0.5
+      # At most one credit this often, in milliseconds.
+      Pace_Millis: 1000
+      # Blocks that count; the block stays in place.
+      Materials:
+         - STONE
+         - COBBLESTONE
+         - ANDESITE
+         - DIORITE
+         - GRANITE
+   Commissary:
+      # Commissary button in the jail paperwork menu.
+      Enabled: true
+      # Snacks sold for wallet money: Material, Amount per purchase, Price.
+      Items:
+         Bread:
+            Material: BREAD
+            Amount: 1
+            Price: 50
+         Apple:
+            Material: APPLE
+            Amount: 1
+            Price: 30
+         Cooked_Beef:
+            Material: COOKED_BEEF
+            Amount: 1
+            Price: 120
+   Yard:
+      # Inmates fighting inside the yard commit no crime.
+      Enabled: true

@@ -202,6 +202,13 @@ public class DetainmentListener implements Listener {
 			}
 		}
 
+		// Left click on a block of the jailed player's own quarry starts the dig; cancelling it stops CraftBukkit
+		// from ever firing BlockBreakEvent.
+		if (detainmentService.isJailed(player) && action == Action.LEFT_CLICK_BLOCK &&
+		    event.getClickedBlock() != null && detainmentService.canDigQuarry(player, event.getClickedBlock())) {
+			return;
+		}
+
 		event.setCancelled(true);
 		detainmentService.tickVisuals(player);
 	}
