@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.config;
 
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.breakfree.Lockpicks;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
@@ -67,8 +68,7 @@ public class JailModuleConfig {
 	/** Reads {@code Jail.Jailbreak} live on every interact. */
 	@Bean
 	public JailbreakService jailbreakService(JailRegistry jails, JailVolumes volumes, JailConfigLoader config) {
-		// jailbreak pending
-		return null;
+		return new JailbreakService(jails, volumes, config::get, System::currentTimeMillis);
 	}
 
 	@Bean
@@ -95,6 +95,10 @@ public class JailModuleConfig {
 			       && volumes.contains(jailId, JailVolumes.Part.QUARRY, block.getLocation())
 			       && loader.get().quarry().materials().contains(block.getType().name());
 		});
+		// 0.22.0 jailbreak: lambdas on purpose, a method reference on a null bean would throw at install time.
+		JailbreakService jailbreak = container.getInstance(JailbreakService.class);
+		detainment.setSmuggle((player, item) -> jailbreak.canSmuggle(player, item));
+		detainment.setJailbreakWall((player, block) -> jailbreak.isWall(player, block) && Lockpicks.has(player));
 		container.getInstance(PaperworkView.class).setCommissary(container.getInstance(CommissaryView.class));
 	}
 }
