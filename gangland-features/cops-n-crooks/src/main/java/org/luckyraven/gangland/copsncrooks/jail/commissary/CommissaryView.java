@@ -147,7 +147,9 @@ public class CommissaryView {
 
 		player.sendMessage(messages.format(JailMessages.Key.COMMISSARY_BOUGHT,
 		                                   Map.of("item", item.id(), "price", formatPrice(item.price()))));
-		log.info("COMMISSARY {} item={} price={}", player.getName(), item.id(), item.price());
+		double price = item.price();
+		log.info("COMMISSARY {} item={} price={}", player.getName(), item.id(),
+		         price == Math.rint(price) ? String.valueOf((long) price) : String.valueOf(price));
 		return BuyResult.BOUGHT;
 	}
 

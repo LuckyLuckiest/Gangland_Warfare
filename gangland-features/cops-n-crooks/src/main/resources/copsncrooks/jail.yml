@@ -10,6 +10,7 @@ Jail:
       # true keeps Blindness and Slowness for the whole sentence (0.21.8 behaviour).
       Blind_In_Jail: false
    Quarry:
+      # Quarry credit switch; the master switch above must be on too.
       Enabled: true
       # Seconds taken off the sentence per mined block.
       Seconds_Per_Block: 5
@@ -27,6 +28,7 @@ Jail:
    Commissary:
       # Commissary button in the jail paperwork menu.
       Enabled: true
+      # Snacks sold for wallet money: Material, Amount per purchase, Price.
       Items:
          Bread:
             Material: BREAD
