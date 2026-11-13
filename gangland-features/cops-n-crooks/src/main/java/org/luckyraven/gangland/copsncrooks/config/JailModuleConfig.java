@@ -7,6 +7,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
 import org.luckyraven.gangland.copsncrooks.jail.JailConfigLoader;
 import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
+import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
 import org.luckyraven.gangland.copsncrooks.jail.quarry.QuarryService;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
@@ -73,7 +74,17 @@ public class JailModuleConfig {
 	public void installJail() {
 		JailConfigLoader loader = container.getInstance(JailConfigLoader.class);
 
-		container.getInstance(DetainmentService.class).setBlindInJail(() -> loader.get().blindInJail());
+		JailRegistry jails   = container.getInstance(JailRegistry.class);
+		JailVolumes  volumes = container.getInstance(JailVolumes.class);
+		DetainmentService detainment = container.getInstance(DetainmentService.class);
+
+		detainment.setBlindInJail(() -> loader.get().blindInJail());
+		detainment.setQuarryDig((player, block) -> {
+			Integer jailId = jails.getJailIdForPlayer(player.getUniqueId());
+			return loader.get().quarryActive() && jailId != null
+			       && volumes.contains(jailId, JailVolumes.Part.QUARRY, block.getLocation())
+			       && loader.get().quarry().materials().contains(block.getType().name());
+		});
 		container.getInstance(PaperworkView.class).setCommissary(container.getInstance(CommissaryView.class));
 	}
 }
