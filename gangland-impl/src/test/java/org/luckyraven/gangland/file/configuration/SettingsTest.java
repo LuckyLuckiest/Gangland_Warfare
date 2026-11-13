@@ -452,6 +452,12 @@ class SettingsTest {
 
 		assertEquals(0, new BigDecimal("1000").compareTo(Settings.getBountyPosterMinimum()));
 		String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
-		assertTrue(text.matches("(?s).*Poster:\\s*\\R\\s+Minimum: 1000.*"), "block-style Poster / Minimum written out");
+		assertTrue(text.matches("(?s).*\\R[ \\t]+Poster:[ \\t]*\\R(?:[ \\t]*#[^\\r\\n]*\\R)*[ \\t]+Minimum: 1000.*"),
+		           "block-style Poster / Minimum written out (comment lines allowed between)");
+
+		org.bukkit.configuration.file.YamlConfiguration yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+				new java.io.StringReader(text));
+		assertTrue(yaml.isSet("Bounty.Poster.Minimum"), "Bounty.Poster.Minimum is shipped in settings.yml");
+		assertEquals(1000, yaml.getInt("Bounty.Poster.Minimum"));
 	}
 }

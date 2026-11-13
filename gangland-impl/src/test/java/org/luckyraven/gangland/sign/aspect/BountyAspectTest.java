@@ -253,6 +253,47 @@ class BountyAspectTest {
 		assertEquals(0, new BigDecimal("8000").compareTo(faces.get(1).payable()));
 		assertTrue(faces.get(0).online());
 		assertFalse(faces.get(2).online());
+		assertEquals(List.of("&7&lBounty: &a$&e" + Settings.formatAmount(new BigDecimal("8000")), "&7&lStatus: &aONLINE"),
+		             BountyAspect.faceLore(faces.get(1)), "online face lore is exactly the 0.21.8 text");
+		assertEquals(List.of("&7&lBounty: &a$&e" + Settings.formatAmount(new BigDecimal("300")), "&7&lStatus: &cOFFLINE"),
+		             BountyAspect.faceLore(faces.get(2)), "offline face lore is exactly the 0.21.8 text");
+	}
+
+	@Test
+	@DisplayName("sign wiring: the POSTER board is the filtered, sorted faces under the Messages poster title")
+	@SuppressWarnings("unchecked")
+	void boardPoster_filtersSortsAndTitles() throws IOException {
+		settings("1000", false);
+		Messages.init(new FakeMessageProvider().withString("Signs.Bounty.View_Title", VIEW_TITLE)
+		                                       .withString("Signs.Poster.Title", POSTER_TITLE));
+		User<Player>        low  = online(0, 500);
+		User<Player>        mid  = online(0, 1500);
+		User<OfflinePlayer> high = offline(0, 9000);
+		BountyAspect wired = wired(List.of(low, mid), List.of(high));
+
+		BountyAspect.Board board = wired.board(poster());
+
+		assertEquals(List.of(id(high), id(mid)), ids(board.faces()));
+		assertTrue(board.title().contains(POSTER_TITLE), board.title());
+	}
+
+	@Test
+	@DisplayName("sign wiring: the VIEW board is every face in view order under the Messages view title")
+	@SuppressWarnings("unchecked")
+	void boardView_allFacesViewTitle() throws IOException {
+		settings("1000", false);
+		Messages.init(new FakeMessageProvider().withString("Signs.Bounty.View_Title", VIEW_TITLE)
+		                                       .withString("Signs.Poster.Title", POSTER_TITLE));
+		User<Player>        low  = online(0, 500);
+		User<Player>        none = online(0, 0);
+		User<Player>        mid  = online(0, 1500);
+		User<OfflinePlayer> high = offline(0, 9000);
+		BountyAspect wired = wired(List.of(low, none, mid), List.of(high));
+
+		BountyAspect.Board board = wired.board(BountySign.BountyType.VIEW);
+
+		assertEquals(List.of(id(low), id(mid), id(high)), ids(board.faces()));
+		assertTrue(board.title().contains(VIEW_TITLE), board.title());
 	}
 
 	@Test
@@ -325,6 +366,25 @@ class BountyAspectTest {
 		SettingsFixture.write(dir, "Money_Symbol: '$'\nDatabase:\n  Auto_Save:\n    Debug: false\nBounty:\n  Pay_Notoriety: "
 		                           + payNotoriety + "\n  Poster:\n    Minimum: " + minimum + "\n");
 		SettingsFixture.initialize(dir);
+	}
+
+	/** The POSTER type by name so this file compiles before the skeleton declares it (the stub fails, not the build). */
+	private static BountySign.BountyType poster() {
+		return BountySign.BountyType.valueOf("POSTER");
+	}
+
+	@SuppressWarnings("unchecked")
+	private BountyAspect wired(List<User<Player>> onlineUsers, List<User<OfflinePlayer>> offlineUsers) {
+		UserManager<Player>        onlineManager  = mock(UserManager.class);
+		UserManager<OfflinePlayer> offlineManager = mock(UserManager.class);
+		java.util.Map<UUID, User<Player>> onMap = new java.util.LinkedHashMap<>();
+		java.util.Map<UUID, User<OfflinePlayer>> offMap = new java.util.LinkedHashMap<>();
+		onlineUsers.forEach(u -> onMap.put(id(u), u));
+		offlineUsers.forEach(u -> offMap.put(id(u), u));
+		when(onlineManager.getUsers()).thenReturn(onMap);
+		when(offlineManager.getUsers()).thenReturn(offMap);
+
+		return new BountyAspect(mock(JavaPlugin.class), offlineManager, onlineManager, mock(InventoryService.class));
 	}
 
 	private final java.util.Map<User<?>, UUID> userIds = new java.util.HashMap<>();

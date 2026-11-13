@@ -102,6 +102,14 @@ public class BountyAspect implements SignAspect {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 
+	/** What a sign opens: the (already localised) title and the faces in display order. */
+	record Board(String title, List<Face> faces) { }
+
+	/** The board for a VIEW or POSTER sign, built from the two managers' current users. */
+	Board board(BountySign.BountyType type) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	static List<String> faceLore(Face face) {
 		throw new UnsupportedOperationException("TDD stub");
 	}
