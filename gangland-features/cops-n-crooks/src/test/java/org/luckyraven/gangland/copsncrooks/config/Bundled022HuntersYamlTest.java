@@ -61,8 +61,12 @@ class Bundled022HuntersYamlTest {
 		ConfigReport report = new ConfigReport();
 		NodeReader   file   = root(yaml, "hunters.yml", report);
 
-		assertEquals(Set.of("Enabled", "Type", "Tiers", "Spawn", "Cooldown_Seconds", "Give_Up_Seconds", "Capture_Radius"),
-		             keys(file, "Hunters"));
+		// 0.22.0 licence lane appends Hunters.License at the END (mergeRule): the key set gains License, nothing else moves
+		assertEquals(Set.of("Enabled", "Type", "Tiers", "Spawn", "Cooldown_Seconds", "Give_Up_Seconds", "Capture_Radius",
+		                    "License"), keys(file, "Hunters"));
+		assertEquals(Set.of("Enabled", "Price", "Days", "Contract_Cooldown_Seconds", "Contract_Minutes",
+		                    "Compass_Update_Seconds", "Capture_Hold_Seconds", "Fine_Share", "Fine_Share_Cap"),
+		             keys(file, "Hunters", "License"));
 		assertEquals(Set.of("1", "2", "3"), keys(file, "Hunters", "Tiers"));
 		for (String tier : List.of("1", "2", "3")) {
 			assertEquals(Set.of("Bounty", "Size"), keys(file, "Hunters", "Tiers", tier));
@@ -121,5 +125,19 @@ class Bundled022HuntersYamlTest {
 			assertFalse(key.fallback.isBlank(), name + " has no text");
 		}
 		assertTrue(report.isEmpty(), () -> "issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("C-66 licence Q2: the Capture_Hold_Seconds comment names the Respawn settings capture needs")
+	void captureCommentNamesRespawnSettings() throws IOException {
+		String yaml  = resource("copsncrooks/hunters.yml");
+		int    key   = yaml.indexOf("Capture_Hold_Seconds:");
+		int    start = yaml.lastIndexOf("Compass_Update_Seconds:", key);
+		String comment = yaml.substring(start, key);
+
+		assertTrue(comment.contains("Respawn.Enable"), comment);
+		assertTrue(comment.contains("adventure"), comment);
+		assertTrue(comment.contains("spectator"), comment);
+		assertTrue(comment.contains("Allow_Fly"), comment);
 	}
 }

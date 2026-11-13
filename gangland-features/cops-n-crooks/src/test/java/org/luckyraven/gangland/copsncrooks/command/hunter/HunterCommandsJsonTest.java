@@ -50,4 +50,22 @@ class HunterCommandsJsonTest {
 		assertTrue(hunter > keys.indexOf("cop_setup_link"), "hunter is appended after the 0.21 keys");
 		assertEquals(hunter + 1, keys.indexOf("hunter_send"));
 	}
+
+	@Test
+	@DisplayName("0.22.0 licence: hunter_license and hunter_contracts follow hunter_send at the end, with the spec usage and description")
+	void licenseEntriesAppended() throws IOException {
+		JsonObject   commands = commands();
+		List<String> keys     = new ArrayList<>();
+		commands.entrySet().forEach(entry -> keys.add(entry.getKey()));
+
+		assertTrue(commands.has("hunter_license") && commands.has("hunter_contracts"), "commands.json lacks the licence keys");
+		assertEquals("/glw hunter license", commands.getAsJsonObject("hunter_license").get("usage").getAsString());
+		assertEquals("Buys a bounty hunter licence or shows when yours expires.",
+		             commands.getAsJsonObject("hunter_license").get("description").getAsString());
+		assertEquals("/glw hunter contracts", commands.getAsJsonObject("hunter_contracts").get("usage").getAsString());
+		assertEquals("Lists the bounty contracts you can take.",
+		             commands.getAsJsonObject("hunter_contracts").get("description").getAsString());
+		assertTrue(keys.indexOf("hunter_license") > keys.indexOf("hunter_send"), "appended after hunter_send");
+		assertEquals(keys.indexOf("hunter_license") + 1, keys.indexOf("hunter_contracts"));
+	}
 }

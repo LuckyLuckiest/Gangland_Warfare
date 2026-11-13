@@ -107,6 +107,10 @@ class PluginYmlPermissionsTest {
 			"gangland.command.jetpack",
 			"gangland.command.record",
 			"gangland.command.record.pay",
+			// 0.22.0 licence lane: /glw hunter license and /glw hunter contracts are player verbs (send stays staff-only)
+			"gangland.command.hunter",
+			"gangland.command.hunter.license",
+			"gangland.command.hunter.contracts",
 			"gangland.inventory.gang_stat",
 			"gangland.inventory.gang_info",
 			"gangland.inventory.alliance_stat",

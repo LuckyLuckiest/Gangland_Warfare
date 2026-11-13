@@ -32,7 +32,48 @@ import java.util.function.Consumer;
  * @since 0.22.0
  */
 public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spawn spawn, int cooldownSeconds,
-                             int giveUpSeconds, double captureRadius) {
+                             int giveUpSeconds, double captureRadius, License license) {
+
+	/**
+	 * {@code Hunters.License} (0.22.0, P-LIC-1..6): the player bounty hunter licence.
+	 *
+	 * @param enabled                 {@code Enabled}: players can buy a licence and take contracts.
+	 * @param price                   {@code Price}: the licence price from the wallet.
+	 * @param days                    {@code Days}: real days a licence lasts.
+	 * @param contractCooldownSeconds {@code Contract_Cooldown_Seconds}: a target can be contracted again after this long.
+	 * @param contractMinutes         {@code Contract_Minutes}: a contract ends after this long.
+	 * @param compassUpdateSeconds    {@code Compass_Update_Seconds}: how often the compass moves to the last reported spot.
+	 * @param captureHoldSeconds      {@code Capture_Hold_Seconds}: how long to hold right-click on the downed target.
+	 * @param fineShare               {@code Fine_Share}: share of the target's fine paid on an alive delivery.
+	 * @param fineShareCap            {@code Fine_Share_Cap}: the most the fine share may pay.
+	 * @since 0.22.0
+	 */
+	public record License(boolean enabled, double price, int days, int contractCooldownSeconds, int contractMinutes,
+	                      int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap) {
+
+		/** The shipped {@code Hunters.License} values. */
+		public static final License DEFAULT = new License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
+
+		/** Reads the {@code License} block; a null block, or a missing key, is the default. */
+		public static License parse(@Nullable NodeReader block) {
+			if (block == null) return DEFAULT;
+			return new License(block.get("Enabled").asBool().orDefault(DEFAULT.enabled()),
+			                   block.get("Price").asDouble().min(0).orDefault(DEFAULT.price()),
+			                   block.get("Days").asInt().min(1).orDefault(DEFAULT.days()),
+			                   block.get("Contract_Cooldown_Seconds").asInt().min(0).orDefault(DEFAULT.contractCooldownSeconds()),
+			                   block.get("Contract_Minutes").asInt().min(1).orDefault(DEFAULT.contractMinutes()),
+			                   block.get("Compass_Update_Seconds").asInt().min(1).orDefault(DEFAULT.compassUpdateSeconds()),
+			                   block.get("Capture_Hold_Seconds").asInt().min(0).orDefault(DEFAULT.captureHoldSeconds()),
+			                   block.get("Fine_Share").asDouble().min(0).max(1).orDefault(DEFAULT.fineShare()),
+			                   block.get("Fine_Share_Cap").asDouble().min(0).orDefault(DEFAULT.fineShareCap()));
+		}
+	}
+
+	/** The pre-licence constructor: the licence block is the default. */
+	public HunterSettings(boolean enabled, String type, List<Tier> tiers, Spawn spawn, int cooldownSeconds,
+	                      int giveUpSeconds, double captureRadius) {
+		this(enabled, type, tiers, spawn, cooldownSeconds, giveUpSeconds, captureRadius, License.DEFAULT);
+	}
 
 	/** One {@code Hunters.Tiers.<n>}: heat of at least {@code bounty} sends {@code size} hunters. */
 	public record Tier(int bounty, int size) {
@@ -65,7 +106,8 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 		                          parseSpawn(block.get("Spawn").asMapping().reader()),
 		                          block.get("Cooldown_Seconds").asInt().min(0).orDefault(DEFAULT.cooldownSeconds()),
 		                          block.get("Give_Up_Seconds").asInt().min(0).orDefault(DEFAULT.giveUpSeconds()),
-		                          block.get("Capture_Radius").asDouble().min(0).orDefault(DEFAULT.captureRadius()));
+		                          block.get("Capture_Radius").asDouble().min(0).orDefault(DEFAULT.captureRadius()),
+		                          License.parse(block.get("License").asMapping().reader()));
 	}
 
 	private static List<Tier> parseTiers(@Nullable NodeReader block) {

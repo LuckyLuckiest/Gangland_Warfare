@@ -176,9 +176,13 @@ permissions:
       default: true
    gangland.command.jetpack:
       default: true
-   # Bounty hunter root (/glw hunter): op by default; its send child is staff-only (HunterSendCommand).
+   # Bounty hunter (/glw hunter): the root and the license/contracts verbs are player verbs; send stays staff-only (HunterSendCommand checks gangland.hunter.send).
    gangland.command.hunter:
-      default: op
+      default: true
+   gangland.command.hunter.license:
+      default: true
+   gangland.command.hunter.contracts:
+      default: true
    # 0.22.0 record: /glw record and /glw record pay are player verbs; reading another player's sheet is staff-only.
    gangland.command.record:
       default: true
@@ -376,6 +380,9 @@ permissions:
          gangland.command.jetpack: true
          gangland.command.record: true
          gangland.command.record.pay: true
+         gangland.command.hunter: true
+         gangland.command.hunter.license: true
+         gangland.command.hunter.contracts: true
    # Gang staff tools; never default true (a default-true gangland.gang.* node would bypass every rank gate).
    gangland.admin.gang:
       default: op
