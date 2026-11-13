@@ -245,6 +245,62 @@ class DeadOrAliveTest {
 	}
 
 	@Test
+	@DisplayName("judge r2: a standoff after the suspect left the DoA district still lowers the flags DoA raised")
+	void standoffOutsideDistrict_lowersRaisedFlags() {
+		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
+		org.luckyraven.gangland.data.region.PlaceRegion[] here = {RecordFixture.district("Market", 1000)};
+		f.places = RecordFixture.placesWith(here);
+		doa      = build(f);
+		doa.tick();
+		assertTrue(flag.get(), "raised inside the district");
+
+		here[0] = RecordFixture.district("Docks", 1000);
+		group(false, true);
+		doa.tick();
+
+		assertFalse(flag.get());
+		verify(cop1, times(1)).setCombatForced(false);
+	}
+
+	@Test
+	@DisplayName("judge r2: a cease-fire after the suspect left the DoA district still lowers the flags DoA raised")
+	void ceaseFireOutsideDistrict_lowersRaisedFlags() {
+		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
+		org.luckyraven.gangland.data.region.PlaceRegion[] here = {RecordFixture.district("Market", 1000)};
+		f.places = RecordFixture.placesWith(here);
+		doa      = build(f);
+		doa.tick();
+
+		here[0] = RecordFixture.district("Docks", 1000);
+		group(true, false);
+		doa.tick();
+
+		assertFalse(flag.get());
+		verify(cop1, times(1)).setCombatForced(false);
+	}
+
+	@Test
+	@DisplayName("judge r2: a group cop already hunting another player is never flagged for this suspect")
+	void groupCopOnOtherTarget_notFlagged() {
+		when(cop2.getTargetPlayerId()).thenReturn(RecognizeFixture.ALEX);
+
+		doa.tick();
+
+		verify(cop1).setCombatForced(true);
+		verify(cop2, never()).setCombatForced(anyBoolean());
+	}
+
+	@Test
+	@DisplayName("judge r2: no Dead_Or_Alive message while a cease-fire skips the flag")
+	void ceaseFire_noMessage() {
+		group(true, false);
+
+		doa.tick();
+
+		verify(f.player, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+	}
+
+	@Test
 	@DisplayName("C-66 Q1: a cease-fire after DoA lowers exactly the flags DoA raised, once")
 	void ceaseFire_lowersRaisedFlags() {
 		AtomicBoolean flag = RecognizeFixture.statefulFlag(cop1);
