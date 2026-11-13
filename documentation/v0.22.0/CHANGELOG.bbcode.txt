@@ -1,6 +1,6 @@
 [SIZE=7][B]0.22.0 Changelog - Record, jail and the road[/B][/SIZE]
 ━━━━━━━━━━━━━━━━━━━━━━━━
-Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/migration-0.22.0.md'][B]migration-0.22.0.md[/B][/URL] before you start the server. [B]Replace Keystone (1.17.0), the core jar and every module jar together.[/B] Then make the by-hand config edits listed there: the new powerups, the bail block, the poster setting and the licence block are not copied into files that already exist. Config files are never rewritten.
+Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/migration-0.22.0.md'][B]migration-0.22.0.md[/B][/URL] before you start the server. [B]Replace Keystone (1.17.0), the core jar and every module jar together.[/B] Then make the by-hand config edits listed there: the new powerups, the bail block and the poster setting are not copied into files that already exist. Config files are never rewritten.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Requires[/B][/SIZE]
@@ -76,7 +76,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=5][B]Gang heat and raids[/B][/SIZE]
 [LIST]
 [*]A crime by a gang member inside a turf his own gang owns adds heat to that turf. Heat cools 10 a minute.
-[*]At 75% of 1500 the gang's online members there are warned. At 1500 a [B]raid[/B] starts: every member inside gets 2 stars for 180 seconds, and members who walk in during the raid get them too. With nobody inside it waits up to 10 minutes.
+[*]At 75% of 1500 the gang's online members are warned. At 1500 a [B]raid[/B] starts: every member inside gets 2 stars, and members who walk in during the raid get them too. The raid lasts 180 seconds. With nobody inside it waits up to 10 minutes before it lapses.
 [*][B]Jailed during a raid:[/B] if a member is jailed during the raid, that turf pays no income for 60 minutes. Otherwise the gang survives the raid. Heat resets to 0.
 [*]Heat and raids are memory only: a restart clears them. The turf's standing guards fight the cops as before.
 [/LIST]
@@ -84,7 +84,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=5][B]Precinct payroll (turf powerups)[/B][/SIZE]
 [LIST]
 [*][B]Precinct Delay[/B] ([ICODE]precinct_delay[/ICODE], 2500, one hour): the dispatch time for a chased member or ally of the owner gang standing on the turf is multiplied by 1.5, at most 3.0 times.
-[*][B]Precinct Blind Eye[/B] ([ICODE]precinct_blind_eye[/ICODE], 2500, one hour): your evasion search radius is multiplied by 0.75, at least 0.25 times. Other players, and places off the turf, see no change.
+[*][B]Precinct Blind Eye[/B] ([ICODE]precinct_blind_eye[/ICODE], 2500, one hour): the evasion search radius of a chased member or ally of the owner gang standing on the turf is multiplied by 0.75, at least 0.25 times. Other players, and places off the turf, see no change.
 [/LIST]
 
 [SIZE=5][B]Phone bounty board[/B][/SIZE]
@@ -118,7 +118,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=5][B]Bounty hunter licence[/B][/SIZE]
 [LIST]
 [*][B][ICODE]/glw hunter license[/ICODE][/B] buys a licence for 5000 from your wallet, valid 7 real days. Run it again to see when yours expires.
-[*][B][ICODE]/glw hunter contracts[/ICODE][/B] (licensed) lists online targets with posted money above the takedown minimum, excluding your own money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again 30 minutes after a contract on him ends.
+[*][B][ICODE]/glw hunter contracts[/ICODE][/B] (licensed) lists online targets with posted money above the takedown minimum, excluding your own money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again 30 minutes after his last contract was taken.
 [*][B]Tracking:[/B] the contract compass points at the last spot the city saw him, refreshed every 5 seconds. Never his live position.
 [*][B]Capture:[/B] hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor. The capture needs the downed state on, which the shipped defaults do not have. See the migration note.
 [*][B]Payout[/B] at intake: his posted money, excluding yours, plus a quarter of his fine (up to 2500). A kill pays only the posted money through the existing claim. Gang mates and allies are never paid.

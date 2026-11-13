@@ -2,8 +2,8 @@
 [← Back to Documentation Index](../README.md)
 
 Read [migration-0.22.0.md](../migration-0.22.0.md) before you start the server. **Replace Keystone (1.17.0), the core jar
-and every module jar together.** Then make the by-hand config edits listed there: the new powerups, the bail block, the
-poster setting and the licence block are not copied into files that already exist. Config files are never rewritten.
+and every module jar together.** Then make the by-hand config edits listed there: the new powerups, the bail block and the
+poster setting are not copied into files that already exist. Config files are never rewritten.
 
 ## Requires
 - **Keystone 1.17.0.** Older Keystone stops Gangland at start (KeystoneFloor).
@@ -78,8 +78,9 @@ poster setting and the licence block are not copied into files that already exis
 
 ### Gang heat and raids
 - A crime by a gang member inside a turf his own gang owns adds heat to that turf. Heat cools 10 a minute.
-- At 75% of 1500 the gang's online members there are warned. At 1500 a **raid** starts: every member inside gets 2 stars
-  for 180 seconds, and members who walk in during the raid get them too. With nobody inside it waits up to 10 minutes.
+- At 75% of 1500 the gang's online members are warned. At 1500 a **raid** starts: every member inside gets 2 stars,
+  and members who walk in during the raid get them too. The raid lasts 180 seconds. With nobody inside it waits up to 10
+  minutes before it lapses.
 - **Jailed during a raid:** if a member is jailed during the raid, that turf pays no income for 60 minutes. Otherwise the
   gang survives the raid. Heat resets to 0.
 - Heat and raids are memory only: a restart clears them. The turf's standing guards fight the cops as before.
@@ -87,8 +88,8 @@ poster setting and the licence block are not copied into files that already exis
 ### Precinct payroll (turf powerups)
 - **Precinct Delay** (`precinct_delay`, 2500, one hour): the dispatch time for a chased member or ally of the owner gang
   standing on the turf is multiplied by 1.5, at most 3.0 times.
-- **Precinct Blind Eye** (`precinct_blind_eye`, 2500, one hour): your evasion search radius is multiplied by 0.75, at least
-  0.25 times. Other players, and places off the turf, see no change.
+- **Precinct Blind Eye** (`precinct_blind_eye`, 2500, one hour): the evasion search radius of a chased member or ally of the
+  owner gang standing on the turf is multiplied by 0.75, at least 0.25 times. Other players, and places off the turf, see no change.
 
 ### Phone bounty board
 - **Phone > Bounties > Active Bounties** lists online players with posted money, highest first, in pages.
@@ -121,7 +122,7 @@ poster setting and the licence block are not copied into files that already exis
 - **`/glw hunter license`** buys a licence for 5000 from your wallet, valid 7 real days. Run it again to see when yours expires.
 - **`/glw hunter contracts`** (licensed) lists online targets with posted money above the takedown minimum, excluding your own
   money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again
-  30 minutes after a contract on him ends.
+  30 minutes after his last contract was taken.
 - **Tracking:** the contract compass points at the last spot the city saw him, refreshed every 5 seconds. Never his live position.
 - **Capture:** hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor.
   The capture needs the downed state on, which the shipped defaults do not have. See the migration note.

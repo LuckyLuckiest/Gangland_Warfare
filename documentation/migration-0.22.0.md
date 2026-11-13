@@ -58,22 +58,21 @@ existing files keep your values. Edit the rest by hand, as listed here.
   `gang_heat_messages.yml` + `_es`, `breakers.yml`, `hunters.yml`, `hunter_messages.yml` + `_es`, `roadblocks.yml`.
   All live in `plugins/Gangland_Warfare/copsncrooks/`.
 - **Existing files to add to by hand:**
-  - `copsncrooks/detainment.yml`: add the `Detainment.Bail.Friend` block (`Enabled`, `Cooldown_Seconds`, `Target_Cap`,
-    `Target_Cap_Hours`) from the shipped copy. Without it, `/glw bail <player>` has no settings to read.
+  - `copsncrooks/detainment.yml`: optional. A missing `Detainment.Bail.Friend` block reads the built-in defaults (on,
+    300 s cooldown, 2 friend bails per 24 hours). Copy the block from the shipped file only to tune it.
   - `copsncrooks/wanted_messages.yml` (and `_es`): add `Pursuit_Report.Breakers` at the end of the `Pursuit_Report`
-    block. Without it a breaker line is missing from the pursuit report.
+    block. Skipping it shows the built-in text in the pursuit report, not your language file's.
   - `turf/turf_powerups.yml`: add the two entries `precinct_delay` (`DISPATCH_DELAY`, 1.5, cost 2500, 3600 s) and
     `precinct_blind_eye` (`SEARCH_ZONE_SCALE`, 0.75, cost 2500, 3600 s), with their `Limits.Max_Dispatch_Delay` 3.0 and
     `Limits.Min_Search_Zone_Scale` 0.25, from the shipped copy. The Quartermaster does not sell them until you do.
-  - `copsncrooks/hunters.yml`: the `Hunters.License` block is in the shipped file. An existing `hunters.yml` is kept
-    as it is, so copy `Hunters.License` in from the shipped copy.
   - `settings.yml`: add `Bounty.Poster.Minimum: 1000` under `Bounty`. A missing key reads as 1000.
+    `Bounty.Takedown_Minimum` (100) is an existing key used by the licence contracts.
   - `npc/civilians.yml` (gangland-civilians): the `bounty_hunter` civilian type is in the shipped file. Existing files
     keep working because the code falls back to the built-in type; copy the block in if you want to tune it.
 - **Respawn settings for licence captures (not changed by the defaults):** a bounty hunter captures a downed target
-  only if the downed state is on and the player is not in spectator mode. Shipped `settings.yml` has `Respawn.Enable:
-  false`, `Respawn.GameMode.Change_To: spectator` and `Respawn.GameMode.Allow_Fly: true`, so a downed capture cannot
-  happen until you set `Respawn.Enable: true`, `Respawn.GameMode.Change_To: adventure` and `Respawn.GameMode.Allow_Fly:
+  only if the downed state is on and the player is not in spectator mode. Shipped `settings.yml` has `User.Respawn.Enable:
+  false`, `User.Respawn.GameMode.Change_To: spectator` and `User.Respawn.GameMode.Allow_Fly: true`, so a downed capture cannot
+  happen until you set `User.Respawn.Enable: true`, `User.Respawn.GameMode.Change_To: adventure` and `User.Respawn.GameMode.Allow_Fly:
   false`. The 0.22.0 defaults are unchanged on purpose; the licence docs say this too.
 - **Database:** new tables `cop_temp_block`, `criminal_record` and `hunter_license` are created at first start. The
   nullable column `detainment.captor_id` is added by the schema migration. Nothing needs running by hand.
