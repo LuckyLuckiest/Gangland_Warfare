@@ -98,23 +98,23 @@ public class DeadOrAlive implements BeanLifecycle {
 			String district = places.withTag(at, PlaceRegion.TAG_DISTRICT).map(PlaceRegion::name)
 			                        .filter(name -> !name.isBlank()).orElse(cfg.noDistrict());
 			UUID id = player.getUniqueId();
+			CopGroup group = copManager.groupOf(id);
+			if (group != null && (group.isCeaseFire() || group.isStandoff(radioClock.getAsLong()))) {
+				release(id);
+				continue;
+			}
+
 			if (!applies(cfg, true, record.districtBounty(id, district))) {
+				continue;
+			}
+
+			if (copManager.isSearching(id)) {
 				continue;
 			}
 
 			if (told.add(id)) {
 				player.sendMessage(messages.format(RecordMessages.Key.DEAD_OR_ALIVE_MESSAGE, Map.of("district", district)));
 				log.debug("RECORD deadoralive {} district={}", player.getName(), district);
-			}
-
-			CopGroup group = copManager.groupOf(id);
-			if (copManager.isSearching(id)) {
-				continue;
-			}
-
-			if (group != null && (group.isCeaseFire() || group.isStandoff(radioClock.getAsLong()))) {
-				release(id);
-				continue;
 			}
 
 			flag(id);
