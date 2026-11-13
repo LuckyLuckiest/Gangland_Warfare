@@ -48,7 +48,7 @@ public final class PaperworkView {
 	private static final int SLOT_BRIBE    = 13;
 	private static final int SLOT_SENTENCE = 15;
 	private static final int SLOT_INFO     = 22;
-	/** 0.22.0 jail: the Commissary button (TDD skeleton: the slot is chosen here, the button is built by the green chunk). */
+	/** 0.22.0 jail: the Commissary button. */
 	static final int SLOT_COMMISSARY = 24;
 
 	private final JavaPlugin                plugin;
@@ -76,7 +76,7 @@ public final class PaperworkView {
 
 	/** The menu shows a Commissary button: a commissary is installed and switched on. @since 0.22.0 */
 	boolean hasCommissaryButton() {
-		return false;
+		return commissary != null && commissary.enabled();
 	}
 
 	/** @since 0.20.0 */
@@ -151,6 +151,17 @@ public final class PaperworkView {
 		info.setDisplayName(messages.paperworkInfoLabel())
 		    .setLore(infoLore(player.getUniqueId(), detained, wantedAtArrest, remainingSec, balance));
 		builder.slot(SLOT_INFO, ItemComponent.of(info));
+
+		// Commissary (0.22.0 jail): close first (DetainmentListener.onInventoryClose revokes access); open() authorises again
+		if (hasCommissaryButton()) {
+			ItemStack   chestIcon        = XMaterial.CHEST.parseItem();
+			ItemBuilder commissaryButton = new ItemBuilder(chestIcon != null ? chestIcon : new ItemStack(Material.CHEST));
+			commissaryButton.setDisplayName(commissary.buttonName()).setLore(commissary.buttonLore());
+			builder.slot(SLOT_COMMISSARY, ItemComponent.of(commissaryButton).onAnyClick(ctx -> {
+				ctx.player().closeInventory();
+				commissary.open(ctx.player());
+			}));
+		}
 
 		builder.fill(FillComponent.of(Material.BLACK_STAINED_GLASS_PANE).name(" "));
 
