@@ -130,6 +130,7 @@ public class K9Controller {
 		CopNpc handler = null;
 		for (CopNpc cop : group.getCops()) {
 			if (!cop.isValid()) continue;
+			if (cop.isMounted()) continue;
 			if (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT) continue;
 			if (cop.getRole() != null && (cop.getRole().medic() || cop.getRole().commander())) continue;
 			if (spawns.watched(cop.getEntity().getLocation())) continue;
@@ -521,7 +522,7 @@ public class K9Controller {
 		CopNpc       best    = null;
 		double       bestD   = Double.MAX_VALUE;
 		for (CopNpc cop : unit.group().getCops()) {
-			if (cop == old || !cop.isValid() || cop.isMarkedForRemoval()) continue;
+			if (cop == old || !cop.isValid() || cop.isMarkedForRemoval() || cop.isMounted()) continue;
 			if (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT) continue;
 			if (cop.getRole() != null && (cop.getRole().medic() || cop.getRole().commander())) continue;
 			LivingEntity body = cop.getEntity();
