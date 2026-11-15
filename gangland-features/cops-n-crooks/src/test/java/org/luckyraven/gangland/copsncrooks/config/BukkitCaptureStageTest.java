@@ -114,4 +114,20 @@ class BukkitCaptureStageTest {
 		verify(target).setHealth(0.0);
 		assertFalse(DownedPlayerRegistry.isDowned(targetId), "a quitter leaves no registry entry behind");
 	}
+
+	@Test
+	@DisplayName("TARGET_QUIT: the credited damage hit lands first (kill claim for the hunter), then setHealth(0) (C-72.4/.6)")
+	void targetQuitIsCreditedToTheHunter() {
+		CopsNCrooksModuleConfig.BukkitCaptureStage stage = stage();
+		try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+			bukkit.when(() -> Bukkit.getPlayer(hunterId)).thenReturn(killer);
+
+			stage.kill(target, hunterId, CaptureWindows.Exit.TARGET_QUIT);
+		}
+
+		org.mockito.InOrder order = org.mockito.Mockito.inOrder(target);
+		order.verify(target).damage(anyDouble(), eq((Entity) killer));
+		order.verify(target).setHealth(0.0);
+		assertFalse(DownedPlayerRegistry.isDowned(targetId));
+	}
 }
