@@ -71,6 +71,12 @@ public class MountedUnits {
 
 	/** A cop spawned less than this long ago is a fresh ring dispatch. */
 	private static final long FRESH_MILLIS = 1_000L;
+	// ponytail: hard-coded, KB-4 probe: a horse paused ~2 s, stalled 741 ticks; a Cops.Mounted.Stall_Seconds key would go through the seam lane
+	/** A PURSUING/COMBAT horse that makes less than {@link #MIN_PROGRESS} for this long is stalled (C-75). */
+	private static final long   STALL_MILLIS = 5_000L;
+	private static final double MIN_PROGRESS = 1.0;
+	/** Within this many blocks of the target the horse has arrived and is never stalled. */
+	private static final double NEAR_TARGET  = 4.0;
 
 	private final Map<CopNpc, Mount> mounts = new LinkedHashMap<>();
 	/** One attempt per cop, success or not. */
@@ -233,7 +239,42 @@ public class MountedUnits {
 			end(m);
 			return false;
 		}
+		if (stalled(m)) {
+			Location at = bodyLocation(m);
+			end(m);
+			if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "stalled", at);
+			return false;
+		}
 		return true;
+	}
+
+	/** C-75: a PURSUING/COMBAT horse that moved under {@link #MIN_PROGRESS} for {@link #STALL_MILLIS}, away from its target. */
+	private boolean stalled(Mount m) {
+		CopState     state = m.rider().getCurrentState();
+		LivingEntity body  = m.horse().getEntity();
+		Location     here  = body != null ? body.getLocation() : null;
+		if ((state != CopState.PURSUING && state != CopState.COMBAT) || here == null || here.getWorld() == null) {
+			resetBaseline(m, here);
+			return false;
+		}
+		double dx = here.getX() - m.progressPos()[0], dy = here.getY() - m.progressPos()[1],
+				dz = here.getZ() - m.progressPos()[2];
+		Player target = plugin.getServer().getPlayer(m.targetId());
+		boolean near = target != null && Objects.equals(target.getWorld(), here.getWorld())
+		               && target.getLocation().distance(here) <= NEAR_TARGET;
+		if (near || Math.sqrt(dx * dx + dy * dy + dz * dz) >= MIN_PROGRESS) {
+			resetBaseline(m, here);
+			return false;
+		}
+		return clock.getAsLong() - m.progressAt()[0] >= STALL_MILLIS;
+	}
+
+	private void resetBaseline(Mount m, @Nullable Location here) {
+		m.progressAt()[0] = clock.getAsLong();
+		if (here == null) return;
+		m.progressPos()[0] = here.getX();
+		m.progressPos()[1] = here.getY();
+		m.progressPos()[2] = here.getZ();
 	}
 
 	/** The horse rides the rider's errand: down the target while PURSUING/COMBAT, else home; the rider's own navigation stays paused. */
