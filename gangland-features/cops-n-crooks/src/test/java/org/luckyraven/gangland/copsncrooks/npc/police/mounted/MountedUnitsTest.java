@@ -398,6 +398,20 @@ class MountedUnitsTest {
 	}
 
 	@Test
+	@DisplayName("knockOff_worldlessRiderToo: horse body and rider body both report a worldless location -> horse NPC destroyed, no vanilla horse, nothing throws")
+	void knockOff_worldlessRiderToo() {
+		CopHorse horse = fx.mounted();
+		doAnswer(inv -> new Location(null, 0, 64, 0)).when(fx.horseBody.get(horse)).getLocation();
+		doAnswer(inv -> null).when(fx.horseBody.get(horse)).getWorld();
+		doAnswer(inv -> new Location(null, 0, 64, 0)).when(fx.copBody.get(fx.rider())).getLocation();
+		doAnswer(inv -> null).when(fx.copBody.get(fx.rider())).getWorld();
+		assertDoesNotThrow(() -> fx.units.onRiderDeath(fx.rider()));
+		verify(horse).destroy();
+		assertTrue(fx.freed.isEmpty());
+		verify(fx.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
+	}
+
+	@Test
 	@DisplayName("otherTarget_leavesMountsAlone: another wanted player's AI tick (with his group, and with none) never touches this chase's mounts (B3)")
 	void otherTarget_leavesMountsAlone() {
 		CopHorse horse      = fx.mounted();
@@ -600,6 +614,23 @@ class MountedUnitsTest {
 		fx.runSeconds(3);
 		assertEquals(1, fx.factoryCalls, "never put on a horse again");
 		assertEquals(1, fx.dismounted.size(), "ended once, not every tick");
+	}
+
+	@Test
+	@DisplayName("stalled_combatRider: a COMBAT rider whose horse stands still for 5 s is dismounted on foot just like a PURSUING one, no free horse")
+	void stalled_combatRider() {
+		CopHorse horse = fx.mounted();
+		CopNpc   rider = fx.rider();
+		fx.setState(rider, CopState.COMBAT);
+		fx.sweep();
+		fx.runSeconds(4);
+		assertTrue(fx.dismounted.isEmpty(), "4 s without progress is a pause, not a stall");
+		fx.runSeconds(2);
+		assertTrue(fx.dismounted.contains(rider.getNpc()));
+		verify(rider).setMounted(false);
+		verify(horse).destroy();
+		assertTrue(fx.freed.isEmpty());
+		verify(fx.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
 	}
 
 	@Test
