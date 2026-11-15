@@ -1,8 +1,14 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
 import lombok.CustomLog;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.luckyraven.gangland.GanglandApi;
 import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
@@ -30,6 +36,10 @@ import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract
 import org.luckyraven.gangland.civilians.npc.CivilianNpcRegistry;
 import org.luckyraven.gangland.civilians.npc.combat.BartizanNpcWeapons;
 import org.luckyraven.gangland.civilians.npc.combat.DownedTargetFilter;
+import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
+import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
+import org.luckyraven.gangland.copsncrooks.hunter.license.CaptureWindows;
+import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.integration.config.GanglandDetainmentMessages;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.*;
 import org.luckyraven.gangland.copsncrooks.jail.*;
@@ -67,6 +77,7 @@ import org.luckyraven.gangland.core.wanted.WantedKillTrackers;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.gangland.item.money.MoneyAddon;
 import org.luckyraven.keystone.bean.Bean;
+import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.Qualifier;
@@ -77,6 +88,10 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
 import java.time.Clock;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * CONFIG-phase wiring for cops-n-crooks (NPCs, jails, detainment). Moved from the core {@code CopsAndGadgetsConfig}
@@ -424,6 +439,129 @@ public class CopsNCrooksModuleConfig {
 	@Bean
 	public CopService copService(CopManager copManager, WantedTargetingManager wantedTargetingManager) {
 		return new CopService(copManager, wantedTargetingManager);
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// 0.22.0 C-72 capture window
+	// ---------------------------------------------------------------------------------------------------------------
+
+	@Bean
+	public CaptureWindows captureWindows(HunterSettings.Loader settings, Contracts contracts,
+	                                     DetainmentService detainmentService, HunterMessages messages) {
+		// The window is for servers where the core downing could not leave the target capturable: respawn off, or a
+		// downed state a hunter cannot reach (spectator, or flying).
+		BooleanSupplier coreCapturable = () -> Settings.isRespawnEnabled()
+		                                       && !"spectator".equalsIgnoreCase(Settings.getRespawnGameMode())
+		                                       && !Settings.isRespawnGameModeAllowFly();
+		return new CaptureWindows(contracts, () -> settings.get().license().captureWindowSeconds(),
+		                          System::currentTimeMillis, coreCapturable, new BukkitCaptureStage(detainmentService),
+		                          messages);
+	}
+
+	@Bean
+	public CaptureWindowsTicker captureWindowsTicker(CaptureWindows windows) {
+		return new CaptureWindowsTicker(plugin, windows);
+	}
+
+	/** The one-second tick of the capture windows; a reload or shutdown ends every window with the postponed death. */
+	public static final class CaptureWindowsTicker implements BeanLifecycle {
+
+		private final JavaPlugin     plugin;
+		private final CaptureWindows windows;
+		private       BukkitTask     task;
+
+		CaptureWindowsTicker(JavaPlugin plugin, CaptureWindows windows) {
+			this.plugin  = plugin;
+			this.windows = windows;
+		}
+
+		@Override
+		public void onInitialize(boolean firstLoad) {
+			stop();
+			task = plugin.getServer().getScheduler().runTaskTimer(plugin, windows::expire, 20L, 20L);
+		}
+
+		@Override
+		public void onPreClear() {
+			stop();
+			windows.closeAll(CaptureWindows.Exit.RELOAD);
+		}
+
+		@Override
+		public void onShutdown() {
+			stop();
+			windows.closeAll(CaptureWindows.Exit.SHUTDOWN);
+		}
+
+		private void stop() {
+			if (task == null) {
+				return;
+			}
+			task.cancel();
+			task = null;
+		}
+	}
+
+	/** The Bukkit side of a capture window: where he fell, standing him back up, and the postponed death. */
+	static final class BukkitCaptureStage implements CaptureWindows.Stage {
+
+		/** Hearts he stands up with when the core respawn health is out of range. */
+		private static final double MIN_HEALTH  = 4.0;
+
+		/** Far above any health, short of the infinity a double's maximum would overflow to. */
+		private static final double KILL_DAMAGE = 1_000_000.0;
+
+		private final DetainmentService detainment;
+		private final Map<UUID, Location> fell = new HashMap<>();
+
+		BukkitCaptureStage(DetainmentService detainment) {
+			this.detainment = detainment;
+		}
+
+		/** The registry entry is the window's own; only where he fell is remembered. */
+		@Override
+		public void freeze(Player target) {
+			fell.put(target.getUniqueId(), target.getLocation().clone());
+		}
+
+		@Override
+		public void standUp(Player target) {
+			Location at = fell.remove(target.getUniqueId());
+
+			AttributeInstance max = target.getAttribute(Attribute.GENERIC_MAX_HEALTH);
+			double ceiling = max == null ? 20.0 : max.getValue();
+			target.setHealth(Math.min(ceiling, Math.max(MIN_HEALTH, Settings.getRespawnHealthAmount())));
+			if (at != null && at.getWorld() != null) {
+				target.teleport(at);
+			}
+		}
+
+		@Override
+		public void kill(Player target, UUID hunter) {
+			fell.remove(target.getUniqueId());
+
+			Player killer = Bukkit.getPlayer(hunter);
+			if (killer != null) {
+				target.damage(KILL_DAMAGE, killer);
+			} else {
+				target.setLastDamageCause(new EntityDamageEvent(target, EntityDamageEvent.DamageCause.CUSTOM,
+				                                                KILL_DAMAGE));
+			}
+			if (!target.isDead()) {
+				target.setHealth(0.0); // a totem or the core's downing stopped the hit; the death is owed
+			}
+		}
+
+		@Override
+		public boolean online(UUID player) {
+			return Bukkit.getPlayer(player) != null;
+		}
+
+		@Override
+		public boolean restrained(UUID player) {
+			Player online = Bukkit.getPlayer(player);
+			return online != null && detainment.isRestrained(online);
+		}
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

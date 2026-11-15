@@ -144,7 +144,12 @@ public class LicenseCaptureListener implements Listener {
 		holds.remove(hunterId);
 
 		Map<String, String> who = Map.of("player", target.getName());
-		if (!revival.revive(target)) {
+
+		// C-72: inside an open capture window the window stands him up (the core respawn may be off); otherwise the
+		// old flow, the core revival.
+		boolean standing = windows.isOpen(targetId) ? windows.close(targetId, CaptureWindows.Exit.CAPTURED)
+		                                            : revival.revive(target);
+		if (!standing) {
 			hunter.sendMessage(messages.format(HunterMessages.Key.CAPTURE_FAILED, who));
 			return;
 		}
