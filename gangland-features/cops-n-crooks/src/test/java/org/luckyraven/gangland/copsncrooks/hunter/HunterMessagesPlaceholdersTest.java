@@ -153,6 +153,6 @@ class HunterMessagesPlaceholdersTest {
 			String line = messages.format(entry.getKey(), values);
 			assertFalse(PLACEHOLDER.matcher(line).find(), label + " " + entry.getKey() + " leaves a placeholder: " + line);
 		}
-		assertEquals(14, PASSED.size());
+		assertEquals(18, PASSED.size());
 	}
 }
