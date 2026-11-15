@@ -5,6 +5,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.luckyraven.gangland.copsncrooks.events.npc.CopDeathEvent;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
+import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
@@ -22,6 +23,8 @@ public class MountedListener implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void onCopDeath(CopDeathEvent event) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (event.getNpc() instanceof CopNpc cop) {
+			units.onRiderDeath(cop);
+		}
 	}
 }

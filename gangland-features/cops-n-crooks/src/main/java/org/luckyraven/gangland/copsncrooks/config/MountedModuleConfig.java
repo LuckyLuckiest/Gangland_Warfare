@@ -38,6 +38,11 @@ public class MountedModuleConfig {
 
 	@PostConstruct
 	public void installMounted() {
-		throw new UnsupportedOperationException("TDD stub");
+		MountedUnits mounted = container.getInstance(MountedUnits.class);
+		CopManager   manager = container.getInstance(CopManager.class);
+		manager.addAiTickHook(mounted::tick);
+		manager.addShutdownHook(mounted::endAll);
+		manager.addCopAttackedHook(mounted::onRiderHit);
+		mounted.start();
 	}
 }
