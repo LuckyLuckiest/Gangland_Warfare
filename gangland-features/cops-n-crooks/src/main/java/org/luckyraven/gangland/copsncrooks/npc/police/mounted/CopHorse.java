@@ -50,4 +50,13 @@ public class CopHorse extends AbstractNpc {
 	protected void cleanupTransientState() {
 		// nothing to release
 	}
+
+	/**
+	 * D-23-06: the horse stays Citizens-protected. The base {@code isValid} would strip protection and invulnerability,
+	 * so this override only checks the body is spawned and alive and never calls {@code super.isValid()}.
+	 */
+	@Override
+	public boolean isValid() {
+		return npc.isSpawned() && npc.getEntity() != null && !npc.getEntity().isDead();
+	}
 }
