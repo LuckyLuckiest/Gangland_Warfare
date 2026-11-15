@@ -542,13 +542,6 @@ public class CopsNCrooksModuleConfig {
 			UUID id = target.getUniqueId();
 			fell.remove(id);
 
-			if (reason == CaptureWindows.Exit.TARGET_QUIT) {
-				// a quitter is not downed: no damage hit for the core to catch, and no registry entry left behind
-				target.setHealth(0.0);
-				DownedPlayerRegistry.remove(id);
-				return;
-			}
-
 			Player killer = Bukkit.getPlayer(hunter);
 			if (killer != null) {
 				target.damage(KILL_DAMAGE, killer);
@@ -557,9 +550,14 @@ public class CopsNCrooksModuleConfig {
 				                                                KILL_DAMAGE));
 			}
 			// a totem or a cancelled hit stopped it and he is still free: the death is owed. A core-downed or core-busted
-			// (restrained) target is the core's now; setHealth(0) on him would leave a dead, downed player.
-			if (!target.isDead() && !DownedPlayerRegistry.isDowned(id) && !detainment.isRestrained(target)) {
+			// (restrained) target is the core's now; setHealth(0) on him would leave a dead, downed player. A quitter
+			// always dies (the credited hit above claims the kill), and his registry entry is dropped after the death.
+			if (!target.isDead() && !detainment.isRestrained(target)
+			    && (reason == CaptureWindows.Exit.TARGET_QUIT || !DownedPlayerRegistry.isDowned(id))) {
 				target.setHealth(0.0);
+			}
+			if (reason == CaptureWindows.Exit.TARGET_QUIT) {
+				DownedPlayerRegistry.remove(id);
 			}
 		}
 
