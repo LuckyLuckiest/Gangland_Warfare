@@ -540,8 +540,9 @@ clearBounty(user);
 - **Bounty hunter licence** (`/glw hunter license`, `/glw hunter contracts`, `Hunters.License` in `hunters.yml`): 5000 for
   7 real days. A contract takes one target at a time. His posted money, excluding yours, must be at least
   `Bounty.Takedown_Minimum` (100). A contract ends on capture, kill, release, quit or after 30 minutes. The compass points at the target's last
-  reported spot, never his live position. Capture holds right-click for 3 seconds on a downed target, which needs the
-  downed state on (see the migration note). The payout is posted money (excluding yours) plus a quarter of the fine,
+  reported spot, never his live position. Capture holds right-click for 3 seconds on a downed target. The capture window
+  (`Hunters.License.Capture_Window_Seconds`, 15 s) holds the target downed when a hit would otherwise kill; see
+  [cops-n-crooks.md](cops-n-crooks.md). The payout is posted money (excluding yours) plus a quarter of the fine,
   capped at 2500. Gang mates and allies are never paid.
 - **Bounty hunter posse:** heat-triggered NPC hunters, documented in [cops-n-crooks.md](cops-n-crooks.md).
 - **Recognized and Dead or Alive** (criminal record, `record.yml`): documented in [cops-n-crooks.md](cops-n-crooks.md).

@@ -1298,7 +1298,8 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - Heat-triggered posse (notoriety plus posted money) of civilian type `bounty_hunter` (Citizens needed). One
   `NpcSquad` per posse, seeded from `LastReported`. Hunters never call 911 and never attack bystanders.
 - Capture replaces the lethal hit when a posse member is within `Capture_Radius`: `DEAD_OR_ALIVE` handcuffing, transit,
-  posted money burned. Endings: `CAPTURE`, `DEATH`, `GAVE_UP`, `STOOD_DOWN`, `QUIT`, `WIPED`.
+  posted money burned. Endings: `CAPTURE`, `DEATH`, `GAVE_UP`, `STOOD_DOWN`, `QUIT`, `WIPED`. Like a cop bust, the capture
+  needs `User.Death.Respawn.Enable` true (T-1017).
 - `/glw hunter send <player>` (op) is the test hook. `/glw hunter license` and `/glw hunter contracts` are the licence
   lane: `Hunters.License` (price, days, contract cooldown and minutes, compass refresh, capture hold, fine share and cap).
   The `captor_id` column on `detainment` records who captured a prisoner.

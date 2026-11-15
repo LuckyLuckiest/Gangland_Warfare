@@ -46,7 +46,7 @@ are not copied into the other files that already exist. `settings.yml`, the mess
   is not in an escape search and has no posse already out. Tier 1 sends 2 hunters, tier 2 (4000) 3, tier 3 (12000) 4.
 - Hunters spawn 60 to 90 blocks away, out of everyone's sight, and track the last spot the city saw you.
 - **Capture, not kill:** a lethal hit on the mark with a posse member within 4 blocks is cancelled. You are handcuffed as
-  Dead or Alive and taken to the station. The posted money is burned, not paid out.
+  Dead or Alive and taken to the station. The posted money is burned, not paid out. Like a cop bust, it needs `User.Death.Respawn.Enable` true (T-1017).
 - **They give up** after 180 seconds with no sighting. **They stand down** if you pick up stars. Every ending starts a
   600-second cooldown. Hunters ignore bystanders and never call the police.
 - `/glw hunter send <player>` (op) sends a tier-1 posse at once, for testing.
@@ -153,7 +153,7 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 - Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route
   search), T-1048 (commissary food while jailed).
 - Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays
-  in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided).
+  in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided), T-1017 (posse capture behind BustedListener Respawn gate).
 - WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.
 
 ## Open items

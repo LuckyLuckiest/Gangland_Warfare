@@ -43,7 +43,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*]A posse of NPC bounty hunters rides out after a player whose bounty heat is 1000 or more, while that player has no stars, is not in an escape search and has no posse already out. Tier 1 sends 2 hunters, tier 2 (4000) 3, tier 3 (12000) 4.
 [*]Hunters spawn 60 to 90 blocks away, out of everyone's sight, and track the last spot the city saw you.
-[*][B]Capture, not kill:[/B] a lethal hit on the mark with a posse member within 4 blocks is cancelled. You are handcuffed as Dead or Alive and taken to the station. The posted money is burned, not paid out.
+[*][B]Capture, not kill:[/B] a lethal hit on the mark with a posse member within 4 blocks is cancelled. You are handcuffed as Dead or Alive and taken to the station. The posted money is burned, not paid out. Like a cop bust, it needs [ICODE]User.Death.Respawn.Enable[/ICODE] true (T-1017).
 [*][B]They give up[/B] after 180 seconds with no sighting. [B]They stand down[/B] if you pick up stars. Every ending starts a 600-second cooldown. Hunters ignore bystanders and never call the police.
 [*][ICODE]/glw hunter send <player>[/ICODE] (op) sends a tier-1 posse at once, for testing.
 [/LIST]
@@ -148,7 +148,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=6][B]Docket[/B][/SIZE]
 [LIST]
 [*]Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route search), T-1048 (commissary food while jailed).
-[*]Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided).
+[*]Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided), T-1017 (posse capture behind BustedListener Respawn gate).
 [*]WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.
 [/LIST]
 
