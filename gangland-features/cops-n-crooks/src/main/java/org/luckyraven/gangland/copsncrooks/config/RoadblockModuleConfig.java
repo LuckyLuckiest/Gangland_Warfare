@@ -11,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadFinder;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockService;
 import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockSettings;
@@ -66,10 +67,11 @@ public class RoadblockModuleConfig {
 	public void installRoadblocks() {
 		CopManager       copManager = container.getInstance(CopManager.class);
 		RoadblockService service    = container.getInstance(RoadblockService.class);
+		CopRadio         radio      = container.getInstance(CopRadio.class);
 		copManager.addCopResolver(service::staffCopOf);
 		service.setCeaseFire(id -> {
 			CopGroup group = copManager.groupOf(id);
-			return group != null && group.isCeaseFire();
+			return group != null && (group.isCeaseFire() || group.isStandoff(radio.now()));
 		});
 	}
 
