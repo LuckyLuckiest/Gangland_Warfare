@@ -184,19 +184,13 @@ public class CopNpc extends AbstractNpc {
 	/** {@inheritDoc} Always 0 while {@link #isMounted() mounted}: the horse walks, the rider's own navigator never does. */
 	@Override
 	public long millisUnreachable() {
-		if (mounted) {
-			throw new UnsupportedOperationException("TDD stub");
-		}
-		return super.millisUnreachable();
+		return mounted ? 0L : super.millisUnreachable();
 	}
 
 	/** {@inheritDoc} Never hopeless while {@link #isMounted() mounted}. */
 	@Override
 	public boolean isNavigationHopeless() {
-		if (mounted) {
-			throw new UnsupportedOperationException("TDD stub");
-		}
-		return super.isNavigationHopeless();
+		return !mounted && super.isNavigationHopeless();
 	}
 
 	/**
