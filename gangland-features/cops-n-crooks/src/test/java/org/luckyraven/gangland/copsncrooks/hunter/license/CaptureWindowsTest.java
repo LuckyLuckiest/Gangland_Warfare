@@ -48,6 +48,7 @@ class CaptureWindowsTest {
 	private final List<String>   calls     = new ArrayList<>();
 	private final Set<UUID>      offline   = new HashSet<>();
 	private final Set<UUID>      cuffed    = new HashSet<>();
+	private final List<CaptureWindows.Exit> exits = new ArrayList<>();
 	private boolean              coreCapturable;
 	private int                  windowSeconds = 15;
 	private CaptureWindows       windows;
@@ -66,7 +67,8 @@ class CaptureWindowsTest {
 		}
 
 		@Override
-		public void kill(Player player, UUID by) {
+		public void kill(Player player, UUID by, CaptureWindows.Exit exit) {
+			exits.add(exit);
 			calls.add("kill:" + player.getUniqueId() + ":by=" + by + ":downed="
 			          + DownedPlayerRegistry.isDowned(player.getUniqueId()));
 		}
@@ -341,5 +343,14 @@ class CaptureWindowsTest {
 
 		verify(hunter).sendMessage("WINDOW_ENDED_HUNTER");
 		verify(target).sendMessage("WINDOW_ENDED_TARGET");
+	}
+
+	@Test
+	@DisplayName("the postponed death is told how the window ended, so the Bukkit side can tell a quit from a timeout")
+	void killReceivesTheExit() {
+		windows.open(hunter, target);
+		windows.close(targetId, CaptureWindows.Exit.TARGET_QUIT);
+
+		assertEquals(List.of(CaptureWindows.Exit.TARGET_QUIT), exits);
 	}
 }
