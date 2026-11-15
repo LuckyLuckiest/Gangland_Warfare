@@ -23,8 +23,8 @@ import java.util.UUID;
 /**
  * 0.22.0 C-72: opens the capture window on the licensed hunter's lethal hit and holds the target still inside it.
  * <p>
- * The lethal hit is caught at {@code HIGH}, below the core's {@code HIGHEST} downing, so the core never sees it: the
- * window opens only when the core could not leave the target capturable ({@link CaptureWindows#open} decides), and a
+ * The lethal hit is caught at {@code NORMAL}, before the core's {@code HIGH} EntityDamageListener, so the core never credits
+ * the hit: the window opens only when the core could not leave the target capturable ({@link CaptureWindows#open} decides), and a
  * refused window leaves the hit alone. Inside the window the target takes no damage, deals none, and neither walks, runs
  * a command nor teleports; a quit or the hunter's death ends it.
  *
@@ -42,7 +42,7 @@ public class CaptureWindowListener implements Listener {
 	}
 
 	/** The lethal hit opens the window (cancelled); a hit into or out of an open window is cancelled. */
-	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+	@EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
 	public void onHit(EntityDamageByEntityEvent event) {
 		Player attacker = attacker(event.getDamager());
 		Entity victim   = event.getEntity();
