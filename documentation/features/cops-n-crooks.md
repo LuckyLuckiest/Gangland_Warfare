@@ -1302,6 +1302,12 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - `/glw hunter send <player>` (op) is the test hook. `/glw hunter license` and `/glw hunter contracts` are the licence
   lane: `Hunters.License` (price, days, contract cooldown and minutes, compass refresh, capture hold, fine share and cap).
   The `captor_id` column on `detainment` records who captured a prisoner.
+- **Capture window** (`Hunters.License.Capture_Window_Seconds`, default 15). When a licensed hunter's lethal hit on his own
+  contract target would not leave the target capturable through the core downed state, the hit does not kill. The target is
+  held downed in `DownedPlayerRegistry` for the window, frozen and untouchable; both are told when it opens and closes. A
+  capture inside the window runs the capture flow and stands him up. Every other exit (`TIMEOUT`, `TARGET_QUIT`,
+  `HUNTER_QUIT`, `HUNTER_DIED`, `HUNTER_RESTRAINED`, `CONTRACT_ENDED`, `RELOAD`, `SHUTDOWN`) is the postponed death, credited
+  to the hunter, exactly once. The window does not need `User.Death.Respawn.*` changed.
 
 ### Prisoner transport (`copsncrooks/transport.yml`)
 - After a cuff, a driver cop and `Escort_Size` escorts (state `TRANSPORTING`) walk the prisoner to the nearest station with

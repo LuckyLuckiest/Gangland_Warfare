@@ -128,7 +128,10 @@ poster setting are not copied into files that already exist. Config files are ne
   30 minutes after his last contract was taken.
 - **Tracking:** the contract compass points at the last spot the city saw him, refreshed every 5 seconds. Never his live position.
 - **Capture:** hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor.
-  The capture needs the downed state on, which the shipped defaults do not have. See the migration note.
+- **Capture window:** if your lethal hit on your contract target would not leave him capturable, the hit does not kill. He is held
+  downed, frozen and untouchable for 15 seconds (`Hunters.License.Capture_Window_Seconds`). A capture inside the window stands
+  him up and runs the normal capture. Any other exit (time out, either of you quits, you die or are restrained, the contract
+  ends, reload or shutdown) is his postponed death, credited to you, exactly once.
 - **Payout** at intake: his posted money, excluding yours, plus a quarter of his fine (up to 2500). A kill pays only the posted
   money through the existing claim. Gang mates and allies are never paid.
 - A contract ends on capture, kill, release, quit, or after 30 minutes.
@@ -152,8 +155,7 @@ poster setting are not copied into files that already exist. Config files are ne
 - WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.
 
 ## Open items
-- **Owner decisions:** the defaults are listed in the programme's DECISIONS-DEFAULTED file. The main ones: the downed capture
-  Respawn settings (documented, not shipped); jailbreak escapees are released where they stand; the quarry credit base resets
+- **Owner decisions:** the defaults are listed in the programme's DECISIONS-DEFAULTED file. The main ones: jailbreak escapees are released where they stand; the quarry credit base resets
   on sentence growth, reload or restart; licence shielding (a friend can retake a contract the moment it expires).
 
 ## For developers

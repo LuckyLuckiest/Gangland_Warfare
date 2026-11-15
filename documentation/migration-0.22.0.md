@@ -71,11 +71,9 @@ existing files keep your values. Edit the rest by hand, as listed here.
     `Bounty.Takedown_Minimum` (100) is an existing key used by the licence contracts.
   - `npc/civilians.yml` (gangland-civilians): the `bounty_hunter` civilian type is in the shipped file. Existing files
     keep working because the code falls back to the built-in type; copy the block in if you want to tune it.
-- **Respawn settings for licence captures (not changed by the defaults):** a bounty hunter captures a downed target
-  only if the downed state is on and the player is not in spectator mode. Shipped `settings.yml` has `User.Respawn.Enable:
-  false`, `User.Respawn.GameMode.Change_To: spectator` and `User.Respawn.GameMode.Allow_Fly: true`, so a downed capture cannot
-  happen until you set `User.Respawn.Enable: true`, `User.Respawn.GameMode.Change_To: adventure` and `User.Respawn.GameMode.Allow_Fly:
-  false`. The 0.22.0 defaults are unchanged on purpose; the licence docs say this too.
+- **Capture window (new):** `Hunters.License.Capture_Window_Seconds` in `hunters.yml`, default 15; a missing key reads 15.
+  A licensed hunter's lethal hit on his contract target opens the window when the core would not leave the target capturable,
+  so licence captures need no change to the Respawn settings. See `features/cops-n-crooks.md`.
 - **Database:** new tables `cop_temp_block`, `criminal_record` and `hunter_license` are created at first start. The
   nullable column `detainment.captor_id` is added by the schema migration. Nothing needs running by hand.
   Temporary blocks left in a loaded chunk are restored at the next start (see `features/cops-n-crooks.md`).
