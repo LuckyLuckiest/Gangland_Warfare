@@ -63,13 +63,13 @@ class CaptureWindowListenerTest {
 	}
 
 	@Test
-	@DisplayName("the handlers run at HIGH and ignore cancelled hits: below the core's HIGHEST downing, so the core never sees the lethal hit")
-	void priorityIsHigh() throws NoSuchMethodException {
+	@DisplayName("onHit runs at NORMAL, before the core's HIGH EntityDamageListener, so neither the hit nor the postponed death is credited (T-1043)")
+	void priorityIsNormal() throws NoSuchMethodException {
 		Method onHit = CaptureWindowListener.class.getMethod("onHit", EntityDamageByEntityEvent.class);
 		org.bukkit.event.EventHandler handler = onHit.getAnnotation(org.bukkit.event.EventHandler.class);
 
 		assertTrue(handler != null, "onHit is an @EventHandler");
-		assertEquals(org.bukkit.event.EventPriority.HIGH, handler.priority());
+		assertEquals(org.bukkit.event.EventPriority.NORMAL, handler.priority());
 		assertTrue(handler.ignoreCancelled());
 	}
 

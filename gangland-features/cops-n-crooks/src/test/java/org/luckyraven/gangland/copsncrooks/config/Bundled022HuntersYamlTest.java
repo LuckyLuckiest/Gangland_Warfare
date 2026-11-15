@@ -139,6 +139,9 @@ class Bundled022HuntersYamlTest {
 
 		assertTrue(comment.contains("#"), "the key carries a block comment");
 		assertTrue(comment.toLowerCase(java.util.Locale.ROOT).contains("window"), comment);
+		assertTrue(comment.contains("killing hit"), "the window opens on the killing hit: " + comment);
+		assertTrue(comment.contains("lethal hit"), "the comment names the lethal hit: " + comment);
+		assertFalse(comment.contains("starts a capture"), "the window does not open when a capture starts: " + comment);
 		assertFalse(yaml.contains("non-default"), "the 'capture needs non-default Respawn settings' text is gone");
 		assertFalse(yaml.matches("(?s).*[^.]Respawn\\.Enable.*"), "any mention of the keys says User.Death.Respawn.*");
 	}
