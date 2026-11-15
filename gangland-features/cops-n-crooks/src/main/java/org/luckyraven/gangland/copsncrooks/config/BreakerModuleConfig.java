@@ -14,6 +14,7 @@ import org.luckyraven.gangland.copsncrooks.world.TempBlocks;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.Phase;
+import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.exception.PluginException;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
@@ -47,7 +48,7 @@ public class BreakerModuleConfig {
 	/** The breaker service over the registries, the temp blocks and the live cops (read-only). */
 	@Bean
 	public BreakerService breakerService(JavaPlugin plugin, AdminRegionRegistry regions, SetupPointRegistry points,
-	                                     TempBlocks tempBlocks, CopManager copManager,
+	                                     @Qualifier("tempBlocks") TempBlocks tempBlocks, CopManager copManager,
 	                                     BreakerSettings.Source settings, ChaseArcs arcs) {
 		return new BreakerService(plugin, regions, points, tempBlocks, copManager::liveCops, settings, arcs,
 		                          () -> Bukkit.createBlockData(Material.AIR),

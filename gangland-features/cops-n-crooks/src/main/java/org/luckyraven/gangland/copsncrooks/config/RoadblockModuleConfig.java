@@ -54,7 +54,7 @@ public class RoadblockModuleConfig {
 	}
 
 	@Bean
-	public RoadblockService roadblockService(RoadblockSettings.Loader settings, TempBlocks tempBlocks,
+	public RoadblockService roadblockService(RoadblockSettings.Loader settings, @Qualifier("tempBlocks") TempBlocks tempBlocks,
 	                                         CopSpawnManager spawner, NpcMarkManager markManager,
 	                                         @Qualifier("online") UserManager<Player> users) {
 		return new RoadblockService(plugin, settings::get, tempBlocks, spawner, markManager,
