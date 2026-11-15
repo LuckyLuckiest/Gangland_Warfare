@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.npc.police.mounted;
 
 import lombok.CustomLog;
 import net.citizensnpcs.api.npc.NPC;
+import com.cryptomorin.xseries.XMaterial;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
@@ -23,6 +24,7 @@ import org.luckyraven.keystone.npc.NpcSupport;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -128,6 +130,14 @@ public class MountedUnits {
 
 	/** AI-tick hook, after the cops ticked: converts qualifying ring cops, drives and cleans up this target's riders. */
 	public void tick(Player target, @Nullable CopGroup group) {
+		UUID id = target.getUniqueId();
+		for (Mount m : mountsOf(id)) {
+			if (group == null || group != m.group() || !target.isOnline()) {
+				cleanup(m);
+			} else if (step(m)) {
+				drive(m, target);
+			}
+		}
 		if (group == null || disabled || !target.isOnline()) return;
 		MountedSettings s = settings();
 		if (!s.enabled()) return;
@@ -141,8 +151,8 @@ public class MountedUnits {
 		return provider.get().getMountedSettings();
 	}
 
-	private static void logState(Player target, int copId, int horseId, String state, Location at) {
-		log.debug("MOUNTED {} cop={} horse={} state={} at={},{},{}", target.getName(), copId, horseId, state,
+	private static void logState(String targetName, int copId, int horseId, String state, Location at) {
+		log.debug("MOUNTED {} cop={} horse={} state={} at={},{},{}", targetName, copId, horseId, state,
 		          at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 
@@ -185,7 +195,7 @@ public class MountedUnits {
 		mounts.put(cop, new Mount(cop, horse, group, target.getUniqueId(), target.getName(), copId, horseId,
 		                          new long[]{clock.getAsLong()},
 		                          new double[]{stood.getX(), stood.getY(), stood.getZ()}));
-		logState(target, copId, horseId, "mounted", at);
+		logState(target.getName(), copId, horseId, "mounted", at);
 	}
 
 	/** A station spawner within {@code Spawner_Preference_Radius} of {@code from}: not a ring dispatch (as CopSpawnManager). */
@@ -200,9 +210,85 @@ public class MountedUnits {
 		return false;
 	}
 
+	/** This target's mounts only (B3): another wanted player's tick never touches them. */
+	private List<Mount> mountsOf(UUID targetId) {
+		List<Mount> out = new ArrayList<>();
+		for (Mount m : mounts.values()) {
+			if (m.targetId().equals(targetId)) out.add(m);
+		}
+		return out;
+	}
+
+	/** False when the mount ended: invalid rider (not a death), released rider, or a vanished horse. */
+	private boolean step(Mount m) {
+		if (!m.rider().isValid()) {
+			end(m);
+			return false;
+		}
+		if (m.rider().getGroup() != m.group()) {
+			cleanup(m);
+			return false;
+		}
+		if (!m.horse().isValid()) {
+			end(m);
+			return false;
+		}
+		return true;
+	}
+
+	/** The horse rides the rider's errand: down the target while PURSUING/COMBAT, else home; the rider's own navigation stays paused. */
+	private void drive(Mount m, Player target) {
+		CopNpc   rider = m.rider();
+		CopState state = rider.getCurrentState();
+		if (state == CopState.PURSUING || state == CopState.COMBAT) {
+			m.horse().pursue(target, null, provider.get().getVisibilityCheckDistance());
+		} else {
+			Location beat = rider.getBeatAnchor();
+			m.horse().navigateTo(beat != null ? beat : rider.getSpawnLocation());
+		}
+		rider.pauseNavigation();
+	}
+
+	/** Rider dismounted, horse NPC destroyed, cop back on foot; no free horse. */
+	private void end(Mount m) {
+		mounts.remove(m.rider());
+		dismounter.accept(m.rider().getNpc());
+		m.rider().setMounted(false);
+		m.horse().destroy();
+	}
+
+	private void cleanup(Mount m) {
+		end(m);
+	}
+
+	/** Horse body location, else the rider's body, else the cop's spawn point. Read BEFORE {@link #end}, which destroys the horse. */
+	private @Nullable Location bodyLocation(Mount m) {
+		LivingEntity body = m.horse().getEntity();
+		if (body == null) body = m.rider().getEntity();
+		return body != null ? body.getLocation() : m.rider().getSpawnLocation();
+	}
+
+	/** The rider is off: his carrier is destroyed and, in a world, a tamed saddled vanilla horse stands where it was. */
+	private void knockOff(Mount m) {
+		Location at = bodyLocation(m);
+		end(m);
+		if (at == null) return;
+		logState(m.targetName(), m.copId(), m.horseId(), "knocked", at);
+		World world = at.getWorld();
+		if (world == null) return;
+		// spawnEntity, never spawn(.., Consumer): T-71
+		if (!(world.spawnEntity(at, EntityType.HORSE) instanceof Horse horse)) return;
+		horse.setTamed(true);
+		horse.getInventory().setSaddle(XMaterial.SADDLE.parseItem());
+		horse.setPersistent(false);
+		freed.put(horse.getUniqueId(), new Freed(horse, clock.getAsLong(), m.targetName(), m.copId(), m.horseId()));
+		logState(m.targetName(), m.copId(), m.horseId(), "freed", at);
+	}
+
 	/** {@code CopManager.addCopAttackedHook}: a player hit a cop; a rider is knocked off at {@code Knock_Off_Chance}. */
 	public void onRiderHit(CopNpc cop, Player attacker) {
-		throw new UnsupportedOperationException("TDD stub");
+		Mount m = mounts.get(cop);
+		if (m != null && rng.getAsDouble() < settings().knockOffChance()) knockOff(m);
 	}
 
 	/**
@@ -211,7 +297,8 @@ public class MountedUnits {
 	 * invalid body ({@code CopGroup.release} despawns living cops).
 	 */
 	public void onRiderDeath(CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
+		Mount m = mounts.get(cop);
+		if (m != null) knockOff(m);
 	}
 
 	/** Starts the 1 Hz sweep (rider death, freed-horse theft and expiry); idempotent. */
