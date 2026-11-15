@@ -1,6 +1,8 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.mounted;
 
+import com.cryptomorin.xseries.XMaterial;
 import net.citizensnpcs.api.npc.NPC;
+import net.citizensnpcs.trait.HorseModifiers;
 import org.bukkit.Location;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
@@ -20,21 +22,28 @@ public class CopHorse extends AbstractNpc {
 	public CopHorse(JavaPlugin plugin, NPC npc, Location spawn, CopConfigProvider nav, MountedSettings settings) {
 		super(plugin, npc, spawn, nav, NpcDifficulty.NORMAL);
 		this.settings = settings;
+
+		HorseModifiers horse = npc.getOrAddTrait(HorseModifiers.class);
+		horse.setSaddle(XMaterial.SADDLE.parseItem());
+
+		float speed = (float) settings.speed();
+		npc.getNavigator().getDefaultParameters().speedModifier(speed);
+		npc.getNavigator().getLocalParameters().speedModifier(speed);
 	}
 
 	@Override
 	protected boolean canUseRangedAttack() {
-		throw new UnsupportedOperationException("TDD stub");
+		return false;
 	}
 
 	@Override
 	protected double getAttackDamage() {
-		throw new UnsupportedOperationException("TDD stub");
+		return 0.0;
 	}
 
 	@Override
 	protected void equip() {
-		// TDD stub: the saddle and the speed arrive with the green work
+		// nothing to equip: the saddle is set in the constructor
 	}
 
 	@Override
