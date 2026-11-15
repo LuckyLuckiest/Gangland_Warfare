@@ -1,0 +1,43 @@
+package org.luckyraven.gangland.copsncrooks.config;
+
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
+import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.crime.CrimeService;
+import org.luckyraven.gangland.turf.manager.TurfManager;
+import org.luckyraven.keystone.bean.Bean;
+import org.luckyraven.keystone.bean.Configuration;
+import org.luckyraven.keystone.bean.PostConstruct;
+import org.luckyraven.keystone.bean.Qualifier;
+import org.luckyraven.keystone.bean.autowire.DependencyContainer;
+
+/** 0.23.0 mounted: the {@link MountedUnits} bean and the hooks that feed it (AI tick, cop attacked) and stop it (shutdown). */
+@Configuration
+public class MountedModuleConfig {
+
+	private final JavaPlugin          plugin;
+	private final DependencyContainer container;
+
+	public MountedModuleConfig(JavaPlugin plugin, DependencyContainer container) {
+		this.plugin    = plugin;
+		this.container = container;
+	}
+
+	@Bean
+	public MountedUnits mountedUnits(CopLoader copLoader, CopManager copManager, CopSpawnManager copSpawnManager,
+	                                 CrimeService crimeService, TurfManager turfs,
+	                                 @Qualifier("online") UserManager<Player> users) {
+		return new MountedUnits(plugin, copLoader::getLoadedProvider, copManager, copSpawnManager, crimeService,
+		                        OverwatchModuleConfig.levelOf(users), location -> turfs.findAt(location) != null,
+		                        System::currentTimeMillis);
+	}
+
+	@PostConstruct
+	public void installMounted() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+}

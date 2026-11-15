@@ -143,6 +143,10 @@ public class CopNpc extends AbstractNpc {
 	@Getter
 	@Setter
 	private @Nullable Location               beatAnchor;
+	/** Seated on a police horse (0.23.0 mounted, D-23-25): never counts as unreachable or hopeless while set. */
+	@Getter
+	@Setter
+	private           boolean                mounted;
 	/** The navigator's own pathfinding range (Citizens {@code default-range-blocks}), read on the first walk. */
 	private float                            baseWalkRange = Float.NaN;
 
@@ -175,6 +179,24 @@ public class CopNpc extends AbstractNpc {
 	public void navigateTo(Location destination) {
 		coverWalk(destination);
 		super.navigateTo(destination);
+	}
+
+	/** {@inheritDoc} Always 0 while {@link #isMounted() mounted}: the horse walks, the rider's own navigator never does. */
+	@Override
+	public long millisUnreachable() {
+		if (mounted) {
+			throw new UnsupportedOperationException("TDD stub");
+		}
+		return super.millisUnreachable();
+	}
+
+	/** {@inheritDoc} Never hopeless while {@link #isMounted() mounted}. */
+	@Override
+	public boolean isNavigationHopeless() {
+		if (mounted) {
+			throw new UnsupportedOperationException("TDD stub");
+		}
+		return super.isNavigationHopeless();
 	}
 
 	/**
