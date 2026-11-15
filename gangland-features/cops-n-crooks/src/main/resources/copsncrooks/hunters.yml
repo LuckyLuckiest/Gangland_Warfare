@@ -34,7 +34,7 @@ Hunters:
    Cooldown_Seconds: 600
    # Silence, in seconds, after which the posse gives up and leaves.
    Give_Up_Seconds: 180
-   # A lethal hit with a hunter this close captures the criminal instead of killing him.
+   # A lethal hit with a hunter this close captures the criminal instead of killing him, like a cop bust; needs User.Death.Respawn.Enable true (T-1017).
    Capture_Radius: 4.0
    # The bounty hunter licence: players buy it from the wallet and take contracts on wanted criminals.
    License:
@@ -52,7 +52,8 @@ Hunters:
       Compass_Update_Seconds: 5
       # Seconds to hold right-click on a downed target to capture him.
       Capture_Hold_Seconds: 3
-      # Capture window, in seconds: once a hunter starts a capture on a downed target, the window stays open this long.
+      # Capture window, in seconds: the window opens on the killing hit (the lethal hit) on your own contract target when
+      # the core would not leave him capturable, and he is held downed this long.
       # The hunter and the target are both told when the window opens and when it closes.
       Capture_Window_Seconds: 15
       # Share of the target's fine paid on an alive delivery, 0 to 1.
