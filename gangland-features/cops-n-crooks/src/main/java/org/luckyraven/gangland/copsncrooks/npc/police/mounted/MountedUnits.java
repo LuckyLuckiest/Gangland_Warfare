@@ -3,7 +3,10 @@ package org.luckyraven.gangland.copsncrooks.npc.police.mounted;
 import lombok.CustomLog;
 import net.citizensnpcs.api.npc.NPC;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Horse;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -11,11 +14,22 @@ import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.MountedSettings;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawner;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.crime.CrimeService;
 import org.luckyraven.keystone.npc.NpcSupport;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
@@ -53,6 +67,27 @@ public class MountedUnits {
 	private final Consumer<NPC>                     dismounter;
 	private final BiFunction<NPC, Location, CopHorse> horseOf;
 
+	/** A cop spawned less than this long ago is a fresh ring dispatch. */
+	private static final long FRESH_MILLIS = 1_000L;
+
+	private final Map<CopNpc, Mount> mounts = new LinkedHashMap<>();
+	/** One attempt per cop, success or not. */
+	private final Set<CopNpc>        tried  = Collections.newSetFromMap(new WeakHashMap<>());
+	private final Map<UUID, Freed>   freed  = new LinkedHashMap<>();
+	private       boolean            disabled;
+	private       boolean            started;
+
+	/** A rider and his carrier; {@code progressAt}/{@code progressPos} are the stall baseline. */
+	private record Mount(CopNpc rider, CopHorse horse, CopGroup group, UUID targetId, String targetName, int copId,
+	                     int horseId, long[] progressAt, double[] progressPos) {
+
+	}
+
+	/** A vanilla horse freed by a knock-off. */
+	private record Freed(Horse horse, long freedAt, String targetName, int copId, int horseId) {
+
+	}
+
 	MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager, CopSpawnManager spawns,
 	             CrimeService crimes, ToIntFunction<Player> levelOf, Predicate<Location> turfClaimed, LongSupplier clock,
 	             DoubleSupplier rng, Supplier<Optional<NPC>> horseNpcs, BiPredicate<NPC, NPC> mounter,
@@ -78,12 +113,91 @@ public class MountedUnits {
 		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock,
 		     () -> ThreadLocalRandom.current().nextDouble(), () -> NpcSupport.create(EntityType.HORSE, "Police Horse"),
 		     NpcSupport::mount, NpcSupport::dismount,
-		     (npc, at) -> new CopHorse(plugin, npc, at, provider.get(), provider.get().getMountedSettings()));
+		     new DefaultHorseFactory(plugin, provider));
+	}
+
+	/** Default horse wrapper as a record, so the reflected unit names no Citizens type in a synthetic method (CitizensBlindScan). */
+	private record DefaultHorseFactory(JavaPlugin plugin, Supplier<CopConfigProvider> provider)
+			implements BiFunction<NPC, Location, CopHorse> {
+
+		@Override
+		public CopHorse apply(NPC npc, Location at) {
+			return new CopHorse(plugin, npc, at, provider.get(), provider.get().getMountedSettings());
+		}
 	}
 
 	/** AI-tick hook, after the cops ticked: converts qualifying ring cops, drives and cleans up this target's riders. */
 	public void tick(Player target, @Nullable CopGroup group) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (group == null || disabled || !target.isOnline()) return;
+		MountedSettings s = settings();
+		if (!s.enabled()) return;
+		for (CopNpc cop : new ArrayList<>(group.getCops())) {
+			tryMount(target, group, cop, s);
+			if (disabled) return;
+		}
+	}
+
+	private MountedSettings settings() {
+		return provider.get().getMountedSettings();
+	}
+
+	private static void logState(Player target, int copId, int horseId, String state, Location at) {
+		log.debug("MOUNTED {} cop={} horse={} state={} at={},{},{}", target.getName(), copId, horseId, state,
+		          at.getBlockX(), at.getBlockY(), at.getBlockZ());
+	}
+
+	/** One attempt per cop: a fresh PURSUING/COMBAT ring cop in open country gets a horse, or stays on foot. */
+	private void tryMount(Player target, CopGroup group, CopNpc cop, MountedSettings s) {
+		if (!cop.isValid() || cop.isMounted() || tried.contains(cop)) return;
+		CopState state = cop.getCurrentState();
+		if (state != CopState.PURSUING && state != CopState.COMBAT) return;
+		LivingEntity body = cop.getEntity();
+		if (body == null || levelOf.applyAsInt(target) < s.minLevel()) return;
+		if (clock.getAsLong() - cop.getSpawnedAt() >= FRESH_MILLIS) return;
+		Location at    = body.getLocation();
+		World    world = at.getWorld();
+		if (world == null || world.getHighestBlockYAt(at.getBlockX(), at.getBlockZ()) > at.getBlockY()) return;
+		if (nearStationSpawner(cop.getSpawnLocation() == null ? at : cop.getSpawnLocation()) || turfClaimed.test(at)
+		    || spawns.watched(at)) return;
+
+		tried.add(cop);
+		Optional<NPC> made = horseNpcs.get();
+		if (made.isEmpty()) {
+			log.warn("Mounted units need Citizens: no horse can be created, cops stay on foot for this run");
+			disabled = true;
+			return;
+		}
+		NPC horseNpc = made.get();
+		horseNpc.spawn(at);
+		if (!horseNpc.isSpawned()) {
+			horseNpc.destroy();
+			return;
+		}
+		CopHorse horse = horseOf.apply(horseNpc, at);
+		if (!mounter.test(cop.getNpc(), horseNpc)) {
+			horse.destroy();
+			return;
+		}
+		cop.setMounted(true);
+		LivingEntity horseBody = horse.getEntity();
+		Location     stood     = horseBody != null ? horseBody.getLocation() : at;
+		int copId = cop.getNpc().getId(), horseId = horseNpc.getId();
+		mounts.put(cop, new Mount(cop, horse, group, target.getUniqueId(), target.getName(), copId, horseId,
+		                          new long[]{clock.getAsLong()},
+		                          new double[]{stood.getX(), stood.getY(), stood.getZ()}));
+		logState(target, copId, horseId, "mounted", at);
+	}
+
+	/** A station spawner within {@code Spawner_Preference_Radius} of {@code from}: not a ring dispatch (as CopSpawnManager). */
+	private boolean nearStationSpawner(Location from) {
+		double radius = provider.get().getSpawnerPreferenceRadius();
+		for (CopSpawner spawner : spawns.getSpawners()) {
+			Location loc = spawner.getLocation();
+			if (spawner.getStationId() == null || loc == null || !Objects.equals(loc.getWorld(), from.getWorld())) continue;
+			double dx = loc.getX() - from.getX(), dz = loc.getZ() - from.getZ();
+			if (dx * dx + dz * dz <= radius * radius) return true;
+		}
+		return false;
 	}
 
 	/** {@code CopManager.addCopAttackedHook}: a player hit a cop; a rider is knocked off at {@code Knock_Off_Chance}. */
