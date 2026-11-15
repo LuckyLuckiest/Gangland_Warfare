@@ -303,11 +303,61 @@ public class MountedUnits {
 
 	/** Starts the 1 Hz sweep (rider death, freed-horse theft and expiry); idempotent. */
 	public void start() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (started) return;
+		started = true;
+		plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweep, 20L, 20L);
+	}
+
+	/** 1 Hz: ended chases and invalid riders clean up (no free horse); freed horses are polled for a thief and expiry. */
+	private void sweep() {
+		for (Mount m : new ArrayList<>(mounts.values())) {
+			Player target = plugin.getServer().getPlayer(m.targetId());
+			if (target == null || copManager.groupOf(m.targetId()) != m.group()) {
+				cleanup(m);
+			} else {
+				step(m);
+			}
+		}
+		long ttl = settings().freeHorseSeconds() * 1000L;
+		for (Freed f : new ArrayList<>(freed.values())) {
+			Horse horse = f.horse();
+			if (!horse.isValid() || horse.isDead()) {
+				freed.remove(horse.getUniqueId());
+				continue;
+			}
+			Player thief = riderOf(horse);
+			if (thief != null) {
+				freed.remove(horse.getUniqueId());
+				Location at = horse.getLocation();
+				crimes.commit(thief, "Horse_Theft", at);
+				horse.setPersistent(true);
+				logState(thief.getName(), f.copId(), f.horseId(), "stolen", at);
+			} else if (clock.getAsLong() - f.freedAt() >= ttl) {
+				freed.remove(horse.getUniqueId());
+				Location at = horse.getLocation();
+				horse.remove();
+				logState(f.targetName(), f.copId(), f.horseId(), "expired", at);
+			}
+		}
+	}
+
+	/** First real player passenger; Citizens marks its player-type NPCs with "NPC" metadata (D-23-07). */
+	private static @Nullable Player riderOf(Horse horse) {
+		for (org.bukkit.entity.Entity e : horse.getPassengers()) {
+			if (e instanceof Player p && !p.hasMetadata("NPC")) return p;
+		}
+		return null;
 	}
 
 	/** Shutdown hook: every horse NPC destroyed (rider dismounted first), untaken freed horses removed. */
 	public void endAll() {
-		throw new UnsupportedOperationException("TDD stub");
+		for (Mount m : new ArrayList<>(mounts.values())) {
+			end(m);
+		}
+		for (Freed f : freed.values()) {
+			f.horse().remove();
+		}
+		freed.clear();
+		tried.clear();
 	}
 }
