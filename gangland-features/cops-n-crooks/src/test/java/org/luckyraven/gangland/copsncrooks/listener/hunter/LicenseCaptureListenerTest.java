@@ -15,6 +15,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
+import org.luckyraven.gangland.copsncrooks.hunter.license.CaptureWindows;
 import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.wanted.report.CopCrimeReports;
 import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
@@ -58,6 +59,7 @@ class LicenseCaptureListenerTest {
 	private final TransitService      transit     = mock(TransitService.class);
 	private final CopCrimeReports     reports     = mock(CopCrimeReports.class);
 	private final HunterMessages      messages    = mock(HunterMessages.class);
+	private final CaptureWindows      windows     = mock(CaptureWindows.class);
 	private final Player              hunter      = mock(Player.class);
 	private final Player              target      = mock(Player.class);
 	private MockedStatic<ActionBarManager> bar;
@@ -93,7 +95,7 @@ class LicenseCaptureListenerTest {
 		DownedPlayerRegistry.add(targetId);
 
 		listener = new LicenseCaptureListener(mock(JavaPlugin.class), contracts, loader, detainment, registry, transit,
-		                                      reports, messages);
+		                                      reports, messages, windows);
 		listener.setClock(() -> clock[0]);
 		listener.setRevival(player -> {
 			order.add("revive");
@@ -270,5 +272,47 @@ class LicenseCaptureListenerTest {
 		clickAt(3000);
 
 		verify(detainment, never()).handcuff(any(Player.class), any(ArrestOrigin.class));
+	}
+
+	@Test
+	@DisplayName("C-72: inside an open capture window the hold stands him up through the window (core respawn is off), never the core revival, then the existing flow runs")
+	void captureInsideTheWindowStandsUpThroughTheWindow() {
+		when(windows.isOpen(targetId)).thenReturn(true);
+		when(windows.close(targetId, CaptureWindows.Exit.CAPTURED)).thenAnswer(invocation -> {
+			order.add("window-captured");
+			DownedPlayerRegistry.remove(targetId);
+			return true;
+		});
+
+		holdFrom(0, 3000);
+
+		assertEquals(List.of("window-captured", "handcuff:DEAD_OR_ALIVE", "captor:" + hunterId, "transit", "end:CAPTURED"),
+		             order, "no 'revive' (the core respawn button) in the window path");
+		verify(windows, times(1)).close(targetId, CaptureWindows.Exit.CAPTURED);
+		verify(hunter).sendMessage("CAPTURE_DONE");
+	}
+
+	@Test
+	@DisplayName("C-72: a window that closed under the hold (close() false) captures nothing and tells the hunter it failed")
+	void windowClosedUnderTheHold() {
+		when(windows.isOpen(targetId)).thenReturn(true);
+		when(windows.close(targetId, CaptureWindows.Exit.CAPTURED)).thenReturn(false);
+
+		holdFrom(0, 3000);
+
+		verify(detainment, never()).handcuff(any(Player.class), any(ArrestOrigin.class));
+		verify(contracts, never()).end(eq(hunterId), any(Contracts.End.class));
+		verify(hunter).sendMessage("CAPTURE_FAILED");
+	}
+
+	@Test
+	@DisplayName("C-72 point 5: with no window open (capturable core settings) the capture is the old flow through the core revival")
+	void noWindowKeepsTheCoreRevival() {
+		when(windows.isOpen(targetId)).thenReturn(false);
+
+		holdFrom(0, 3000);
+
+		assertEquals(List.of("revive", "handcuff:DEAD_OR_ALIVE", "captor:" + hunterId, "transit", "end:CAPTURED"), order);
+		verify(windows, never()).close(any(), any());
 	}
 }

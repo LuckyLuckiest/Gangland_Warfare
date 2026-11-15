@@ -51,6 +51,11 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 	public record License(boolean enabled, double price, int days, int contractCooldownSeconds, int contractMinutes,
 	                      int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap) {
 
+		/** SKELETON (C-72): chunk C72-C turns this into the record component, default 15. */
+		public int captureWindowSeconds() {
+			return 0;
+		}
+
 		/** The shipped {@code Hunters.License} values. */
 		public static final License DEFAULT = new License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
 

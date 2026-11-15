@@ -65,7 +65,8 @@ class Bundled022HuntersYamlTest {
 		assertEquals(Set.of("Enabled", "Type", "Tiers", "Spawn", "Cooldown_Seconds", "Give_Up_Seconds", "Capture_Radius",
 		                    "License"), keys(file, "Hunters"));
 		assertEquals(Set.of("Enabled", "Price", "Days", "Contract_Cooldown_Seconds", "Contract_Minutes",
-		                    "Compass_Update_Seconds", "Capture_Hold_Seconds", "Fine_Share", "Fine_Share_Cap"),
+		                    "Compass_Update_Seconds", "Capture_Hold_Seconds", "Capture_Window_Seconds", "Fine_Share",
+		                    "Fine_Share_Cap"),
 		             keys(file, "Hunters", "License"));
 		assertEquals(Set.of("1", "2", "3"), keys(file, "Hunters", "Tiers"));
 		for (String tier : List.of("1", "2", "3")) {
@@ -128,16 +129,17 @@ class Bundled022HuntersYamlTest {
 	}
 
 	@Test
-	@DisplayName("C-66 licence Q2: the Capture_Hold_Seconds comment names the Respawn settings capture needs")
-	void captureCommentNamesRespawnSettings() throws IOException {
+	@DisplayName("C-72 (replaces C-66 Q2): capture needs no Respawn settings; Capture_Window_Seconds has a block comment and the old text is gone")
+	void captureWindowComment() throws IOException {
 		String yaml  = resource("copsncrooks/hunters.yml");
-		int    key   = yaml.indexOf("Capture_Hold_Seconds:");
-		int    start = yaml.lastIndexOf("Compass_Update_Seconds:", key);
+		int    key   = yaml.indexOf("Capture_Window_Seconds: 15");
+		assertTrue(key > 0, "the shipped file lacks 'Capture_Window_Seconds: 15'");
+		int    start = yaml.lastIndexOf("Capture_Hold_Seconds:", key);
 		String comment = yaml.substring(start, key);
 
-		assertTrue(comment.contains("Respawn.Enable"), comment);
-		assertTrue(comment.contains("adventure"), comment);
-		assertTrue(comment.contains("spectator"), comment);
-		assertTrue(comment.contains("Allow_Fly"), comment);
+		assertTrue(comment.contains("#"), "the key carries a block comment");
+		assertTrue(comment.toLowerCase(java.util.Locale.ROOT).contains("window"), comment);
+		assertFalse(yaml.contains("non-default"), "the 'capture needs non-default Respawn settings' text is gone");
+		assertFalse(yaml.matches("(?s).*[^.]Respawn\\.Enable.*"), "any mention of the keys says User.Death.Respawn.*");
 	}
 }

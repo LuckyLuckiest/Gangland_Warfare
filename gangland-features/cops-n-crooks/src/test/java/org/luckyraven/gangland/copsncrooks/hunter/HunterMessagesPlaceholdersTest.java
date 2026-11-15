@@ -54,6 +54,10 @@ class HunterMessagesPlaceholdersTest {
 		PASSED.put(HunterMessages.Key.CAPTURE_DONE, Set.of("player"));
 		PASSED.put(HunterMessages.Key.CAPTURE_FAILED, Set.of("player"));
 		PASSED.put(HunterMessages.Key.CAPTURE_PAYOUT, Set.of("money_symbol", "posted", "share", "amount", "player"));
+		PASSED.put(HunterMessages.Key.WINDOW_OPENED_HUNTER, Set.of("player", "seconds"));
+		PASSED.put(HunterMessages.Key.WINDOW_OPENED_TARGET, Set.of("player", "seconds"));
+		PASSED.put(HunterMessages.Key.WINDOW_ENDED_HUNTER, Set.of("player"));
+		PASSED.put(HunterMessages.Key.WINDOW_ENDED_TARGET, Set.of());
 	}
 
 	@BeforeAll

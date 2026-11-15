@@ -33,7 +33,7 @@ class HunterCommandsJsonTest {
 		JsonObject commands = commands();
 
 		assertTrue(commands.has("hunter") && commands.has("hunter_send"), "commands.json lacks the hunter keys");
-		assertEquals("/glw hunter <send>", commands.getAsJsonObject("hunter").get("usage").getAsString());
+		assertEquals("/glw hunter", commands.getAsJsonObject("hunter").get("usage").getAsString());
 		assertEquals("Bounty hunter commands.", commands.getAsJsonObject("hunter").get("description").getAsString());
 		assertEquals("/glw hunter send <player>", commands.getAsJsonObject("hunter_send").get("usage").getAsString());
 		assertEquals("Sends a bounty hunter posse after a player now (admin test).",

@@ -49,7 +49,11 @@ public class HunterMessages extends LocalizedModuleYaml {
 		CAPTURE_PROGRESS("Capture_Progress", "&7Capturing %player%... %seconds% seconds left"),
 		CAPTURE_DONE("Capture_Done", "&a&lCAPTURED &7%player% is in custody."),
 		CAPTURE_FAILED("Capture_Failed", "&cThe capture of %player% failed."),
-		CAPTURE_PAYOUT("Capture_Payout", "&a+%amount% &7for bringing in %player%.");
+		CAPTURE_PAYOUT("Capture_Payout", "&a+%amount% &7for bringing in %player%."),
+		WINDOW_OPENED_HUNTER("Window_Opened_Hunter", "&e%player% is down. Hold right-click on him within %seconds% seconds to capture him."),
+		WINDOW_OPENED_TARGET("Window_Opened_Target", "&c%player% has you down. You have %seconds% seconds."),
+		WINDOW_ENDED_HUNTER("Window_Ended_Hunter", "&7The capture window on %player% closed."),
+		WINDOW_ENDED_TARGET("Window_Ended_Target", "&7The capture window closed.");
 
 		public final String path;
 		public final String fallback;

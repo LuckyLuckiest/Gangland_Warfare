@@ -63,7 +63,7 @@ class HunterLicenseSettingsTest {
 		assertTrue(block > 0, "no License: block in the shipped file");
 		assertTrue(lines.get(block - 1).startsWith("#"), "the License block carries a comment");
 		for (String expected : List.of("Enabled: true", "Price: 5000", "Days: 7", "Contract_Cooldown_Seconds: 1800",
-		                               "Contract_Minutes: 30", "Compass_Update_Seconds: 5", "Capture_Hold_Seconds: 3",
+		                               "Contract_Minutes: 30", "Compass_Update_Seconds: 5", "Capture_Hold_Seconds: 3", "Capture_Window_Seconds: 15",
 		                               "Fine_Share: 0.25", "Fine_Share_Cap: 2500")) {
 			int at = lines.subList(block, lines.size()).indexOf(expected);
 			assertTrue(at > 0, "the shipped file lacks '" + expected + "' under License");
@@ -129,5 +129,13 @@ class HunterLicenseSettingsTest {
 
 		assertEquals(SHIPPED, parseLicense(yaml));
 		assertEquals(SHIPPED.fineShare(), parseLicense("Hunters:\n   License:\n      Fine_Share: -0.1\n").fineShare());
+	}
+
+	@Test
+	@DisplayName("C-72: Capture_Window_Seconds defaults to 15, is read, and a value below 1 is the default")
+	void captureWindowSeconds() {
+		assertEquals(15, SHIPPED.captureWindowSeconds());
+		assertEquals(40, parseLicense("Hunters:\n   License:\n      Capture_Window_Seconds: 40\n").captureWindowSeconds());
+		assertEquals(15, parseLicense("Hunters:\n   License:\n      Capture_Window_Seconds: 0\n").captureWindowSeconds());
 	}
 }

@@ -95,6 +95,7 @@ class RoadblockModuleConfigTest {
 		DependencyContainer container  = new DependencyContainer();
 		container.registerInstance(CopManager.class, copManager);
 		container.registerInstance(RoadblockService.class, service);
+		container.registerInstance(org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio.class, mock(org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio.class));
 
 		new RoadblockModuleConfig(mock(JavaPlugin.class), container).installRoadblocks();
 
@@ -158,6 +159,7 @@ class RoadblockModuleConfigTest {
 		DependencyContainer container  = new DependencyContainer();
 		container.registerInstance(CopManager.class, copManager);
 		container.registerInstance(RoadblockService.class, service);
+		container.registerInstance(org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio.class, mock(org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio.class));
 		java.util.UUID calm = java.util.UUID.randomUUID();
 		java.util.UUID loud = java.util.UUID.randomUUID();
 		org.luckyraven.gangland.copsncrooks.npc.police.CopGroup group =
@@ -172,6 +174,35 @@ class RoadblockModuleConfigTest {
 		verify(service).setCeaseFire(fire.capture());
 		assertTrue(fire.getValue().test(calm));
 		assertFalse(fire.getValue().test(loud), "no group, no cease-fire");
+	}
+
+	@Test
+	@DisplayName("T-1016/gate r1 B1: installRoadblocks wires the standoff check too, on the radio clock: staff cops hold fire in a standoff")
+	@SuppressWarnings("unchecked")
+	void installRoadblocks_wiresStandoff() {
+		CopManager          copManager = mock(CopManager.class);
+		RoadblockService    service    = mock(RoadblockService.class);
+		org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio radio = mock(org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio.class);
+		DependencyContainer container  = new DependencyContainer();
+		container.registerInstance(CopManager.class, copManager);
+		container.registerInstance(RoadblockService.class, service);
+		container.registerInstance(org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio.class, radio);
+		java.util.UUID tense = java.util.UUID.randomUUID();
+		java.util.UUID loud  = java.util.UUID.randomUUID();
+		org.luckyraven.gangland.copsncrooks.npc.police.CopGroup group =
+				mock(org.luckyraven.gangland.copsncrooks.npc.police.CopGroup.class);
+		when(radio.now()).thenReturn(5000L);
+		when(group.isCeaseFire()).thenReturn(false);
+		when(group.isStandoff(5000L)).thenReturn(true);
+		when(copManager.groupOf(tense)).thenReturn(group);
+
+		new RoadblockModuleConfig(mock(JavaPlugin.class), container).installRoadblocks();
+
+		ArgumentCaptor<java.util.function.Predicate<java.util.UUID>> fire =
+				ArgumentCaptor.forClass(java.util.function.Predicate.class);
+		verify(service).setCeaseFire(fire.capture());
+		assertTrue(fire.getValue().test(tense), "a group in a standoff holds fire");
+		assertFalse(fire.getValue().test(loud), "no group, no hold");
 	}
 
 	@Test

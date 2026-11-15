@@ -16,6 +16,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
+import org.luckyraven.gangland.copsncrooks.hunter.license.CaptureWindows;
 import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.wanted.report.CopCrimeReports;
 import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
@@ -62,13 +63,14 @@ public class LicenseCaptureListener implements Listener {
 	private final TransitService            transit;
 	private final CopCrimeReports           reports;
 	private final HunterMessages            messages;
+	private final CaptureWindows            windows;
 	private final Map<UUID, Hold>           holds = new HashMap<>();
 	private       LongSupplier              clock = System::currentTimeMillis;
 	private       Revival                   revival = LIVE;
 
 	public LicenseCaptureListener(JavaPlugin plugin, Contracts contracts, HunterSettings.Loader settings,
 	                              DetainmentService detainment, DetainmentRegistry registry, TransitService transit,
-	                              CopCrimeReports reports, HunterMessages messages) {
+	                              CopCrimeReports reports, HunterMessages messages, CaptureWindows windows) {
 		this.plugin     = plugin;
 		this.contracts  = contracts;
 		this.settings   = settings;
@@ -77,6 +79,7 @@ public class LicenseCaptureListener implements Listener {
 		this.transit    = transit;
 		this.reports    = reports;
 		this.messages   = messages;
+		this.windows    = windows;
 	}
 
 	/** Test seam: the clock of the hold. */
