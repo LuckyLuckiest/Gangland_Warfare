@@ -1,6 +1,6 @@
 [SIZE=7][B]0.22.0 Changelog - Record, jail and the road[/B][/SIZE]
 ━━━━━━━━━━━━━━━━━━━━━━━━
-Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/migration-0.22.0.md'][B]migration-0.22.0.md[/B][/URL] before you start the server. [B]Replace Keystone (1.17.0), the core jar and every module jar together.[/B] Then make the by-hand config edits listed there: the new powerups, the bail block and the poster setting are not copied into files that already exist. Config files are never rewritten.
+Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/migration-0.22.0.md'][B]migration-0.22.0.md[/B][/URL] before you start the server. [B]Replace Keystone (1.17.0), the core jar and every module jar together.[/B] Then make the by-hand config edits listed there. [ICODE]settings.yml[/ICODE], the message files and the inventory menus (the phone menus included) are replaced at first start: your old copy is kept beside each as [ICODE]*-old.yml[/ICODE], so copy your edits back from it. The new turf powerups and the bail block are not copied into the other files that already exist.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Requires[/B][/SIZE]
@@ -18,6 +18,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*]Every sign works as before: same text, same messages, same [ICODE]gangland.sign.create[/ICODE] and [ICODE]gangland.sign.break[/ICODE] nodes. Placed signs keep their text and need nothing.
 [*]A hand-typed [ICODE][BUY][/ICODE], [ICODE]BUY[/ICODE] or [ICODE][glw-buy][/ICODE] header now needs [ICODE]gangland.sign.create[/ICODE] too. Before, a player without the node could place a working trade sign by typing the header. Grant the node to anyone who should keep placing them.
+[*][B]Warning (KS-SG-08, owner decision open):[/B] while Gangland is installed, another plugin's sign whose first line is [ICODE]BUY[/ICODE], [ICODE]SELL[/ICODE], [ICODE]VIEW[/ICODE], [ICODE]WANTED[/ICODE] or [ICODE]BOUNTY[/ICODE] (for example EssentialsX [ICODE][Buy][/ICODE] or [ICODE][Sell][/ICODE]) is taken as a Gangland sign. Without [ICODE]gangland.sign.create[/ICODE] it is refused by the sign create gate; with it, it is validated as a Gangland sign. Such signs cannot be made while Gangland is installed.
 [*]The "Might be missing something!" sign text now lives in Keystone (T-839).
 [/LIST]
 
@@ -52,6 +53,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Jail volumes:[/B] [ICODE]/glw jail volume <id> <cells|quarry|yard>[/ICODE] sets the cell block, quarry or yard with the setup wand. The cell block is restricted: a free player who storms it is charged with trespass. [ICODE]/glw jail info <id>[/ICODE] lists them.
 [*][B]Visuals:[/B] Slowness and Blindness apply only while you are handcuffed. Once jailed they lift. [ICODE]Jail.Visuals.Blind_In_Jail: true[/ICODE] restores the old behaviour.
 [*][B]Quarry:[/B] breaking a stone-type block in your jail's quarry takes 5 seconds off your sentence, one credit per second, up to half the original sentence. Other blocks stay unbreakable.
+[*][B]Jailbreak:[/B] a jailed player with a lockpick (jailed players can pick up lockpicks thrown in) holds right-click on a loose wall in his cell block for 8 seconds ([ICODE]Jail.Jailbreak.Hold_Seconds[/ICODE]) without moving more than a block. The escapee is released in place, and the escape is a Jailbreak crime.
 [*][B]Commissary:[/B] the paperwork menu has a Commissary button. Bread costs 50, an apple 30, cooked beef 120 from your wallet.
 [*][B]Yard:[/B] a crime committed in your jail's yard while jailed is dropped: no heat, no stars, no sentence change.
 [*]Jailed players can eat commissary food.
@@ -97,8 +99,8 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 
 [SIZE=5][B]Roadblocks and spike strips[/B][/SIZE]
 [LIST]
-[*][B]Barrier:[/B] a suspect at 3 stars or more driving over 6 blocks per second gets a 5-block SPRUCE_FENCE barrier across the road. The barrier is searched for ahead along the route, from the nearest distance (Distance_Ahead, 40 blocks) out to Max_Distance_Ahead (160), in Search_Step (8) block steps. It waits beyond the driver's view. With no spot, nothing is placed and no cooldown starts. One per suspect per 45 seconds.
-[*][B]New keys[/B] (roadblocks.yml): Max_Distance_Ahead and Search_Step, for the barrier and the Spike strip.
+[*][B]Barrier:[/B] a suspect at 3 stars or more driving over 6 blocks per second gets a 5-block SPRUCE_FENCE barrier across the road. The barrier is searched for ahead along the route, from the nearest distance ([ICODE]Distance_Ahead[/ICODE], 40 blocks) out to [ICODE]Max_Distance_Ahead[/ICODE] (160), in [ICODE]Search_Step[/ICODE] (8) block steps. It waits beyond the driver's view. With no spot, nothing is placed and no cooldown starts. One per suspect per 45 seconds.
+[*][B]New keys[/B] ([ICODE]roadblocks.yml[/ICODE]): [ICODE]Max_Distance_Ahead[/ICODE] and [ICODE]Search_Step[/ICODE], for the barrier and the Spike strip.
 [*][B]Staff:[/B] two cops stand at the barrier. They are real cops and count for kill crimes. They leave when the barrier goes or the chase ends.
 [*][B]Restore:[/B] the barrier vanishes after 60 seconds, also across a restart.
 [*][B]Spikes:[/B] at 4 stars a 5-block TRIPWIRE strip is laid 30 blocks ahead instead. A car that drives over it is slowed to half speed and loses 50 durability, once per strip. The driver is told the tyres are shredded.

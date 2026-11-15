@@ -20,6 +20,7 @@ needs the same permissions and shows the same messages.
   `gangland.sign.create` check on 0.21.8. From 0.22.0 every registered header is gated: a player without
   `gangland.sign.create` can no longer place a working trade sign by hand. Grant the node to anyone who should keep
   placing them.
+- **Warning (KS-SG-08, owner decision open):** while Gangland is installed, another plugin's sign whose first line is `BUY`, `SELL`, `VIEW`, `WANTED` or `BOUNTY` (for example EssentialsX `[Buy]` or `[Sell]`) is taken as a Gangland sign. Without `gangland.sign.create` it is refused by the sign create gate; with it, it is validated as a Gangland sign. Such signs cannot be made while Gangland is installed.
 - **Debug.Modules:** the `sign-api` name disappears from the module list. The sign code now reports under `keystone-sign`.
 - **No YAML or message key changes.** Nothing in `settings.yml`, `Messages` or the module YAML files moves.
 
@@ -50,8 +51,12 @@ needs the same permissions and shows the same messages.
 
 ## 2. Records, jail, the road and the rest (0.22.0)
 
-Nothing in a file you already have is rewritten. New YAML files are copied out of the module jars at first start;
-existing files keep your values. Edit the rest by hand, as listed here.
+Some existing files are replaced at first start. A file whose `Config_Version` differs from the installed plugin version is
+moved aside and rewritten from the new copy: `settings.yml`, the message files (`message/message_en.yml`, `message_es.yml`)
+and the inventory menus, the phone menus included (`inventory/phone*.yml` and the other menus in `inventory/`). The old copy
+is kept beside it as `settings-old.yml` (or `settings-old (1).yml` when that name is taken). Copy your edits back from that
+`*-old.yml` file, then check the by-hand edits below against the new file. Other existing files are not rewritten: new YAML
+files are copied out of the module jars at first start, and existing files keep your values. Edit the rest by hand, as listed here.
 
 - **New files (copied at first start):** `copsncrooks/record.yml`, `record_messages.yml` + `_es`, `jail.yml`,
   `jail_messages.yml` + `_es`, `transport.yml`, `transport_messages.yml` + `_es`, `gang_heat.yml`,

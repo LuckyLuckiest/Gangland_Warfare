@@ -2,8 +2,8 @@
 [← Back to Documentation Index](../README.md)
 
 Read [migration-0.22.0.md](../migration-0.22.0.md) before you start the server. **Replace Keystone (1.17.0), the core jar
-and every module jar together.** Then make the by-hand config edits listed there: the new powerups, the bail block and the
-poster setting are not copied into files that already exist. Config files are never rewritten.
+and every module jar together.** Then make the by-hand config edits listed there: the new turf powerups and the bail block
+are not copied into the other files that already exist. `settings.yml`, the message files and the inventory menus (the phone menus included) are replaced at first start: your old copy is kept beside each as `*-old.yml`, so copy your edits back from it.
 
 ## Requires
 - **Keystone 1.17.0.** Older Keystone stops Gangland at start (KeystoneFloor).
@@ -20,6 +20,7 @@ poster setting are not copied into files that already exist. Config files are ne
   Placed signs keep their text and need nothing.
 - A hand-typed `[BUY]`, `BUY` or `[glw-buy]` header now needs `gangland.sign.create` too. Before, a player without the node
   could place a working trade sign by typing the header. Grant the node to anyone who should keep placing them.
+- **Warning (KS-SG-08, owner decision open):** while Gangland is installed, another plugin's sign whose first line is `BUY`, `SELL`, `VIEW`, `WANTED` or `BOUNTY` (for example EssentialsX `[Buy]` or `[Sell]`) is taken as a Gangland sign. Without `gangland.sign.create` it is refused by the sign create gate; with it, it is validated as a Gangland sign. Such signs cannot be made while Gangland is installed.
 - The "Might be missing something!" sign text now lives in Keystone (T-839).
 
 ### Criminal record
@@ -57,6 +58,7 @@ poster setting are not copied into files that already exist. Config files are ne
   `Jail.Visuals.Blind_In_Jail: true` restores the old behaviour.
 - **Quarry:** breaking a stone-type block in your jail's quarry takes 5 seconds off your sentence, one credit per second,
   up to half the original sentence. Other blocks stay unbreakable.
+- **Jailbreak:** a jailed player with a lockpick (jailed players can pick up lockpicks thrown in) holds right-click on a loose wall in his cell block for 8 seconds (`Jail.Jailbreak.Hold_Seconds`) without moving more than a block. The escapee is released in place, and the escape is a Jailbreak crime.
 - **Commissary:** the paperwork menu has a Commissary button. Bread costs 50, an apple 30, cooked beef 120 from your wallet.
 - **Yard:** a crime committed in your jail's yard while jailed is dropped: no heat, no stars, no sentence change.
 - Jailed players can eat commissary food.
