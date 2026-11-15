@@ -48,8 +48,11 @@ public final class CaptureWindows {
 		/** Stands the target back up on his feet where he fell; works with the core respawn off. */
 		void standUp(Player target);
 
-		/** The postponed death, credited to {@code hunter}; the target is already out of the downed registry. */
-		void kill(Player target, UUID hunter);
+		/**
+		 * The postponed death, credited to {@code hunter}; the target is already out of the downed registry. {@code reason}
+		 * is how the window ended, so a target who quit dies without the damage hit.
+		 */
+		void kill(Player target, UUID hunter, Exit reason);
 
 		/** True while the player is online. */
 		boolean online(UUID player);
@@ -120,7 +123,7 @@ public final class CaptureWindows {
 		if (reason == Exit.CAPTURED) {
 			stage.standUp(window.target());
 		} else {
-			stage.kill(window.target(), window.contract().hunter());
+			stage.kill(window.target(), window.contract().hunter(), reason);
 		}
 		tell(HunterMessages.Key.WINDOW_ENDED_HUNTER, window.hunter(), window.target(), 0);
 		tell(HunterMessages.Key.WINDOW_ENDED_TARGET, window.target(), window.hunter(), 0);

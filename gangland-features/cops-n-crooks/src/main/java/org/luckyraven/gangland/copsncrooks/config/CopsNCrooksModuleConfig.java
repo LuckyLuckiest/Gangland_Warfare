@@ -72,6 +72,7 @@ import org.luckyraven.gangland.turf.manager.TurfManager;
 import org.luckyraven.gangland.data.economy.GanglandMoneyDropClassifier;
 import org.luckyraven.gangland.data.teleportation.WaypointLookupContract;
 import org.luckyraven.gangland.file.configuration.Settings;
+import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.WantedKillTrackers;
 import org.luckyraven.keystone.item.ItemParser;
@@ -508,8 +509,8 @@ public class CopsNCrooksModuleConfig {
 		/** Hearts he stands up with when the core respawn health is out of range. */
 		private static final double MIN_HEALTH  = 4.0;
 
-		/** Far above any health, short of the infinity a double's maximum would overflow to. */
-		private static final double KILL_DAMAGE = 1_000_000.0;
+		/** Lethal through the 96% armour cap, yet modest: the core's blood particles scale with the damage. */
+		private static final double KILL_DAMAGE = 1000.0;
 
 		private final DetainmentService detainment;
 		private final Map<UUID, Location> fell = new HashMap<>();
@@ -537,8 +538,16 @@ public class CopsNCrooksModuleConfig {
 		}
 
 		@Override
-		public void kill(Player target, UUID hunter) {
-			fell.remove(target.getUniqueId());
+		public void kill(Player target, UUID hunter, CaptureWindows.Exit reason) {
+			UUID id = target.getUniqueId();
+			fell.remove(id);
+
+			if (reason == CaptureWindows.Exit.TARGET_QUIT) {
+				// a quitter is not downed: no damage hit for the core to catch, and no registry entry left behind
+				target.setHealth(0.0);
+				DownedPlayerRegistry.remove(id);
+				return;
+			}
 
 			Player killer = Bukkit.getPlayer(hunter);
 			if (killer != null) {
@@ -547,8 +556,10 @@ public class CopsNCrooksModuleConfig {
 				target.setLastDamageCause(new EntityDamageEvent(target, EntityDamageEvent.DamageCause.CUSTOM,
 				                                                KILL_DAMAGE));
 			}
-			if (!target.isDead()) {
-				target.setHealth(0.0); // a totem or the core's downing stopped the hit; the death is owed
+			// a totem or a cancelled hit stopped it and he is still free: the death is owed. A core-downed or core-busted
+			// (restrained) target is the core's now; setHealth(0) on him would leave a dead, downed player.
+			if (!target.isDead() && !DownedPlayerRegistry.isDowned(id) && !detainment.isRestrained(target)) {
+				target.setHealth(0.0);
 			}
 		}
 
