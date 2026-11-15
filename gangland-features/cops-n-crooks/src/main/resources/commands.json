@@ -128,7 +128,7 @@
 		"description": "Saves your setup-wand selection as a part of the jail."
 	},
 	"hunter": {
-		"usage": "/glw hunter <send>",
+		"usage": "/glw hunter",
 		"description": "Bounty hunter commands."
 	},
 	"hunter_send": {

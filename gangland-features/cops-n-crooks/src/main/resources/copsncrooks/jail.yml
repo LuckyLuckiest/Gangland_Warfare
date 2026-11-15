@@ -28,6 +28,7 @@ Jail:
    Commissary:
       # Commissary button in the jail paperwork menu.
       Enabled: true
+      # Jailed players may eat the snacks below.
       # Snacks sold for wallet money: Material, Amount per purchase, Price.
       Items:
          Bread:

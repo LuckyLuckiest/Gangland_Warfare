@@ -83,7 +83,7 @@ players by default.
 
 ## API
 
-The sign system is built on the `sign-api` module. Trade signs are a specialized implementation of `SignInteraction`.
+The sign system is built on Keystone's `keystone-sign` module (formerly `sign-api`). Trade signs are a specialized implementation of `SignInteraction`.
 
 ```java
 // Listen for sign creation

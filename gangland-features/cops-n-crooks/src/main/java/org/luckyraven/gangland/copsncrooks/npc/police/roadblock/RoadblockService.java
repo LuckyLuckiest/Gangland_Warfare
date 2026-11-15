@@ -37,9 +37,9 @@ import java.util.function.ToIntFunction;
 
 /**
  * 0.22.0 lane roadblocks (P-ROAD-1..4): decides, places and staffs the barrier or spike strip ahead of a fast-driving
- * suspect (searching further out when a spot is watched or has no road), owns the posted staff cops (ungrouped, ticked and despawned here, D-22-68/69) and the spike strips. Main
- * thread only. The task that runs {@link #sweep()} every 20 ticks starts in {@link #onInitialize} and stops in
- * {@link #onClear}/{@link #onShutdown}.
+ * suspect (searching further out when a spot is watched or has no road), owns the posted staff cops (ungrouped, ticked
+ * and despawned here, D-22-68/69) and the spike strips. Main thread only. The task that runs {@link #sweep()} every 20
+ * ticks starts in {@link #onInitialize} and stops in {@link #onClear}/{@link #onShutdown}.
  *
  * @since 0.22.0
  */

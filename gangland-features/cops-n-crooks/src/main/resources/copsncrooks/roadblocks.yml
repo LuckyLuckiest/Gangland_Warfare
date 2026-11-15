@@ -17,7 +17,8 @@ Roadblock:
    Width: 5
    # The XMaterial name of the barrier block.
    Barrier_Material: SPRUCE_FENCE
-   # Seconds before the barrier is taken down and the road restored (also across a restart).
+   # Seconds the barrier stays up after the driver could have reached it (the travel time to it, at most 30 s, is added).
+   # Then the barrier is taken down and the road restored, also across a restart.
    Restore_Seconds: 60
    # Cops waiting at the barrier (their own cap; not counted in Max_Per_Player).
    Staff_Cops: 2
@@ -52,5 +53,6 @@ Roadblock:
       Speed_Multiplier: 0.5
       # Durability lost by a car that drives over the spike strip.
       Durability_Cost: 50
-      # Seconds before the spike strip is taken down and the road restored (also across a restart).
+      # Seconds the strip stays in place after the driver could have reached it (the travel time to it, at most 30 s, is added).
+      # Then the strip is taken up and the road restored, also across a restart.
       Restore_Seconds: 60

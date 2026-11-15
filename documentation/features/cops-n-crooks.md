@@ -1321,7 +1321,7 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 
 ### Roadblocks and spike strips (`copsncrooks/roadblocks.yml`, gadget `Car_Tyres_Shredded`)
 - At `Min_Stars` and above `Min_Speed`, a barrier of `Barrier_Material` is laid on the road ahead of the suspect, only where
-  `CopSpawnManager.watched` says no player can see it. `Staff_Cops` cops stand at it. It vanishes after `Restore_Seconds`
+  `CopSpawnManager.watched` says no player can see it. `Staff_Cops` cops stand at it. It vanishes `Restore_Seconds` after the driver could have reached it
   through temp blocks.
 - Route search: the barrier is searched for along the route, starting at the nearest distance (`Distance_Ahead`) and moving
   out in `Search_Step` blocks up to `Max_Distance_Ahead`. The corridor is checked first; a straight road is the fallback.

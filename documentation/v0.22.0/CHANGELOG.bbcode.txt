@@ -102,8 +102,8 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Barrier:[/B] a suspect at 3 stars or more driving over 6 blocks per second gets a 5-block SPRUCE_FENCE barrier across the road. The barrier is searched for ahead along the route, from the nearest distance ([ICODE]Distance_Ahead[/ICODE], 40 blocks) out to [ICODE]Max_Distance_Ahead[/ICODE] (160), in [ICODE]Search_Step[/ICODE] (8) block steps. It waits beyond the driver's view. With no spot, nothing is placed and no cooldown starts. One per suspect per 45 seconds.
 [*][B]New keys[/B] ([ICODE]roadblocks.yml[/ICODE]): [ICODE]Max_Distance_Ahead[/ICODE] and [ICODE]Search_Step[/ICODE], for the barrier and the Spike strip.
 [*][B]Staff:[/B] two cops stand at the barrier. They are real cops and count for kill crimes. They leave when the barrier goes or the chase ends.
-[*][B]Restore:[/B] the barrier vanishes after 60 seconds, also across a restart.
-[*][B]Spikes:[/B] at 4 stars a 5-block TRIPWIRE strip is laid 30 blocks ahead instead. A car that drives over it is slowed to half speed and loses 50 durability, once per strip. The driver is told the tyres are shredded.
+[*][B]Restore:[/B] the barrier vanishes 60 seconds after the driver could have reached it (travel time added), also across a restart.
+[*][B]Spikes:[/B] at 4 stars a 5-block TRIPWIRE strip is laid 30 blocks ahead instead. A car that drives over it is slowed to half speed and loses 50 durability, once per strip. The driver is told the tyres are shredded. The strip is taken up 60 seconds after the driver could have reached it.
 [*][B]Flat tyres[/B] stay with the car through park, dismount, remount and restart, until you pick the car up and place it again.
 [*]The no-pop-in rule holds: nothing is placed where a player can see the spot.
 [/LIST]

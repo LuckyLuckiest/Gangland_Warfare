@@ -107,9 +107,9 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 - **New keys** (`roadblocks.yml`): `Max_Distance_Ahead` and `Search_Step`, for the barrier and the Spike strip.
 - **Staff:** two cops stand at the barrier. They are real cops and count for kill crimes. They leave when the barrier goes or
   the chase ends.
-- **Restore:** the barrier vanishes after 60 seconds, also across a restart.
+- **Restore:** the barrier vanishes 60 seconds after the driver could have reached it (travel time added), also across a restart.
 - **Spikes:** at 4 stars a 5-block TRIPWIRE strip is laid 30 blocks ahead instead. A car that drives over it is slowed to half
-  speed and loses 50 durability, once per strip. The driver is told the tyres are shredded.
+  speed and loses 50 durability, once per strip. The driver is told the tyres are shredded. The strip is taken up 60 seconds after the driver could have reached it.
 - **Flat tyres** stay with the car through park, dismount, remount and restart, until you pick the car up and place it again.
 - The no-pop-in rule holds: nothing is placed where a player can see the spot.
 
