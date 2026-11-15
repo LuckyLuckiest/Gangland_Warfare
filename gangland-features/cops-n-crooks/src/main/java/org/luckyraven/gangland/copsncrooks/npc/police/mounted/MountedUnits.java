@@ -139,7 +139,7 @@ public class MountedUnits {
 		UUID id = target.getUniqueId();
 		for (Mount m : mountsOf(id)) {
 			if (group == null || group != m.group() || !target.isOnline()) {
-				cleanup(m);
+				end(m);
 			} else if (step(m)) {
 				drive(m, target);
 			}
@@ -232,7 +232,7 @@ public class MountedUnits {
 			return false;
 		}
 		if (m.rider().getGroup() != m.group()) {
-			cleanup(m);
+			end(m);
 			return false;
 		}
 		if (!m.horse().isValid()) {
@@ -305,10 +305,6 @@ public class MountedUnits {
 		m.horse().destroy();
 	}
 
-	private void cleanup(Mount m) {
-		end(m);
-	}
-
 	/** Horse body location, else the rider's body, else the cop's spawn point. Read BEFORE {@link #end}, which destroys the horse. */
 	private @Nullable Location bodyLocation(Mount m) {
 		LivingEntity body = m.horse().getEntity();
@@ -361,7 +357,7 @@ public class MountedUnits {
 		for (Mount m : new ArrayList<>(mounts.values())) {
 			Player target = plugin.getServer().getPlayer(m.targetId());
 			if (target == null || copManager.groupOf(m.targetId()) != m.group()) {
-				cleanup(m);
+				end(m);
 			} else {
 				step(m);
 			}
