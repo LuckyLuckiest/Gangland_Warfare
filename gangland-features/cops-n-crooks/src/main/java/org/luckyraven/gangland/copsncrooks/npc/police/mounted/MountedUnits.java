@@ -239,6 +239,13 @@ public class MountedUnits {
 			end(m);
 			return false;
 		}
+		CopState state = m.rider().getCurrentState();
+		if (state != CopState.PURSUING && state != CopState.COMBAT && state != CopState.RETURNING && state != CopState.IDLE) {
+			Location at = bodyLocation(m);
+			end(m);
+			if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "dismounted", at);
+			return false;
+		}
 		if (stalled(m)) {
 			Location at = bodyLocation(m);
 			end(m);

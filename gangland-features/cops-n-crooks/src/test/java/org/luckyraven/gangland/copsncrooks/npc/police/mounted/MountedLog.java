@@ -23,7 +23,7 @@ final class MountedLog implements AutoCloseable {
 	MountedLog() {
 		logger     = (org.apache.logging.log4j.core.Logger) Logger.getLogger(MountedUnits.class);
 		savedLevel = logger.getLevel();
-		capture    = new AbstractAppender("mounted-capture", null, null, true) {
+		capture    = new AbstractAppender("mounted-capture-" + System.nanoTime(), null, null, true) {
 			@Override
 			public void append(LogEvent event) {
 				String message = event.getMessage().getFormattedMessage();
