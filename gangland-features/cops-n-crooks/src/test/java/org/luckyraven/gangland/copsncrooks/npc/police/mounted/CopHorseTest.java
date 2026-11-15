@@ -70,4 +70,18 @@ class CopHorseTest {
 		verify(npc.data(), org.mockito.Mockito.never()).setPersistent(org.mockito.ArgumentMatchers.any(NPC.Metadata.class), org.mockito.ArgumentMatchers.eq(true));
 	}
 
+	@Test
+	@DisplayName("isValid never strips Citizens protection or invulnerability (D-23-06): the horse stays unkillable")
+	void isValid_keepsProtection() {
+		org.bukkit.entity.LivingEntity body = mock(org.bukkit.entity.LivingEntity.class);
+		when(npc.isSpawned()).thenReturn(true);
+		when(npc.isProtected()).thenReturn(true);
+		doReturn(body).when(npc).getEntity();
+		when(body.isDead()).thenReturn(false);
+		when(body.isInvulnerable()).thenReturn(true);
+		org.junit.jupiter.api.Assertions.assertTrue(horse.isValid());
+		verify(npc, org.mockito.Mockito.never()).setProtected(false);
+		verify(body, org.mockito.Mockito.never()).setInvulnerable(false);
+	}
+
 }

@@ -51,6 +51,21 @@ class K9ControllerRulingsTest {
 		assertSame(plain, unit.handler(), "a Medic or a Commander never inherits the dog");
 	}
 
+	@Test
+	@DisplayName("handover_skipsMountedCop: a nearer mounted PURSUING cop never inherits the dog (dog hits roll knock-off on him), the farther foot cop does (judge r1)")
+	void handover_skipsMountedCop() {
+		K9Unit unit    = fx.spawnPair();
+		CopNpc mounted = fx.cop(1, CopState.PURSUING);
+		CopNpc plain   = fx.cop(8, CopState.PURSUING);
+		org.mockito.Mockito.when(mounted.isMounted()).thenReturn(true);
+		fx.invalidate(fx.handler());
+
+		fx.seconds(1);
+
+		assertSame(unit, fx.controller.unitFor(fx.targetId));
+		assertSame(plain, unit.handler());
+	}
+
 	enum Support {
 		MEDIC, COMMANDER
 	}

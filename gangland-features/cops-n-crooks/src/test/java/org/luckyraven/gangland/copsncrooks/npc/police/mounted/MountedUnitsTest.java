@@ -303,6 +303,28 @@ class MountedUnitsTest {
 		verify(horse, never()).pursue(any(), any(), org.mockito.ArgumentMatchers.anyDouble());
 	}
 
+	@Test
+	@DisplayName("a rider who leaves the chase for CUFFING, GUARDING or POSTED is put on foot: dismounted, horse destroyed, no free horse, one state=dismounted line (judge r1)")
+	void nonChaseState_riderDismountsOnFoot() {
+		for (CopState state : new CopState[]{CopState.CUFFING, CopState.GUARDING, CopState.POSTED}) {
+			setUp();
+			CopHorse horse = fx.mounted();
+			CopNpc   rider = fx.rider();
+			fx.setState(rider, state);
+			clearInvocations(horse);
+			fx.tick();
+			assertTrue(fx.dismounted.contains(rider.getNpc()), state + ": dismounted");
+			verify(rider).setMounted(false);
+			verify(horse).destroy();
+			verify(horse, never()).navigateTo(any(Location.class));
+			verify(horse, never()).pursue(any(), any(), org.mockito.ArgumentMatchers.anyDouble());
+			assertTrue(fx.freed.isEmpty(), state + ": no free horse");
+			assertEquals(1, log.matching("MOUNTED Bandit cop=\\d+ horse=\\d+ state=dismounted at=-?\\d+,-?\\d+,-?\\d+").size(),
+			             state + " " + log.lines);
+			tearDown();
+		}
+	}
+
 	// ── P-MNT-3: knock-off ───────────────────────────────────────────────────
 
 	@Test
