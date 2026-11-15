@@ -307,6 +307,7 @@ class MountedUnitsTest {
 	@DisplayName("a rider who leaves the chase for CUFFING, GUARDING or POSTED is put on foot: dismounted, horse destroyed, no free horse, one state=dismounted line (judge r1)")
 	void nonChaseState_riderDismountsOnFoot() {
 		for (CopState state : new CopState[]{CopState.CUFFING, CopState.GUARDING, CopState.POSTED}) {
+			tearDown();
 			setUp();
 			CopHorse horse = fx.mounted();
 			CopNpc   rider = fx.rider();
