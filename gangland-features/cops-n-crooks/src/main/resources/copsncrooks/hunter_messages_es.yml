@@ -65,3 +65,11 @@ Hunters:
       Capture_Failed: "&cFracasó la captura de %player%."
       # Se dice al pagar la recompensa en la entrada; %amount% es la cantidad pagada y %player% el jugador capturado
       Capture_Payout: "&a+%amount% &7por traer a %player%."
+      # Se dice al cazarrecompensas cuando se abre la ventana de captura sobre un objetivo caído; %player% es el nombre del objetivo y %seconds% los segundos que dura la ventana
+      Window_Opened_Hunter: "&e%player% está caído. Mantén el clic derecho sobre él durante %seconds% segundos para capturarlo."
+      # Se dice al objetivo caído cuando se abre la ventana de captura; %player% es el nombre del cazarrecompensas y %seconds% los segundos que dura la ventana
+      Window_Opened_Target: "&c%player% te ha derribado. Tienes %seconds% segundos."
+      # Se dice al cazarrecompensas cuando se cierra la ventana de captura; %player% es el nombre del objetivo
+      Window_Ended_Hunter: "&7La ventana de captura sobre %player% se cerró."
+      # Se dice al objetivo cuando se cierra la ventana de captura
+      Window_Ended_Target: "&7La ventana de captura se cerró."

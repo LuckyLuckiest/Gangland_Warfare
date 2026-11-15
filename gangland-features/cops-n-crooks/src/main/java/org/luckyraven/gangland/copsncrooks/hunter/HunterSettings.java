@@ -46,14 +46,18 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 	 * @param captureHoldSeconds      {@code Capture_Hold_Seconds}: how long to hold right-click on the downed target.
 	 * @param fineShare               {@code Fine_Share}: share of the target's fine paid on an alive delivery.
 	 * @param fineShareCap            {@code Fine_Share_Cap}: the most the fine share may pay.
+	 * @param captureWindowSeconds   {@code Capture_Window_Seconds}: seconds a capture window stays open; below 1 is the default.
 	 * @since 0.22.0
 	 */
 	public record License(boolean enabled, double price, int days, int contractCooldownSeconds, int contractMinutes,
-	                      int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap) {
+	                      int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap,
+	                      int captureWindowSeconds) {
 
-		/** SKELETON (C-72): chunk C72-C turns this into the record component, default 15. */
-		public int captureWindowSeconds() {
-			return 0;
+		/** The pre-window constructor: the capture window is the default 15 seconds. */
+		public License(boolean enabled, double price, int days, int contractCooldownSeconds, int contractMinutes,
+		               int compassUpdateSeconds, int captureHoldSeconds, double fineShare, double fineShareCap) {
+			this(enabled, price, days, contractCooldownSeconds, contractMinutes, compassUpdateSeconds,
+			     captureHoldSeconds, fineShare, fineShareCap, 15);
 		}
 
 		/** The shipped {@code Hunters.License} values. */
@@ -70,7 +74,8 @@ public record HunterSettings(boolean enabled, String type, List<Tier> tiers, Spa
 			                   block.get("Compass_Update_Seconds").asInt().min(1).orDefault(DEFAULT.compassUpdateSeconds()),
 			                   block.get("Capture_Hold_Seconds").asInt().min(0).orDefault(DEFAULT.captureHoldSeconds()),
 			                   block.get("Fine_Share").asDouble().min(0).max(1).orDefault(DEFAULT.fineShare()),
-			                   block.get("Fine_Share_Cap").asDouble().min(0).orDefault(DEFAULT.fineShareCap()));
+			                   block.get("Fine_Share_Cap").asDouble().min(0).orDefault(DEFAULT.fineShareCap()),
+			                   block.get("Capture_Window_Seconds").asInt().min(1).orDefault(DEFAULT.captureWindowSeconds()));
 		}
 	}
 
