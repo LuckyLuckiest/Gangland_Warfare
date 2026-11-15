@@ -62,10 +62,12 @@ class CopHorseTest {
 	}
 
 	@Test
-	@DisplayName("it never shoots and never bites: no ranged attack, no damage")
+	@DisplayName("it never shoots and never bites (no ranged attack, no damage) and is never saved (no SHOULD_SAVE true)")
 	void neverAttacks() {
 		assertFalse(horse.canUseRangedAttack());
 		assertEquals(0.0, horse.getAttackDamage());
+		// any(Class) matcher: naming NPC.Metadata.SHOULD_SAVE would run Metadata.<clinit>, which needs a shaded lib the test classpath lacks
+		verify(npc.data(), org.mockito.Mockito.never()).setPersistent(org.mockito.ArgumentMatchers.any(NPC.Metadata.class), org.mockito.ArgumentMatchers.eq(true));
 	}
 
 }

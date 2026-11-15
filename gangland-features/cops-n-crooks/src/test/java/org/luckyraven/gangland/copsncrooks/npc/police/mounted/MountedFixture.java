@@ -98,12 +98,16 @@ final class MountedFixture {
 	final Map<NPC, MetadataStore>           stores       = new HashMap<>();
 	final List<CopHorse>                    horses       = new ArrayList<>();
 	final Map<CopHorse, AtomicBoolean>      horseValid   = new HashMap<>();
+	/** Where each horse body stands (x, y, z); starts at the cop's feet and only {@link #moveHorse} changes it. */
+	final Map<CopHorse, double[]>           horsePos     = new HashMap<>();
+	final Map<CopHorse, LivingEntity>       horseBody    = new HashMap<>();
 	final List<Horse>                       freed        = new ArrayList<>();
 	final Map<Horse, HorseInventory>        freedInv     = new HashMap<>();
 	final List<NPC>                         dismounted   = new ArrayList<>();
 	final List<NPC[]>                       mountCalls   = new ArrayList<>();
 
 	final Map<CopNpc, double[]>                  copPos   = new HashMap<>();
+	final Map<CopNpc, LivingEntity>              copBody  = new HashMap<>();
 	final Map<CopNpc, AtomicBoolean>             copValid = new HashMap<>();
 	final Map<CopNpc, AtomicBoolean>             copMount = new HashMap<>();
 	final Map<CopNpc, AtomicReference<CopState>> copState = new HashMap<>();
@@ -192,6 +196,7 @@ final class MountedFixture {
 			return null;
 		}).when(cop).setMounted(anyBoolean());
 		copPos.put(cop, pos);
+		copBody.put(cop, body);
 		copValid.put(cop, valid);
 		copMount.put(cop, seated);
 		copState.put(cop, st);
@@ -259,8 +264,9 @@ final class MountedFixture {
 		CopHorse      horse = mock(CopHorse.class);
 		AtomicBoolean valid = new AtomicBoolean(true);
 		LivingEntity  body  = mock(LivingEntity.class);
+		double[]      pos   = {at.getX(), at.getY(), at.getZ()};
 		when(body.getWorld()).thenReturn(world);
-		when(body.getLocation()).thenAnswer(inv -> at.clone());
+		when(body.getLocation()).thenAnswer(inv -> new Location(world, pos[0], pos[1], pos[2]));
 		when(horse.getNpc()).thenReturn(npc);
 		when(horse.getEntity()).thenAnswer(inv -> valid.get() ? body : null);
 		when(horse.isValid()).thenAnswer(inv -> valid.get());
@@ -272,6 +278,8 @@ final class MountedFixture {
 		}).when(horse).destroy();
 		horses.add(horse);
 		horseValid.put(horse, valid);
+		horsePos.put(horse, pos);
+		horseBody.put(horse, body);
 		return horse;
 	}
 
@@ -316,12 +324,27 @@ final class MountedFixture {
 		return horses.get(horses.size() - 1);
 	}
 
-	/** Mounts the first cop, then kills him and ticks: the horse is freed. Returns the vanilla horse. */
+	/** Mounts the first cop, then the death is signalled ({@code CopDeathEvent}) and his body goes: the horse is freed. Returns the vanilla horse. */
 	Horse knockOffByDeath() {
 		mounted();
+		units.onRiderDeath(rider());
 		invalidate(rider());
-		tick();
 		return freed.get(freed.size() - 1);
+	}
+
+	/** The horse body now stands at x (same y and z): the probe's "the horse is making progress". */
+	void moveHorse(CopHorse horse, double x) {
+		horsePos.get(horse)[0] = x;
+	}
+
+	/** {@code n} simulated seconds: each advances the clock one second, ticks the AI hook and runs the sweep (started by an earlier {@link #sweep}). */
+	void runSeconds(int n) {
+		Runnable sweep = sweepTask();
+		for (int i = 0; i < n; i++) {
+			advanceSeconds(1);
+			tick();
+			sweep.run();
+		}
 	}
 
 	void advanceSeconds(long seconds) {

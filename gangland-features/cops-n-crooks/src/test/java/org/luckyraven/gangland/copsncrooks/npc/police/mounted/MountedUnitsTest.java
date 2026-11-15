@@ -5,6 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Horse;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +19,7 @@ import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,6 +31,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -303,8 +306,8 @@ class MountedUnitsTest {
 	// ── P-MNT-3: knock-off ───────────────────────────────────────────────────
 
 	@Test
-	@DisplayName("knockOff_onDeath: a dead rider -> dismount, horse NPC destroyed, a vanilla horse spawned tamed, saddled and non-persistent (P-MNT-3)")
-	void knockOff_onDeath() {
+	@DisplayName("deathEvent_freesHorse: a rider's death is signalled (CopDeathEvent -> onRiderDeath) -> dismount, horse NPC destroyed, a vanilla horse spawned tamed, saddled and non-persistent (P-MNT-3, D-L6)")
+	void deathEvent_freesHorse() {
 		CopHorse horse = fx.mounted();
 		CopNpc   rider = fx.rider();
 		Horse    free  = fx.knockOffByDeath();
@@ -321,13 +324,97 @@ class MountedUnitsTest {
 	}
 
 	@Test
-	@DisplayName("a rider who dies between two ticks is caught by the 1 Hz sweep")
-	void knockOff_riderDeathCaughtBySweep() {
-		fx.mounted();
+	@DisplayName("despawnedRider_sweep_noFreeHorse: a rider whose body is gone without a death signal (sent home, recycled) is caught by the 1 Hz sweep: dismounted, horse destroyed, NO free horse (B2)")
+	void despawnedRider_sweep_noFreeHorse() {
+		CopHorse horse = fx.mounted();
 		fx.invalidate(fx.rider());
 		fx.sweep();
-		assertEquals(1, fx.freed.size());
 		assertTrue(fx.dismounted.contains(fx.rider().getNpc()));
+		verify(fx.rider()).setMounted(false);
+		verify(horse).destroy();
+		assertTrue(fx.freed.isEmpty());
+		verify(fx.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
+	}
+
+	@Test
+	@DisplayName("despawnedRider_tick_noFreeHorse: the same on the AI tick - an invalid rider is not a death (CopGroup.release despawns living cops), no free horse (B2)")
+	void despawnedRider_tick_noFreeHorse() {
+		CopHorse horse = fx.mounted();
+		fx.invalidate(fx.rider());
+		fx.tick();
+		verify(horse).destroy();
+		assertTrue(fx.dismounted.contains(fx.rider().getNpc()));
+		verify(fx.rider()).setMounted(false);
+		assertTrue(fx.freed.isEmpty());
+		verify(fx.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
+	}
+
+	@Test
+	@DisplayName("deadRiderAtChaseEnd_noFreeHorse: an invalid rider when the chase ends (hook told null / group replaced / target offline) -> horse destroyed, no free horse (B2)")
+	void deadRiderAtChaseEnd_noFreeHorse() {
+		for (int variant = 0; variant < 3; variant++) {
+			MountedFixture f     = new MountedFixture();
+			CopHorse       horse = f.mounted();
+			f.invalidate(f.rider());
+			switch (variant) {
+				case 0 -> f.units.tick(f.target, null);
+				case 1 -> f.units.tick(f.target, mock(CopGroup.class));
+				default -> {
+					f.targetOnline.set(false);
+					f.tick();
+				}
+			}
+			verify(horse).destroy();
+			assertTrue(f.freed.isEmpty(), "variant " + variant);
+			verify(f.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
+		}
+	}
+
+	@Test
+	@DisplayName("riderDeath_onceOnly: a death is fired silent and again announced -> one free horse; a death of a cop on foot does nothing and does not throw (B2)")
+	void riderDeath_onceOnly() {
+		fx.mounted();
+		fx.units.onRiderDeath(fx.rider());
+		fx.units.onRiderDeath(fx.rider());
+		assertEquals(1, fx.freed.size());
+		verify(fx.world, times(1)).spawnEntity(any(Location.class), eq(EntityType.HORSE));
+		CopNpc onFoot = fx.cop(5, CopState.PURSUING);
+		assertDoesNotThrow(() -> fx.units.onRiderDeath(onFoot));
+		assertEquals(1, fx.freed.size());
+		assertEquals(1, fx.dismounted.size());
+	}
+
+	@Test
+	@DisplayName("knockOff_worldless_noFreeHorse: a rider's death with a worldless horse body -> the horse NPC is destroyed, no vanilla horse is spawned, nothing throws (N1)")
+	void knockOff_worldless_noFreeHorse() {
+		CopHorse horse = fx.mounted();
+		doAnswer(inv -> new Location(null, 0, 64, 0)).when(fx.horseBody.get(horse)).getLocation();
+		doAnswer(inv -> null).when(fx.horseBody.get(horse)).getWorld();
+		doAnswer(inv -> null).when(fx.copBody.get(fx.rider())).getWorld();
+		assertDoesNotThrow(() -> fx.units.onRiderDeath(fx.rider()));
+		verify(horse).destroy();
+		assertTrue(fx.freed.isEmpty());
+		verify(fx.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
+	}
+
+	@Test
+	@DisplayName("otherTarget_leavesMountsAlone: another wanted player's AI tick (with his group, and with none) never touches this chase's mounts (B3)")
+	void otherTarget_leavesMountsAlone() {
+		CopHorse horse      = fx.mounted();
+		CopNpc   rider      = fx.rider();
+		Player   other      = fx.player("Other");
+		CopGroup otherGroup = mock(CopGroup.class);
+		UUID     otherId    = other.getUniqueId();
+		when(otherGroup.getTargetPlayerId()).thenReturn(otherId);
+		fx.units.tick(other, otherGroup);
+		fx.units.tick(other, null);
+		verify(horse, never()).destroy();
+		assertTrue(fx.dismounted.isEmpty());
+		assertTrue(rider.isMounted(), "still seated");
+		verify(rider, never()).setMounted(false);
+		clearInvocations(horse);
+		fx.tick();
+		verify(horse).pursue(eq(fx.target), isNull(), eq(48.0));
 	}
 
 	@Test
@@ -470,8 +557,8 @@ class MountedUnitsTest {
 		CopNpc   other = fx.cop(5, CopState.PURSUING);
 		fx.tick();
 		CopHorse second = fx.horses.get(fx.horses.size() - 1);
+		fx.units.onRiderDeath(fx.rider());
 		fx.invalidate(fx.rider());
-		fx.tick();
 		Horse free = fx.freed.get(0);
 		fx.units.start();
 		fx.units.start();
@@ -491,14 +578,74 @@ class MountedUnitsTest {
 		assertDoesNotThrow(fx.units::endAll);
 	}
 
+	// ── C-75 / D-23-28: a horse that makes no progress ───────────────────────
+
+	@Test
+	@DisplayName("stalled_riderDismountsOnFoot: a PURSUING rider whose horse stands still for 5 s -> dismounted, horse destroyed, NO free horse, he goes on on foot, one state=stalled line (C-75)")
+	void stalled_riderDismountsOnFoot() {
+		CopHorse horse = fx.mounted();
+		CopNpc   rider = fx.rider();
+		fx.sweep();
+		fx.runSeconds(4);
+		assertTrue(fx.dismounted.isEmpty(), "4 s without progress is a pause, not a stall");
+		verify(horse, never()).destroy();
+		fx.runSeconds(2);
+		assertTrue(fx.dismounted.contains(rider.getNpc()), "dismount goes through NpcSupport.dismount");
+		verify(rider).setMounted(false);
+		verify(horse).destroy();
+		assertTrue(fx.freed.isEmpty());
+		verify(fx.world, never()).spawnEntity(any(Location.class), any(EntityType.class));
+		assertEquals(1, log.matching("MOUNTED Bandit cop=\\d+ horse=\\d+ state=stalled at=-?\\d+,-?\\d+,-?\\d+").size(),
+		             log.lines.toString());
+		fx.runSeconds(3);
+		assertEquals(1, fx.factoryCalls, "never put on a horse again");
+		assertEquals(1, fx.dismounted.size(), "ended once, not every tick");
+	}
+
+	@Test
+	@DisplayName("briefPause_staysMounted: a horse that stops for 4 s and then moves 2 blocks, again and again, is never declared stalled (the probe pauses ~2 s)")
+	void briefPause_staysMounted() {
+		CopHorse horse = fx.mounted();
+		fx.sweep();
+		fx.runSeconds(4);
+		fx.moveHorse(horse, 2);
+		fx.runSeconds(4);
+		fx.moveHorse(horse, 4);
+		fx.runSeconds(4);
+		assertTrue(fx.dismounted.isEmpty());
+		verify(horse, never()).destroy();
+		assertTrue(fx.rider().isMounted());
+	}
+
+	@Test
+	@DisplayName("closeToTarget_neverStalls: a horse standing within 4 blocks of the target (it has arrived) is not stalled, however long")
+	void closeToTarget_neverStalls() {
+		CopHorse horse = fx.mounted();
+		fx.targetPos[0] = 3;
+		fx.sweep();
+		fx.runSeconds(10);
+		assertTrue(fx.dismounted.isEmpty());
+		verify(horse, never()).destroy();
+	}
+
+	@Test
+	@DisplayName("returningParked_neverStalls: a RETURNING rider whose horse stands parked at home is not stalled (only PURSUING and COMBAT riders are watched)")
+	void returningParked_neverStalls() {
+		CopHorse horse = fx.mounted();
+		fx.setState(fx.rider(), CopState.RETURNING);
+		fx.sweep();
+		fx.runSeconds(10);
+		assertTrue(fx.dismounted.isEmpty());
+		verify(horse, never()).destroy();
+	}
+
 	// ── P-BODY-3: nothing is persisted ───────────────────────────────────────
 
 	@Test
 	@DisplayName("neverPersisted_freedHorseTransient: the horse NPC is never saved (no SHOULD_SAVE true) and the freed vanilla horse is non-persistent until stolen")
 	void neverPersisted_freedHorseTransient() {
-		fx.mounted();
-		NPC horseNpc = fx.horseNpcs.get(0);
 		Horse free = fx.knockOffByDeath();
+		NPC horseNpc = fx.horseNpcs.get(0);
 		// any(Class) matcher: naming NPC.Metadata.SHOULD_SAVE would run Metadata.<clinit>, which needs a shaded lib the test classpath lacks
 		verify(fx.stores.get(horseNpc), never()).setPersistent(any(NPC.Metadata.class), eq(true));
 		verify(free).setPersistent(false);

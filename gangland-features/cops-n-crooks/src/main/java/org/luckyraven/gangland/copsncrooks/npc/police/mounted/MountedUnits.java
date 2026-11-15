@@ -91,6 +91,15 @@ public class MountedUnits {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 
+	/**
+	 * A cop died ({@code CopDeathEvent}, silent or announced): a tracked rider is knocked off and his horse freed; an
+	 * untracked cop, or a second signal for the same rider, does nothing. Death is signalled, never inferred from an
+	 * invalid body ({@code CopGroup.release} despawns living cops).
+	 */
+	public void onRiderDeath(CopNpc cop) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	/** Starts the 1 Hz sweep (rider death, freed-horse theft and expiry); idempotent. */
 	public void start() {
 		throw new UnsupportedOperationException("TDD stub");
