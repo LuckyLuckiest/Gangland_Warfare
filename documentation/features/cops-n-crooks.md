@@ -1234,7 +1234,8 @@ Debug line: `LOOKOUT <hearer> -> <hunted>`.
 
 ## Mounted units (0.23.0)
 
-A mounted cop (police horse) whose tier does not skip cuffing dismounts when it leaves the chase for CUFFING: the horse
+A mounted cop (police horse) dismounts when it leaves the chase for any state other than PURSUING, COMBAT, RETURNING or
+IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. On a CUFFING dismount the horse
 is destroyed, no free horse is left behind, and the cop cuffs on foot. A tier that skips cuffing never enters CUFFING,
 so it stays mounted for that reason.
 
