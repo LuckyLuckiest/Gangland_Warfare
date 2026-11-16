@@ -142,8 +142,26 @@ public class MountedUnits {
 	                    Predicate<Location> turfClaimed, LongSupplier clock, Predicate<CopNpc> handlerOf) {
 		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock,
 		     () -> ThreadLocalRandom.current().nextDouble(), () -> NpcSupport.create(EntityType.HORSE, "Police Horse"),
-		     NpcSupport::mount, NpcSupport::dismount,
-		     new DefaultHorseFactory(plugin, provider));
+		     new Mounter(), new Dismounter(),
+		     new DefaultHorseFactory(plugin, provider), handlerOf);
+	}
+
+	/** Mounts through NpcSupport as a record, so the reflected unit names no Citizens type in a synthetic method (CitizensBlindScan). */
+	private record Mounter() implements BiPredicate<NPC, NPC> {
+
+		@Override
+		public boolean test(NPC rider, NPC horse) {
+			return NpcSupport.mount(rider, horse);
+		}
+	}
+
+	/** Dismounts through NpcSupport as a record, for the same Citizens-blind reason as Mounter. */
+	private record Dismounter() implements Consumer<NPC> {
+
+		@Override
+		public void accept(NPC npc) {
+			NpcSupport.dismount(npc);
+		}
 	}
 
 	/** Default horse wrapper as a record, so the reflected unit names no Citizens type in a synthetic method (CitizensBlindScan). */
