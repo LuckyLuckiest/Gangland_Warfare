@@ -19,7 +19,8 @@ import java.util.function.LongSupplier;
  * 0.22.0 C-72 (OWNER ruling): the capture window. When a licensed hunter's lethal hit on his own contract target would
  * not leave the target capturable through the core downed state, the hit does not kill: the target is held downed in
  * the {@code DownedPlayerRegistry} for {@code License.Capture_Window_Seconds}, frozen and untouchable. A capture inside
- * the window stands him up; every other way out is the postponed death, credited to the hunter, exactly once.
+ * the window stands him up; every other way out is the postponed death, credited to the hunter, exactly once, except a
+ * server stop ({@code SHUTDOWN}), which kills him uncredited (known limit, T-1018).
  * <p>
  * @since 0.22.0
  */
@@ -50,7 +51,8 @@ public final class CaptureWindows {
 
 		/**
 		 * The postponed death, credited to {@code hunter}; the target is already out of the downed registry. {@code reason}
-		 * is how the window ended, so a target who quit dies without the damage hit.
+		 * is how the window ended, so a target who quit dies without the damage hit. A {@code SHUTDOWN} death is
+		 * uncredited (known limit, T-1018).
 		 */
 		void kill(Player target, UUID hunter, Exit reason);
 

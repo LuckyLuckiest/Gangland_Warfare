@@ -97,7 +97,7 @@ class BukkitCaptureStageTest {
 	}
 
 	@Test
-	@DisplayName("TARGET_QUIT: setHealth(0) straight away, then the registry entry is removed (the core may have re-added it)")
+	@DisplayName("TARGET_QUIT death is credited to the hunter: setHealth(0) straight away, then the registry entry is removed (the core may have re-added it)")
 	void targetQuitDiesAndLeavesTheRegistry() {
 		org.mockito.Mockito.doAnswer(invocation -> {
 			DownedPlayerRegistry.add(targetId);

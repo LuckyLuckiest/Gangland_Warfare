@@ -133,7 +133,7 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 - **Capture window:** if your lethal hit on your contract target would not leave him capturable, the hit does not kill. He is held
   downed, frozen and untouchable for 15 seconds (`Hunters.License.Capture_Window_Seconds`). A capture inside the window stands
   him up and runs the normal capture. Any other exit (time out, either of you quits, you die or are restrained, the contract
-  ends, reload or shutdown) is his postponed death, credited to you, exactly once.
+  ends, reload) is his postponed death, credited to you, exactly once. A server stop inside the window kills him uncredited (known limit, T-1018).
 - **Payout** at intake: his posted money, excluding yours, plus a quarter of his fine (up to 2500). A kill pays only the posted
   money through the existing claim. Gang mates and allies are never paid.
 - A contract ends on capture, kill, release, quit, or after 30 minutes.
