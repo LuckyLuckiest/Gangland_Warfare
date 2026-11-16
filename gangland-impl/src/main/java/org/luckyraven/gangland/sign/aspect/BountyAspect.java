@@ -186,7 +186,12 @@ public class BountyAspect implements SignAspect {
 		for (Face face : board.faces()) {
 			ItemBuilder headBuilder = new ItemBuilder(new ItemStack(type));
 
-			headBuilder.customHead(face.id());
+			try {
+				headBuilder.customHead(face.id());
+			} catch (RuntimeException e) {
+				log.warn("Could not look up the head profile for bounty poster face " + face.id()
+				         + "; showing a plain head instead: " + e.getMessage());
+			}
 			headBuilder.setDisplayName("&8&l[&c&lWANTED&8&l] &c" + Bukkit.getOfflinePlayer(face.id()).getName());
 			headBuilder.setLore(faceLore(face));
 
