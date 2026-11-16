@@ -147,6 +147,15 @@ class MountedUnitsTest {
 	}
 
 	@Test
+	@DisplayName("notQualified_dogHandler: C-77 a cop who handles a live dog is never mounted (K9 ticks first and may pick him this very tick)")
+	void notQualified_dogHandler() {
+		fx.handlers.add(fx.rider());
+		fx.tick();
+		assertEquals(0, fx.factoryCalls);
+		verify(fx.rider(), never()).setMounted(anyBoolean());
+	}
+
+	@Test
 	@DisplayName("notQualified_levelOne: below Cops.Mounted.Min_Level (2)")
 	void notQualified_levelOne() {
 		fx.level.set(1);

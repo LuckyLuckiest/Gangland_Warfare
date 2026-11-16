@@ -89,6 +89,8 @@ final class MountedFixture {
 	/** X coordinates {@code spawns.watched(Location)} answers true for. */
 	final Set<Double>                       watchedX     = new HashSet<>();
 	final List<CopSpawner>                  spawners     = new ArrayList<>();
+	/** Cops {@code K9Controller.isHandler} answers true for (C-77). */
+	final Set<CopNpc>                       handlers     = new HashSet<>();
 	final List<CopNpc>                      cops         = new ArrayList<>();
 	/** What {@code NpcSupport.create(HORSE, ...)} answers, one entry per call; empty queue = a fresh NPC. */
 	final Deque<Optional<NPC>>              factoryQueue = new ArrayDeque<>();
@@ -149,7 +151,7 @@ final class MountedFixture {
 		cop(0, CopState.PURSUING);
 		units = new MountedUnits(plugin, () -> provider, copManager, spawns, crimes, p -> level.get(),
 		                         location -> turfClaimed.get(), clock::get, () -> roll.get(), this::nextHorseNpc,
-		                         this::mount, dismounted::add, this::buildHorse);
+		                         this::mount, dismounted::add, this::buildHorse, handlers::contains);
 	}
 
 	// ── players, cops, horses ────────────────────────────────────────────────

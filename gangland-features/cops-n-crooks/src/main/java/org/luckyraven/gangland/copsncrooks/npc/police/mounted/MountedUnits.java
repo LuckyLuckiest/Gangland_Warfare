@@ -68,6 +68,8 @@ public class MountedUnits {
 	private final BiPredicate<NPC, NPC>             mounter;
 	private final Consumer<NPC>                     dismounter;
 	private final BiFunction<NPC, Location, CopHorse> horseOf;
+	/** C-77: a cop is never both a dog handler and a rider. */
+	private final Predicate<CopNpc>                 handlerOf;
 
 	/** A cop spawned less than this long ago is a fresh ring dispatch. */
 	private static final long FRESH_MILLIS = 1_000L;
@@ -99,7 +101,7 @@ public class MountedUnits {
 	MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager, CopSpawnManager spawns,
 	             CrimeService crimes, ToIntFunction<Player> levelOf, Predicate<Location> turfClaimed, LongSupplier clock,
 	             DoubleSupplier rng, Supplier<Optional<NPC>> horseNpcs, BiPredicate<NPC, NPC> mounter,
-	             Consumer<NPC> dismounter, BiFunction<NPC, Location, CopHorse> horseOf) {
+	             Consumer<NPC> dismounter, BiFunction<NPC, Location, CopHorse> horseOf, Predicate<CopNpc> handlerOf) {
 		this.plugin      = plugin;
 		this.provider    = provider;
 		this.copManager  = copManager;
@@ -113,11 +115,26 @@ public class MountedUnits {
 		this.mounter     = mounter;
 		this.dismounter  = dismounter;
 		this.horseOf     = horseOf;
+		this.handlerOf   = handlerOf;
+	}
+
+	MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager, CopSpawnManager spawns,
+	             CrimeService crimes, ToIntFunction<Player> levelOf, Predicate<Location> turfClaimed, LongSupplier clock,
+	             DoubleSupplier rng, Supplier<Optional<NPC>> horseNpcs, BiPredicate<NPC, NPC> mounter,
+	             Consumer<NPC> dismounter, BiFunction<NPC, Location, CopHorse> horseOf) {
+		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock, rng, horseNpcs, mounter,
+		     dismounter, horseOf, cop -> false);
 	}
 
 	public MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                    CopSpawnManager spawns, CrimeService crimes, ToIntFunction<Player> levelOf,
 	                    Predicate<Location> turfClaimed, LongSupplier clock) {
+		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock, cop -> false);
+	}
+
+	public MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
+	                    CopSpawnManager spawns, CrimeService crimes, ToIntFunction<Player> levelOf,
+	                    Predicate<Location> turfClaimed, LongSupplier clock, Predicate<CopNpc> handlerOf) {
 		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock,
 		     () -> ThreadLocalRandom.current().nextDouble(), () -> NpcSupport.create(EntityType.HORSE, "Police Horse"),
 		     NpcSupport::mount, NpcSupport::dismount,

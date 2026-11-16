@@ -11,8 +11,10 @@ import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -64,6 +66,34 @@ class K9ControllerRulingsTest {
 
 		assertSame(unit, fx.controller.unitFor(fx.targetId));
 		assertSame(plain, unit.handler());
+	}
+
+	@Test
+	@DisplayName("firstPick_skipsMountedCop: C-77 the nearest PURSUING cop is mounted, the dog's first handler is the next foot cop")
+	void firstPick_skipsMountedCop() {
+		org.mockito.Mockito.when(fx.handler().isMounted()).thenReturn(true);
+		CopNpc plain = fx.cop(5, CopState.PURSUING);
+
+		K9Unit unit = fx.spawnPair();
+
+		assertSame(plain, unit.handler());
+	}
+
+	@Test
+	@DisplayName("isHandler: C-77 true for the bonded handler of a live unit only, false for another cop and once the unit is closed")
+	void isHandler_trueOnlyForLiveUnitHandler() {
+		CopNpc other = fx.cop(5, CopState.PURSUING);
+		assertFalse(fx.controller.isHandler(fx.handler()), "no unit yet");
+		K9Unit unit = fx.spawnPair();
+		CopNpc handler = unit.handler();
+		CopNpc spare   = handler == other ? fx.handler() : other;
+
+		assertTrue(fx.controller.isHandler(handler));
+		assertFalse(fx.controller.isHandler(spare));
+
+		fx.controller.tick(fx.target, null);
+
+		assertFalse(fx.controller.isHandler(handler), "the unit is closed");
 	}
 
 	enum Support {

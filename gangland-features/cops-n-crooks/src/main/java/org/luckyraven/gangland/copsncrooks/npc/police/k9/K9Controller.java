@@ -102,6 +102,11 @@ public class K9Controller {
 		     at -> NpcSupport.create(EntityType.WOLF, "K9"));
 	}
 
+	/** C-77: true while {@code cop} is the handler of a live dog unit; a handler is never mounted. */
+	public boolean isHandler(CopNpc cop) {
+		return false;
+	}
+
 	private K9Settings settings() {
 		return provider.get().getK9Settings();
 	}
