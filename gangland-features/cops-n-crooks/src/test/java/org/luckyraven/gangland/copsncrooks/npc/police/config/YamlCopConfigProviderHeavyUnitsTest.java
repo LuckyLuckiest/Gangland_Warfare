@@ -101,7 +101,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		                                         new Part("GRAY_CONCRETE", 0, 0.0, 0.2, -1.4, true),
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
 		             provider.getChopperSettings());
-		assertEquals(new MountedSettings(true, 2, 1.6, 0.25, 120), provider.getMountedSettings());
+		assertEquals(new MountedSettings(true, 2, 1.6, 0.25, 120, 24.0), provider.getMountedSettings());
 	}
 
 	@Test
@@ -331,7 +331,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 	// -------------------------------------------------------------------------------------------------- Mounted
 
 	@Test
-	@DisplayName("Cops.Mounted: every key is read; Knock_Off_Chance clamps to 0..1 and Free_Horse_Seconds to at least 10")
+	@DisplayName("Cops.Mounted: every key is read (Remount_Radius too); Knock_Off_Chance clamps to 0..1, Free_Horse_Seconds to at least 10 and Remount_Radius to 0..64")
 	void mountedBlock_parses() {
 		ConfigReport report = new ConfigReport();
 		CopConfigProvider provider = parse("""
@@ -342,9 +342,10 @@ class YamlCopConfigProviderHeavyUnitsTest {
 				      Speed: 2.0
 				      Knock_Off_Chance: 0.5
 				      Free_Horse_Seconds: 60
+				      Remount_Radius: 10.0
 				""" + TIERS, report);
 
-		assertEquals(new MountedSettings(false, 3, 2.0, 0.5, 60), provider.getMountedSettings());
+		assertEquals(new MountedSettings(false, 3, 2.0, 0.5, 60, 10.0), provider.getMountedSettings());
 		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
 
 		MountedSettings clamped = parse("""
@@ -354,13 +355,51 @@ class YamlCopConfigProviderHeavyUnitsTest {
 				      Speed: 9.0
 				      Knock_Off_Chance: 2.0
 				      Free_Horse_Seconds: 1
+				      Remount_Radius: 99.0
 				""" + TIERS, new ConfigReport()).getMountedSettings();
 		assertEquals(5, clamped.minLevel());
 		assertEquals(3.0, clamped.speed());
 		assertEquals(1.0, clamped.knockOffChance());
 		assertEquals(10, clamped.freeHorseSeconds());
-		assertEquals(0.0, new MountedSettings(true, 2, 0.0, -1.0, 120).knockOffChance());
-		assertEquals(0.1, new MountedSettings(true, 2, 0.0, -1.0, 120).speed(), 1e-9);
+		assertEquals(64.0, clamped.remountRadius());
+		assertEquals(0.0, parse("""
+				Cops:
+				   Mounted:
+				      Remount_Radius: -3.0
+				""" + TIERS, new ConfigReport()).getMountedSettings().remountRadius());
+		assertEquals(0.0, new MountedSettings(true, 2, 0.0, -1.0, 120, 24.0).knockOffChance());
+		assertEquals(0.1, new MountedSettings(true, 2, 0.0, -1.0, 120, 24.0).speed(), 1e-9);
+	}
+
+	@Test
+	@DisplayName("Remount_Radius (C-81): default 24, clamped 0..64 by the record, 0 kept as 'never remount', last component of MountedSettings")
+	void mountedRemountRadius_defaultAndClamp() {
+		assertEquals(24.0, MountedSettings.DEFAULT.remountRadius());
+		assertEquals(0.0, new MountedSettings(true, 2, 1.6, 0.25, 120, -5.0).remountRadius());
+		assertEquals(0.0, new MountedSettings(true, 2, 1.6, 0.25, 120, 0.0).remountRadius());
+		assertEquals(64.0, new MountedSettings(true, 2, 1.6, 0.25, 120, 200.0).remountRadius());
+		assertEquals(64.0, new MountedSettings(true, 2, 1.6, 0.25, 120, 64.0).remountRadius());
+		assertEquals(30.5, new MountedSettings(true, 2, 1.6, 0.25, 120, 30.5).remountRadius());
+
+		// an older Mounted block without the key keeps every other key and the default radius
+		ConfigReport report = new ConfigReport();
+		MountedSettings old = parse("""
+				Cops:
+				   Mounted:
+				      Enabled: false
+				      Free_Horse_Seconds: 60
+				""" + TIERS, report).getMountedSettings();
+		assertEquals(24.0, old.remountRadius());
+		assertEquals(60, old.freeHorseSeconds());
+		assertFalse(old.enabled());
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+
+		// Remount_Radius: 0 in a file is read as 0, not replaced by the default
+		assertEquals(0.0, parse("""
+				Cops:
+				   Mounted:
+				      Remount_Radius: 0
+				""" + TIERS, new ConfigReport()).getMountedSettings().remountRadius());
 	}
 
 	// ----------------------------------------------------------------------------------------------- radio kinds
@@ -410,7 +449,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
 		             provider.getChopperSettings());
 		assertEquals(ChopperSettings.DEFAULT, provider.getChopperSettings());
-		assertEquals(new MountedSettings(true, 2, 1.6, 0.25, 120), provider.getMountedSettings());
+		assertEquals(new MountedSettings(true, 2, 1.6, 0.25, 120, 24.0), provider.getMountedSettings());
 		assertEquals(MountedSettings.DEFAULT, provider.getMountedSettings());
 
 		RadioSettings radio = provider.getRadioSettings();
@@ -438,7 +477,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		assertEquals(Set.of("Enabled", "Min_Level", "Second_Min_Level", "Above", "Orbit_Radius", "Orbit_Seconds",
 		                    "Spawn_Distance", "Beam_Radius", "Hit_Points", "Gun_Range", "Search_Time_Bought",
 		                    "Crash_Seconds", "Parts"), keysOf(root, "Cops", "Chopper"));
-		assertEquals(Set.of("Enabled", "Min_Level", "Speed", "Knock_Off_Chance", "Free_Horse_Seconds"),
+		assertEquals(Set.of("Enabled", "Min_Level", "Speed", "Knock_Off_Chance", "Free_Horse_Seconds", "Remount_Radius"),
 		             keysOf(root, "Cops", "Mounted"));
 
 		MappingNode copsNode   = root.get("Cops").asMapping().orNull();
@@ -480,6 +519,32 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		}
 		assertTrue(lines.stream().noneMatch(line -> !line.stripLeading().startsWith("#") && line.contains(": {")
 		                                            && !line.contains("{}")), "cops.yml uses a flow-style map");
+	}
+
+	@Test
+	@DisplayName("the shipped cops.yml spells Cops.Mounted.Remount_Radius: 24 as the last key of the Mounted block, a comment line directly above it (C-81)")
+	void bundledCopsYml_remountRadiusKey() throws IOException {
+		List<String> lines = resource("copsncrooks/cops.yml").lines().toList();
+		int mounted = -1;
+		int radius  = -1;
+		for (int i = 0; i < lines.size(); i++) {
+			if (lines.get(i).startsWith("   Mounted:")) mounted = i;
+			if (lines.get(i).strip().startsWith("Remount_Radius:")) radius = i;
+		}
+		assertTrue(mounted > 0, "cops.yml has a Mounted block");
+		assertTrue(radius > mounted, "Remount_Radius sits inside the Mounted block");
+		assertEquals("      Remount_Radius: 24", lines.get(radius).stripTrailing(), "block style, default 24");
+		assertTrue(lines.get(radius - 1).strip().startsWith("#"), "a plain-English comment line directly above the key");
+		assertTrue(lines.get(radius - 1).strip().length() > 12, "the comment says something");
+		for (int i = mounted + 1; i < radius; i++) {
+			assertTrue(lines.get(i).startsWith("      ") || lines.get(i).isBlank(), "still inside Mounted: " + lines.get(i));
+		}
+		for (int i = radius + 1; i < lines.size(); i++) {
+			String line = lines.get(i);
+			if (line.isBlank() || line.strip().startsWith("#")) continue;
+			assertFalse(line.startsWith("      "), "no other Mounted key after Remount_Radius: " + line);
+			break;
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------- helpers

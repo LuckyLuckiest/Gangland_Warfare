@@ -43,7 +43,7 @@ class CopHorseTest {
 		when(npc.getNavigator().getLocalParameters()).thenReturn(local);
 		doReturn(traits).when(npc).getOrAddTrait(HorseModifiers.class);
 		horse = new CopHorse(mock(JavaPlugin.class), npc, new Location(mock(World.class), 0, 64, 0),
-		                     mock(CopConfigProvider.class), new MountedSettings(true, 2, 1.6, 0.25, 120));
+		                     mock(CopConfigProvider.class), new MountedSettings(true, 2, 1.6, 0.25, 120, 24.0));
 	}
 
 	@Test

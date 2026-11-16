@@ -80,6 +80,8 @@ final class MountedFixture {
 	final AtomicInteger                     level        = new AtomicInteger(2);
 	/** What the next knock-off roll answers (0.99: never knocked off at the default 0.25). */
 	final AtomicReference<Double>           roll         = new AtomicReference<>(0.99);
+	/** How many knock-off rolls were drawn (R7: a cop off his horse draws none). */
+	final AtomicInteger                     rolls        = new AtomicInteger();
 	/** {@code world.getHighestBlockYAt}: 60 is below the cops (y 64), so the sky is visible. */
 	final AtomicInteger                     highestY     = new AtomicInteger(60);
 	final AtomicBoolean                     turfClaimed  = new AtomicBoolean();
@@ -150,7 +152,10 @@ final class MountedFixture {
 				inv -> inv.getArgument(0).equals(targetId) ? currentGroup.get() : null);
 		cop(0, CopState.PURSUING);
 		units = new MountedUnits(plugin, () -> provider, copManager, spawns, crimes, p -> level.get(),
-		                         location -> turfClaimed.get(), clock::get, () -> roll.get(), this::nextHorseNpc,
+		                         location -> turfClaimed.get(), clock::get, () -> {
+			                         rolls.incrementAndGet();
+			                         return roll.get();
+			                         }, this::nextHorseNpc,
 		                         this::mount, dismounted::add, this::buildHorse, handlers::contains);
 	}
 
