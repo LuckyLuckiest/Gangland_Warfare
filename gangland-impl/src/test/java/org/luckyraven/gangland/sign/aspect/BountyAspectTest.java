@@ -415,6 +415,9 @@ class BountyAspectTest {
 		BountyAspect wired  = wired(List.of(target), List.of());
 		Player       viewer = target.getUser();
 		org.bukkit.inventory.ItemStack stack = mock(org.bukkit.inventory.ItemStack.class);
+		org.bukkit.OfflinePlayer offline = mock(org.bukkit.OfflinePlayer.class);
+		when(offline.getName()).thenReturn("Target");
+		when(org.bukkit.Bukkit.getOfflinePlayer(any(UUID.class))).thenReturn(offline);
 
 		try (org.mockito.MockedConstruction<org.luckyraven.keystone.item.ItemBuilder> builders =
 				     mockConstruction(org.luckyraven.keystone.item.ItemBuilder.class, (builder, context) -> {
