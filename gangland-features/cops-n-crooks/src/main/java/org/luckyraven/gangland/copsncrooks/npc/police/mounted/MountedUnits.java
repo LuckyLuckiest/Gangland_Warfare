@@ -181,7 +181,7 @@ public class MountedUnits {
 
 	/** One attempt per cop: a fresh PURSUING/COMBAT ring cop in open country gets a horse, or stays on foot. */
 	private void tryMount(Player target, CopGroup group, CopNpc cop, MountedSettings s) {
-		if (!cop.isValid() || cop.isMounted() || tried.contains(cop)) return;
+		if (!cop.isValid() || cop.isMounted() || tried.contains(cop) || handlerOf.test(cop)) return;
 		CopState state = cop.getCurrentState();
 		if (state != CopState.PURSUING && state != CopState.COMBAT) return;
 		LivingEntity body = cop.getEntity();

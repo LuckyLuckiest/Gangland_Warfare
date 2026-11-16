@@ -104,6 +104,9 @@ public class K9Controller {
 
 	/** C-77: true while {@code cop} is the handler of a live dog unit; a handler is never mounted. */
 	public boolean isHandler(CopNpc cop) {
+		for (K9Unit unit : units.values()) {
+			if (unit.handler() == cop) return true;
+		}
 		return false;
 	}
 

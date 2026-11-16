@@ -4,6 +4,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
+import org.luckyraven.gangland.copsncrooks.npc.police.k9.K9Controller;
+import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.core.user.UserManager;
@@ -33,7 +35,12 @@ public class MountedModuleConfig {
 	                                 @Qualifier("online") UserManager<Player> users) {
 		return new MountedUnits(plugin, copLoader::getLoadedProvider, copManager, copSpawnManager, crimeService,
 		                        OverwatchModuleConfig.levelOf(users), location -> turfs.findAt(location) != null,
-		                        System::currentTimeMillis);
+		                        System::currentTimeMillis, this::isK9Handler);
+	}
+
+	/** C-77: resolved per call, so a container without the K9 bean means nobody handles a dog. */
+	private boolean isK9Handler(CopNpc cop) {
+		return container.hasInstance(K9Controller.class) && container.getInstance(K9Controller.class).isHandler(cop);
 	}
 
 	@PostConstruct
