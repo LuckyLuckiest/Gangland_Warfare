@@ -1,7 +1,11 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Horse;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +17,7 @@ import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.npc.AbstractNpc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -54,5 +59,33 @@ class MountedListenerTest {
 		when(event.getNpc()).thenReturn(mock(AbstractNpc.class));
 		listener.onCopDeath(event);
 		verify(units, never()).onRiderDeath(any(CopNpc.class));
+	}
+
+	// T-1054: nobody rides or leashes a police horse
+
+	@Test
+	@DisplayName("a right-click on a police horse (ridden or waiting) is cancelled, on one that is not is left alone")
+	void interact_policeHorseCancelled() {
+		Horse police = mock(Horse.class), other = mock(Horse.class);
+		when(units.isPoliceHorse(police)).thenReturn(true);
+		PlayerInteractEntityEvent hit  = new PlayerInteractEntityEvent(mock(Player.class), police);
+		PlayerInteractEntityEvent miss = new PlayerInteractEntityEvent(mock(Player.class), other);
+		listener.onInteract(hit);
+		listener.onInteract(miss);
+		assertTrue(hit.isCancelled());
+		assertFalse(miss.isCancelled(), "a freed or unrelated horse stays stealable");
+	}
+
+	@Test
+	@DisplayName("leashing a police horse is cancelled, leashing another entity is not")
+	void leash_policeHorseCancelled() {
+		Horse police = mock(Horse.class), other = mock(Horse.class);
+		when(units.isPoliceHorse(police)).thenReturn(true);
+		PlayerLeashEntityEvent hit  = new PlayerLeashEntityEvent(police, mock(Entity.class), mock(Player.class));
+		PlayerLeashEntityEvent miss = new PlayerLeashEntityEvent(other, mock(Entity.class), mock(Player.class));
+		listener.onLeash(hit);
+		listener.onLeash(miss);
+		assertTrue(hit.isCancelled());
+		assertFalse(miss.isCancelled());
 	}
 }
