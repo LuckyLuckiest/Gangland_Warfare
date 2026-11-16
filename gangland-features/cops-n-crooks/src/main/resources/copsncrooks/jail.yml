@@ -1,0 +1,57 @@
+#   +------------------------------------------------------+   #
+# |                      File: jail.yml                      | #
+#   +------------------------------------------------------+   #
+#
+# The playable jail (0.22.0): visuals, quarry, commissary and yard.
+Jail:
+   # Master switch of the volume features (quarry, commissary, yard).
+   Enabled: true
+   Visuals:
+      # true keeps Blindness and Slowness for the whole sentence (0.21.8 behaviour).
+      Blind_In_Jail: false
+   Quarry:
+      # Quarry credit switch; the master switch above must be on too.
+      Enabled: true
+      # Seconds taken off the sentence per mined block.
+      Seconds_Per_Block: 5
+      # Most of the original sentence the quarry can cut (0.5 = half).
+      Max_Share: 0.5
+      # At most one credit this often, in milliseconds.
+      Pace_Millis: 1000
+      # Blocks that count; the block stays in place.
+      Materials:
+         - STONE
+         - COBBLESTONE
+         - ANDESITE
+         - DIORITE
+         - GRANITE
+   Commissary:
+      # Commissary button in the jail paperwork menu.
+      Enabled: true
+      # Jailed players may eat the snacks below.
+      # Snacks sold for wallet money: Material, Amount per purchase, Price.
+      Items:
+         Bread:
+            Material: BREAD
+            Amount: 1
+            Price: 50
+         Apple:
+            Material: APPLE
+            Amount: 1
+            Price: 30
+         Cooked_Beef:
+            Material: COOKED_BEEF
+            Amount: 1
+            Price: 120
+   Yard:
+      # Inmates fighting inside the yard commit no crime.
+      Enabled: true
+   Jailbreak:
+      # A jailed player with a lockpick can break out through a loose wall.
+      Enabled: true
+      # Loose-wall block; must be inside the jail's cell block.
+      Wall_Material: CRACKED_STONE_BRICKS
+      # Hold right-click this long without moving to break out.
+      Hold_Seconds: 8
+      # Jailed players may pick up lockpick items thrown in.
+      Smuggle_Lockpicks: true

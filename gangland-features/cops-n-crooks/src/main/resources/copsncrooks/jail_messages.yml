@@ -1,0 +1,45 @@
+# File: jail_messages.yml
+# Player-facing text for the playable jail: volumes, the quarry, the commissary and the yard. & colour codes work.
+# Placeholders in %percent% signs are filled in by the plugin.
+
+Jail:
+   # The usage line of a missing operand (a command prefix is added by the plugin)
+   Arguments_Missing: "&4Missing Arguments&7: "
+   # A player-only command run from the console
+   Not_Player: "&cOnly a player can do that."
+   # An id that is not a whole number
+   Bad_Id: "&c%value% is not a number."
+   # No jail has that id
+   Unknown_Jail: "&cNo jail with id %id%."
+   # The part of a jail volume is not one of cells, quarry or yard
+   Unknown_Part: "&cThe part must be cells, quarry or yard."
+   # The setup wand has not selected both corners
+   Incomplete_Selection: "&cSelect both corners with the setup wand first."
+   # A volume was saved for a jail
+   Volume_Saved: "&aSaved the %part% of jail %id%."
+   # The volumes a jail has, listed in /glw jail info
+   Info_Volumes: "&7Volumes: &f%volumes%"
+   # The jail has no volumes yet
+   Info_No_Volumes: "&7Volumes: &fnone"
+   # Shown when the quarry credits sentence time for a block broken
+   Quarry_Credit: "&6-%seconds%s &7| &f%remaining%s left"
+   # The title of the commissary menu
+   Commissary_Title: "&8Commissary"
+   # The name of the commissary button
+   Commissary_Button_Name: "&6Commissary"
+   # The lore of the commissary button
+   Commissary_Button_Lore: "&7Buy snacks with your wallet money."
+   # The price line on a commissary item
+   Commissary_Item_Lore: "&7Price: &f%price%"
+   # A commissary item was bought
+   Commissary_Bought: "&aBought %item% for %price%."
+   # The wallet cannot pay for the item
+   Commissary_Insufficient: "&cYou cannot afford that."
+   # The economy is not available, so nothing can be bought
+   Commissary_No_Economy: "&cThe commissary is closed."
+   # Action bar while a jailbreak attempt is held
+   Jailbreak_Progress: "&6Working the loose wall... &f%seconds%s"
+   # The jailbreak worked
+   Jailbreak_Done: "&aYou are out. Run."
+   # The jailbreak attempt was abandoned
+   Jailbreak_Cancelled: "&cYou lost your grip on the wall."

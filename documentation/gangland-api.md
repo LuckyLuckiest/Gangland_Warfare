@@ -95,6 +95,27 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 3.0 (0.22.0)
+
+`GanglandApi.VERSION` is `"3.0"`. A major bump: the sign framework left `gangland-api` for Keystone. Removed: the 31 `sign-api` types, `sign.type.Sign` and `WeaponParsedSign`. Kept: the FQN list of sign types that remain in the api. `SignTypeContribution` now returns Keystone's `Sign`. Modules declare `Host_Api: 3.0`; a `2.x` module is refused with `module.host.incompatible`.
+
+Added on 3.0 for the wanted poster sign (0.22.0, additive, `VERSION` unchanged):
+
+| Addition | Where | Kind |
+|---|---|---|
+| `Messages.SIGN_POSTER_TITLE` | `org.luckyraven.gangland.file.configuration` | `Signs.Poster.Title`. Title of the wanted-poster board. |
+| `Messages.SIGN_POSTER_OPENED` | same | `Signs.Poster.Opened`. Chat line after the poster board opens. |
+| `Messages.SIGN_BOUNTY_VIEW_OPENED` | same | `Signs.Bounty.View_Opened`. Chat line after the bounty view opens. |
+| `Settings.getBountyPosterMinimum()` | same | `Bounty.Poster.Minimum` (`settings.yml`, default `1000`). Heat a face needs to appear on a poster. |
+
+Added on 3.0 for the 0.22.0 features (additive, `VERSION` unchanged):
+
+| Addition | Where | Kind |
+|---|---|---|
+| `CarSpikedEvent` | `org.luckyraven.gangland.events.vehicle` | Fired once per spike strip a car crosses: driver `Player`, vehicle `Entity`, `Location`, `double speedMultiplier`, `int durabilityCost`. Not cancellable. |
+| `Crimes.JAILBREAK` | `org.luckyraven.gangland.crime.Crimes` | `"Jailbreak"`. Committed when a jailed player breaks out through a cell-block wall. |
+| `WantedCause.RECOGNIZED`, `WantedCause.RAID` | `org.luckyraven.gangland.core.wanted.WantedCause` (re-exported by the api) | Wanted causes for record recognition and gang raids. |
+
 ## Api 2.7 (0.20.0)
 
 `GanglandApi.VERSION` is `"2.7"`. Additive only: nothing was removed, renamed or re-signed. Modules that use the new

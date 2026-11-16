@@ -1,0 +1,75 @@
+# 0.22.0 cazarrecompensas: los textos del chat de la partida de caza, el título de captura y el comando de envío de admin.
+# Los códigos de color & funcionan. %player% lo rellena el plugin con el nombre del jugador.
+Hunters:
+   # Los textos y títulos de la partida de cazarrecompensas
+   Messages:
+      # Se dice en el chat cuando la partida sale tras de ti
+      Posse_Out: "&c&lCAZARRECOMPENSAS &7te persiguen"
+      # Se dice en el chat cuando la partida se rinde y se va tras perder tu rastro
+      Posse_Gave_Up: "&7Los cazarrecompensas perdieron tu rastro y se fueron"
+      # Se dice en el chat cuando la partida se retira porque terminó la persecución
+      Posse_Stood_Down: "&7Los cazarrecompensas se retiraron"
+      # El título que aparece cuando un cazarrecompensas te captura con vida
+      Captured_Title: "&c&lCAPTURADO"
+      # El subtítulo que aparece bajo el título de captura
+      Captured_Subtitle: "&7Un cazarrecompensas te llevó vivo"
+      # Se dice a un admin que usa /glw hunter send sin el permiso
+      Send_No_Permission: "&cNo tienes permiso para enviar cazarrecompensas."
+      # Se dice a un admin cuando /glw hunter send envió una partida; %player% es el objetivo
+      Send_Sent: "&aCazarrecompensas salen tras %player%."
+      # Se dice a un admin cuando /glw hunter send no pudo enviar una partida; %player% es el objetivo
+      Send_Failed: "&cNo se pudo enviar cazarrecompensas tras %player%."
+      # Se dice a un admin cuando /glw hunter send nombra a un jugador que no está conectado; %player% es el nombre escrito
+      Send_Player_Not_Found: "&cNo hay ningún jugador llamado %player% conectado."
+      # Se dice a un admin que usa /glw hunter send sin nombrar a ningún jugador
+      Send_Usage: "&cUso: /glw hunter send <jugador>"
+      # Se dice cuando el jugador compra una licencia de cazarrecompensas; %date% es el día hasta el que dura
+      License_Bought: "&a&lLICENCIA &7Eres cazarrecompensas con licencia hasta &f%date%&7."
+      # Se dice cuando el jugador usa el comando de licencia ya teniendo una; %date% es el día hasta el que dura
+      License_Active: "&7Ya tienes licencia hasta &f%date%&7."
+      # Se dice cuando el jugador no puede pagar una licencia
+      License_No_Funds: "&cNo puedes pagar una licencia de cazarrecompensas."
+      # Se dice cuando la licencia está desactivada en este servidor
+      License_Disabled: "&cEn este servidor no se venden licencias de cazarrecompensas."
+      # Se dice cuando la acción necesita licencia y el jugador no tiene ninguna
+      License_Required: "&cNecesitas una licencia de cazarrecompensas para hacer eso. Cómprala con /glw hunter license."
+      # Se dice cuando un remitente que no es jugador usa una acción de licencia solo para jugadores
+      License_Players_Only: "&cSolo los jugadores pueden hacer eso."
+      # El título de la lista de contratos
+      Contract_Title: "&6&lCONTRATOS DE RECOMPENSA"
+      # Se dice en la lista de contratos cuando no hay ningún objetivo disponible ahora mismo
+      Contract_None_Available: "&7No hay objetivos disponibles para un contrato ahora mismo."
+      # El nombre del objetivo en la lista de contratos; %player% es el nombre del objetivo
+      Contract_Entry_Name: "&e%player%"
+      # La línea de descripción del objetivo en la lista de contratos; %money_symbol% es el símbolo de moneda y %amount% es el depósito sobre el objetivo, sin contar el tuyo
+      Contract_Entry_Lore: "&7Depósito: &6%money_symbol%%amount% &7(sin contar el tuyo)"
+      # Se dice cuando el jugador toma un contrato; %player% es el nombre del objetivo
+      Contract_Taken: "&aHas tomado el contrato sobre %player%. Sigue tu brújula."
+      # Se dice cuando el jugador intenta un segundo contrato mientras tiene uno abierto
+      Contract_Already_Have_One: "&cYa tienes un contrato. Termínalo primero."
+      # Se dice cuando el jugador elige un objetivo que no se puede contratar
+      Contract_Not_Eligible: "&cNo puedes tomar un contrato sobre ese objetivo."
+      # Se dice cuando el objetivo se contrató hace poco
+      Contract_On_Cooldown: "&cEse objetivo se contrató hace poco. Inténtalo más tarde."
+      # Se dice cuando un contrato se agota por tiempo; %player% es el nombre del objetivo
+      Contract_Expired: "&7Tu contrato sobre %player% expiró."
+      # Se dice cuando un contrato termina por otro motivo (capturado, muerto, liberado o desconectado); %player% es el nombre del objetivo
+      Contract_Ended: "&7Tu contrato sobre %player% terminó."
+      # El nombre de la brújula de seguimiento de un contrato
+      Contract_Compass_Name: "&6Brújula de contrato"
+      # La barra de acción mientras se retiene al objetivo para capturarlo; %seconds% son los segundos que quedan
+      Capture_Progress: "&7Capturando a %player%... quedan %seconds% segundos"
+      # Se dice cuando la captura termina y el objetivo queda bajo custodia; %player% es el nombre del objetivo
+      Capture_Done: "&a&lCAPTURADO &7%player% está bajo custodia."
+      # Se dice cuando la captura se interrumpe antes de terminar; %player% es el nombre del objetivo
+      Capture_Failed: "&cFracasó la captura de %player%."
+      # Se dice al pagar la recompensa en la entrada; %amount% es la cantidad pagada y %player% el jugador capturado
+      Capture_Payout: "&a+%amount% &7por traer a %player%."
+      # Se dice al cazarrecompensas cuando se abre la ventana de captura sobre un objetivo caído; %player% es el nombre del objetivo y %seconds% los segundos que dura la ventana
+      Window_Opened_Hunter: "&e%player% está caído. Mantén el clic derecho sobre él durante %seconds% segundos para capturarlo."
+      # Se dice al objetivo caído cuando se abre la ventana de captura; %player% es el nombre del cazarrecompensas y %seconds% los segundos que dura la ventana
+      Window_Opened_Target: "&c%player% te ha derribado. Tienes %seconds% segundos."
+      # Se dice al cazarrecompensas cuando se cierra la ventana de captura; %player% es el nombre del objetivo
+      Window_Ended_Hunter: "&7La ventana de captura sobre %player% se cerró."
+      # Se dice al objetivo cuando se cierra la ventana de captura
+      Window_Ended_Target: "&7La ventana de captura se cerró."

@@ -1,0 +1,37 @@
+# File: record_messages.yml
+# Player-facing text for the criminal record.
+# Placeholders are written as %name% and filled in by the code that sends the line.
+Sheet:
+   # Placeholders: %player% (the owner of the record).
+   Header: "&7Criminal record of &f%player%&7:"
+   # Placeholders: %district%, %crimes% (crime ids, with xN for repeats), %heat%, %bounty%.
+   Row: " &b- &f%district% &7(%crimes%) &7heat &c%heat%&7, bounty &a%bounty%"
+   # Placeholders: %player%.
+   Empty: "&7No criminal record for &f%player%&7."
+   # Placeholders: %district%.
+   Recognized: " &e&lRecognized &r&7in &f%district%&7: the cops know your face here."
+   # Placeholders: %district%, %bounty%.
+   Dead_Or_Alive: " &4&lDEAD OR ALIVE &r&7in &f%district%&7: &c%bounty% &7on your head."
+   # Placeholders: %station% (the station where fines can be paid).
+   Pay_At: "&7Pay your fines at &f%station%&7 with &f/glw record pay&7."
+Pay:
+   # Placeholders: %district%, %amount% (the sum paid).
+   Done: "&aPaid &f%amount%&a to the city for your record in &f%district%&a."
+   # Placeholders: %district%, %amount% (the sum owed).
+   Insufficient: "&cYou cannot afford the &f%amount%&c owed in &f%district%&c."
+   # Placeholders: %radius% (the station radius in blocks).
+   Not_At_Station: "&cYou must be within &f%radius% &cblocks of a police station to pay."
+   # No placeholders.
+   Nothing: "&7You have nothing to pay."
+   # No placeholders.
+   Economy_Error: "&cThe payment could not be taken. Nothing was charged."
+# Placeholders: %district%.
+Recognized_Title: "&eRecognized in &f%district%"
+# Placeholders: %district%.
+Dead_Or_Alive_Message: "&4Dead or alive &7in &f%district%"
+# Placeholders: %player%.
+Player_Not_Found: "&c%player% &7is not found!"
+# No placeholders.
+No_Permission_Others: "&cYou don't have permission to view other players' records."
+# No placeholders.
+Needs_Player: "&cThe console must name a player."

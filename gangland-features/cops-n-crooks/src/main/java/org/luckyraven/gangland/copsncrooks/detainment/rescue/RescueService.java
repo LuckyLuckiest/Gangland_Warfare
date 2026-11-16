@@ -22,7 +22,9 @@ import org.luckyraven.keystone.util.ActionBarManager;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -54,6 +56,9 @@ public class RescueService {
 	private final Function<UUID, Player>   onlinePlayers;
 	private final LongSupplier             clock;
 	private final Map<UUID, Hold>          holds = new HashMap<>();
+	/** Ends a transport leg as a rescue before the release runs; wired by the transport module. */
+	private Consumer<UUID>                 transportEnd = id -> {
+	};
 
 	public RescueService(Supplier<RescueSettings> settings, CopManager copManager, DetainmentService detainmentService,
 	                     CuffLockRegistry cuffLockRegistry, ReleasePipeline releasePipeline, GangMembership gangs,
@@ -81,7 +86,7 @@ public class RescueService {
 		}
 		UUID  rescuerId = rescuer.getUniqueId();
 		CopNpc cop      = copManager.findCopByEntity(clicked);
-		if (cop == null || !cop.isValid() || cop.getCurrentState() != CopState.GUARDING) {
+		if (cop == null || !cop.isValid() || !isRescuableState(cop.getCurrentState())) {
 			holds.remove(rescuerId);
 			return;
 		}
@@ -124,9 +129,20 @@ public class RescueService {
 		ActionBarManager.send(plugin, rescuer, text, 40L);
 	}
 
+	/** Set by the transport module; the default does nothing, so a service without transport never reaches it. */
+	public void setTransportEnd(Consumer<UUID> transportEnd) {
+		this.transportEnd = transportEnd;
+	}
+
+	/** A guard holding a prisoner, or a transport driver carrying one, can be rescued by a hold-click. */
+	private static boolean isRescuableState(CopState state) {
+		return state == CopState.GUARDING || state == CopState.TRANSPORTING;
+	}
+
 	private void free(Player rescuer, Player prisoner, CopNpc cop, RescueSettings config) {
 		holds.remove(rescuer.getUniqueId());
 		cuffLockRegistry.forceRelease(prisoner.getUniqueId());
+		transportEnd.accept(prisoner.getUniqueId());
 		releasePipeline.release(prisoner, ReleaseReason.RESCUED);
 		if (cop.getCurrentState() == CopState.GUARDING) {
 			cop.setGuardedPlayerId(null);
@@ -137,7 +153,8 @@ public class RescueService {
 			raise(prisoner, config.stars());
 		}
 		rescuer.sendMessage(messages.format(WantedMessages.Key.RESCUE_FREED, Map.of("player", prisoner.getName())));
-		prisoner.sendMessage(messages.format(WantedMessages.Key.RESCUE_FREED_BY, Map.of("player", rescuer.getName())));
+		prisoner.sendMessage(messages.format(WantedMessages.Key.RESCUE_FREED_BY,
+		                                     Map.of("player", Objects.toString(rescuer.getName(), ""))));
 		log.debug("RESCUE {} freed {}", rescuer.getName(), prisoner.getName());
 	}
 

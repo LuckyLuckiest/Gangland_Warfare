@@ -49,7 +49,6 @@
         <module>gangland-api</module>
 
         <module>gangland-infra</module>
-        <module>gangland-ui</module>
         <module>gangland-features</module>
     </modules>
 
@@ -283,10 +282,13 @@
                 <artifactId>gangland-item</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- Sign switch (DESIGN-sign 8): keystone-sign replaces gangland-ui/sign-api. Provided scope,
+                 never shaded: its classes come from Keystone.jar at runtime. -->
             <dependency>
                 <groupId>org.luckyraven</groupId>
-                <artifactId>sign-api</artifactId>
-                <version>${project.version}</version>
+                <artifactId>keystone-sign</artifactId>
+                <version>${keystone.version}</version>
+                <scope>provided</scope>
             </dependency>
             <dependency>
                 <groupId>org.luckyraven</groupId>

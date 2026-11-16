@@ -276,7 +276,7 @@ named car/weapon domains directly - car moved, weapon was deleted:
 
 ### Package: `sign/`
 
-Concrete sign type implementations for the sign-api framework. The whole ammo/car/weapon/wearable trade-sign
+Concrete sign type implementations for the sign framework (`keystone-sign` since 0.22.0). The whole ammo/car/weapon/wearable trade-sign
 family (all four `type/trade/*` subpackages below) left this package with the Bartizan split (0.9.0) except car,
 which moved on to `gangland-gadget` rather than being deleted:
 
@@ -1081,6 +1081,8 @@ via aspects, sign parsing, format registries, bulk operations, and validation.
 
 **Java Files:** 28 | **Package:** `org.luckyraven.gangland.sign.*`
 
+> Since 0.22.0 the sign framework is Keystone's `keystone-sign`; the classes below are the pre-0.22.0 in-repo copy.
+
 ### Root Classes
 
 | Class              | Description                                                                                        |
@@ -1341,7 +1343,7 @@ gangland-build (shade assembly)
   │     ├── cops-n-crooks
   │     ├── gangland-weapon
   │     ├── gangland-gadget
-  │     ├── sign-api
+  │     ├── sign-api (now keystone-sign)
   │     ├── gangland-features/gangland-lootchest (was lootchest-api, 0.10.0 WS3 G2)
   │     ├── version-impl
   │     ╰── version-1_10_R1 ... version-1_21_R7
@@ -1396,7 +1398,7 @@ gangland-build (shade assembly)
 | `cops-n-crooks`       | 91         | 20       | NPC cops/civilians, wanted, bounty, jails                               |
 | `gangland-weapon`     | 83         | 17       | Weapons, projectiles, modifiers, reload                                 |
 | `gangland-gadget`     | 47         | 14       | Vehicles, jetpacks, fuel                                                |
-| `sign-api`            | 28         | 8        | Sign interaction framework                                              |
+| `sign-api` (now `keystone-sign`) | 28 | 8 | Sign interaction framework (pre-0.22.0 in-repo copy)                                              |
 | `gangland-features/gangland-lootchest` (was `lootchest-api`) | 48 | 8 | Loot chest system (runtime module since 0.10.0 WS3 G2; `hologram-api` folded out to Keystone, not counted here) |
 | `version-impl`        | 6          | 2        | Compatibility interfaces                                                |
 | Version modules (x27) | 54         | 27       | NMS adapters                                                            |

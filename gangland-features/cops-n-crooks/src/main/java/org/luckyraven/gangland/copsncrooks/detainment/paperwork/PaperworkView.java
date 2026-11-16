@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsCon
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageContract;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
+import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.keystone.inventory.InventoryService;
@@ -47,6 +48,8 @@ public final class PaperworkView {
 	private static final int SLOT_BRIBE    = 13;
 	private static final int SLOT_SENTENCE = 15;
 	private static final int SLOT_INFO     = 22;
+	/** 0.22.0 jail: the Commissary button. */
+	static final int SLOT_COMMISSARY = 24;
 
 	private final JavaPlugin                plugin;
 	private final InventoryService          inventoryService;
@@ -62,6 +65,19 @@ public final class PaperworkView {
 
 	/** 0.20.0: the seized-bag lore line for a player id (installed by BagModuleConfig); null = none. */
 	private Function<UUID, String> bagLine;
+
+	/** 0.22.0 jail: the commissary the menu links to (installed by JailModuleConfig); null = no button. */
+	private CommissaryView commissary;
+
+	/** @since 0.22.0 */
+	public void setCommissary(CommissaryView commissary) {
+		this.commissary = commissary;
+	}
+
+	/** The menu shows a Commissary button: a commissary is installed and switched on. @since 0.22.0 */
+	boolean hasCommissaryButton() {
+		return commissary != null && commissary.enabled();
+	}
 
 	/** @since 0.20.0 */
 	public void setBagLine(Function<UUID, String> bagLine) {
@@ -135,6 +151,17 @@ public final class PaperworkView {
 		info.setDisplayName(messages.paperworkInfoLabel())
 		    .setLore(infoLore(player.getUniqueId(), detained, wantedAtArrest, remainingSec, balance));
 		builder.slot(SLOT_INFO, ItemComponent.of(info));
+
+		// Commissary (0.22.0 jail): close first (DetainmentListener.onInventoryClose revokes access); open() authorises again
+		if (hasCommissaryButton()) {
+			ItemStack   chestIcon        = XMaterial.CHEST.parseItem();
+			ItemBuilder commissaryButton = new ItemBuilder(chestIcon != null ? chestIcon : new ItemStack(Material.CHEST));
+			commissaryButton.setDisplayName(commissary.buttonName()).setLore(commissary.buttonLore());
+			builder.slot(SLOT_COMMISSARY, ItemComponent.of(commissaryButton).onAnyClick(ctx -> {
+				ctx.player().closeInventory();
+				commissary.open(ctx.player());
+			}));
+		}
 
 		builder.fill(FillComponent.of(Material.BLACK_STAINED_GLASS_PANE).name(" "));
 

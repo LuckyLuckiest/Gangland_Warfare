@@ -610,4 +610,29 @@ class ChaseArcsTest {
 		assertDoesNotThrow(() -> arcs.chopperDown(stranger));
 		assertFalse(arcs.has(stranger));
 	}
+
+	@Test
+	@DisplayName("0.22.0 breakers: breaker counts on an active arc only; with no arc it is ignored without error")
+	void breakerCountsOnActiveArcOnly() {
+		arcs.breaker(id);
+
+		assertNull(arcs.arc(id));
+
+		arcs.start(id, WantedCause.CRIME, 2);
+
+		assertEquals(0, arcs.arc(id).breakers());
+
+		arcs.breaker(id);
+
+		assertEquals(1, arcs.arc(id).breakers());
+
+		arcs.breaker(id);
+
+		assertEquals(2, arcs.arc(id).breakers(), "it adds up like copDown");
+
+		arcs.end(id, true);
+		arcs.start(id, WantedCause.CRIME, 2);
+
+		assertEquals(0, arcs.arc(id).breakers(), "a new chase starts again at 0");
+	}
 }

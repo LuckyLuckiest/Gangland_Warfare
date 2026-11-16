@@ -20,7 +20,7 @@ import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
 import org.luckyraven.gangland.item.money.MoneyAddon;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.gangland.sign.GanglandSignInformation;
-import org.luckyraven.gangland.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInformation;
 import org.luckyraven.gangland.util.TimeMessages;
 
 /**

@@ -1,0 +1,11 @@
+# File: transport_messages.yml
+# Player-facing text for prisoner transport.
+
+# Placeholders: %station%
+Prisoner_Title: "&7You are being taken to &f%station%&7. Stay with the officer."
+# Placeholders: %player%, %station%, %x%, %z%
+Alert: "&c%player% &7is being taken to &f%station% &7- near &f%x%, %z%"
+# Placeholders: none
+Rescued: "&aThe escort is down. You are free!"
+# Placeholders: %station%
+Arrived: "&cYou have arrived at &f%station%&c."

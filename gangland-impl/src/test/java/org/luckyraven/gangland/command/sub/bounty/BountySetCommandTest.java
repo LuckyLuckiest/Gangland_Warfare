@@ -2,7 +2,11 @@ package org.luckyraven.gangland.command.sub.bounty;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.PluginManager;
+import org.luckyraven.gangland.core.events.user.UserBountyEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
@@ -35,6 +39,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
@@ -62,6 +67,7 @@ class BountySetCommandTest {
 		Messages.init(new FakeMessageProvider()
 				              .withString("Commands.Bounty.Bounty_Set", "BOUNTY-SET")
 				              .withString("Commands.Bounty.Claimed", "BOUNTY-CLAIMED %amount% %player%")
+				              .withString("Errors.Bounty.Self_Target", "BOUNTY-SELF")
 				              .withString("Commands.Bank.Money.Player_Add", "BANK-DEPOSIT %amount%")
 				              .withString("Commands.Economy.Money.Player.Add", "MONEY-ADD %amount%"));
 		EconomyHandler.setVaultEconomy(null);
@@ -167,11 +173,37 @@ class BountySetCommandTest {
 		verify(alice, never()).sendMessage(contains("BANK-DEPOSIT"));
 	}
 
+	@Test
+	@DisplayName("T-547 / P-BOARD-4: setting a bounty on yourself is refused, no money moves, no event is fired")
+	void selfTargetRefused_noWithdrawal() {
+		aliceUser.getEconomy().setAmount(Currency.of(100));
+		PluginManager pluginManager = mock(PluginManager.class);
+		bukkit.statics().when(Bukkit::getPluginManager).thenReturn(pluginManager);
+
+		setBounty(alice, "Alice", "50");
+
+		verify(alice).sendMessage(contains("BOUNTY-SELF"));
+		assertEquals(0, Currency.of(100).compareTo(aliceUser.getEconomy().getAmount()), "economy untouched");
+		assertEquals(0, aliceUser.getBounty().getAmount().signum(), "nothing booked on the poster");
+		verify(pluginManager, never()).callEvent(any(UserBountyEvent.class));
+		verify(alice, never()).sendMessage(contains("BOUNTY-SET"));
+	}
+
+	@Test
+	@DisplayName("the console may still set a bounty on a player (only target == sender is refused)")
+	void consoleSender_isNotRefused() {
+		ConsoleCommandSender console = mock(ConsoleCommandSender.class);
+
+		setBounty(console, "Bob", "50");
+
+		assertEquals(0, Currency.of(50).compareTo(bobUser.getBounty().getAmount()));
+	}
+
 	private BigDecimal cash() {
 		return aliceUser.getEconomy().getAmount().add(bobUser.getEconomy().getAmount());
 	}
 
-	private void setBounty(Player sender, String target, String amount) {
+	private void setBounty(CommandSender sender, String target, String amount) {
 		bukkit.statics().when(() -> Bukkit.getPlayer(target)).thenReturn(target.equals("Bob") ? bob : alice);
 
 		Tree<Argument> tree   = new Tree<>();

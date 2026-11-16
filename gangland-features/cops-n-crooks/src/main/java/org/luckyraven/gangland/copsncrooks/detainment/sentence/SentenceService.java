@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
@@ -18,6 +19,7 @@ import org.luckyraven.keystone.util.ActionBarManager;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 
 /**
  * Ticks jailed players' sentence countdowns. Runs a repeating BukkitTask that walks the detainment registry every
@@ -35,25 +37,71 @@ public class SentenceService implements BeanLifecycle {
 	private final ReleasePipeline           releasePipeline;
 	private final DetainmentMessageContract messages;
 	private final DetainmentSoundContract   sounds;
+	private final LongSupplier              clock;
 
 	private BukkitTask task;
 
 	public SentenceService(JavaPlugin plugin, DetainmentRegistry detainmentRegistry,
 	                       DetainmentService detainmentService, ReleasePipeline releasePipeline,
 	                       DetainmentMessageContract messages, DetainmentSoundContract sounds) {
+		this(plugin, detainmentRegistry, detainmentService, releasePipeline, messages, sounds,
+		     System::currentTimeMillis);
+	}
+
+	/** {@code clock} is the milliseconds source of every expiry read and write (a test passes a fixed one). @since 0.22.0 */
+	public SentenceService(JavaPlugin plugin, DetainmentRegistry detainmentRegistry,
+	                       DetainmentService detainmentService, ReleasePipeline releasePipeline,
+	                       DetainmentMessageContract messages, DetainmentSoundContract sounds, LongSupplier clock) {
 		this.plugin             = plugin;
 		this.detainmentRegistry = detainmentRegistry;
 		this.detainmentService  = detainmentService;
 		this.releasePipeline    = releasePipeline;
 		this.messages           = messages;
 		this.sounds             = sounds;
+		this.clock              = clock;
 	}
 
 	public long getRemainingSeconds(Player player) {
-		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
+		return getRemainingSeconds(player.getUniqueId());
+	}
+
+	/**
+	 * An identity token of the sentence {@code playerId} is serving: the same object for as long as the sentence lasts
+	 * (a bribe or a reduce keeps it), a different one after a release and a new arrest; null for no sentence. Callers
+	 * compare it with {@code ==} and must not keep anything else of it. @since 0.22.0
+	 */
+	public @Nullable Object sentenceKey(UUID playerId) {
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
+		return detained == null || detained.getSentenceExpiresAt() == null ? null : detained;
+	}
+
+	/** The seconds left of {@code playerId}'s sentence; 0 for no row, no expiry or an expired one. @since 0.22.0 */
+	public long getRemainingSeconds(UUID playerId) {
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
 		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
-		long remainingMs = detained.getSentenceExpiresAt() - System.currentTimeMillis();
+		long remainingMs = detained.getSentenceExpiresAt() - clock.getAsLong();
 		return Math.max(0L, remainingMs / 1000L);
+	}
+
+	/**
+	 * Moves the sentence expiry of {@code playerId} {@code seconds} earlier, but never so that fewer than
+	 * {@code floorSeconds} remain (a sentence already below the floor is left alone, and no call makes a sentence
+	 * longer), and saves the row through the registry.
+	 *
+	 * @return the seconds left now; 0 when the player has no sentence.
+	 * @since 0.22.0
+	 */
+	public long reduceSentence(UUID playerId, long seconds, long floorSeconds) {
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
+		if (detained == null || detained.getSentenceExpiresAt() == null) return 0L;
+
+		long current = detained.getSentenceExpiresAt();
+		long reduced = Math.max(current - seconds * 1000L, clock.getAsLong() + floorSeconds * 1000L);
+		if (reduced < current) {
+			detained.setSentenceExpiresAt(reduced);
+			detainmentRegistry.save(detained);
+		}
+		return getRemainingSeconds(playerId);
 	}
 
 	public void tick(Player player) {
@@ -62,7 +110,7 @@ public class SentenceService implements BeanLifecycle {
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
 		if (detained == null || detained.getSentenceExpiresAt() == null) return;
 
-		long remaining = detained.getSentenceExpiresAt() - System.currentTimeMillis();
+		long remaining = detained.getSentenceExpiresAt() - clock.getAsLong();
 		if (remaining > 0) {
 			long secondsRemaining = Math.max(1, remaining / 1000L);
 			ActionBarManager.send(plugin, player, messages.sentenceTickActionBar(secondsRemaining), 25L);

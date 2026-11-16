@@ -278,6 +278,9 @@ Bounty:
       Time: 300
       # The maximum total amount after each timer multiple.
       Maximum: 20_000
+   Poster:
+      # Bounty heat (notoriety + posted money) at which a player's face goes up on [glw-bounty] poster signs. 0 = everyone with a bounty.
+      Minimum: 1000
 
 # +---------------+ #
 # | Wanted Config | #

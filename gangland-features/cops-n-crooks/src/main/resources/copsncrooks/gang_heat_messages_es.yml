@@ -1,0 +1,14 @@
+# File: gang_heat_messages_es.yml
+# Texto en espanol para el calor de la banda (copia de gang_heat_messages.yml).
+# Los textos del calor de la banda. %turf% es el nombre del territorio. Los códigos de color & funcionan.
+
+# Se dice a la banda cuando su territorio empieza a llamar la atención de la policía
+Heat_Warning: "Los policías vigilan %turf%."
+# Se dice a la banda cuando empieza una redada policial en su territorio
+Raid_Start: "¡Redada policial en %turf%!"
+# Se dice a la banda cuando encarcelan a un miembro durante una redada: el territorio no genera ingresos por un tiempo
+Raid_Lost: "Un miembro fue encarcelado en %turf%, así que el territorio no genera ingresos por un tiempo."
+# Se dice a la banda cuando aguanta su territorio durante la redada
+Raid_Survived: "¡La banda aguantó %turf% durante la redada!"
+# Se dice a la banda cuando la policía abandona la redada
+Raid_Lapsed: "La policía abandonó la redada en %turf%."

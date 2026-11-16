@@ -1,0 +1,274 @@
+package org.luckyraven.gangland.copsncrooks.hunter.license;
+
+import org.bukkit.Location;
+import org.bukkit.Server;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
+import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
+import org.luckyraven.gangland.copsncrooks.hunter.LastReported;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * 0.22.0 P-LIC-3 and the compass end of P-LIC-6 (lane licence): {@link HunterCompass}. The compass points at the
+ * target's LastReported spot, refreshed every Compass_Update_Seconds, NEVER at his live position; it is given on take
+ * and removed when the contract ends.
+ */
+@DisplayName("HunterCompass (P-LIC-3)")
+class HunterCompassTest {
+
+	private final AtomicLong         now       = new AtomicLong(1_000_000L);
+	private final World              world     = mock(World.class);
+	private final LastReported       reported  = new LastReported(now::get);
+	private final Contracts          contracts = mock(Contracts.class);
+	private final HunterMessages     messages  = mock(HunterMessages.class);
+	private final JavaPlugin         plugin    = mock(JavaPlugin.class);
+	private final BukkitScheduler    scheduler = mock(BukkitScheduler.class);
+	private final BukkitTask         task      = mock(BukkitTask.class);
+	private final Map<UUID, Player>  onlineMap = new HashMap<>();
+	private final PlayerInventory    inventory = mock(PlayerInventory.class);
+	private final ItemStack          compass   = mock(ItemStack.class);
+	private final ItemStack          other     = mock(ItemStack.class);
+	private final HunterCompass.Items items    = new HunterCompass.Items() {
+		@Override
+		public ItemStack create() {
+			return compass;
+		}
+
+		@Override
+		public boolean isCompass(ItemStack item) {
+			return item == compass;
+		}
+	};
+	private final Player             hunter    = mock(Player.class);
+	private final Player             target    = mock(Player.class);
+	private final UUID               hunterId  = UUID.randomUUID();
+	private final UUID               targetId  = UUID.randomUUID();
+	private final Contracts.Contract contract  = new Contracts.Contract(hunterId, targetId, 1_000_000L, 9_000_000L);
+	private HunterCompass            hunterCompass;
+
+	@BeforeEach
+	void setUp() {
+		when(hunter.getUniqueId()).thenReturn(hunterId);
+		when(hunter.getInventory()).thenReturn(inventory);
+		when(hunter.getWorld()).thenReturn(world);
+		when(hunter.getLocation()).thenReturn(new Location(world, 0, 64, 0));
+		when(target.getUniqueId()).thenReturn(targetId);
+		when(target.getLocation()).thenReturn(new Location(world, 5000, 64, 5000));
+		when(inventory.getContents()).thenReturn(new ItemStack[]{null, other});
+		onlineMap.put(hunterId, hunter);
+		onlineMap.put(targetId, target);
+
+		Server server = mock(Server.class);
+		when(plugin.getServer()).thenReturn(server);
+		when(server.getScheduler()).thenReturn(scheduler);
+		when(scheduler.runTaskTimer(any(JavaPlugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
+		when(contracts.all()).thenReturn(List.of(contract));
+		when(messages.format(any(HunterMessages.Key.class), anyMap())).thenAnswer(
+				invocation -> invocation.getArgument(0, HunterMessages.Key.class).name());
+
+		HunterSettings.License settings = new HunterSettings.License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
+		hunterCompass = new HunterCompass(plugin, () -> settings, contracts, reported, onlineMap::get, messages, items);
+	}
+
+	private Location lastCompassTarget() {
+		ArgumentCaptor<Location> captor = ArgumentCaptor.forClass(Location.class);
+		verify(hunter, org.mockito.Mockito.atLeastOnce()).setCompassTarget(captor.capture());
+		return captor.getValue();
+	}
+
+	@Test
+	@DisplayName("the compass points at the last REPORTED spot; the live position of a target who moved is never read")
+	void pointsAtLastReportedNotLive() {
+		reported.report(targetId, new Location(world, 10, 64, 20));
+
+		hunterCompass.tick();
+
+		Location pointed = lastCompassTarget();
+		assertEquals(10, pointed.getX());
+		assertEquals(20, pointed.getZ());
+
+		// he runs 200 blocks and commits no crime: nothing reported, so the compass stays where it was
+		hunterCompass.tick();
+		pointed = lastCompassTarget();
+		assertEquals(10, pointed.getX());
+		verify(target, never()).getLocation();
+
+		// a new crime is reported: the next refresh follows it
+		reported.report(targetId, new Location(world, 210, 64, 20));
+		hunterCompass.tick();
+		assertEquals(210, lastCompassTarget().getX());
+	}
+
+	@Test
+	@DisplayName("a target with no reported spot leaves the compass alone (nothing to point at)")
+	void noReportNoTarget() {
+		hunterCompass.tick();
+
+		verify(hunter, never()).setCompassTarget(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("a tick expires contracts first, then points the compasses of those that are left")
+	void tickExpiresFirst() {
+		reported.report(targetId, new Location(world, 10, 64, 20));
+
+		hunterCompass.tick();
+
+		InOrder order = inOrder(contracts, hunter);
+		order.verify(contracts).expire();
+		order.verify(hunter).setCompassTarget(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("a hunter who went offline is skipped without error")
+	void offlineHunterSkipped() {
+		reported.report(targetId, new Location(world, 10, 64, 20));
+		onlineMap.remove(hunterId);
+
+		hunterCompass.tick();
+
+		verify(hunter, never()).setCompassTarget(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("the timer runs every Compass_Update_Seconds (5 s = 100 ticks), synchronously, and onClear cancels it")
+	void timerPeriodAndCancel() {
+		hunterCompass.onInitialize(true);
+
+		verify(scheduler).runTaskTimer(any(JavaPlugin.class), any(Runnable.class), org.mockito.ArgumentMatchers.eq(100L),
+		                               org.mockito.ArgumentMatchers.eq(100L));
+
+		hunterCompass.onClear();
+
+		verify(task).cancel();
+	}
+
+	@Test
+	@DisplayName("give() adds the tagged compass once and points it at once when a spot is known")
+	void giveAddsOnceAndPoints() {
+		reported.report(targetId, new Location(world, 10, 64, 20));
+		when(inventory.addItem(compass)).thenReturn(new HashMap<>());
+
+		hunterCompass.give(hunter);
+		verify(inventory, times(1)).addItem(compass);
+		assertEquals(10, lastCompassTarget().getX());
+
+		// he already carries it: no second compass
+		when(inventory.getContents()).thenReturn(new ItemStack[]{compass});
+		hunterCompass.give(hunter);
+		verify(inventory, times(1)).addItem(compass);
+	}
+
+	@Test
+	@DisplayName("a full inventory drops the compass at his feet")
+	void fullInventoryDrops() {
+		when(inventory.addItem(compass)).thenReturn(new HashMap<>(Map.of(0, compass)));
+
+		hunterCompass.give(hunter);
+
+		verify(world).dropItemNaturally(any(Location.class), org.mockito.ArgumentMatchers.eq(compass));
+	}
+
+	@Test
+	@DisplayName("remove() empties only the tagged compass slots")
+	void removeOnlyTheCompass() {
+		when(inventory.getContents()).thenReturn(new ItemStack[]{compass, other, compass});
+
+		hunterCompass.remove(hunter);
+
+		verify(inventory).setItem(0, null);
+		verify(inventory).setItem(2, null);
+		verify(inventory, never()).setItem(org.mockito.ArgumentMatchers.eq(1), any());
+	}
+
+	@Test
+	@DisplayName("when a contract ends the compass is removed; EXPIRED and the other endings say so, CAPTURED stays quiet (the capture message already said it)")
+	@SuppressWarnings("unchecked")
+	void endingRemovesTheCompass() {
+		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(contracts).addEndListener(listener.capture());
+		when(inventory.getContents()).thenReturn(new ItemStack[]{compass});
+
+		listener.getValue().accept(contract, Contracts.End.EXPIRED);
+		verify(inventory).setItem(0, null);
+		verify(hunter).sendMessage("CONTRACT_EXPIRED");
+
+		listener.getValue().accept(contract, Contracts.End.ARRESTED);
+		verify(hunter).sendMessage("CONTRACT_ENDED");
+
+		listener.getValue().accept(contract, Contracts.End.CAPTURED);
+		verify(hunter, times(1)).sendMessage("CONTRACT_EXPIRED");
+		verify(hunter, times(1)).sendMessage("CONTRACT_ENDED");
+		verify(inventory, times(3)).setItem(0, null);
+	}
+
+	@Test
+	@DisplayName("a contract ending for an offline hunter does not throw")
+	@SuppressWarnings("unchecked")
+	void endingOfflineHunter() {
+		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(contracts).addEndListener(listener.capture());
+		onlineMap.remove(hunterId);
+
+		listener.getValue().accept(contract, Contracts.End.QUIT);
+
+		verify(hunter, never()).sendMessage(any(String.class));
+	}
+
+	@Test
+	@DisplayName("judge-fix r1 B2: the end line is filled with the target's name as 'player'")
+	@SuppressWarnings("unchecked")
+	void endingNamesTheTarget() {
+		when(target.getName()).thenReturn("Steve");
+		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(contracts).addEndListener(listener.capture());
+
+		listener.getValue().accept(contract, Contracts.End.EXPIRED);
+
+		ArgumentCaptor<Map<String, String>> values = ArgumentCaptor.forClass(Map.class);
+		verify(messages).format(org.mockito.ArgumentMatchers.eq(HunterMessages.Key.CONTRACT_EXPIRED), values.capture());
+		assertEquals("Steve", values.getValue().get("player"));
+	}
+
+	@Test
+	@DisplayName("judge-fix r1 M2: when the contract ends the compass stops at the world spawn instead of the old spot")
+	@SuppressWarnings("unchecked")
+	void endingResetsTheCompassTarget() {
+		Location spawn = new Location(world, 1, 70, 1);
+		when(world.getSpawnLocation()).thenReturn(spawn);
+		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(contracts).addEndListener(listener.capture());
+
+		listener.getValue().accept(contract, Contracts.End.CAPTURED);
+
+		verify(hunter).setCompassTarget(spawn);
+	}
+}

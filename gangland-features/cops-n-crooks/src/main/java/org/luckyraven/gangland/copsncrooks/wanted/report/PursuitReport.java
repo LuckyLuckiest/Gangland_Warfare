@@ -50,8 +50,8 @@ public final class PursuitReport {
 	}
 
 	/**
-	 * Header, Ending, Duration, Peak, Cops_Down, Choppers_Down (only when positive), Busts, Cost; {@code heat} is the sum of
-	 * the chase's ledger crimes. Later releases append lines (Clean getaway XP).
+	 * Header, Ending, Duration, Peak, Cops_Down, Choppers_Down (only when positive), Busts, Cost, then Breakers when &gt; 0
+	 * (always last); {@code heat} is the sum of the chase's ledger crimes. Later releases append lines (Clean getaway XP).
 	 */
 	public static List<String> lines(ChaseArc arc, WantedCause cause, @Nullable ArrestOrigin origin, double heat,
 	                                 PursuitReportSettings settings, WantedMessages messages, long now) {
@@ -73,6 +73,11 @@ public final class PursuitReport {
 		lines.add(messages.format(Key.REPORT_BUSTS, Map.of("count", String.valueOf(arc.busts()))));
 		lines.add(messages.format(Key.REPORT_COST, Map.of("money_symbol", Settings.getMoneySymbol(), "amount",
 		                                                  String.format(Locale.ROOT, "%,d", Math.round(cost)))));
+
+		// 0.22.0 breakers: always the last line, only when one was fired
+		if (arc.breakers() > 0) {
+			lines.add(messages.format(Key.REPORT_BREAKERS, Map.of("count", String.valueOf(arc.breakers()))));
+		}
 		return lines;
 	}
 }

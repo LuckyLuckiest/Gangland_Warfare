@@ -506,6 +506,7 @@ Errors:
       User_Set_Bounty: "You didn't set a bounty for this player."
       No_Bounty_Self: "You don't have a bounty to pay off."
       Pay_No_Money: "You need &c%money_symbol%%amount%&7 to pay off your bounty."
+      Self_Target: "You can't put a bounty on yourself."
    Waypoint:
       Invalid: "Invalid waypoint."
       Not_Selected: "No selected waypoint found."
@@ -686,6 +687,14 @@ Signs:
    Created: 'Sign created successfully!'
    Creation_Failed: 'Invalid sign: %reason%'
    Invalid: 'Invalid sign!'
+   Poster:
+      # Title of the wanted-poster board (the bounty poster sign's menu).
+      Title: '&4Wanted'
+      Opened: '&aOpened bounty poster!'
+   Bounty:
+      # Title of the bounty view board.
+      View_Title: '&c&lBounties'
+      View_Opened: '&aOpened bounty view!'
    Bulk:
       Confirm_Expired: 'Bulk confirmation expired - please try again.'
       Confirm_Request: 'Bulk action: &f%quantity%x %content% &7for &a%money_symbol%%price% &7- Shift-click the sign again within &f%time%s &7to confirm.'

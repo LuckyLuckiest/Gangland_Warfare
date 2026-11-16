@@ -13,3 +13,6 @@ Hotwire_Progress: "&eHotwiring... &f%seconds%s"
 Hotwire_Done: "&aThe engine roars to life."
 Hotwire_Cancel: "&cYou gave up hotwiring."
 Hotwire_No_Lockpick: "&cYou need your lockpick for that."
+
+# Car spike strips
+Car_Tyres_Shredded: "&cYour tyres are shredded! &7Pick the car up to fit new ones."

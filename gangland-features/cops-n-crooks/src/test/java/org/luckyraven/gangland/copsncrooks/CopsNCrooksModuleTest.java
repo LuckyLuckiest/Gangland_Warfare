@@ -10,6 +10,9 @@ import org.luckyraven.gangland.copsncrooks.config.ChopperModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksFileConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
+import org.luckyraven.gangland.copsncrooks.config.HunterModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TempBlocksModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.RoadblockModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.EvasionModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.HeatModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GetawayModuleConfig;
@@ -23,6 +26,12 @@ import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.GangHeatModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.PayrollModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.BreakerModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.OverwatchModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SightModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerModuleConfig;
@@ -55,7 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CopsNCrooksModuleTest {
 
 	@Test
-	@DisplayName("configure registers the twenty-eight configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.23.0 chopper, k9 and mounted) and the three packages")
+	@DisplayName("configure registers the thirty-seven configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.22.0 record to roadblocks, 0.23.0 chopper, k9 and mounted) and the three packages")
 	void configure_declaresConfigsAndPackages() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -70,7 +79,10 @@ class CopsNCrooksModuleTest {
 				WitnessModuleConfig.class, DisguiseModuleConfig.class, PatrolModuleConfig.class,
 				TrackerModuleConfig.class, ScannerModuleConfig.class, SightModuleConfig.class,
 				OverwatchModuleConfig.class, ScannerMapModuleConfig.class,
-				BagModuleConfig.class, LookoutModuleConfig.class,
+				BagModuleConfig.class, LookoutModuleConfig.class, RecordModuleConfig.class,
+				JailModuleConfig.class, TransportModuleConfig.class, GangHeatModuleConfig.class,
+				PayrollModuleConfig.class, BreakerModuleConfig.class,
+				HunterModuleConfig.class, TempBlocksModuleConfig.class, RoadblockModuleConfig.class,
 				ChopperModuleConfig.class, K9ModuleConfig.class, MountedModuleConfig.class),
 					registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());

@@ -110,5 +110,37 @@
 	"cop_setup_link": {
 		"usage": "/glw cop setup link <stationId> <jailId|none>",
 		"description": "Sets the jail a station books arrests into."
+	},
+	"record": {
+		"usage": "/glw record [player]",
+		"description": "Shows your criminal record: crimes and bounty per district."
+	},
+	"record_pay": {
+		"usage": "/glw record pay [district]",
+		"description": "Pays off your district bounty at a police station."
+	},
+	"bail": {
+		"usage": "/glw bail <player>",
+		"description": "Pays the bail of a jailed player."
+	},
+	"jail_volume": {
+		"usage": "/glw jail volume <jailId> <part>",
+		"description": "Saves your setup-wand selection as a part of the jail."
+	},
+	"hunter": {
+		"usage": "/glw hunter",
+		"description": "Bounty hunter commands."
+	},
+	"hunter_send": {
+		"usage": "/glw hunter send <player>",
+		"description": "Sends a bounty hunter posse after a player now (admin test)."
+	},
+	"hunter_license": {
+		"usage": "/glw hunter license",
+		"description": "Buys a bounty hunter licence or shows when yours expires."
+	},
+	"hunter_contracts": {
+		"usage": "/glw hunter contracts",
+		"description": "Lists the bounty contracts you can take."
 	}
 }

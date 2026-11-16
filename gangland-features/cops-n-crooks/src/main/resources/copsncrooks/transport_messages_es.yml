@@ -1,0 +1,14 @@
+# File: transport_messages_es.yml
+#
+# Los textos del traslado de presos en español. Se usa cuando Settings.Language es "es". Una clave que falte aquí se lee
+# de transport_messages.yml. Los códigos de color & funcionan. Los marcadores %entre signos de porcentaje% los rellena el plugin.
+#
+
+# Placeholders: %station%
+Prisoner_Title: "&7Te llevan a &f%station%&7. Quédate con el oficial."
+# Placeholders: %player%, %station%, %x%, %z%
+Alert: "&c%player% &7es llevado a &f%station% &7- cerca de &f%x%, %z%"
+# Placeholders: none
+Rescued: "&aEl escolta cayó. ¡Eres libre!"
+# Placeholders: %station%
+Arrived: "&cHas llegado a &f%station%&c."

@@ -20,6 +20,13 @@ import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.GangHeatModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.PayrollModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.BreakerModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.HunterModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.EvasionModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.GetawayModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.HeatModuleConfig;
@@ -29,6 +36,8 @@ import org.luckyraven.gangland.copsncrooks.config.RegistryModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.RescueModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.StandoffModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SurrenderModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.TempBlocksModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.RoadblockModuleConfig;
 import org.luckyraven.keystone.diagnostics.Diagnostics;
 import org.luckyraven.keystone.diagnostics.Fault;
 import org.luckyraven.keystone.module.KeystoneModule;
@@ -84,6 +93,17 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(ScannerMapModuleConfig.class)
 		         .configuration(BagModuleConfig.class)
 		         .configuration(LookoutModuleConfig.class)
+		         // 0.22.0 fnd
+		         .configuration(RecordModuleConfig.class)
+		         .configuration(JailModuleConfig.class)
+		         .configuration(TransportModuleConfig.class)
+		         .configuration(GangHeatModuleConfig.class)
+		         .configuration(PayrollModuleConfig.class)
+		         .configuration(BreakerModuleConfig.class)
+		         // 0.22.0 hunters
+		         .configuration(HunterModuleConfig.class)
+		         .configuration(TempBlocksModuleConfig.class) // 0.22.0 tempblocks
+		         .configuration(RoadblockModuleConfig.class) // 0.22.0 roadblocks
 		         .configuration(ChopperModuleConfig.class) // 0.23.0 chopper
 		         .configuration(K9ModuleConfig.class)
 		         .configuration(MountedModuleConfig.class) // 0.23.0 mounted

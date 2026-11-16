@@ -34,10 +34,20 @@ public class CopsNCrooksYamlConfig {
 	 * admin setup wand's item, outline and messages. commands (0.16.1): the replies of the /glw cop, /glw jail and
 	 * /glw cuff commands; commands_es is the Spanish variant, picked by Settings.getLanguagePicked() like
 	 * cop_radio_messages_es.
+	 * 0.22.0 fnd: header-only stubs registered at the end of FILES: record, record_messages(_es), jail,
+	 * jail_messages(_es), transport, transport_messages(_es), gang_heat, gang_heat_messages(_es), breakers.
 	 */
 	static final String[] FILES = {"cops", "cop_roles", "cop_radio_messages", "cop_radio_messages_es", "wanted",
 	                               "wanted_messages", "wanted_messages_es", "detainment", "setup", "commands",
-	                               "commands_es"};
+	                               "commands_es",
+	                               // 0.22.0 fnd
+	                               "record", "record_messages", "record_messages_es", "jail", "jail_messages",
+	                               "jail_messages_es", "transport", "transport_messages", "transport_messages_es",
+	                               "gang_heat", "gang_heat_messages", "gang_heat_messages_es", "breakers",
+	                               // 0.22.0 hunters: bounty-hunter posse tuning and text; hunter_messages_es is the Spanish variant
+	                               "hunters", "hunter_messages", "hunter_messages_es",
+	                               // 0.22.0 roadblocks: barrier and spike-strip tuning; appended last (D-22-65)
+	                               "roadblocks"};
 
 	private final JavaPlugin plugin;
 

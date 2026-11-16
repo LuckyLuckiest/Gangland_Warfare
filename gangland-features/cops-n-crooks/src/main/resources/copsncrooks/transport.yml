@@ -1,0 +1,25 @@
+#   +------------------------------------------------------+   #
+# |                   File: transport.yml                    | #
+#   +------------------------------------------------------+   #
+#
+# Escorted prisoner transport: a cuffed prisoner is walked to the station jail by a transport officer with escort
+# cops, instead of the 20 second countdown. Off = the countdown.
+
+Transport:
+   # Escorted transport to the station jail. Off = the 20 second countdown.
+   Enabled: true
+   # Escort cops beside the transport officer. Their own cap, not counted in Max_Per_Player. 0 to 8; a bigger value
+   # is read as 8.
+   Escort_Size: 2
+   # The prisoner is pulled back next to the officer once he drifts farther than this many blocks.
+   Leash_Distance: 4.0
+   # Farthest station with a jail a transport will walk to. A station farther away means the countdown.
+   Max_Distance: 300.0
+   # A transport that has not arrived by then commits the prisoner at once.
+   Max_Seconds: 180
+   # Tell the prisoner's gang mates and allies where he is being taken.
+   Alert:
+      # Send the alert at the start of a transport and then again every Interval_Seconds.
+      Enabled: true
+      # How often the alert repeats while the transport runs.
+      Interval_Seconds: 10

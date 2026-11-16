@@ -6,19 +6,20 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.color.Color;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.handler.AspectBasedSignHandler;
+import org.luckyraven.keystone.sign.handler.SignHandler;
+import org.luckyraven.keystone.sign.model.SignFormat;
+import org.luckyraven.keystone.sign.model.SignLineFormat;
+import org.luckyraven.keystone.sign.parser.SignParser;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.type.Sign;
+import org.luckyraven.keystone.sign.validation.SignValidator;
 import org.luckyraven.gangland.core.user.UserManager;
-import org.luckyraven.gangland.sign.SignType;
 import org.luckyraven.gangland.sign.aspect.BountyAspect;
-import org.luckyraven.gangland.sign.aspect.SignAspect;
-import org.luckyraven.gangland.sign.handler.AspectBasedSignHandler;
-import org.luckyraven.gangland.sign.handler.SignHandler;
-import org.luckyraven.gangland.sign.model.SignFormat;
-import org.luckyraven.gangland.sign.model.SignLineFormat;
 import org.luckyraven.gangland.sign.parser.BountyParser;
-import org.luckyraven.gangland.sign.parser.SignParser;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
 import org.luckyraven.gangland.sign.validation.BountySignValidator;
-import org.luckyraven.gangland.sign.validation.SignValidator;
 
 import java.util.List;
 import java.util.Locale;
@@ -84,7 +85,8 @@ public class BountySign implements Sign {
 	public enum BountyType {
 		VIEW,
 		PAY,
-		CLEAR;
+		CLEAR,
+		POSTER;
 	}
 
 }

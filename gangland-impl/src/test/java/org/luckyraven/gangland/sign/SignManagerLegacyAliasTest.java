@@ -9,13 +9,13 @@ import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
-import org.luckyraven.gangland.sign.registry.SignFormatRegistry;
-import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
-import org.luckyraven.gangland.sign.service.SignFormatterService;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.registry.SignFormatRegistry;
+import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
+import org.luckyraven.keystone.sign.service.SignFormatterService;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
@@ -45,7 +45,7 @@ class SignManagerLegacyAliasTest {
 	private SignManager buildManager(String weaponBuyAlias) {
 		DependencyContainer container = new DependencyContainer();
 		SignFormatRegistry  formatRegistry  = new SignFormatRegistry();
-		SignInteraction     signInteraction = new SignInteraction("glw", new SignTypeRegistry(),
+		SignInteraction     signInteraction = new SignInteraction("glw", "gangland.sign.create", "gangland.sign.break", new SignTypeRegistry("Gangland_Warfare"),
 		                                                         new SignFormatterService(formatRegistry),
 		                                                         mock(SignInformation.class));
 
@@ -56,7 +56,7 @@ class SignManagerLegacyAliasTest {
 		                                                               "item-buy:ammo", "item-sell:ammo",
 		                                                               "item-buy:wearable", "item-sell:wearable");
 
-		return new SignManager(mock(Gangland.class), "glw", new SignTypeRegistry(), signInteraction,
+		return new SignManager(mock(Gangland.class), "glw", new SignTypeRegistry("Gangland_Warfare"), signInteraction,
 		                       mock(UniqueItemAddon.class), mock(ItemSerializerRegistry.class),
 		                       mock(ItemParser.class), onlineUsers, offlineUsers, container, legacySignRewriter,
 		                       mock(WantedStars.class),

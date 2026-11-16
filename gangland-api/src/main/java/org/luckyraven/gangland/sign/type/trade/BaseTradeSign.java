@@ -4,10 +4,10 @@ import org.bukkit.inventory.ItemStack;
 import org.luckyraven.gangland.item.ItemKind;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
 import org.luckyraven.gangland.item.unique.UniqueItem;
-import org.luckyraven.gangland.sign.type.Sign;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
 import org.luckyraven.keystone.item.spi.ItemDefinitions;
+import org.luckyraven.keystone.sign.type.Sign;
 
 public abstract class BaseTradeSign implements Sign {
 

@@ -45,3 +45,5 @@ Crimes:
 Pursuit_Report:
    # Cuántos helicópteros policiales cayeron; %count% es cuántos
    Choppers_Down: "&7Helicópteros derribados: &f%count%"
+   # Derrumbes que provocaste en la persecución; %count% es cuántos
+   Breakers: "&7Derrumbes: &f%count%"

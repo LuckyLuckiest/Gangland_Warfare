@@ -19,11 +19,23 @@ Slots:
       Name: "&5&lActive Bounties"
       Lore:
          - "&7Open contracts"
+      OnClick:
+         Inventory: phone_bounty_list
    23:
       Item: PAPER
       Name: "&e&lWanted List"
       Lore:
          - "&7Players with hits on them"
+      OnClick:
+         Inventory: phone_wanted_list
+   25:
+      Item: COMPASS
+      Name: "&6&lContracts"
+      Lore:
+         - "&7Bounty hunter contracts"
+         - "&8Needs a licence: /glw hunter license"
+      OnClick:
+         Command: "/glw hunter contracts"
    40:
       Item: EMERALD
       Name: "&a&lPlace Bounty"

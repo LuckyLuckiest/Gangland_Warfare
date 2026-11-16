@@ -1,0 +1,14 @@
+# File: gang_heat_messages.yml
+# Player-facing text for gang heat.
+# The chat lines of gang heat. %turf% is the turf name. & colour codes work.
+
+# Said to the gang when its turf starts to draw the cops' attention
+Heat_Warning: "The cops are watching %turf%."
+# Said to the gang when a police raid on its turf begins
+Raid_Start: "Police raid on %turf%!"
+# Said to the gang when a member is jailed during a raid: the turf pays no income for a while
+Raid_Lost: "A member was jailed on %turf%, so the turf pays no income for a while."
+# Said to the gang when it holds its turf through the raid
+Raid_Survived: "The gang held %turf% through the raid!"
+# Said to the gang when the police give up the raid
+Raid_Lapsed: "The police gave up the raid on %turf%."
