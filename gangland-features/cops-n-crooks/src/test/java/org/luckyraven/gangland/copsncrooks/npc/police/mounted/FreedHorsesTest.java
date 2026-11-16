@@ -118,7 +118,7 @@ class FreedHorsesTest {
 	@Test
 	@DisplayName("Free_Horse_Seconds is read from Cops.Mounted: 30 s expires at 30 s")
 	void expiryFollowsSettings() {
-		fx.settings.set(new MountedSettings(true, 2, 1.6, 0.25, 30));
+		fx.settings.set(new MountedSettings(true, 2, 1.6, 0.25, 30, 24.0));
 		Horse free = fx.knockOffByDeath();
 		fx.sweep();
 		fx.advanceSeconds(29);

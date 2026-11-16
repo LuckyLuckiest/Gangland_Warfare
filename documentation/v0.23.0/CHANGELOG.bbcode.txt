@@ -33,7 +33,8 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Police horses[/B] come from wanted level 2 in open country (sky visible and no turf claim). A group cop rides a horse at speed 1.6 while pursuing or in combat.
 [*][B]Knock-off.[/B] A player's hit can knock the rider off (25% chance). A rider who dies or goes down frees the horse.
 [*][B]Free horses.[/B] A freed horse nobody takes is removed after 120 seconds. A player who rides it off commits [ICODE]Horse_Theft[/ICODE] (60 heat).
-[*][B]Dismounting.[/B] A mounted cop who is cuffing, guarding, posted, warning, on patrol or in overwatch dismounts on foot and stays on foot. A cop is never a mounted cop and a dog handler at once.
+[*][B]Dismounting.[/B] A mounted cop who is cuffing, guarding, posted, warning, on patrol or in overwatch dismounts on foot. His horse stays on that spot and waits. When he chases again he walks back, mounts and rides on. A cop is never a mounted cop and a dog handler at once.
+[*][B]Remount radius.[/B] [ICODE]Cops.Mounted.Remount_Radius[/ICODE] (default 24, range 0 to 64) is how far a cop walks back to his waiting horse. Inside it he remounts when he chases again or heads home. Outside it the horse keeps waiting during a chase, and when he heads home it is removed for good. At 0 he never remounts: the horse still waits through the chase and is removed when he heads home.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Changed[/B][/SIZE]

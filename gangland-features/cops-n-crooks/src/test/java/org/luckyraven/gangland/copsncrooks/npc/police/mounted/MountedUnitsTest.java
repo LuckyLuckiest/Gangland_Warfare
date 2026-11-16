@@ -166,7 +166,7 @@ class MountedUnitsTest {
 	@Test
 	@DisplayName("notQualified_disabled: Cops.Mounted.Enabled false converts nobody")
 	void notQualified_disabled() {
-		fx.settings.set(new MountedSettings(false, 2, 1.6, 0.25, 120));
+		fx.settings.set(new MountedSettings(false, 2, 1.6, 0.25, 120, 24.0));
 		fx.tick();
 		assertEquals(0, fx.factoryCalls);
 	}
@@ -313,7 +313,7 @@ class MountedUnitsTest {
 	}
 
 	@Test
-	@DisplayName("a rider who leaves the chase for CUFFING, GUARDING or POSTED is put on foot: dismounted, horse destroyed, no free horse, one state=dismounted line (judge r1)")
+	@DisplayName("a rider who leaves the chase for CUFFING, GUARDING or POSTED is put on foot: dismounted, his horse NOT destroyed but left waiting (owner ruling C-81, replaces 'horse destroyed'), no free horse, one state=dismounted line (judge r1)")
 	void nonChaseState_riderDismountsOnFoot() {
 		for (CopState state : new CopState[]{CopState.CUFFING, CopState.GUARDING, CopState.POSTED}) {
 			tearDown();
@@ -325,7 +325,9 @@ class MountedUnitsTest {
 			fx.tick();
 			assertTrue(fx.dismounted.contains(rider.getNpc()), state + ": dismounted");
 			verify(rider).setMounted(false);
-			verify(horse).destroy();
+			// C-81: was verify(horse).destroy(); the horse now stays where the cop got off and stands still
+			verify(horse, never()).destroy();
+			verify(horse).stopNavigation();
 			verify(horse, never()).navigateTo(any(Location.class));
 			verify(horse, never()).pursue(any(), any(), org.mockito.ArgumentMatchers.anyDouble());
 			assertTrue(fx.freed.isEmpty(), state + ": no free horse");
@@ -495,13 +497,13 @@ class MountedUnitsTest {
 	@DisplayName("the chance is read from Cops.Mounted: 0 never knocks (not even a 0.0 roll), 1 always does")
 	void knockOff_chanceFromSettings() {
 		MountedFixture never = new MountedFixture();
-		never.settings.set(new MountedSettings(true, 2, 1.6, 0.0, 120));
+		never.settings.set(new MountedSettings(true, 2, 1.6, 0.0, 120, 24.0));
 		never.mounted();
 		never.roll.set(0.0);
 		never.units.onRiderHit(never.rider(), never.target);
 		assertTrue(never.dismounted.isEmpty());
 		MountedFixture always = new MountedFixture();
-		always.settings.set(new MountedSettings(true, 2, 1.6, 1.0, 120));
+		always.settings.set(new MountedSettings(true, 2, 1.6, 1.0, 120, 24.0));
 		always.mounted();
 		always.roll.set(0.999);
 		always.units.onRiderHit(always.rider(), always.target);
