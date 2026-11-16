@@ -87,9 +87,9 @@ public class MountedUnits {
 	private       boolean            disabled;
 	private       boolean            started;
 
-	/** A rider and his carrier; {@code progressAt}/{@code progressPos} are the stall baseline. */
+	/** A rider and his carrier; {@code progressAt}/{@code progressPos} are the stall baseline; {@code waiting[0]}: rider off, horse stands. */
 	private record Mount(CopNpc rider, CopHorse horse, CopGroup group, UUID targetId, String targetName, int copId,
-	                     int horseId, long[] progressAt, double[] progressPos) {
+	                     int horseId, long[] progressAt, double[] progressPos, boolean[] waiting) {
 
 	}
 
@@ -217,7 +217,7 @@ public class MountedUnits {
 		int copId = cop.getNpc().getId(), horseId = horseNpc.getId();
 		mounts.put(cop, new Mount(cop, horse, group, target.getUniqueId(), target.getName(), copId, horseId,
 		                          new long[]{clock.getAsLong()},
-		                          new double[]{stood.getX(), stood.getY(), stood.getZ()}));
+		                          new double[]{stood.getX(), stood.getY(), stood.getZ()}, new boolean[1]));
 		logState(target.getName(), copId, horseId, "mounted", at);
 	}
 
@@ -256,11 +256,10 @@ public class MountedUnits {
 			end(m);
 			return false;
 		}
+		if (m.waiting()[0]) return false;
 		CopState state = m.rider().getCurrentState();
 		if (state != CopState.PURSUING && state != CopState.COMBAT && state != CopState.RETURNING && state != CopState.IDLE) {
-			Location at = bodyLocation(m);
-			end(m);
-			if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "dismounted", at);
+			getOff(m);
 			return false;
 		}
 		if (stalled(m)) {
@@ -314,11 +313,23 @@ public class MountedUnits {
 		rider.pauseNavigation();
 	}
 
-	/** Rider dismounted, horse NPC destroyed, cop back on foot; no free horse. */
-	private void end(Mount m) {
-		mounts.remove(m.rider());
+	/** The rider gets off and the horse waits where it stands (C-81); runs once, {@link #step} skips a waiting mount. */
+	private void getOff(Mount m) {
+		Location at = bodyLocation(m);
+		m.waiting()[0] = true;
 		dismounter.accept(m.rider().getNpc());
 		m.rider().setMounted(false);
+		m.horse().stopNavigation();
+		if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "dismounted", at);
+	}
+
+	/** Mount over, horse NPC destroyed, cop on foot (a waiting rider is already off); no free horse. */
+	private void end(Mount m) {
+		mounts.remove(m.rider());
+		if (!m.waiting()[0]) {
+			dismounter.accept(m.rider().getNpc());
+			m.rider().setMounted(false);
+		}
 		m.horse().destroy();
 	}
 
@@ -331,10 +342,11 @@ public class MountedUnits {
 
 	/** The rider is off: his carrier is destroyed and, in a world, a tamed saddled vanilla horse stands where it was. */
 	private void knockOff(Mount m) {
-		Location at = bodyLocation(m);
+		Location at     = bodyLocation(m);
+		boolean  waited = m.waiting()[0];
 		end(m);
 		if (at == null) return;
-		logState(m.targetName(), m.copId(), m.horseId(), "knocked", at);
+		if (!waited) logState(m.targetName(), m.copId(), m.horseId(), "knocked", at);
 		World world = at.getWorld();
 		if (world == null) return;
 		// spawnEntity, never spawn(.., Consumer): T-71
@@ -349,7 +361,7 @@ public class MountedUnits {
 	/** {@code CopManager.addCopAttackedHook}: a player hit a cop; a rider is knocked off at {@code Knock_Off_Chance}. */
 	public void onRiderHit(CopNpc cop, Player attacker) {
 		Mount m = mounts.get(cop);
-		if (m != null && rng.getAsDouble() < settings().knockOffChance()) knockOff(m);
+		if (m != null && !m.waiting()[0] && rng.getAsDouble() < settings().knockOffChance()) knockOff(m);
 	}
 
 	/**
