@@ -730,6 +730,32 @@ class ChopperControllerTest {
 		}
 
 		@Test
+		@DisplayName("0.22.0 x 0.23.0 item 3: a bounty hunter NPC shooter never counts, by hit or by shot; a player hunter does")
+		void bountyHunterNpc_ignored_playerHunterCounted() {
+			FakeBody body = overhead();
+			tick();
+			Player hunterNpc = mock(Player.class);
+			when(hunterNpc.getUniqueId()).thenReturn(UUID.randomUUID());
+			when(hunterNpc.getName()).thenReturn("Hunter");
+			npcSupport.when(() -> NpcSupport.isNpc(hunterNpc)).thenReturn(true);
+			body.hit = OptionalDouble.of(10.0);
+
+			for (int i = 0; i < 20; i++) {
+				controller.onHit(hunterNpc, body.id);
+			}
+			controller.onShot(hunterNpc, eye, new Vector(1, 0, 0));
+
+			assertEquals(0, body.crashCalls);
+			assertEquals(0, countLines("hit by=Hunter"));
+
+			controller.onHit(shooter, body.id);
+
+			assertEquals(1, countLines("hit by=Shooter hp=14"), lines.toString());
+			verify(crimeService, never()).commit(any(), anyString(), any(Location.class), anyBoolean(),
+			                                     org.mockito.ArgumentMatchers.anyInt());
+		}
+
+		@Test
 		@DisplayName("a hit on an unknown body is ignored")
 		void unknownBody_ignored() {
 			overhead();
@@ -1014,6 +1040,28 @@ class ChopperControllerTest {
 
 			assertEquals(1, body.removeCalls);
 			verify(player).setGlowing(false);
+		}
+
+		@org.junit.jupiter.params.ParameterizedTest
+		@org.junit.jupiter.params.provider.ValueSource(strings = {"jail intake", "prisoner transport start", "bail",
+		                                                         "licence or hunter capture"})
+		@DisplayName("0.22.0 x 0.23.0 item 2: whichever 0.22.0 path ends the chase, the sweep (and a group-less AI tick) removes the bodies and the owned glow within one second")
+		void sweep_everyChaseEndPath(String path) {
+			FakeBody body = overhead();
+			tick();
+			when(copManager.groupOf(playerId)).thenReturn(null);
+
+			controller.sweep();
+
+			assertEquals(1, body.removeCalls, path);
+			verify(player).setGlowing(false);
+
+			FakeBody second = overhead();
+			when(copManager.groupOf(playerId)).thenReturn(group);
+			tick();
+			controller.tick(player, null);
+
+			assertEquals(1, second.removeCalls, path + ": a group-less tick stands the chopper down");
 		}
 
 		@Test

@@ -90,6 +90,39 @@ class CopManagerFanOutTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 x 0.23.0 item 1: a TRANSPORTING escort or driver is never pulled to COMBAT, even listed in the chase group with the same target")
+	void transportingEscort_neverPulledToCombat() {
+		CopNpc pursuing = cop(CopState.PURSUING);
+		CopNpc escort   = cop(CopState.TRANSPORTING);
+
+		fx.manager.fanOutToAttack(group, spot);
+
+		assertEquals(CopState.COMBAT, pursuing.getCurrentState());
+		assertEquals(CopState.TRANSPORTING, escort.getCurrentState());
+		assertFalse(escort.isCombatForced());
+		verify(escort, never()).transitionTo(any());
+	}
+
+	@Test
+	@DisplayName("0.22.0 x 0.23.0 item 1: roadblock staff (POSTED, no chase target) and a fresh escort outside the group are never touched")
+	void roadblockStaffAndOutsideEscort_untouched() {
+		CopNpc pursuing = cop(CopState.PURSUING);
+		CopNpc posted   = cop(CopState.POSTED, null);
+		CopNpc outside  = fx.cop(CopState.TRANSPORTING, 7, 7);
+		outside.setTargetPlayerId(targetId);
+
+		fx.manager.fanOutToAttack(group, spot);
+
+		assertEquals(CopState.COMBAT, pursuing.getCurrentState());
+		assertEquals(CopState.POSTED, posted.getCurrentState());
+		assertFalse(posted.isCombatForced());
+		assertEquals(CopState.TRANSPORTING, outside.getCurrentState());
+		assertFalse(outside.isCombatForced());
+		verify(posted, never()).transitionTo(any());
+		verify(outside, never()).transitionTo(any());
+	}
+
+	@Test
 	@DisplayName("the target joins the combat alerts, so arrivals spawn combat-forced")
 	void setsCombatAlert() {
 		cop(CopState.PURSUING);

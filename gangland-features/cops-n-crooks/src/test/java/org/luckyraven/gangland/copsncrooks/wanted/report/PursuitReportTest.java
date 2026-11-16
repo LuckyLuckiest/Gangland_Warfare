@@ -213,6 +213,26 @@ class PursuitReportTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 x 0.23.0 item 5 (C-80): breakers and a downed chopper together -> Cops down, Choppers, Cuffed, Cost, Breakers last (9 lines)")
+	void breakersAndChoppers_councilOrder() {
+		ChaseArc arc = startChase(4);
+		arcs.copDown(id);
+		arcs.chopperDown(id);
+		arcs.bust(id);
+		arcs.breaker(id);
+
+		List<String> lines = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                         messages, arcs.now());
+
+		assertEquals(9, lines.size(), lines.toString());
+		assertTrue(plain(lines.get(4)).contains("Cops down"), lines.get(4));
+		assertEquals("Choppers downed: 1", plain(lines.get(5)));
+		assertTrue(plain(lines.get(6)).contains("cuffed"), lines.get(6));
+		assertTrue(plain(lines.get(7)).startsWith("Cost"), lines.get(7));
+		assertTrue(plain(lines.get(8)).contains("Breakers") && plain(lines.get(8)).endsWith("1"), lines.get(8));
+	}
+
+	@Test
 	@DisplayName("0.22.0 breakers: Cops down, Cuffed and Cost keep their positions when the Breakers line is present")
 	void breakerLineKeepsTheOtherPositions() {
 		ChaseArc arc = startChase(4);
