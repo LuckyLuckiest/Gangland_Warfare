@@ -323,6 +323,31 @@ class MountedStayTest {
 	}
 
 	@Test
+	@DisplayName("remount_combat_farTarget: COMBAT with the target 28 blocks from him is a chase too: he walks back, mounts, one state=remounted line")
+	void remount_combat_farTarget() {
+		CopHorse horse = waitingChase(2, 30);
+		fx.setState(fx.rider(), CopState.COMBAT);
+		tickUntilRemounted();
+		assertEquals(1, logged("remounted"), log.lines.toString());
+		assertEquals(2, fx.mountCalls.size());
+		verify(horse, never()).destroy();
+	}
+
+	@Test
+	@DisplayName("remount_mountBoundary: the mounter is called at exactly 3.0 blocks from the horse (not farther than 3.0), at 3.5 he only walks")
+	void remount_mountBoundary() {
+		CopHorse horse = waitingChase(3.5, 30);
+		fx.tick();
+		verify(fx.rider()).navigateTo(horseSpot());
+		assertEquals(1, fx.mountCalls.size(), "3.5 blocks: still walking");
+		fx.copPos.get(fx.rider())[0] = 3.0;
+		fx.tick();
+		assertEquals(2, fx.mountCalls.size(), "3.0 blocks: the mounter is called");
+		assertTrue(fx.rider().isMounted());
+		verify(horse, never()).destroy();
+	}
+
+	@Test
 	@DisplayName("remount_targetInOtherWorld: the target stands in another world -> the fight check is passed even at 5 blocks, he walks back (no distance across worlds, no crash)")
 	void remount_targetInOtherWorld() {
 		waitingChase(10, 15);
@@ -394,6 +419,27 @@ class MountedStayTest {
 		fx.tick();
 		verify(fx.rider(), never()).navigateTo(any(Location.class));
 		noRemountHappened(horse);
+	}
+
+	@Test
+	@DisplayName("remount_handlerHeadingHome: a dog handler who is RETURNING or IDLE, horse in range, is never remounted either (C-77): no walk back, no mount, the horse keeps waiting")
+	void remount_handlerHeadingHome_noRemount() {
+		for (CopState state : new CopState[]{CopState.RETURNING, CopState.IDLE}) {
+			tearDown();
+			setUp();
+			CopHorse horse = getOff(CopState.CUFFING);
+			fx.copPos.get(fx.rider())[0] = 2;
+			fx.handlers.add(fx.rider());
+			fx.setState(fx.rider(), state);
+			fx.tick();
+			fx.tick();
+			verify(fx.rider(), never()).navigateTo(any(Location.class));
+			assertEquals(1, fx.mountCalls.size(), state + ": the mounter was called for the first mount only");
+			assertFalse(fx.rider().isMounted(), state.name());
+			assertEquals(0, logged("remounted"), state + " " + log.lines);
+			verify(horse, never()).destroy();
+			tearDown();
+		}
 	}
 
 	@Test
@@ -660,6 +706,34 @@ class MountedStayTest {
 		assertEquals(1, fx.factoryCalls, "and gets no second horse");
 		verify(horse, times(1)).destroy();
 		assertFalse(rider.isMounted());
+	}
+
+	@Test
+	@DisplayName("getOffAgain_afterRemount: the owner's loop - remounted, gets off again, the horse waits again, he remounts again: 2 get-offs, 2 remounts, the horse is never destroyed, no second horse")
+	void getOffAgain_afterRemount() {
+		CopHorse horse = waitingChase(2, 30);
+		CopNpc   rider = fx.rider();
+		tickUntilRemounted();
+		assertEquals(1, logged("remounted"), log.lines.toString());
+
+		fx.setState(rider, CopState.CUFFING);
+		fx.tick();
+		assertEquals(2, fx.dismounted.size(), "got off again: " + log.lines);
+		assertFalse(rider.isMounted());
+		verify(horse, never()).destroy();
+		assertEquals(2, logged("dismounted"), log.lines.toString());
+
+		fx.tick();
+		fx.tick();
+		assertEquals(2, fx.dismounted.size(), "once per get-off, not every tick");
+
+		fx.setState(rider, CopState.PURSUING);
+		tickUntilRemounted();
+		assertEquals(2, logged("remounted"), log.lines.toString());
+		assertEquals(3, fx.mountCalls.size());
+		verify(horse, never()).destroy();
+		assertEquals(1, fx.factoryCalls, "one horse per cop per life");
+		assertTrue(fx.freed.isEmpty());
 	}
 
 	// ── R10: one horse per cop per life ──────────────────────────────────────
