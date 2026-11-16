@@ -14,5 +14,6 @@ public record MountedSettings(boolean enabled, int minLevel, double speed, doubl
 		speed = Math.min(3.0, Math.max(0.1, speed));
 		knockOffChance = Math.min(1.0, Math.max(0.0, knockOffChance));
 		freeHorseSeconds = Math.max(10, freeHorseSeconds);
+		remountRadius = Math.min(64.0, Math.max(0.0, remountRadius));
 	}
 }

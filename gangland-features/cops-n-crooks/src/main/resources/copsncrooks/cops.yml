@@ -1067,3 +1067,5 @@ Cops:
       Knock_Off_Chance: 0.25
       # A freed police horse nobody takes is removed after this many seconds (>= 10).
       Free_Horse_Seconds: 120
+      # How far (blocks) a dismounted cop walks back to his waiting horse; 0 = never remount (max 64).
+      Remount_Radius: 24
