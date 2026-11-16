@@ -1235,11 +1235,30 @@ Debug line: `LOOKOUT <hearer> -> <hunted>`.
 ## Mounted units (0.23.0)
 
 A mounted cop (police horse) dismounts when it leaves the chase for any state other than PURSUING, COMBAT, RETURNING or
-IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. On a CUFFING dismount the horse
-is destroyed, no free horse is left behind, and the cop cuffs on foot. A tier that skips cuffing never enters CUFFING,
-so it stays mounted for that reason.
+IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. A tier that skips cuffing never
+enters CUFFING, so it stays mounted for that reason.
 
-Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`.
+A dismounted horse is not destroyed. It stands still, protected (no damage, not rideable, no stall check), where the cop
+got off, and waits for him. The cop walks back to it and mounts again in two cases:
+
+- **Chase:** the cop is PURSUING or in COMBAT, you are more than 8 blocks from him (or offline or in another world), and
+  the horse is within `Cops.Mounted.Remount_Radius` (default 24) of him. He mounts once he is within 3 blocks of the
+  horse. Within 8 blocks of you he keeps fighting on foot. Outside the radius the horse keeps waiting, with no log line
+  per tick.
+- **Heading home:** the cop is RETURNING or IDLE and the horse is within the radius. He mounts and rides home on it.
+  Outside the radius the horse is given up instead: it is destroyed, no free horse is left, and the cop goes on foot.
+
+`Remount_Radius: 0` never remounts: the horse waits through the chase and is given up when the cop heads home. A cop who
+is a K9 handler (C-77) never remounts.
+
+A cop who dies or is downed while his horse waits frees the horse. It becomes a loose saddled horse at the horse's spot,
+which can be stolen (Horse_Theft) and expires as a free horse does. Any other end of the chase (group changed, target
+offline, rider gone, or shutdown or reload) removes a waiting horse with no free horse. Hitting a cop who is off his
+horse never rolls `Cops.Mounted.Knock_Off_Chance`.
+
+Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
+logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
+the cop dies or is downed while the horse waits.
 
 ## API
 
@@ -1418,7 +1437,7 @@ unchanged except for the new units. The full text to paste is in
 |---|---|
 | `Cops.K9` | `Enabled` (true), `Min_Level` (2), and the timing and fight keys listed under K9 above |
 | `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Hit_Points` (15), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Parts` |
-| `Cops.Mounted` | `Enabled` (true), `Min_Level` (2), `Speed` (1.6), `Knock_Off_Chance` (0.25), `Free_Horse_Seconds` (120) |
+| `Cops.Mounted` | `Enabled` (true), `Min_Level` (2), `Speed` (1.6), `Knock_Off_Chance` (0.25), `Free_Horse_Seconds` (120), `Remount_Radius` (24) |
 | `Cops.Radio.Cooldown_Ticks` | `K9_*` and `Chopper_*` keys (in ticks; 20 per second) |
 | `wanted.yml` `Wanted.Heat.Crimes` | `Horse_Theft` (60), `Chopper_Down` (250) |
 
@@ -1431,4 +1450,4 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
   `CHOPPER <player> hit by=<name> hp=<n>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
-- `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>` (the dismount line is in the mounted section above).
+- `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `dismounted`, `remounted`, `abandoned` or `freed` (see the mounted section above).
