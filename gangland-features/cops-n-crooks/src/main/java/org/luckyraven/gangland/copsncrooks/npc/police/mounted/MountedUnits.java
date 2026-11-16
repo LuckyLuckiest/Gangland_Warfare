@@ -159,6 +159,8 @@ public class MountedUnits {
 				end(m);
 			} else if (step(m)) {
 				drive(m, target);
+			} else if (m.waiting()[0] && mounts.containsKey(m.rider())) {
+				remount(m, target);
 			}
 		}
 		if (group == null || disabled || !target.isOnline()) return;
@@ -321,6 +323,51 @@ public class MountedUnits {
 		m.rider().setMounted(false);
 		m.horse().stopNavigation();
 		if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "dismounted", at);
+	}
+
+	/** A target further than this is worth riding to (exactly this far is not). */
+	private static final double FAR_FROM_TARGET = 8.0;
+	/** The rider mounts when this close to his waiting horse (exactly this close counts). */
+	private static final double MOUNT_REACH     = 3.0;
+
+	/**
+	 * A waiting horse (C-81): chasing, the rider walks back and mounts it when the target is far; heading home he does
+	 * the same, or gives the horse up when it is beyond {@code Remount_Radius}. Never for a dog handler.
+	 */
+	private void remount(Mount m, Player target) {
+		CopNpc   rider = m.rider();
+		CopState state = rider.getCurrentState();
+		boolean  chase = state == CopState.PURSUING || state == CopState.COMBAT;
+		boolean  home  = state == CopState.RETURNING || state == CopState.IDLE;
+		if (!chase && !home) return;
+		LivingEntity riderBody = rider.getEntity(), horseBody = m.horse().getEntity();
+		Location     from      = riderBody != null ? riderBody.getLocation() : null;
+		Location     spot      = horseBody != null ? horseBody.getLocation() : null;
+		double       radius    = settings().remountRadius();
+		boolean sameWorld = from != null && spot != null && from.getWorld() != null
+		                    && Objects.equals(from.getWorld(), spot.getWorld());
+		boolean inRadius  = radius > 0 && sameWorld && from.distance(spot) <= radius;
+		if (home && !inRadius) {
+			Location at = bodyLocation(m);
+			mounts.remove(rider);
+			m.horse().destroy();
+			if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "abandoned", at);
+			return;
+		}
+		if (handlerOf.test(rider) || !inRadius) return;
+		if (chase) {
+			Location at = target.getLocation();
+			if (Objects.equals(at.getWorld(), from.getWorld()) && at.distance(from) <= FAR_FROM_TARGET) return;
+		}
+		if (from.distance(spot) > MOUNT_REACH) {
+			rider.navigateTo(spot);
+			return;
+		}
+		if (!mounter.test(rider.getNpc(), m.horse().getNpc())) return;
+		rider.setMounted(true);
+		m.waiting()[0] = false;
+		resetBaseline(m, spot);
+		logState(m.targetName(), m.copId(), m.horseId(), "remounted", spot);
 	}
 
 	/** Mount over, horse NPC destroyed, cop on foot (a waiting rider is already off); no free horse. */
