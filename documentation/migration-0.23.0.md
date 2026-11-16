@@ -169,6 +169,8 @@ whether or not they are listed, so this only documents them:
       Speed: 1.6
       # Chance (0..1) that a player's hit knocks the rider off.
       Knock_Off_Chance: 0.25
+      # Blocks (0..64) a dismounted cop may be from his waiting horse and still remount it. 0 = never remount.
+      Remount_Radius: 24
       # A freed police horse nobody takes is removed after this many seconds (>= 10).
       Free_Horse_Seconds: 120
 ```
@@ -258,7 +260,10 @@ freed police horse is not saved either, until a player rides it off (it is then 
 - **Shooting down a chopper** is a crime (`Chopper_Down`, 250 heat). **Stealing a police horse** is a crime (`Horse_Theft`,
   60 heat). Killing a police dog is assaulting its handler; it does not book `Kill_Cop`.
 - **Mounted police** come at wanted level 2 in open country (sky visible, no turf claim). A mounted cop who is cuffing,
-  guarding, posted, warning, on patrol or in overwatch dismounts on foot; a dismounted cop is never remounted for that chase.
+  guarding, posted, warning, on patrol or in overwatch dismounts on foot and his horse waits where he got off. He mounts it
+  again while pursuing or in combat within `Remount_Radius` (default 24) blocks of it, or rides it home when he heads home
+  within that radius. Set `Remount_Radius: 0` to never remount: the horse still waits during the chase and is removed when
+  the cop heads home.
 - **Scanner map:** the debug line `SCANNER_MAP` gains `choppers=<n>`, and each live chopper shows as a white pointer.
 - **Chase rundown:** the pursuit report adds a `Choppers downed: n` line only when a chopper went down. The lines are in
   this order: Header, Ending, Duration, Peak, Cops_Down, Choppers_Down, Busts, Cost, and Breakers last (when above zero).
