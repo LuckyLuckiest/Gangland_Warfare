@@ -31,7 +31,8 @@ not paste the new blocks gets the built-in defaults.
 - **Police horses** come from wanted level 2 in open country (sky visible and no turf claim). A group cop rides a horse at speed 1.6 while pursuing or in combat.
 - **Knock-off.** A player's hit can knock the rider off (25% chance). A rider who dies or goes down frees the horse.
 - **Free horses.** A freed horse nobody takes is removed after 120 seconds. A player who rides it off commits `Horse_Theft` (60 heat).
-- **Dismounting.** A mounted cop who is cuffing, guarding, posted, warning, on patrol or in overwatch dismounts on foot and stays on foot. A cop is never a mounted cop and a dog handler at once.
+- **Dismounting.** A mounted cop who is cuffing, guarding, posted, warning, on patrol or in overwatch dismounts on foot. His horse stays on that spot and waits. When he chases again he walks back, mounts and rides on. A cop is never a mounted cop and a dog handler at once.
+- **Remount radius.** `Cops.Mounted.Remount_Radius` (default 24, range 0 to 64) is how far a cop walks back to his waiting horse. Inside it he remounts when he chases again or heads home. Outside it the horse keeps waiting during a chase, and when he heads home it is removed for good. At 0 he never remounts: the horse still waits through the chase and is removed when he heads home.
 
 ## Changed
 - **Scanner map.** Each live chopper shows as a white pointer. The debug line `SCANNER_MAP` gains `choppers=<n>`.
