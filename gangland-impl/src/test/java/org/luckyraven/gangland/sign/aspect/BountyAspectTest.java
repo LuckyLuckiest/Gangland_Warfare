@@ -58,6 +58,16 @@ class BountyAspectTest {
 	private User<Player>        user;
 	private BountyAspect        aspect;
 
+	@org.junit.jupiter.api.BeforeAll
+	static void bootstrapBukkitRegistry() {
+		org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture.install();
+		org.bukkit.Server server = org.bukkit.Bukkit.getServer();
+		if (server != null) {
+			when(server.getVersion()).thenReturn("git-Paper-1 (MC: 1.21.1)");
+		}
+		com.cryptomorin.xseries.XMaterial.STONE.get();
+	}
+
 	@SuppressWarnings("unchecked")
 	@BeforeEach
 	void setUp() {
@@ -394,6 +404,35 @@ class BountyAspectTest {
 		SettingsFixture.initialize(dir);
 	}
 
+	@Test
+	@DisplayName("POST-1: a head whose profile lookup throws still opens the poster window (plain head fallback)")
+	void posterOpensWhenHeadLookupThrows() throws IOException {
+		settings("1000", false);
+		Messages.init(new FakeMessageProvider().withString("Signs.Bounty.View_Title", VIEW_TITLE)
+		                                       .withString("Signs.Poster.Title", POSTER_TITLE)
+		                                       .withString("Signs.Poster.Opened", "POSTER-OPENED-X"));
+		User<Player> target = online(0, 2000);
+		BountyAspect wired  = wired(List.of(target), List.of());
+		Player       viewer = target.getUser();
+		org.bukkit.inventory.ItemStack stack = mock(org.bukkit.inventory.ItemStack.class);
+
+		try (org.mockito.MockedConstruction<org.luckyraven.keystone.item.ItemBuilder> builders =
+				     mockConstruction(org.luckyraven.keystone.item.ItemBuilder.class, (builder, context) -> {
+					     when(builder.customHead(any(UUID.class))).thenThrow(new IllegalStateException("profile lookup failed"));
+					     when(builder.setDisplayName(anyString())).thenReturn(builder);
+					     when(builder.setLore(anyList())).thenReturn(builder);
+					     when(builder.build()).thenReturn(stack);
+				     });
+		     org.mockito.MockedStatic<org.luckyraven.gangland.menu.SimplePagedMenu> menu =
+				     mockStatic(org.luckyraven.gangland.menu.SimplePagedMenu.class)) {
+			AspectResult result = assertDoesNotThrow(() -> wired.execute(viewer, sign("poster")));
+
+			assertTrue(result.isSuccess(), result.getMessage());
+			menu.verify(() -> org.luckyraven.gangland.menu.SimplePagedMenu.open(any(), any(), argThat(l -> l.size() == 1),
+			                                                                    any(), any(), any(), any()));
+		}
+	}
+
 	/** The POSTER type by name so this file compiles before the skeleton declares it (the stub fails, not the build). */
 	private static BountySign.BountyType poster() {
 		return BountySign.BountyType.valueOf("POSTER");
@@ -406,6 +445,7 @@ class BountyAspectTest {
 		java.util.Map<UUID, User<Player>> onMap = new java.util.LinkedHashMap<>();
 		java.util.Map<UUID, User<OfflinePlayer>> offMap = new java.util.LinkedHashMap<>();
 		onlineUsers.forEach(u -> onMap.put(id(u), u));
+		onlineUsers.forEach(u -> when(onlineManager.getUser(u.getUser())).thenReturn(u));
 		offlineUsers.forEach(u -> offMap.put(id(u), u));
 		when(onlineManager.getUsers()).thenReturn(onMap);
 		when(offlineManager.getUsers()).thenReturn(offMap);
