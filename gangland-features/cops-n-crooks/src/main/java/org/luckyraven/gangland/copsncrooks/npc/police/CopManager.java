@@ -1497,7 +1497,7 @@ public class CopManager implements BeanLifecycle {
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
 			if (!cop.isValid() || !group.getTargetPlayerId().equals(cop.getTargetPlayerId())) continue;
 			CopState state = cop.getCurrentState();
-			if (state == CopState.GUARDING || state == CopState.RETURNING) continue;
+			if (state == CopState.GUARDING || state == CopState.RETURNING || state == CopState.TRANSPORTING) continue;
 			if (skipCuffing && state == CopState.CUFFING) continue;
 
 			cop.setCombatForced(true);
