@@ -5,6 +5,7 @@ import net.citizensnpcs.api.npc.NPC;
 import com.cryptomorin.xseries.XMaterial;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.LivingEntity;
@@ -419,6 +420,16 @@ public class MountedUnits {
 	public void onRiderDeath(CopNpc cop) {
 		Mount m = mounts.get(cop);
 		if (m != null) knockOff(m);
+	}
+
+	/** True when the entity is the body of a horse this unit owns, ridden or waiting; a freed horse is not one. */
+	public boolean isPoliceHorse(Entity entity) {
+		for (Mount m : mounts.values()) {
+			if (Objects.equals(m.horse().getEntity(), entity)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Starts the 1 Hz sweep (rider death, freed-horse theft and expiry); idempotent. */

@@ -1256,6 +1256,8 @@ which can be stolen (Horse_Theft) and expires as a free horse does. Any other en
 offline, rider gone, or shutdown or reload) removes a waiting horse with no free horse. Hitting a cop who is off his
 horse never rolls `Cops.Mounted.Knock_Off_Chance`.
 
+A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft).
+
 Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
 logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
 the cop dies or is downed while the horse waits.
