@@ -25,7 +25,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Air One[/B] flies over a chase from wanted level 3. A second chopper comes at level 5. Each chopper has its own hit points and cooldown.
 [*][B]Station.[/B] It hovers 25 blocks above the squad's last known position and orbits it at 12 blocks, one orbit per 30 seconds. It spawns 48 blocks behind you.
 [*][B]Searchlight.[/B] You are lit when you are within 24 blocks of the chopper and nothing blocks the sky above you. Roofs, tunnels, leaves and glass cover you. While lit you glow for everyone; the glow clears when the light goes.
-[*][B]Shoot it down.[/B] Player gun hits take 15 hit points. Vanilla damage on any part counts as one hit. A downed chopper crashes after 8 seconds. Shooting one down is the crime [ICODE]Chopper_Down[/ICODE] (250 heat), and the downed slot cannot relaunch for 30 seconds.
+[*][B]Shoot it down.[/B] A chopper takes 15 hits; each player hit removes one. Vanilla damage on any part counts as one hit. A downed chopper crashes after 8 seconds. Shooting one down is the crime [ICODE]Chopper_Down[/ICODE] (250 heat), and the downed slot cannot relaunch for 30 seconds.
 [*][B]Model.[/B] Three vanilla placeholder parts ([ICODE]Cops.Chopper.Parts[/ICODE]). Custom art is not in this release.
 [/LIST]
 [SIZE=5][B]Mounted police[/B][/SIZE]
@@ -35,6 +35,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Free horses.[/B] A freed horse nobody takes is removed after 120 seconds. A player who rides it off commits [ICODE]Horse_Theft[/ICODE] (60 heat).
 [*][B]Dismounting.[/B] A mounted cop who is cuffing, guarding, posted, warning, on patrol or in overwatch dismounts on foot. His horse stays on that spot and waits. When he chases again he walks back, mounts and rides on. A cop is never a mounted cop and a dog handler at once.
 [*][B]Remount radius.[/B] [ICODE]Cops.Mounted.Remount_Radius[/ICODE] (default 24, range 0 to 64) is how far a cop walks back to his waiting horse. Inside it he remounts when he chases again or heads home. Outside it the horse keeps waiting during a chase, and when he heads home it is removed for good. At 0 he never remounts: the horse still waits through the chase and is removed when he heads home.
+[*][B]No player riders.[/B] A police horse cannot be mounted or leashed by a player, whether it is ridden or waiting.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Changed[/B][/SIZE]
@@ -47,6 +48,8 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=6][B]Fixed[/B][/SIZE]
 [LIST]
 [*][B]T-1050[/B] prevented before release: a police dog's death would have booked [ICODE]Kill_Cop[/ICODE] (150 heat) through the heat tracker. Managed police (cops and dogs) are now excluded from that booking.
+[*][B]T-1054[/B] a police horse, ridden or waiting, cannot be mounted or leashed by a player.
+[*][B]T-1055[/B] a dog handler is never mounted or remounted onto a police horse.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Known issues[/B][/SIZE]
