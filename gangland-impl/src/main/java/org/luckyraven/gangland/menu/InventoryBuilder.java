@@ -291,8 +291,17 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	public static ItemStack headItem(String name, String base64Texture, String... lore) {
 		ItemBuilder item = new ItemBuilder(Material.PLAYER_HEAD).setDisplayName(name);
 		if (lore.length > 0) item.setLore(lore);
-		item.customHead(base64Texture);
+		safeHead(item, base64Texture);
 		return item.build();
+	}
+
+	/** A failed head profile lookup must not abort the menu: the item stays a plain player head. */
+	private static void safeHead(ItemBuilder item, String profile) {
+		try {
+			item.customHead(profile);
+		} catch (RuntimeException e) {
+			log.warn("Head profile lookup failed, using the plain head: " + e.getMessage());
+		}
 	}
 
 	/**
@@ -341,7 +350,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 
 		if (source.hasNBTTag(HEAD_TAG) || source.hasNBTTag(DATA_TAG)) {
 			String raw = source.hasNBTTag(HEAD_TAG) ? source.getStringTagData(HEAD_TAG) : source.getStringTagData(DATA_TAG);
-			fresh.customHead(placeholder.convert(player, substituteEntry(raw, entry)));
+			safeHead(fresh, placeholder.convert(player, substituteEntry(raw, entry)));
 		}
 
 		fresh.setDisplayName(placeholder.convert(player, substituteEntry(source.getDisplayName(), entry)));
@@ -487,9 +496,9 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 		ItemBuilder newItem = new ItemBuilder(type);
 
 		if (item.hasNBTTag(HEAD_TAG)) {
-			newItem.customHead(placeholder.convert(player, item.getStringTagData(HEAD_TAG)));
+			safeHead(newItem, placeholder.convert(player, item.getStringTagData(HEAD_TAG)));
 		} else if (honorDataTag && item.hasNBTTag(DATA_TAG)) {
-			newItem.customHead(placeholder.convert(player, item.getStringTagData(DATA_TAG)));
+			safeHead(newItem, placeholder.convert(player, item.getStringTagData(DATA_TAG)));
 		}
 
 		newItem.setDisplayName(placeholder.convert(player, item.getDisplayName()));
