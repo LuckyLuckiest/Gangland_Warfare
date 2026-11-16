@@ -150,6 +150,7 @@ bail all land in this release.
 - `CopDeathEvent` fires for other listeners to react to fallen officers
 - 0.21.0 "How it ends": surrender with empty hands, busted instead of a hospital bill, lockpicks and crew rescues, crimes shared with your crew, a pursuit report for every chase
 - 0.21.0 "How it ends": standoffs and stack-up breaches, a clean getaway that pays XP, and the city's Most Wanted title
+- 0.23.0 "Heavy units": a K9 dog with its handler, a police helicopter that flies over the chase, and mounted police on horses
 
 ---
 
