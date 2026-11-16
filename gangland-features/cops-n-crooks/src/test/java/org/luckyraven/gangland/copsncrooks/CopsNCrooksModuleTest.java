@@ -22,6 +22,7 @@ import org.luckyraven.gangland.copsncrooks.config.SurrenderModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.OverwatchModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SightModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerModuleConfig;
@@ -54,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CopsNCrooksModuleTest {
 
 	@Test
-	@DisplayName("configure registers the twenty-seven configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.23.0 chopper and k9) and the three packages")
+	@DisplayName("configure registers the twenty-eight configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.23.0 chopper, k9 and mounted) and the three packages")
 	void configure_declaresConfigsAndPackages() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -70,7 +71,8 @@ class CopsNCrooksModuleTest {
 				TrackerModuleConfig.class, ScannerModuleConfig.class, SightModuleConfig.class,
 				OverwatchModuleConfig.class, ScannerMapModuleConfig.class,
 				BagModuleConfig.class, LookoutModuleConfig.class,
-				ChopperModuleConfig.class, K9ModuleConfig.class), registrations.configurations());
+				ChopperModuleConfig.class, K9ModuleConfig.class, MountedModuleConfig.class),
+					registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
 		assertEquals(List.of(CopsNCrooksModule.REPOSITORY_PACKAGE), registrations.repositoryPackages());
@@ -86,6 +88,18 @@ class CopsNCrooksModuleTest {
 		List<Class<?>> configurations = registrations.configurations();
 		assertEquals(1, configurations.stream().filter(K9ModuleConfig.class::equals).count());
 		assertTrue(configurations.indexOf(K9ModuleConfig.class) > configurations.indexOf(LookoutModuleConfig.class));
+	}
+
+	@Test
+	@DisplayName("configure_declaresMountedModuleConfig: MountedModuleConfig is registered once, last (0.23.0 mounted)")
+	void configure_declaresMountedModuleConfig() {
+		ModuleRegistrations registrations = new ModuleRegistrations();
+
+		new CopsNCrooksModule().configure(registrations);
+
+		List<Class<?>> configurations = registrations.configurations();
+		assertEquals(1, configurations.stream().filter(MountedModuleConfig.class::equals).count());
+		assertEquals(MountedModuleConfig.class, configurations.get(configurations.size() - 1));
 	}
 
 	@Test

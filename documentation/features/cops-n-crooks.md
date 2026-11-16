@@ -1232,6 +1232,15 @@ even when you are out of radio range.
 
 Debug line: `LOOKOUT <hearer> -> <hunted>`.
 
+## Mounted units (0.23.0)
+
+A mounted cop (police horse) dismounts when it leaves the chase for any state other than PURSUING, COMBAT, RETURNING or
+IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. On a CUFFING dismount the horse
+is destroyed, no free horse is left behind, and the cop cuffs on foot. A tier that skips cuffing never enters CUFFING,
+so it stays mounted for that reason.
+
+Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`.
+
 ## API
 
 The main entry point for the cops system is `CopService`, accessible from the plugin context.

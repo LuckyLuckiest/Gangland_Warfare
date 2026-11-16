@@ -102,6 +102,14 @@ public class K9Controller {
 		     at -> NpcSupport.create(EntityType.WOLF, "K9"));
 	}
 
+	/** C-77: true while {@code cop} is the handler of a live dog unit; a handler is never mounted. */
+	public boolean isHandler(CopNpc cop) {
+		for (K9Unit unit : units.values()) {
+			if (unit.handler() == cop) return true;
+		}
+		return false;
+	}
+
 	private K9Settings settings() {
 		return provider.get().getK9Settings();
 	}
@@ -130,6 +138,7 @@ public class K9Controller {
 		CopNpc handler = null;
 		for (CopNpc cop : group.getCops()) {
 			if (!cop.isValid()) continue;
+			if (cop.isMounted()) continue;
 			if (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT) continue;
 			if (cop.getRole() != null && (cop.getRole().medic() || cop.getRole().commander())) continue;
 			if (spawns.watched(cop.getEntity().getLocation())) continue;
@@ -521,7 +530,7 @@ public class K9Controller {
 		CopNpc       best    = null;
 		double       bestD   = Double.MAX_VALUE;
 		for (CopNpc cop : unit.group().getCops()) {
-			if (cop == old || !cop.isValid() || cop.isMarkedForRemoval()) continue;
+			if (cop == old || !cop.isValid() || cop.isMarkedForRemoval() || cop.isMounted()) continue;
 			if (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT) continue;
 			if (cop.getRole() != null && (cop.getRole().medic() || cop.getRole().commander())) continue;
 			LivingEntity body = cop.getEntity();
