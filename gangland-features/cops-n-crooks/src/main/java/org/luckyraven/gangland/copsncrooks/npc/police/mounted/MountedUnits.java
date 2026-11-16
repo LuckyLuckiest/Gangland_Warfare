@@ -80,6 +80,10 @@ public class MountedUnits {
 	private static final double MIN_PROGRESS = 1.0;
 	/** Within this many blocks of the target the horse has arrived and is never stalled. */
 	private static final double NEAR_TARGET  = 4.0;
+	/** A target further than this is worth riding to (exactly this far is not). */
+	private static final double FAR_FROM_TARGET = 8.0;
+	/** The rider mounts when this close to his waiting horse (exactly this close counts). */
+	private static final double MOUNT_REACH     = 3.0;
 
 	private final Map<CopNpc, Mount> mounts = new LinkedHashMap<>();
 	/** One attempt per cop, success or not. */
@@ -245,7 +249,10 @@ public class MountedUnits {
 		return out;
 	}
 
-	/** False when the mount ended: invalid rider (not a death), released rider, or a vanished horse. */
+	/**
+	 * True while the rider is mounted and riding. False when the mount ended (invalid rider, released rider, vanished
+	 * horse, stalled); a rider who got off or a waiting mount is kept, so step is false but the mount is not ended.
+	 */
 	private boolean step(Mount m) {
 		if (!m.rider().isValid()) {
 			end(m);
@@ -316,7 +323,9 @@ public class MountedUnits {
 		rider.pauseNavigation();
 	}
 
-	/** The rider gets off and the horse waits where it stands (C-81); runs once, {@link #step} skips a waiting mount. */
+	/**
+	 * The rider gets off and the horse waits where it stands (C-81). Runs once; {@link #step} then skips the mount.
+	 */
 	private void getOff(Mount m) {
 		Location at = bodyLocation(m);
 		m.waiting()[0] = true;
@@ -326,14 +335,9 @@ public class MountedUnits {
 		if (at != null) logState(m.targetName(), m.copId(), m.horseId(), "dismounted", at);
 	}
 
-	/** A target further than this is worth riding to (exactly this far is not). */
-	private static final double FAR_FROM_TARGET = 8.0;
-	/** The rider mounts when this close to his waiting horse (exactly this close counts). */
-	private static final double MOUNT_REACH     = 3.0;
-
 	/**
-	 * A waiting horse (C-81): chasing, the rider walks back and mounts it when the target is far; heading home he does
-	 * the same, or gives the horse up when it is beyond {@code Remount_Radius}. Never for a dog handler.
+	 * A waiting horse (C-81): chasing, the rider walks back and mounts it when the target is far; heading home he
+	 * does the same, or gives the horse up when it is beyond {@code Remount_Radius}. Never for a dog handler.
 	 */
 	private void remount(Mount m, Player target) {
 		CopNpc   rider = m.rider();

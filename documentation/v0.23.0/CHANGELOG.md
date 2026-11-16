@@ -57,7 +57,7 @@ not paste the new blocks gets the built-in defaults.
 - Gated crimes treating a chopper or dog sighting as a witness report.
 
 ## Decisions taken by default
-Questions with no owner answer were settled by the approved design, the page's recommendation or the safest default that keeps shipped behaviour: D1 to D16 (the K9 design), the flight design's rows and D-23-01 to D-23-36 (the chopper, mounted and release decisions). The decision log is part of the release record and is not shipped with the plugin. The rundown order above is the one the council ruled (C-80) and supersedes the earlier order that put Breakers before Choppers_Down.
+Questions with no owner answer were settled by the approved design, the page's recommendation or the safest default that keeps shipped behaviour: D1 to D16 (the K9 design), the flight design's rows and D-23-01 to D-23-37 (the chopper, mounted and release decisions). The decision log is part of the release record and is not shipped with the plugin. The rundown order above is the one the council ruled and supersedes the earlier order that put Breakers before Choppers_Down.
 
 ## Docket
 - **T-1050** prevented before release (see Fixed). Bugs found while building 0.23.0 are in the bug docket with their status.

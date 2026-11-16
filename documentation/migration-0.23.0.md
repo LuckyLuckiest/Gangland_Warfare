@@ -169,7 +169,7 @@ whether or not they are listed, so this only documents them:
       Speed: 1.6
       # Chance (0..1) that a player's hit knocks the rider off.
       Knock_Off_Chance: 0.25
-      # Blocks (0..64) a dismounted cop may be from his waiting horse and still remount it. 0 = never remount.
+      # How far (blocks) a dismounted cop walks back to his waiting horse; 0 = never remount (max 64).
       Remount_Radius: 24
       # A freed police horse nobody takes is removed after this many seconds (>= 10).
       Free_Horse_Seconds: 120

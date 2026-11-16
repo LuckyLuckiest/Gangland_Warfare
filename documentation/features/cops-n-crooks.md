@@ -1249,7 +1249,7 @@ got off, and waits for him. The cop walks back to it and mounts again in two cas
   Outside the radius the horse is given up instead: it is destroyed, no free horse is left, and the cop goes on foot.
 
 `Remount_Radius: 0` never remounts: the horse waits through the chase and is given up when the cop heads home. A cop who
-is a K9 handler (C-77) never remounts.
+is a K9 handler never remounts.
 
 A cop who dies or is downed while his horse waits frees the horse. It becomes a loose saddled horse at the horse's spot,
 which can be stolen (Horse_Theft) and expires as a free horse does. Any other end of the chase (group changed, target
@@ -1322,7 +1322,7 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - `/glw record`, `/glw record pay [district]`, `/glw record <player>` (`gangland.command.record.others`, op).
 
 ### Jail food
-- A jailed player may eat edible items, including commissary food (T-1048). Chorus fruit is excepted (C-67).
+- A jailed player may eat edible items, including commissary food (T-1048). Chorus fruit is excepted.
 
 ### Bounty hunters (`copsncrooks/hunters.yml`)
 - Heat-triggered posse (notoriety plus posted money) of civilian type `bounty_hunter` (Citizens needed). One
@@ -1452,4 +1452,5 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
   `CHOPPER <player> hit by=<name> hp=<n>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
-- `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `dismounted`, `remounted`, `abandoned` or `freed` (see the mounted section above).
+- `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
+  (see the mounted section above).

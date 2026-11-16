@@ -68,7 +68,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Decisions taken by default[/B][/SIZE]
-Questions with no owner answer were settled by the approved design, the page's recommendation or the safest default that keeps shipped behaviour: D1 to D16 (the K9 design), the flight design's rows and D-23-01 to D-23-36 (the chopper, mounted and release decisions). The decision log is part of the release record and is not shipped with the plugin. The rundown order above is the one the council ruled (C-80) and supersedes the earlier order that put Breakers before Choppers_Down.
+Questions with no owner answer were settled by the approved design, the page's recommendation or the safest default that keeps shipped behaviour: D1 to D16 (the K9 design), the flight design's rows and D-23-01 to D-23-37 (the chopper, mounted and release decisions). The decision log is part of the release record and is not shipped with the plugin. The rundown order above is the one the council ruled and supersedes the earlier order that put Breakers before Choppers_Down.
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Docket[/B][/SIZE]
 [LIST]

@@ -1,7 +1,8 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.config;
 
 /**
- * Mounted units ({@code Cops.Mounted}); {@code remountRadius} is how far (blocks) a dismounted cop goes back to his waiting horse. @since 0.23.0
+ * Mounted units ({@code Cops.Mounted}); {@code remountRadius} is how far (blocks) a dismounted cop goes back to his
+ * waiting horse. @since 0.23.0
  */
 public record MountedSettings(boolean enabled, int minLevel, double speed, double knockOffChance, int freeHorseSeconds,
                               double remountRadius) {

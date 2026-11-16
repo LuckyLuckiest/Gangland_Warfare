@@ -42,7 +42,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Owner ruling C-81 (SPEC-0.23.0 P-MNT-2 and P-MNT-8, D-23-36): a rider who leaves the chase gets off and his horse
+ * Owner ruling C-81 (SPEC-0.23.0 P-MNT-2 and P-MNT-8, D-23-37): a rider who leaves the chase gets off and his horse
  * stays on that spot and waits; when he chases again, or heads home, he walks back and mounts it. Rules R1-R11 of the
  * brief (R12, the {@code Remount_Radius} key, is in {@code YamlCopConfigProviderHeavyUnitsTest}).
  *

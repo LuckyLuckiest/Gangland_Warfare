@@ -946,8 +946,9 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		                           mountedReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
 		                           mountedReader.get("Speed").asDouble().orDefault(defaults.speed()),
 		                           mountedReader.get("Knock_Off_Chance").asDouble().orDefault(defaults.knockOffChance()),
-		                           mountedReader.get("Free_Horse_Seconds").asInt().orDefault(defaults.freeHorseSeconds()),
-                           mountedReader.get("Remount_Radius").asDouble().orDefault(defaults.remountRadius()));
+		                           mountedReader.get("Free_Horse_Seconds").asInt()
+		                               .orDefault(defaults.freeHorseSeconds()),
+		                           mountedReader.get("Remount_Radius").asDouble().orDefault(defaults.remountRadius()));
 	}
 
 	private CheckInSettings parseCheckInSettings(@Nullable NodeReader cops, ConfigReport report) {
