@@ -428,9 +428,12 @@ class MountedStayTest {
 			tearDown();
 			setUp();
 			CopHorse horse = getOff(CopState.CUFFING);
-			fx.copPos.get(fx.rider())[0] = 2;
+			fx.copPos.get(fx.rider())[0] = 10;
 			fx.handlers.add(fx.rider());
 			fx.setState(fx.rider(), state);
+			fx.tick();
+			verify(fx.rider(), never()).navigateTo(any(Location.class));
+			fx.copPos.get(fx.rider())[0] = 2;
 			fx.tick();
 			fx.tick();
 			verify(fx.rider(), never()).navigateTo(any(Location.class));
@@ -514,6 +517,28 @@ class MountedStayTest {
 			assertEquals(1, logged("abandoned"), "once: " + log.lines);
 			assertEquals(1, fx.mountCalls.size());
 			assertFalse(rider.isMounted());
+			tearDown();
+		}
+	}
+
+	@Test
+	@DisplayName("headingHome_handlerOutOfRadius: a dog handler who is RETURNING or IDLE with the horse 30 blocks away is not remounted but the horse is still given up (R4): destroyed once, state=abandoned, no free horse")
+	void headingHome_handlerOutOfRadius_abandoned() {
+		for (CopState state : new CopState[]{CopState.RETURNING, CopState.IDLE}) {
+			tearDown();
+			setUp();
+			CopHorse horse = getOff(CopState.CUFFING);
+			CopNpc   rider = fx.rider();
+			fx.handlers.add(rider);
+			fx.copPos.get(rider)[0] = 30;
+			fx.setState(rider, state);
+			fx.tick();
+			verify(horse, times(1)).destroy();
+			assertEquals(1, logged("abandoned"), state + " " + log.lines);
+			assertTrue(fx.freed.isEmpty(), state + ": no free horse");
+			verify(rider, never()).navigateTo(any(Location.class));
+			assertEquals(1, fx.mountCalls.size(), state.name());
+			assertFalse(rider.isMounted(), state.name());
 			tearDown();
 		}
 	}
