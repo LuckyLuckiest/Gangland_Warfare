@@ -46,6 +46,8 @@ public class CarDismountListener implements Listener {
 
 		VehicleSession session = carService.getVehicleRegistry().getByEntity(vehicle.getUniqueId());
 		if (session == null) return;
+		// NPC drivers are never cancelled, parked or announced; checkGuards catches an unasked exit a tick later.
+		if (session.isNpcDriven()) return;
 
 		// Cancel dismounts that were not triggered by the player pressing shift (e.g. Minecraft
 		// physics ejecting the player from a no-rail minecart). Death-caused dismounts are still

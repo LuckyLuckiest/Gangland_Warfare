@@ -38,7 +38,13 @@ public class CarEnterListener implements Listener {
 			return;
 		}
 
-		String type = carType(event.getVehicle().getUniqueId());
+		UUID vehicleId = event.getVehicle().getUniqueId();
+		VehicleSession session = carService.getVehicleRegistry().getByEntity(vehicleId);
+		if (session != null && session.isNpcDriven()) {
+			return;
+		}
+
+		String type = carType(vehicleId);
 		if (type == null) {
 			return;
 		}
