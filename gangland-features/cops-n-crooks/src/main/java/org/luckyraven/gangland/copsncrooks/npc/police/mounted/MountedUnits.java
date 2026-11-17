@@ -488,12 +488,7 @@ public class MountedUnits {
 			} else if (clock.getAsLong() - f.freedAt() >= ttl) {
 				freed.remove(horse.getUniqueId());
 				Location at = horse.getLocation();
-				if (horse.isValid()) {
-					horse.remove();
-				} else {
-					Entity live = plugin.getServer().getEntity(horse.getUniqueId());
-					if (live != null) live.remove();
-				}
+				horse.remove();
 				logState(f.targetName(), f.copId(), f.horseId(), "expired", at);
 			}
 		}
