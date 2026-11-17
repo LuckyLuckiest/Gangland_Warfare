@@ -128,4 +128,13 @@ class HostApiConsistencyTest {
 		assertFalse(module("3.2").isCompatibleWith(host), "3.2 on 3.1");
 		assertFalse(module("2.7").isCompatibleWith(host), "2.7 on 3.1");
 	}
+
+	@Test
+	@DisplayName("a 3.1 module is refused on a 3.0 host (module.host.incompatible, newer minor)")
+	void threeOneModuleIsRefusedOnThreeOhHost() {
+		PluginVersion oldHost = PluginVersion.parse("3.0");
+
+		assertFalse(module("3.1").isCompatibleWith(oldHost), "3.1 on 3.0");
+		assertTrue(module("3.0").isCompatibleWith(oldHost), "3.0 on 3.0");
+	}
 }
