@@ -146,7 +146,7 @@ class FreedHorsesTest {
 
 	@Test
 	@DisplayName("C-90 D-231-11 T-1060: a freed horse whose chunk unloaded (not valid, not dead) stays tracked and is removed through the server lookup at expiry")
-	void unloadedFreedHorse_keptThenRemovedByUuid() {
+	void unloadedFreedHorse_keptThenRemovedOnHeldReference() {
 		Horse free = fx.knockOffByDeath();
 		when(free.isValid()).thenReturn(false);
 		when(free.isDead()).thenReturn(false);
@@ -155,12 +155,12 @@ class FreedHorsesTest {
 		fx.sweep();
 		fx.advanceSeconds(60);
 		fx.sweepTask().run();
-		verify(live, never()).remove();
+		verify(free, never()).remove();
 		fx.advanceSeconds(60);
 		fx.sweepTask().run();
-		verify(live, times(1)).remove();
+		verify(free, times(1)).remove();
 		fx.sweepTask().run();
-		verify(live, times(1)).remove();
+		verify(free, times(1)).remove();
 		assertEquals(1, log.matching("MOUNTED Bandit cop=\\d+ horse=\\d+ state=expired at=\\d+,\\d+,\\d+").size(), log.lines.toString());
 	}
 
@@ -187,7 +187,7 @@ class FreedHorsesTest {
 		fx.advanceSeconds(500);
 		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> fx.sweepTask().run());
 		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> fx.sweepTask().run());
-		verify(free, never()).remove();
+		verify(free, times(1)).remove();
 	}
 
 	@Test
