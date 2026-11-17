@@ -5,7 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.entity.Player;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.luckyraven.gangland.events.vehicle.CarMoveEvent;
 import org.luckyraven.keystone.util.ParticleUtil;
@@ -47,16 +47,16 @@ public class VehicleMovementTask extends BukkitRunnable {
 		this.carService    = carService;
 		this.physicsConfig = physicsConfig;
 		this.currentSpeed  = 0;
-		this.currentYaw    = session.getDriver().getLocation().getYaw();
+		this.currentYaw    = seat().getLocation().getYaw();
 	}
 
 	@Override
 	public void run() {
 		VehicleEntity entity = session.getEntity();
-		Player        driver = session.getDriver();
+		LivingEntity  body   = seat();
 		Car           car    = session.getCar();
 
-		if (checkGuards(entity, driver)) return;
+		if (checkGuards(entity, body)) return;
 
 		boolean forward  = session.isInputForward();
 		boolean backward = session.isInputBackward();
@@ -68,7 +68,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 				tickBurnout(entity, car, left, right);
 				return;
 			}
-			updateSteering(driver, forward, left, right);
+			updateSteering(body, forward, left, right);
 			updateSpeed(car, forward, backward);
 		} else {
 			coastToStop(car);
@@ -78,20 +78,36 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	/**
-	 * Checks whether the entity or driver are in an invalid state. Cancels the task and triggers the appropriate
+	 * The seated entity whose heading and presence drive this task: the NPC body, or the driving player.
+	 */
+	private LivingEntity seat() {
+		return session.isNpcDriven() ? session.getBody() : session.getDriver();
+	}
+
+	/**
+	 * True when the seated entity can no longer drive: a player who went offline, or an NPC body that is invalid or dead.
+	 */
+	private boolean seatGone(LivingEntity body) {
+		if (session.isNpcDriven()) return !body.isValid() || body.isDead();
+
+		return !session.getDriver().isOnline();
+	}
+
+	/**
+	 * Checks whether the entity or the seated body are in an invalid state. Cancels the task and triggers the appropriate
 	 * cleanup if so.
 	 *
 	 * @return {@code true} if the tick should be aborted
 	 */
-	private boolean checkGuards(VehicleEntity entity, Player driver) {
+	private boolean checkGuards(VehicleEntity entity, LivingEntity body) {
 		if (!entity.isAlive()) {
-			Location fallback = driver.isOnline() ? driver.getLocation() : null;
+			Location fallback = seatGone(body) ? null : body.getLocation();
 			carService.forcePark(entity.getEntityUUID(), fallback);
 			cancel();
 			return true;
 		}
 
-		if (!driver.isOnline() || driver.getVehicle() != entity.getBukkitEntity()) {
+		if (seatGone(body) || body.getVehicle() != entity.getBukkitEntity()) {
 			carService.parkCar(entity.getEntityUUID());
 			cancel();
 			return true;
@@ -142,9 +158,9 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * W pressed from a stop re-aligns the heading to the driver's look direction. A/D steers while moving. When neither
 	 * condition applies (coasting, decelerating with no A/D input) the heading is preserved.
 	 */
-	private void updateSteering(Player driver, boolean forward, boolean left, boolean right) {
+	private void updateSteering(LivingEntity body, boolean forward, boolean left, boolean right) {
 		if (forward && Math.abs(currentSpeed) <= 0.001) {
-			currentYaw = driver.getLocation().getYaw();
+			currentYaw = body.getLocation().getYaw();
 		} else if (Math.abs(currentSpeed) > 0.001 && (left || right)) {
 			if (left) currentYaw -= (float) session.getCar().getTurnSpeed();
 			if (right) currentYaw += (float) session.getCar().getTurnSpeed();
