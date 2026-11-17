@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * same before and after the import repoint; header and permission behaviour stays pinned by
  * {@code CarSignHeaderCompatibilityTest} and {@code CarTradeSignCharacterisationTest}.
  */
-@DisplayName("Car signs - keystone-sign types, Host_Api 3.0 (DESIGN-sign 1.3/8)")
+@DisplayName("Car signs - keystone-sign types, Host_Api 3.1 (DESIGN-sign 1.3/8)")
 class CarSignKeystoneSwitchTest {
 
 	private static final String K = "org.luckyraven.keystone.sign.";
@@ -41,13 +41,13 @@ class CarSignKeystoneSwitchTest {
 	}
 
 	@Test
-	@DisplayName("module.yml declares Host_Api 3.0 and the pom names keystone-sign")
-	void descriptorAndPom() throws Exception {
+	@DisplayName("module.yml declares Host_Api 3.1 and the pom names keystone-sign")
+	void moduleYml_declaresHostApi31() throws Exception {
 		Path module = Path.of(System.getProperty("user.dir"));
 		String yml = Files.readString(module.resolve("src/main/resources/module.yml"), StandardCharsets.UTF_8);
 		String pom = Files.readString(module.resolve("pom.xml"), StandardCharsets.UTF_8);
 
-		assertTrue(yml.lines().anyMatch(line -> line.trim().equals("Host_Api: 3.0")), "Host_Api: 3.0");
+		assertTrue(yml.lines().anyMatch(line -> line.trim().equals("Host_Api: 3.1")), "Host_Api: 3.1");
 		assertTrue(pom.contains("<artifactId>keystone-sign</artifactId>"), "gadget pom names keystone-sign");
 	}
 
