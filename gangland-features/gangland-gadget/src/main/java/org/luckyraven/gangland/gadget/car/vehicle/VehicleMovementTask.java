@@ -17,6 +17,8 @@ import org.luckyraven.gangland.gadget.car.vehicle.packet.VehicleInputInterceptor
 import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.gangland.item.fuel.FuelBar;
 
+import java.util.List;
+
 /**
  * Tick-based movement handler for an active car. Runs every server tick (50 ms) while a player is driving.
  *
@@ -28,9 +30,9 @@ import org.luckyraven.gangland.item.fuel.FuelBar;
 public class VehicleMovementTask extends BukkitRunnable {
 
 	/**
-	 * TDD stub (real value 3.0): a path point this close to the car counts as reached.
+	 * A path point this close to the car (horizontally, in blocks) counts as reached.
 	 */
-	public static final double PATH_ARRIVE = 0.0;
+	public static final double PATH_ARRIVE = 3.0;
 
 	private final VehicleSession      session;
 	private final CarService          carService;
@@ -63,12 +65,26 @@ public class VehicleMovementTask extends BukkitRunnable {
 		boolean left     = session.isInputLeft();
 		boolean right    = session.isInputRight();
 
+		if (session.isNpcDriven()) {
+			// the path, not the keys, is the input: no goal or no pedal brakes, a goal over 90 deg off coasts
+			Location goal = dropReachedPoints(entity.getLocation());
+			if (goal == null || !forward) {
+				forward  = false;
+				backward = currentSpeed > 0;
+			} else {
+				forward  = steerToward(entity.getLocation(), goal);
+				backward = false;
+			}
+			left  = false;
+			right = false;
+		}
+
 		if (!car.isFuelEnabled() || session.hasFuel()) {
 			if (forward && backward) {
 				tickBurnout(entity, car, left, right);
 				return;
 			}
-			updateSteering(body, forward, left, right);
+			if (!session.isNpcDriven()) updateSteering(body, forward, left, right);
 			updateSpeed(car, forward, backward);
 		} else {
 			coastToStop(car);
@@ -168,6 +184,46 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	/**
+	 * Drops every leading path point within {@link #PATH_ARRIVE} of {@code at}.
+	 *
+	 * @return the first point left, or {@code null} when the path is empty
+	 */
+	private Location dropReachedPoints(Location at) {
+		List<Location> path    = session.getSteerPath();
+		int            dropped = 0;
+		while (dropped < path.size() && horizontalDistance(at, path.get(dropped)) <= PATH_ARRIVE) dropped++;
+
+		if (dropped > 0) {
+			path = path.subList(dropped, path.size());
+			session.setSteerPath(path);
+		}
+
+		return path.isEmpty() ? null : path.get(0);
+	}
+
+	private static double horizontalDistance(Location from, Location to) {
+		return Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+	}
+
+	/**
+	 * Turns the heading toward {@code goal} by at most the car's turn speed (a standstill snaps to the bearing).
+	 *
+	 * @return {@code true} when the goal is within 90 degrees of the heading, so the car may accelerate
+	 */
+	private boolean steerToward(Location at, Location goal) {
+		float bearing = at.clone().setDirection(goal.toVector().subtract(at.toVector())).getYaw();
+		if (Math.abs(currentSpeed) <= 0.001) currentYaw = bearing;
+
+		float delta = ((bearing - currentYaw) % 360f + 540f) % 360f - 180f;
+		if (Math.abs(currentSpeed) > 0.001) {
+			float turn = (float) session.getCar().getTurnSpeed();
+			currentYaw += Math.max(-turn, Math.min(turn, delta));
+		}
+
+		return Math.abs(delta) <= 90f;
+	}
+
+	/**
 	 * Updates {@link #currentSpeed} based on driver input. S brakes before reversing.
 	 */
 	private void updateSpeed(Car car, boolean forward, boolean backward) {
@@ -228,6 +284,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * where the car was at the previous event, or the current point for the first one.
 	 */
 	private void fireMove(VehicleEntity entity, double applied) {
+		if (session.isNpcDriven()) return;
+
 		Location to = entity.getLocation();
 		if (to == null || to.getWorld() == null) return;
 
