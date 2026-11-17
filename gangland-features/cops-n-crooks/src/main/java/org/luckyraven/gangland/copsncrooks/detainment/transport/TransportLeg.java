@@ -34,6 +34,9 @@ public class TransportLeg {
 	/** Clock ms the gang alert last went out; 0 before the first. */
 	@Setter
 	private       long         lastAlertAt;
+	/** Whether the lead is walking to the prisoner before any leash (0.23.1 P-TRN-1). */
+	@Getter(AccessLevel.NONE)
+	private       boolean      pickingUp;
 	/** Body uuid of each leg cop, recorded at construction so a dying cop still resolves once its body is gone. */
 	@Getter(AccessLevel.NONE)
 	private final Map<CopNpc, UUID>  bodyIds = new IdentityHashMap<>();
@@ -54,19 +57,19 @@ public class TransportLeg {
 		}
 	}
 
-	/** Whether the lead is still walking to the prisoner (0.23.1 P-TRN-1). TDD stub: always false. */
+	/** Whether the lead is still walking to the prisoner (0.23.1 P-TRN-1). Off by default, so a 0.22.0 leg is unchanged. */
 	public boolean isPickingUp() {
-		return false;
+		return pickingUp;
 	}
 
-	/** Opens the pickup phase (0.23.1 P-TRN-1). TDD stub. */
+	/** Opens the pickup phase (0.23.1 P-TRN-1). */
 	public void beginPickup() {
-		throw new UnsupportedOperationException("TDD stub");
+		pickingUp = true;
 	}
 
-	/** Closes the pickup phase (0.23.1 P-TRN-1). TDD stub. */
+	/** Closes the pickup phase (0.23.1 P-TRN-1). */
 	public void endPickup() {
-		throw new UnsupportedOperationException("TDD stub");
+		pickingUp = false;
 	}
 
 	/** The driver first, then the escorts. */
