@@ -289,7 +289,8 @@ public class CarService implements BeanLifecycle {
 		} else if (entity != null && entity.getLocation().getWorld() != null) {
 			loc = entity.getLocation();
 		}
-		if (loc != null) {
+		// A transient car has no database record: it stays parked in memory and nothing is saved.
+		if (loc != null && !transientCars.contains(entityUUID)) {
 			ParkedCar existing = parkedCarRecords.get(entityUUID);
 			String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
 			ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), loc.getWorld().getName(), loc.getX(),
@@ -335,6 +336,13 @@ public class CarService implements BeanLifecycle {
 		int  maxFuel     = session.getMaxFuel();
 
 		vehicleRegistry.unregister(entityUUID);
+
+		// A transient car has no record to preserve: remove it through the held entity reference (even when its chunk
+		// is unloaded) and forget the mark.
+		if (transientCars.remove(entityUUID)) {
+			session.getEntity().despawn();
+			return;
+		}
 
 		Location resolved = null;
 		Location tracked  = session.getLastKnownLocation();
@@ -442,9 +450,11 @@ public class CarService implements BeanLifecycle {
 			vehicleRegistry.unregister(entityUUID);
 
 			session.getEntity().despawn();
+			transientCars.remove(entityUUID);
 
-			if (returnItem && session.getDriver().isOnline() && !session.isDestroyed()) {
-				giveOrDrop(session.getDriver(), session.buildReturnItem());
+			Player driver = session.getDriver();
+			if (returnItem && driver != null && driver.isOnline() && !session.isDestroyed()) {
+				giveOrDrop(driver, session.buildReturnItem());
 			}
 
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
@@ -458,6 +468,7 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked != null) {
 			parked.getEntity().despawn();
+			transientCars.remove(entityUUID);
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
 			if (record != null) {
 				parkedCarRepository.delete(record);
@@ -498,6 +509,12 @@ public class CarService implements BeanLifecycle {
 		for (VehicleSession session : activeSessions) {
 			UUID entityUUID = session.getEntity().getEntityUUID();
 			if (entityUUID == null) continue;
+
+			// A transient car is never persisted: remove it and move on.
+			if (transientCars.contains(entityUUID)) {
+				session.getEntity().despawn();
+				continue;
+			}
 
 			int  durability  = session.getCurrentDurability();
 			int  currentFuel = session.getCurrentFuel();
@@ -549,6 +566,7 @@ public class CarService implements BeanLifecycle {
 		}
 		parkedVehicles.clear();
 		parkedCarRecords.clear();
+		transientCars.clear();
 	}
 
 	// ------------------------------------------------------------------
@@ -740,7 +758,7 @@ public class CarService implements BeanLifecycle {
 		if (stored == null || stored < 0.0) return;
 		session.setSpeedMultiplier(stored);
 		session.setFlat(true);
-		log.info("CAR flat restored {} mult={}", session.getDriver().getName(), stored);
+		log.info("CAR flat restored {} mult={}", session.getBody().getName(), stored);
 	}
 
 	/**
@@ -908,7 +926,8 @@ public class CarService implements BeanLifecycle {
 		}
 	}
 
-	private void removeInputHandler(Player player) {
+	private void removeInputHandler(@Nullable Player player) {
+		if (player == null) return;
 		Channel channel = PlayerInputInterceptor.getChannel(player);
 		if (channel != null && channel.pipeline().get(VehicleInputInterceptor.HANDLER_NAME) != null) {
 			channel.pipeline().remove(VehicleInputInterceptor.HANDLER_NAME);
