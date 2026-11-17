@@ -42,6 +42,9 @@ public class GadgetNpcCars implements NpcCars {
 
 	@Override
 	public boolean seat(Entity car, LivingEntity driver) {
+		if (!carService.isTransient(car.getUniqueId())) {
+			return false;
+		}
 		return carService.mountNpc(driver, car.getUniqueId());
 	}
 
