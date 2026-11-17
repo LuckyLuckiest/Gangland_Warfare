@@ -24,7 +24,7 @@ public interface NpcCars {
 	 *
 	 * @param carId the configured car type
 	 * @param at    where the car is spawned
-	 * @param owner the id the car is spawned for (the cop it belongs to)
+	 * @param owner the id the car is spawned for (police cars use one fixed id; a non-null owner refuses a player)
 	 * @return the parked car, or empty when the car type is unknown or the world is null
 	 */
 	Optional<Entity> spawn(String carId, Location at, UUID owner);
