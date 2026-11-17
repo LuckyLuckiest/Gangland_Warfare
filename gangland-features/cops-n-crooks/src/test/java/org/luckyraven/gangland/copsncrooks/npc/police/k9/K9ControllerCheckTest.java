@@ -328,6 +328,7 @@ class K9ControllerCheckTest {
 		fx.invalidate(oldOne);
 		assertNull(oldOne.getEntity(), "a despawned Citizens body has no entity");
 		clearInvocations(dog);
+		when(dog.canSee(any(LivingEntity.class), anyDouble())).thenReturn(true);
 
 		assertDoesNotThrow(() -> fx.tick());
 

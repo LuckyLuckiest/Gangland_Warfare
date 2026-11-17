@@ -232,7 +232,14 @@ public class K9Controller {
 		}
 		Location targetAt = target.getLocation();
 		if (!sameWorld(dogAt, targetAt)) return;
-		dog.pursue(target, null, s.attackRange());
+		if (dog.canSee(target, s.attackRange())) {
+			dog.pursue(target, null, s.attackRange());
+		} else {
+			// T-1061: no sight of his own, so walk to where the squad last saw him, else to where he is now
+			NpcSquad squad = unit.group().getSquad();
+			Location lastKnown = squad == null ? null : squad.lastKnownLocation();
+			dog.navigateTo(lastKnown != null && sameWorld(lastKnown, dogAt) ? lastKnown : targetAt);
+		}
 		if (dogAt.distance(targetAt) <= dog.biteReach() && dog.canAttack()) {
 			dog.attackEntity(target);
 			unit.answer(dogAt, now);

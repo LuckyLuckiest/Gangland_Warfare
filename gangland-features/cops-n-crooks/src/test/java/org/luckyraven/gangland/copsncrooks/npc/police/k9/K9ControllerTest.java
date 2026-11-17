@@ -290,6 +290,10 @@ class K9ControllerTest {
 		K9Dog dog = fx.dog();
 		fx.moveDog(mode == Mode.TRACK ? 0 : 5);
 		clearInvocations(dog);
+		if (mode == Mode.ATTACK) {
+			org.mockito.Mockito.when(dog.canSee(any(org.bukkit.entity.LivingEntity.class),
+			                                    org.mockito.ArgumentMatchers.anyDouble())).thenReturn(true);
+		}
 
 		fx.tick();
 
