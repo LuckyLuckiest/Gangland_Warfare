@@ -230,6 +230,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	private final K9Settings        k9;
 	private final ChopperSettings   chopper;
 	private final MountedSettings   mounted;
+	private final PoliceCarSettings policeCars;
 
 	// Roles (phase H13): the composition per wanted level; empty with roles off
 	private final TreeMap<Integer, List<CopRole>> compositions = new TreeMap<>();
@@ -347,6 +348,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		this.k9                  = parseK9Settings(cops, report);
 		this.chopper             = parseChopperSettings(cops, report);
 		this.mounted             = parseMountedSettings(cops, report);
+		this.policeCars          = parsePoliceCarSettings(cops, report);
 		this.lookoutEnabled      = parseLookoutEnabled(cops, report);
 
 		loadTiers(cops, report, itemParser);
@@ -865,6 +867,11 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		return mounted;
 	}
 
+	@Override
+	public PoliceCarSettings getPoliceCarSettings() {
+		return policeCars;
+	}
+
 	/** 0.23.0 Cops.K9. Values are read raw: the K9Settings record clamps them (a bad value never falls to the default). */
 	private K9Settings parseK9Settings(@Nullable NodeReader cops, ConfigReport report) {
 		K9Settings defaults = K9Settings.DEFAULT;
@@ -949,6 +956,20 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		                           mountedReader.get("Free_Horse_Seconds").asInt()
 		                               .orDefault(defaults.freeHorseSeconds()),
 		                           mountedReader.get("Remount_Radius").asDouble().orDefault(defaults.remountRadius()));
+	}
+
+	private PoliceCarSettings parsePoliceCarSettings(@Nullable NodeReader cops, ConfigReport report) {
+		PoliceCarSettings defaults = PoliceCarSettings.DEFAULT;
+		MappingNode       section  = sectionOf(cops, "Police_Cars");
+		if (section == null) return defaults;
+		NodeReader policeReader = NodeReader.of(section, report);
+		return new PoliceCarSettings(policeReader.get("Enabled").asBool().orDefault(defaults.enabled()),
+		                             policeReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
+		                             policeReader.get("Car_Type").asString().orDefault(defaults.carType()),
+		                             policeReader.get("Max_Per_Chase").asInt().orDefault(defaults.maxPerChase()),
+		                             policeReader.get("Bail_Distance").asDouble().orDefault(defaults.bailDistance()),
+		                             policeReader.get("Remount_Radius").asDouble().orDefault(defaults.remountRadius()),
+		                             policeReader.get("Free_Car_Seconds").asInt().orDefault(defaults.freeCarSeconds()));
 	}
 
 	private CheckInSettings parseCheckInSettings(@Nullable NodeReader cops, ConfigReport report) {
