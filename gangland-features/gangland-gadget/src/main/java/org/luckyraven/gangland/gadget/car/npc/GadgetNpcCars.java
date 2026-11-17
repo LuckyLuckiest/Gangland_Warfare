@@ -3,15 +3,20 @@ package org.luckyraven.gangland.gadget.car.npc;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.luckyraven.gangland.gadget.car.CarService;
+import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.vehicle.NpcCars;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The gadget module's {@link NpcCars}: a thin adapter over {@link CarService}. TDD stub (lane npc-cars-seam).
+ * The gadget module's {@link NpcCars}: a thin adapter over {@link CarService}.
  */
 public class GadgetNpcCars implements NpcCars {
 
@@ -23,26 +28,54 @@ public class GadgetNpcCars implements NpcCars {
 
 	@Override
 	public Optional<Entity> spawn(String carId, Location at, UUID owner) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID id = carService.placeTransient(carId, at, owner);
+		if (id == null) {
+			return Optional.empty();
+		}
+
+		ParkedVehicle parked = carService.getParkedVehicle(id);
+		if (parked == null) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(parked.getEntity().getBukkitEntity());
 	}
 
 	@Override
 	public boolean seat(Entity car, LivingEntity driver) {
-		throw new UnsupportedOperationException("TDD stub");
+		return carService.mountNpc(driver, car.getUniqueId());
 	}
 
 	@Override
 	public void steer(Entity car, boolean forward, List<Location> path) {
-		throw new UnsupportedOperationException("TDD stub");
+		Objects.requireNonNull(path, "path");
+
+		VehicleSession session = carService.sessionOf(car.getUniqueId());
+		if (session == null || !session.isNpcDriven()) {
+			return;
+		}
+		session.setInput(forward, false, false, false);
+		session.setSteerPath(new ArrayList<>(path));
 	}
 
 	@Override
 	public void park(Entity car) {
-		throw new UnsupportedOperationException("TDD stub");
+		VehicleSession session = carService.sessionOf(car.getUniqueId());
+		if (session != null && session.isNpcDriven()) {
+			carService.parkCar(car.getUniqueId());
+		}
 	}
 
 	@Override
 	public void remove(Entity car) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID id = car.getUniqueId();
+		if (!carService.isTransient(id)) {
+			return;
+		}
+		for (Entity passenger : car.getPassengers()) {
+			if (passenger instanceof Player player && !player.hasMetadata("NPC")) {
+				return;
+			}
+		}
+		carService.destroyCar(id, false);
 	}
 }
