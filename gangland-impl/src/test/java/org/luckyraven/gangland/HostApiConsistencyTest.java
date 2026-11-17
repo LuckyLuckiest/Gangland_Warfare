@@ -23,13 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every shipped module.yml declares a Host_Api the host satisfies (same major, minor at most the host's), and the
- * modules that use members added in the current api line declare exactly that line. 0.22.0 (api 3.0, the sign
- * switch, DESIGN-sign D1) re-declares every module on the 3.0 line (council C-57) and a 2.x module is refused.
+ * modules that use members added in the current api line declare exactly that line. 0.23.1 (api 3.1) puts gadget and
+ * cops-n-crooks on the 3.1 line and the rest on 3.0 (a 3.0 module loads on a 3.1 host), and a 2.x module is refused.
  */
 @DisplayName("module.yml Host_Api - at most GanglandApi.VERSION; gadget and cops-n-crooks carry 3.1, the rest 3.0 (GL-T4)")
 class HostApiConsistencyTest {
 
-	/** Module ids that read gangland-api members added in the current VERSION (0.22.0: all of them, a major bump). */
+	/** Module ids that read gangland-api members added in the current VERSION (0.23.1: gadget and cops-n-crooks, api 3.1). */
 	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget");
 
 	/** Module ids that stay on the 3.0 line (minor floor: a 3.0 module loads on a 3.1 host). */
