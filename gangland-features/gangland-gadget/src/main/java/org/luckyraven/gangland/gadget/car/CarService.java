@@ -254,9 +254,7 @@ public class CarService implements BeanLifecycle {
 		session.removeDisplays();
 		removeInputHandler(session.getDriver());
 
-		if (session.getTask() != null && !session.getTask().isCancelled()) {
-			session.getTask().cancel();
-		}
+		stopTask(session);
 
 		int  durability  = session.getCurrentDurability();
 		int  currentFuel = session.getCurrentFuel();
@@ -320,9 +318,7 @@ public class CarService implements BeanLifecycle {
 		session.removeDisplays();
 		removeInputHandler(session.getDriver());
 
-		if (session.getTask() != null && !session.getTask().isCancelled()) {
-			session.getTask().cancel();
-		}
+		stopTask(session);
 
 		int  durability  = session.getCurrentDurability();
 		int  currentFuel = session.getCurrentFuel();
@@ -429,9 +425,7 @@ public class CarService implements BeanLifecycle {
 			VehicleMovementTask task = session.getTask();
 			if (task == null) return;
 
-			if (!task.isCancelled()) {
-				task.cancel();
-			}
+			stopTask(session);
 
 			// Unregister before despawn so CarDismountListener finds no session when
 			// the entity eject fires, allowing the player to dismount naturally.
@@ -481,10 +475,7 @@ public class CarService implements BeanLifecycle {
 			session.removeDisplays();
 			removeInputHandler(session.getDriver());
 
-			VehicleMovementTask task = session.getTask();
-			if (task != null && !task.isCancelled()) {
-				task.cancel();
-			}
+			stopTask(session);
 
 			Entity live = session.getEntity().getBukkitEntity();
 			if (live != null && !live.isDead()) {
@@ -864,5 +855,13 @@ public class CarService implements BeanLifecycle {
 		if (channel != null && channel.pipeline().get(VehicleInputInterceptor.HANDLER_NAME) != null) {
 			channel.pipeline().remove(VehicleInputInterceptor.HANDLER_NAME);
 		}
+	}
+
+	private void stopTask(VehicleSession session) {
+		VehicleMovementTask task = session.getTask();
+		if (task != null && !task.isCancelled()) {
+			task.cancel();
+		}
+		session.getEntity().release();
 	}
 }
