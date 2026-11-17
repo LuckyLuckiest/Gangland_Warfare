@@ -6,6 +6,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
+import org.luckyraven.gangland.gadget.car.npc.GadgetNpcCars;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.access.GanglandCarGangs;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
@@ -123,6 +125,14 @@ public class GadgetModuleConfig {
 	 * {@code GanglandContext}/{@code DependencyContainer}/{@code JavaPlugin}/{@code ModuleLoader} are in the container —
 	 * a {@code FuelService} constructor parameter there throws {@code IllegalStateException} on bootstrap.
 	 */
+	/**
+	 * TDD stub (lane npc-cars-seam): the gadget module's NpcCars offer.
+	 */
+	@Bean
+	public NpcCars npcCars(CarService carService) {
+		return null;
+	}
+
 	@Bean
 	public JetpackService jetpackService(FuelService fuelService, GadgetPhysicsConfig gadgetPhysicsConfig,
 	                                     JetpackAddon jetpackAddon, GrappleService grappleService) {
