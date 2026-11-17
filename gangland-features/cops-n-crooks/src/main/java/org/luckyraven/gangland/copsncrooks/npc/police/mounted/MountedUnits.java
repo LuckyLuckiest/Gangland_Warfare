@@ -474,11 +474,11 @@ public class MountedUnits {
 		long ttl = settings().freeHorseSeconds() * 1000L;
 		for (Freed f : new ArrayList<>(freed.values())) {
 			Horse horse = f.horse();
-			if (!horse.isValid() || horse.isDead()) {
+			if (horse.isDead()) {
 				freed.remove(horse.getUniqueId());
 				continue;
 			}
-			Player thief = riderOf(horse);
+			Player thief = horse.isValid() ? riderOf(horse) : null;
 			if (thief != null) {
 				freed.remove(horse.getUniqueId());
 				Location at = horse.getLocation();
@@ -488,7 +488,12 @@ public class MountedUnits {
 			} else if (clock.getAsLong() - f.freedAt() >= ttl) {
 				freed.remove(horse.getUniqueId());
 				Location at = horse.getLocation();
-				horse.remove();
+				if (horse.isValid()) {
+					horse.remove();
+				} else {
+					Entity live = plugin.getServer().getEntity(horse.getUniqueId());
+					if (live != null) live.remove();
+				}
 				logState(f.targetName(), f.copId(), f.horseId(), "expired", at);
 			}
 		}
