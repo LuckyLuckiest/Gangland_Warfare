@@ -34,6 +34,7 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -76,6 +77,11 @@ public class CarService implements BeanLifecycle {
 	 * {@code dbId} is reused on update, avoiding orphaned DB rows.
 	 */
 	private final Map<UUID, ParkedCar> parkedCarRecords = new ConcurrentHashMap<>();
+
+	/**
+	 * Entity UUIDs of cars placed through {@link #placeTransient}: never saved, no record, no item on pickup.
+	 */
+	private final Set<UUID> transientCars = ConcurrentHashMap.newKeySet();
 
 	// PersistentDataContainer keys stored on the Minecart entity
 	private final NamespacedKey pdcCarId;
@@ -182,6 +188,8 @@ public class CarService implements BeanLifecycle {
 		// physically in that case and despawn()+spawn() would leave two entities in the world.
 		Entity bukkitEntity = entity.getBukkitEntity();
 		if (bukkitEntity == null || bukkitEntity.isDead()) {
+			// A transient car has no record to respawn from: drop it for good (it is already out of parkedVehicles).
+			if (transientCars.remove(entityUUID)) return false;
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
 			if (record == null) {
 				parkedVehicles.put(entityUUID, parked);
@@ -385,6 +393,7 @@ public class CarService implements BeanLifecycle {
 	 * {@code player}'s inventory.
 	 */
 	public void pickupCar(Player player, UUID entityUUID) {
+		if (transientCars.contains(entityUUID)) return;
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked == null) return;
 
@@ -766,22 +775,40 @@ public class CarService implements BeanLifecycle {
 	 */
 	@Nullable
 	public VehicleSession sessionOf(UUID entityUUID) {
-		throw new UnsupportedOperationException("TDD stub");
+		return vehicleRegistry.getByEntity(entityUUID);
 	}
 
 	/**
-	 * TDD stub: spawns a parked, never-saved car and returns its entity UUID.
+	 * Spawns a parked, never-saved car at {@code at} and returns its entity UUID. Full tank and durability, no database
+	 * identity, no record: it lives only as long as the entity does.
+	 *
+	 * @return the entity UUID, or {@code null} if the car id is unknown or {@code at} has no world
 	 */
 	@Nullable
 	public UUID placeTransient(String carId, Location at, UUID owner) {
-		throw new UnsupportedOperationException("TDD stub");
+		Car car = carManager.getCar(carId);
+		if (car == null || at.getWorld() == null) return null;
+
+		VehicleEntity entity = createVehicleEntity(car);
+		entity.spawn(at.clone());
+
+		Entity bukkitEntity = entity.getBukkitEntity();
+		UUID   entityUUID   = entity.getEntityUUID();
+		if (bukkitEntity == null || entityUUID == null) return null;
+
+		bukkitEntity.setPersistent(false);
+		storePdc(entity, carId, car.getMaxFuel(), car.getMaxFuel(), car.getMaxDurability(), owner);
+		parkedVehicles.put(entityUUID, new ParkedVehicle(entity, car, owner, car.getMaxFuel(), car.getMaxFuel(),
+		                                                 car.getMaxDurability(), null));
+		transientCars.add(entityUUID);
+		return entityUUID;
 	}
 
 	/**
-	 * TDD stub: true for a car placed through {@link #placeTransient}.
+	 * Returns {@code true} for a car placed through {@link #placeTransient}.
 	 */
 	public boolean isTransient(UUID entityUUID) {
-		throw new UnsupportedOperationException("TDD stub");
+		return transientCars.contains(entityUUID);
 	}
 
 	/**
