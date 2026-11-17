@@ -89,6 +89,11 @@ public class MinecartVehicle implements VehicleEntity {
 	}
 
 	@Override
+	public void release() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	@Override
 	public void setFacing(float yaw) {
 		if (minecart == null || minecart.isDead()) return;
 		minecart.setRotation(yaw, 0);
