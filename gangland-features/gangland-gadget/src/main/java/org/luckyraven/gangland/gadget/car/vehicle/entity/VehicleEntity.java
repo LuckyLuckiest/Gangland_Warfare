@@ -72,4 +72,10 @@ public interface VehicleEntity {
 	 */
 	default void wobble(JavaPlugin plugin) {
 	}
+
+	/**
+	 * Called when nobody drives this vehicle any more: the entity gets its own physics back so it comes to rest.
+	 */
+	default void release() {
+	}
 }
