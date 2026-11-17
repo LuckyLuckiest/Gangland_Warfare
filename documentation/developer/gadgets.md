@@ -87,7 +87,7 @@ Immutable `@Builder` value object holding a car type's configuration. Built by `
 | `customModelData` | int      | Custom model data for resource packs                |
 | `lore`            | List     | Item lore lines                                     |
 | `permission`      | String   | Required permission node (nullable)                 |
-| `maxSpeed`        | double   | Maximum forward speed (blocks/tick)                 |
+| `maxSpeed`        | double   | Maximum forward speed (blocks/tick; x 20 = blocks per second) |
 | `acceleration`    | double   | Speed gain per tick when W is held                  |
 | `deceleration`    | double   | Speed loss per tick when coasting                   |
 | `turnSpeed`       | double   | Yaw degrees per tick when A/D is held               |
@@ -147,7 +147,7 @@ sports_car:
    Lore:
       - "&7A fast sports car"
    Vehicle:
-      Max_Speed: 0.8          # blocks/tick
+      Max_Speed: 0.8          # blocks/tick (16 blocks per second)
       Acceleration: 0.04      # blocks/tick^2
       Deceleration: 0.02      # blocks/tick^2
       Turn_Speed: 4.0          # degrees/tick
@@ -255,7 +255,9 @@ Implements `VehicleEntity` using a `Minecart` as the host entity. Key behaviors:
 - **Spawn:** `world.spawn(location, Minecart.class)` with `maxSpeed=10.0` (high ceiling so manually
   applied velocity is never internally capped) and `slowWhenEmpty=false`.
 - **Movement:** Converts speed + yaw to a direction vector and calls `minecart.setVelocity()` every
-  tick. Overrides Minecart's built-in physics drag.
+  tick. While driven, the cart's derailed velocity modifier is set to 1 on X and Z (the Y factor is kept),
+  so the server's ground drag does not halve the speed. `release()` restores the saved modifier on every
+  session end, so a parked or ejected car comes to rest.
 - **Wobble:** Plays a brief side-to-side shake animation on damage using alternating perpendicular
   velocity impulses over 12 ticks with decaying amplitude.
 - **Two constructors:** one for spawning fresh, one for wrapping an existing Minecart (used when

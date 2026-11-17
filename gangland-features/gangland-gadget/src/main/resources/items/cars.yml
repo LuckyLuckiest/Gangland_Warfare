@@ -25,10 +25,15 @@
 # (e.g. sports_car → gangland.cars.sports_car).
 #
 #   Vehicle:
-#     Max_Speed         - maximum speed in blocks/tick (default 0.8)
+#     Max_Speed         - maximum speed in blocks/tick (default 0.8 = 16 blocks per second)
 #     Acceleration      - speed gain per tick (default 0.04)
-#     Deceleration      - friction/braking per tick (default 0.02)
-#     Turn_Speed        - turning rate in degrees/tick (default 4.0)
+#     Deceleration      - friction/braking per tick (default 0.02); hard braking
+#                         (Hard_Brake_Multiplier in gadget/gadget_settings.yml) stops
+#                         a 0.8 car in about 5 blocks; reverse runs at
+#                         Max_Speed x Reverse_Speed_Ratio
+#     Turn_Speed        - turning rate in degrees/tick (default 4.0); the turning circle
+#                         radius is about Max_Speed / Turn_Speed in radians (11.5 blocks
+#                         for sports_car at full speed)
 #     Max_Health        - vehicle hit points (default 100.0)
 #
 #   Fuel:
