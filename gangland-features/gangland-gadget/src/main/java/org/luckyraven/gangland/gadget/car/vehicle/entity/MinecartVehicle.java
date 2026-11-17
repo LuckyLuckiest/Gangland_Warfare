@@ -43,6 +43,9 @@ public class MinecartVehicle implements VehicleEntity {
 	public MinecartVehicle(Car car, Minecart existingMinecart) {
 		this.car      = car;
 		this.minecart = existingMinecart;
+		// Bukkit keeps maxSpeed and slowWhenEmpty in transient fields the NBT does not restore (T-1113).
+		existingMinecart.setMaxSpeed(10.0);
+		existingMinecart.setSlowWhenEmpty(false);
 	}
 
 	@Override
@@ -62,8 +65,13 @@ public class MinecartVehicle implements VehicleEntity {
 
 	@Override
 	public void mount(Player player) {
+		mount((Entity) player);
+	}
+
+	@Override
+	public void mount(Entity passenger) {
 		if (minecart != null && !minecart.isDead()) {
-			minecart.addPassenger(player);
+			minecart.addPassenger(passenger);
 		}
 	}
 
