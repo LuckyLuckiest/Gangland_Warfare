@@ -8,6 +8,7 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -33,6 +34,7 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -75,6 +77,11 @@ public class CarService implements BeanLifecycle {
 	 * {@code dbId} is reused on update, avoiding orphaned DB rows.
 	 */
 	private final Map<UUID, ParkedCar> parkedCarRecords = new ConcurrentHashMap<>();
+
+	/**
+	 * Entity UUIDs of cars placed through {@link #placeTransient}: never saved, no record, no item on pickup.
+	 */
+	private final Set<UUID> transientCars = ConcurrentHashMap.newKeySet();
 
 	// PersistentDataContainer keys stored on the Minecart entity
 	private final NamespacedKey pdcCarId;
@@ -181,6 +188,8 @@ public class CarService implements BeanLifecycle {
 		// physically in that case and despawn()+spawn() would leave two entities in the world.
 		Entity bukkitEntity = entity.getBukkitEntity();
 		if (bukkitEntity == null || bukkitEntity.isDead()) {
+			// A transient car has no record to respawn from: drop it for good (it is already out of parkedVehicles).
+			if (transientCars.remove(entityUUID)) return false;
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
 			if (record == null) {
 				parkedVehicles.put(entityUUID, parked);
@@ -280,7 +289,8 @@ public class CarService implements BeanLifecycle {
 		} else if (entity != null && entity.getLocation().getWorld() != null) {
 			loc = entity.getLocation();
 		}
-		if (loc != null) {
+		// A transient car has no database record: it stays parked in memory and nothing is saved.
+		if (loc != null && !transientCars.contains(entityUUID)) {
 			ParkedCar existing = parkedCarRecords.get(entityUUID);
 			String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
 			ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), loc.getWorld().getName(), loc.getX(),
@@ -326,6 +336,13 @@ public class CarService implements BeanLifecycle {
 		int  maxFuel     = session.getMaxFuel();
 
 		vehicleRegistry.unregister(entityUUID);
+
+		// A transient car has no record to preserve: remove it through the held entity reference (even when its chunk
+		// is unloaded) and forget the mark.
+		if (transientCars.remove(entityUUID)) {
+			session.getEntity().despawn();
+			return;
+		}
 
 		Location resolved = null;
 		Location tracked  = session.getLastKnownLocation();
@@ -384,6 +401,7 @@ public class CarService implements BeanLifecycle {
 	 * {@code player}'s inventory.
 	 */
 	public void pickupCar(Player player, UUID entityUUID) {
+		if (transientCars.contains(entityUUID)) return;
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked == null) return;
 
@@ -432,9 +450,11 @@ public class CarService implements BeanLifecycle {
 			vehicleRegistry.unregister(entityUUID);
 
 			session.getEntity().despawn();
+			transientCars.remove(entityUUID);
 
-			if (returnItem && session.getDriver().isOnline() && !session.isDestroyed()) {
-				giveOrDrop(session.getDriver(), session.buildReturnItem());
+			Player driver = session.getDriver();
+			if (returnItem && driver != null && driver.isOnline() && !session.isDestroyed()) {
+				giveOrDrop(driver, session.buildReturnItem());
 			}
 
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
@@ -448,6 +468,7 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked != null) {
 			parked.getEntity().despawn();
+			transientCars.remove(entityUUID);
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
 			if (record != null) {
 				parkedCarRepository.delete(record);
@@ -488,6 +509,12 @@ public class CarService implements BeanLifecycle {
 		for (VehicleSession session : activeSessions) {
 			UUID entityUUID = session.getEntity().getEntityUUID();
 			if (entityUUID == null) continue;
+
+			// A transient car is never persisted: remove it and move on.
+			if (transientCars.contains(entityUUID)) {
+				session.getEntity().despawn();
+				continue;
+			}
 
 			int  durability  = session.getCurrentDurability();
 			int  currentFuel = session.getCurrentFuel();
@@ -539,6 +566,7 @@ public class CarService implements BeanLifecycle {
 		}
 		parkedVehicles.clear();
 		parkedCarRecords.clear();
+		transientCars.clear();
 	}
 
 	// ------------------------------------------------------------------
@@ -730,7 +758,7 @@ public class CarService implements BeanLifecycle {
 		if (stored == null || stored < 0.0) return;
 		session.setSpeedMultiplier(stored);
 		session.setFlat(true);
-		log.info("CAR flat restored {} mult={}", session.getDriver().getName(), stored);
+		log.info("CAR flat restored {} mult={}", session.getBody().getName(), stored);
 	}
 
 	/**
@@ -758,6 +786,92 @@ public class CarService implements BeanLifecycle {
 	@Nullable
 	public VehicleSession getSession(Player player) {
 		return vehicleRegistry.getByPlayer(player.getUniqueId());
+	}
+
+	/**
+	 * TDD stub (lane gadget-npc-drive): the active session of a car entity, or null.
+	 */
+	@Nullable
+	public VehicleSession sessionOf(UUID entityUUID) {
+		return vehicleRegistry.getByEntity(entityUUID);
+	}
+
+	/**
+	 * Spawns a parked, never-saved car at {@code at} and returns its entity UUID. Full tank and durability, no database
+	 * identity, no record: it lives only as long as the entity does.
+	 *
+	 * @return the entity UUID, or {@code null} if the car id is unknown or {@code at} has no world
+	 */
+	@Nullable
+	public UUID placeTransient(String carId, Location at, UUID owner) {
+		Car car = carManager.getCar(carId);
+		if (car == null || at.getWorld() == null) return null;
+
+		VehicleEntity entity = createVehicleEntity(car);
+		entity.spawn(at.clone());
+
+		Entity bukkitEntity = entity.getBukkitEntity();
+		UUID   entityUUID   = entity.getEntityUUID();
+		if (bukkitEntity == null || entityUUID == null) return null;
+
+		bukkitEntity.setPersistent(false);
+		storePdc(entity, carId, car.getMaxFuel(), car.getMaxFuel(), car.getMaxDurability(), owner);
+		parkedVehicles.put(entityUUID, new ParkedVehicle(entity, car, owner, car.getMaxFuel(), car.getMaxFuel(),
+		                                                 car.getMaxDurability(), null));
+		transientCars.add(entityUUID);
+		return entityUUID;
+	}
+
+	/**
+	 * Returns {@code true} for a car placed through {@link #placeTransient}.
+	 */
+	public boolean isTransient(UUID entityUUID) {
+		return transientCars.contains(entityUUID);
+	}
+
+	/**
+	 * Seats an NPC body in a parked car and starts the same movement task a player gets. No database respawn and no
+	 * Netty input interceptor. A body that did not end up seated rolls the mount back and the car stays parked.
+	 *
+	 * @return {@code true} if the body is seated and the task runs
+	 */
+	public boolean mountNpc(LivingEntity body, UUID entityUUID) {
+		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
+		if (parked == null) return false;
+
+		if (vehicleRegistry.isPlayerDriving(body.getUniqueId())) {
+			parkedVehicles.put(entityUUID, parked);
+			return false;
+		}
+
+		VehicleEntity entity       = parked.getEntity();
+		Entity        bukkitEntity = entity.getBukkitEntity();
+		if (bukkitEntity == null || bukkitEntity.isDead()) {
+			// A dead transient car is gone for good; a dead persistent one stays parked for the player respawn path.
+			if (!transientCars.remove(entityUUID)) parkedVehicles.put(entityUUID, parked);
+			return false;
+		}
+
+		VehicleSession session = VehicleSession.npcDriven(entity, parked.getCar(), body, parked.getPlacerUUID(),
+		                                                  parked.getDurability(), parked.getFuel(), parked.getMaxFuel(),
+		                                                  parked.getExhaustSide());
+		applyStoredTyres(session);
+		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
+		session.setTask(task);
+
+		// Register before mounting so the enter/dismount listeners can find the session.
+		vehicleRegistry.register(session);
+		entity.mount(body);
+
+		if (body.getVehicle() != bukkitEntity) {
+			vehicleRegistry.unregister(entityUUID);
+			session.removeDisplays();
+			parkedVehicles.put(entityUUID, parked);
+			return false;
+		}
+
+		task.runTaskTimer(plugin, 1L, 1L);
+		return true;
 	}
 
 	@Override
@@ -850,7 +964,8 @@ public class CarService implements BeanLifecycle {
 		}
 	}
 
-	private void removeInputHandler(Player player) {
+	private void removeInputHandler(@Nullable Player player) {
+		if (player == null) return;
 		Channel channel = PlayerInputInterceptor.getChannel(player);
 		if (channel != null && channel.pipeline().get(VehicleInputInterceptor.HANDLER_NAME) != null) {
 			channel.pipeline().remove(VehicleInputInterceptor.HANDLER_NAME);
