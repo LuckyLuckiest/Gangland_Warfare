@@ -29,7 +29,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("module.yml Host_Api - at most GanglandApi.VERSION; gadget and cops-n-crooks carry 3.1, the rest 3.0 (GL-T4)")
 class HostApiConsistencyTest {
 
-	/** Module ids that read gangland-api members added in the current VERSION (0.23.1: gadget and cops-n-crooks, api 3.1). */
+	/**
+	 * Module ids that read gangland-api members added in the current VERSION (0.23.1: gadget and cops-n-crooks, api
+	 * 3.1).
+	 */
 	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget");
 
 	/** Module ids that stay on the 3.0 line (minor floor: a 3.0 module loads on a 3.1 host). */
