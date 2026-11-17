@@ -26,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * modules that use members added in the current api line declare exactly that line. 0.23.1 (api 3.1) puts gadget and
  * cops-n-crooks on the 3.1 line and the rest on 3.0 (a 3.0 module loads on a 3.1 host), and a 2.x module is refused.
  */
-@DisplayName("module.yml Host_Api - at most GanglandApi.VERSION; gadget and cops-n-crooks carry 3.1, the rest 3.0 (GL-T4)")
+@DisplayName("module.yml Host_Api - at most GanglandApi.VERSION; gadget and cops-n-crooks carry 3.1, "
+		+ "the rest 3.0 (GL-T4)")
 class HostApiConsistencyTest {
 
 	/**
