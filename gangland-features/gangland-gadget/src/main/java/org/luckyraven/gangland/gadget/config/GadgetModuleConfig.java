@@ -116,6 +116,15 @@ public class GadgetModuleConfig {
 	}
 
 	/**
+	 * The gadget module's {@link NpcCars} offer: a {@link GadgetNpcCars} adapter over {@link CarService}, so NPC
+	 * cars spawn, seat, steer and park through the gadget's own car code.
+	 */
+	@Bean
+	public NpcCars npcCars(CarService carService) {
+		return new GadgetNpcCars(carService);
+	}
+
+	/**
 	 * T-KR2 (review B2, moved by B-1): installs the jetpack-refuel sink predicate onto the shared {@link FuelService}
 	 * so {@code FuelRefuelListener}'s container-to-sink click transfers fuel from a container (e.g. gasoline) into a
 	 * worn jetpack again. Since WS7 (G3), this is a pure {@link GadgetItemPredicates#JETPACK} NBT-tag check — no
@@ -125,14 +134,6 @@ public class GadgetModuleConfig {
 	 * {@code GanglandContext}/{@code DependencyContainer}/{@code JavaPlugin}/{@code ModuleLoader} are in the container —
 	 * a {@code FuelService} constructor parameter there throws {@code IllegalStateException} on bootstrap.
 	 */
-	/**
-	 * TDD stub (lane npc-cars-seam): the gadget module's NpcCars offer.
-	 */
-	@Bean
-	public NpcCars npcCars(CarService carService) {
-		return null;
-	}
-
 	@Bean
 	public JetpackService jetpackService(FuelService fuelService, GadgetPhysicsConfig gadgetPhysicsConfig,
 	                                     JetpackAddon jetpackAddon, GrappleService grappleService) {
