@@ -1331,6 +1331,7 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - Restore and travel time are capped at 30 seconds (D-22-51c).
 - At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier, with the same route search and keys under `Spike`.
   A car crossing it fires `CarSpikedEvent` once per strip.
+- Debug line `ROADBLOCK none <player> reason=<disabled|stars|speed|cooldown|no_line|watched|material|empty> d=<distance>` (at most once per 5 s per player).
 
 ### Pursuit breakers (`copsncrooks/breakers.yml`)
 - The setup wand's BREAKER save stores the targeted block (6-block ray trace) as trigger. An arrow or Bartizan bullet hitting
