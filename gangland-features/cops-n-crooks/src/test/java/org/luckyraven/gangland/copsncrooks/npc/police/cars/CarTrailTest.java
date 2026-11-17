@@ -18,11 +18,13 @@ class CarTrailTest {
 	private static final long BASE = 1000L;
 
 	private World    world;
+	private World    elsewhere;
 	private CarTrail trail;
 
 	@BeforeEach
 	void setUp() {
 		world = mock(World.class);
+		elsewhere = mock(World.class);
 		trail = new CarTrail();
 	}
 
@@ -46,6 +48,8 @@ class CarTrailTest {
 		trail.sample(at(0), BASE);
 		trail.sample(at(2.0), BASE + 100);
 		assertEquals(1, trail.path(0, MAX, 10).size());
+		assertEquals(BASE, trail.head().time());
+		assertEquals(0, trail.head().at().getX(), 1e-9);
 		trail.sample(at(3.0), BASE + 200);
 		assertEquals(2, trail.path(0, MAX, 10).size());
 	}
@@ -73,11 +77,10 @@ class CarTrailTest {
 	@Test
 	void worldChange_clears() {
 		fill(5);
-		World other = mock(World.class);
-		trail.sample(new Location(other, 50, 64, 0), BASE + 9000);
+		trail.sample(new Location(elsewhere, 50, 64, 0), BASE + 9000);
 		List<Location> all = trail.path(0, MAX, 10);
 		assertEquals(1, all.size());
-		assertSame(other, all.get(0).getWorld());
+		assertSame(elsewhere, all.get(0).getWorld());
 		assertEquals(BASE + 9000, trail.lastAt());
 	}
 
@@ -173,7 +176,7 @@ class CarTrailTest {
 	@Test
 	void progress_otherWorldHasNoCandidate() {
 		fill(5);
-		Location elsewhere = new Location(mock(World.class), 4, 64, 0);
+		Location elsewhere = new Location(this.elsewhere, 4, 64, 0);
 		assertEquals(time(1), trail.progress(time(1), elsewhere, 16));
 	}
 
@@ -182,7 +185,7 @@ class CarTrailTest {
 		assertEquals(0, trail.nearest(at(0)));
 		fill(6);
 		assertEquals(time(3), trail.nearest(at(3 * 4.0 + 1)));
-		assertEquals(0, trail.nearest(new Location(mock(World.class), 12, 64, 0)));
+		assertEquals(0, trail.nearest(new Location(elsewhere, 12, 64, 0)));
 	}
 
 	@Test
@@ -200,7 +203,7 @@ class CarTrailTest {
 		assertEquals(87 * 3.0, skipped.at().getX(), 1e-9, "a rejected point is skipped");
 		assertNull(trail.behind(from, 32, loc -> false));
 		assertNull(trail.behind(from, 5000, loc -> true));
-		assertNull(trail.behind(new Location(mock(World.class), 0, 64, 0), 1, loc -> true), "another world matches nothing");
+		assertNull(trail.behind(new Location(elsewhere, 0, 64, 0), 1, loc -> true), "another world matches nothing");
 	}
 
 	@Test
@@ -218,7 +221,7 @@ class CarTrailTest {
 
 	@Test
 	void ahead_pointInAnotherWorldIsNotReached() {
-		List<Location> in = List.of(new Location(mock(World.class), 0, 64, 0));
+		List<Location> in = List.of(new Location(elsewhere, 0, 64, 0));
 		assertEquals(1, CarTrail.ahead(in, at(0)).size());
 	}
 
