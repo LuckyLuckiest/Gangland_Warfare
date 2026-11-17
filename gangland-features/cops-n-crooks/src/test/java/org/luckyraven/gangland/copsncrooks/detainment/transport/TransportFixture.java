@@ -121,6 +121,21 @@ public final class TransportFixture implements AutoCloseable {
 		return made;
 	}
 
+	/**
+	 * Makes the spawner hand out the escort spawn spot at (x, 64, z) instead of the default one at (2, 2); call before
+	 * {@code service.start}. 0.23.1 pickup tests use a spot far from the prisoner at (0, 0).
+	 */
+	public Location farSpawn(double x, double z) {
+		return spawnAt(fx.at(x, z));
+	}
+
+	/** As {@link #farSpawn}, for a spot given as a {@link Location} (for example in another world). */
+	public Location spawnAt(Location where) {
+		spot = where;
+		when(spawner.unwatchedNear(any(Location.class))).thenReturn(spot);
+		return spot;
+	}
+
 	/** Moves a cop mock's body to (x, 64, z). */
 	public void place(CopNpc cop, double x, double z) {
 		LivingEntity body = cop.getEntity();

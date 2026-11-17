@@ -39,7 +39,8 @@ import java.util.function.Supplier;
  * The escorted walk from a cuff to the station jail (0.22.0 lane transport, P-TRANS-1..6): a driver cop and
  * {@code Escort_Size} escorts lead the prisoner, on a leash, to the nearest station that has a jail. Asked first by
  * {@code TransitService.schedule}; anything that cannot work answers a fallback reason and the shipped timer runs.
- * Legs are memory only. The sync tick runs every 10 ticks on the main thread.
+ * A leg whose spawn spot is beyond the leash opens a pickup phase: the lead walks to the prisoner with no leash teleport
+ * until they meet or 30 s pass (0.23.1 P-TRN-1). Legs are memory only. The sync tick runs every 10 ticks on the main thread.
  *
  * @since 0.22.0
  */
@@ -47,6 +48,7 @@ import java.util.function.Supplier;
 public class TransportService implements BeanLifecycle {
 
 	private static final double ARRIVAL_RADIUS    = 3.0;
+	private static final long   PICKUP_MAX_MS     = 30_000L;
 	private static final long   TICK_PERIOD_TICKS = 10L;
 
 	/** Fallback reasons, as logged ({@code TRANSPORT fallback <p> reason=<r>}). */
@@ -201,6 +203,13 @@ public class TransportService implements BeanLifecycle {
 			throw e;
 		}
 
+		// across worlds there is no distance to measure: the spawn spot is beyond the leash by definition
+		Location prisonerAt = prisoner.getLocation();
+		if (!Objects.equals(spot.getWorld(), prisonerAt.getWorld())
+		    || spot.distance(prisonerAt) > current.leashDistance()) {
+			leg.beginPickup();
+		}
+
 		alerts.announce(leg);
 		prisoner.sendMessage(messages.format(TransportMessages.Key.PRISONER_TITLE,
 		                                     Map.of("station", String.valueOf(station.getName()))));
@@ -315,7 +324,7 @@ public class TransportService implements BeanLifecycle {
 		}
 	}
 
-	/** The 10-tick sync tick: prune, wipe, arrival, timeout, leash, walk, alerts. */
+	/** The 10-tick sync tick: prune, wipe, pickup, arrival, timeout, leash, walk, alerts. */
 	public void tick() {
 		TransportSettings current = settings.get();
 		for (TransportLeg leg : new ArrayList<>(legs.values())) {
@@ -333,7 +342,7 @@ public class TransportService implements BeanLifecycle {
 			CopNpc   lead   = leg.lead();
 			Location leadAt = lead == null || lead.getEntity() == null ? null : lead.getEntity().getLocation();
 
-			if (leadAt != null && arrived(leadAt, leg.getStation().getLocation())) {
+			if (leadAt != null && !leg.isPickingUp() && arrived(leadAt, leg.getStation().getLocation())) {
 				end(id, End.ARRIVE);
 				continue;
 			}
@@ -345,10 +354,21 @@ public class TransportService implements BeanLifecycle {
 				continue;
 			}
 
-			// across worlds there is no distance to measure: the prisoner is beyond the leash by definition
 			Location prisonerAt = prisoner.getLocation();
-			if (!Objects.equals(prisonerAt.getWorld(), leadAt.getWorld())
-			    || prisonerAt.distance(leadAt) > current.leashDistance()) {
+			boolean  sameWorld  = Objects.equals(prisonerAt.getWorld(), leadAt.getWorld());
+			if (leg.isPickingUp()) {
+				long after = clock.getAsLong() - leg.getStartedAt();
+				if (sameWorld && prisonerAt.distance(leadAt) <= current.leashDistance()) {
+					leg.endPickup();
+					log.debug("TRANSPORT pickup {} result=reached after={}", prisoner.getName(), after);
+				} else if (after >= PICKUP_MAX_MS) {
+					leg.endPickup();
+					log.debug("TRANSPORT pickup {} result=timeout after={}", prisoner.getName(), after);
+				}
+			}
+
+			// across worlds there is no distance to measure: the prisoner is beyond the leash by definition
+			if (!leg.isPickingUp() && (!sameWorld || prisonerAt.distance(leadAt) > current.leashDistance())) {
 				Location to = leadAt.clone();
 				to.setYaw(prisonerAt.getYaw());
 				to.setPitch(prisonerAt.getPitch());
@@ -367,7 +387,7 @@ public class TransportService implements BeanLifecycle {
 				}
 				cop.setCombatForced(false);
 				cop.transitionTo(CopState.TRANSPORTING);
-				cop.navigateTo(cop == lead ? leg.getStation().getLocation() : leadAt);
+				cop.navigateTo(cop == lead ? (leg.isPickingUp() ? prisonerAt : leg.getStation().getLocation()) : leadAt);
 				cop.tick(null);
 			}
 			alerts.tick(leg);
