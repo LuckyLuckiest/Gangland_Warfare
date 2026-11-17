@@ -47,6 +47,9 @@ class TransportServicePickupTest {
 
 	private final List<String> lines = new ArrayList<>();
 
+	// strong reference: Location holds its World weakly in 1.16.5
+	private final World otherWorld = mock(World.class);
+
 	private TransportFixture                     fixture;
 	private TransportService                     service;
 	private UUID                                 prisonerId;
@@ -166,8 +169,7 @@ class TransportServicePickupTest {
 	@Test
 	@DisplayName("a spawn spot in another world than the prisoner opens the phase, however close its x and z")
 	void spawnInOtherWorld_beginsPickup() {
-		World other = mock(World.class);
-		fixture.spawnAt(new Location(other, 2, 64, 2));
+		fixture.spawnAt(new Location(otherWorld, 2, 64, 2));
 
 		assertTrue(begin().isPickingUp());
 	}
@@ -492,8 +494,7 @@ class TransportServicePickupTest {
 	@DisplayName("the prisoner in another world during the phase: no teleport and no 'reached'; the timeout brings him")
 	void pickup_otherWorld_noTeleportUntilTimeout() {
 		TransportLeg leg   = beginFar();
-		World        other = mock(World.class);
-		Location     there = new Location(other, 0, 64, 0);
+		Location     there = new Location(otherWorld, 0, 64, 0);
 		when(fixture.prisoner.getLocation()).thenAnswer(inv -> there.clone());
 		fixture.place(leg.getDriver(), 0, 0);
 
