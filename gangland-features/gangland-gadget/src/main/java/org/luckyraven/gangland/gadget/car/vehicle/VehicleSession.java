@@ -36,7 +36,14 @@ import static org.luckyraven.gangland.gadget.car.ExhaustSide.random;
 public class VehicleSession {
 
 	private final VehicleEntity       entity;
+	/**
+	 * The driving player, or {@code null} when an NPC drives ({@link #isNpcDriven()}).
+	 */
 	private final Player              driver;
+	/**
+	 * The seated entity: the driving player itself, or the NPC body. Never {@code null}.
+	 */
+	private final LivingEntity        body;
 	private final UUID                driverUUID;
 	/**
 	 * UUID of the player who originally placed the car (from {@code ParkedVehicle.getPlacerUUID()}), carried over
@@ -71,6 +78,10 @@ public class VehicleSession {
 	 */
 	@Setter
 	private       boolean             flat;
+	/**
+	 * NPC steering path, replaced whole by {@link #setSteerPath(List)}. Empty for a player session.
+	 */
+	private volatile List<Location>   steerPath = List.of();
 
 	// WASD input state — written by VehicleInputInterceptor (Netty IO thread), read by VehicleMovementTask (main thread)
 	private volatile boolean inputForward;
@@ -87,10 +98,18 @@ public class VehicleSession {
 	 */
 	public VehicleSession(VehicleEntity entity, Car car, Player driver, UUID placerUUID, int initialDurability,
 	                      int initialFuel, int maxFuel, @Nullable ExhaustSide exhaustSide) {
+		this(entity, car, driver, driver, driver.getUniqueId(), placerUUID, initialDurability, initialFuel, maxFuel,
+				exhaustSide);
+	}
+
+	private VehicleSession(VehicleEntity entity, Car car, @Nullable Player driver, LivingEntity body, UUID driverUUID,
+	                       UUID placerUUID, int initialDurability, int initialFuel, int maxFuel,
+	                       @Nullable ExhaustSide exhaustSide) {
 		this.entity            = entity;
 		this.car               = car;
 		this.driver            = driver;
-		this.driverUUID        = driver.getUniqueId();
+		this.body              = body;
+		this.driverUUID        = driverUUID;
 		this.placerUUID        = placerUUID;
 		this.currentDurability = initialDurability;
 		this.currentFuel       = initialFuel;
@@ -99,52 +118,53 @@ public class VehicleSession {
 
 		this.healthBar = Bukkit.createBossBar(buildHealthTitle(), BarColor.RED, BarStyle.SOLID);
 		this.healthBar.setProgress(durabilityProgress());
-		this.healthBar.addPlayer(driver);
+		if (driver != null) {
+			this.healthBar.addPlayer(driver);
+		}
 	}
 
 	/**
-	 * TDD stub (lane gadget-npc-drive): a session whose driver is null and whose body is a seated NPC.
+	 * A session whose driver is {@code null} and whose body is a seated NPC. Its registry key ({@code driverUUID})
+	 * is the body's UUID, and it has no boss bar viewer.
 	 */
 	public static VehicleSession npcDriven(VehicleEntity entity, Car car, LivingEntity body, UUID placerUUID,
 	                                       int initialDurability, int initialFuel, int maxFuel,
 	                                       @Nullable ExhaustSide exhaustSide) {
-		throw new UnsupportedOperationException("TDD stub");
+		return new VehicleSession(entity, car, null, body, body.getUniqueId(), placerUUID, initialDurability,
+				initialFuel, maxFuel, exhaustSide);
 	}
 
 	/**
-	 * TDD stub: true when an NPC, not a player, drives.
+	 * True when an NPC, not a player, drives.
 	 */
 	public boolean isNpcDriven() {
-		throw new UnsupportedOperationException("TDD stub");
+		return driver == null;
 	}
 
 	/**
-	 * TDD stub: the seated entity, the player itself or the NPC body.
-	 */
-	public LivingEntity getBody() {
-		throw new UnsupportedOperationException("TDD stub");
-	}
-
-	/**
-	 * TDD stub: player online, or NPC body valid and not dead.
+	 * True while the seated entity can still drive: a player that is online, or an NPC body that is valid and alive.
 	 */
 	public boolean isDriverPresent() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (driver != null) {
+			return driver.isOnline();
+		}
+		return body.isValid() && !body.isDead();
 	}
 
 	/**
-	 * TDD stub: replaces the whole NPC steering path (copied).
+	 * Replaces the whole NPC steering path. The list is copied, so later changes by the caller have no effect.
 	 */
 	public void setSteerPath(List<Location> path) {
-		throw new UnsupportedOperationException("TDD stub");
+		steerPath = List.copyOf(path);
 	}
 
 	/**
-	 * TDD stub: the first path point not yet reached, or null.
+	 * The first point of the steering path, or {@code null} when there is none.
 	 */
 	@Nullable
 	public Location steerGoal() {
-		throw new UnsupportedOperationException("TDD stub");
+		List<Location> path = steerPath;
+		return path.isEmpty() ? null : path.get(0);
 	}
 
 	public void damage(int amount) {
@@ -195,7 +215,7 @@ public class VehicleSession {
 		healthBar.setProgress(durabilityProgress());
 		healthBar.setTitle(buildHealthTitle());
 
-		if (fuelDisplay != null) {
+		if (driver != null && fuelDisplay != null) {
 			ActionBarManager.sendBackground(driver, fuelDisplay, 10);
 		}
 	}
