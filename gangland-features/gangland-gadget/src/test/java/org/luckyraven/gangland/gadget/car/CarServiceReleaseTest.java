@@ -258,10 +258,13 @@ class CarServiceReleaseTest {
 
 		carService.destroyAll();
 
-		InOrder order = inOrder(first.entity, second.entity, repository);
-		order.verify(first.entity).release();
-		order.verify(second.entity).release();
-		order.verify(repository, org.mockito.Mockito.atLeastOnce()).save(any(ParkedCar.class));
+		// two InOrders: the registry is a ConcurrentHashMap, so the order between sessions is not defined
+		InOrder orderFirst  = inOrder(first.entity, repository);
+		orderFirst.verify(first.entity).release();
+		orderFirst.verify(repository, org.mockito.Mockito.atLeastOnce()).save(any(ParkedCar.class));
+		InOrder orderSecond = inOrder(second.entity, repository);
+		orderSecond.verify(second.entity).release();
+		orderSecond.verify(repository, org.mockito.Mockito.atLeastOnce()).save(any(ParkedCar.class));
 	}
 
 	@Test
