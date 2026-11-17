@@ -112,6 +112,7 @@ class GadgetNpcCarsTest {
 	@Test
 	@DisplayName("seat: delegates to mountNpc(driver, car uuid) and returns its result")
 	void seat_delegatesToMountNpc() {
+		when(carService.isTransient(carId)).thenReturn(true);
 		LivingEntity body = mock(LivingEntity.class);
 		when(carService.mountNpc(body, carId)).thenReturn(true);
 		assertTrue(npcCars.seat(car, body));
@@ -119,6 +120,17 @@ class GadgetNpcCarsTest {
 		LivingEntity other = mock(LivingEntity.class);
 		when(carService.mountNpc(other, carId)).thenReturn(false);
 		assertFalse(npcCars.seat(car, other));
+	}
+
+	@Test
+	@DisplayName("seat: a car that is not transient (a player's parked car) -> false, mountNpc never called")
+	void seat_nonTransient_false() {
+		LivingEntity body = mock(LivingEntity.class);
+		when(carService.isTransient(carId)).thenReturn(false);
+		when(carService.mountNpc(body, carId)).thenReturn(true);
+
+		assertFalse(npcCars.seat(car, body));
+		verify(carService, never()).mountNpc(any(), any());
 	}
 
 	// ---- steer ----
