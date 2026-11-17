@@ -54,6 +54,21 @@ public class TransportLeg {
 		}
 	}
 
+	/** Whether the lead is still walking to the prisoner (0.23.1 P-TRN-1). TDD stub: always false. */
+	public boolean isPickingUp() {
+		return false;
+	}
+
+	/** Opens the pickup phase (0.23.1 P-TRN-1). TDD stub. */
+	public void beginPickup() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** Closes the pickup phase (0.23.1 P-TRN-1). TDD stub. */
+	public void endPickup() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	/** The driver first, then the escorts. */
 	public List<CopNpc> cops() {
 		List<CopNpc> all = new ArrayList<>(escorts.size() + 1);
