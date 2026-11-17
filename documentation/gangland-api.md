@@ -95,21 +95,6 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
-## Api 3.1 (0.23.1)
-
-`GanglandApi.VERSION` is `"3.1"`. A minor bump, additive only: nothing removed or changed. Modules that use the new type declare `Host_Api: 3.1`: `cops-n-crooks` and `gangland-gadget` do. The other modules stay on `Host_Api: 3.0` and load on a 3.1 host (same major, module minor `<=` host minor).
-
-| Addition | Where | Kind |
-|---|---|---|
-| `NpcCars` | `org.luckyraven.gangland.vehicle` | Interface. Cars a non-player can drive, offered by the gadget module to modules with no module dependency on it. Resolve per call with `container.getAllInstances(NpcCars.class)`; none present = no NPC cars. |
-| `NpcCars.spawn(String carId, Location at, UUID owner)` | same | `Optional<Entity>`. Parks a car of the configured type facing `at.getYaw()`. Empty for an unknown car type or a null world. |
-| `NpcCars.seat(Entity car, LivingEntity driver)` | same | `boolean`. Seats the driver in a car made by `spawn` and starts driving. `false` leaves the car parked. |
-| `NpcCars.steer(Entity car, boolean forward, List<Location> path)` | same | `void`. Sets the route until the next call. `path` must not be null (`List.of()` stops). Throws `NullPointerException` on null. |
-| `NpcCars.park(Entity car)` | same | `void`. Ejects the NPC driver and leaves the car parked. |
-| `NpcCars.remove(Entity car)` | same | `void`. Removes a car made by `spawn`. No-op for other cars and while a player sits in it. |
-
-NPC cars are never saved, are gone after a restart, and cannot be picked up. Players reach them only through the owner rule (a lockpick hotwire for a stranger).
-
 ## Api 3.0 (0.22.0)
 
 `GanglandApi.VERSION` is `"3.0"`. A major bump: the sign framework left `gangland-api` for Keystone. Removed: the 31 `sign-api` types, `sign.type.Sign` and `WeaponParsedSign`. Kept: the FQN list of sign types that remain in the api. `SignTypeContribution` now returns Keystone's `Sign`. Modules declare `Host_Api: 3.0`; a `2.x` module is refused with `module.host.incompatible`.
