@@ -1313,7 +1313,8 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 
 ### Prisoner transport (`copsncrooks/transport.yml`)
 - After a cuff, a driver cop and `Escort_Size` escorts (state `TRANSPORTING`) walk the prisoner to the nearest station with
-  a jail. The leg is memory only and ends at the station (intake as before), on RESCUED, or by falling back to the timer.
+  a jail. When a leg starts, the prisoner is brought to the escort (from up to 48 blocks away) and is then walked to the
+  station. The leg is memory only and ends at the station (intake as before), on RESCUED, or by falling back to the timer.
 - Gang mates and allies get the `Alert` line every `Alert.Interval_Seconds`.
 
 ### Gang heat and raids (`copsncrooks/gang_heat.yml`)

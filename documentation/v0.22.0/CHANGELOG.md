@@ -71,7 +71,8 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 
 ### Prisoner transport
 - After a cuff, a driver and two escort cops walk the prisoner on foot to the nearest station with a jail, instead of the
-  20-second countdown. The prisoner is pulled back when he gets more than 4 blocks away.
+  20-second countdown. The prisoner is pulled back when he gets more than 4 blocks away. When a leg starts, the prisoner is
+  brought to the escort (from up to 48 blocks away) and is then walked to the station.
 - Within 3 blocks of the station the leg ends and intake runs as before.
 - **Gang alerts:** online gang mates and allies are told where he is at the start and every 10 seconds.
 - **Rescue:** if the driver and every escort die, he is freed. Holding right-click on the driver also frees him.
