@@ -830,10 +830,48 @@ public class CarService implements BeanLifecycle {
 	}
 
 	/**
-	 * TDD stub: seats an NPC body in a parked car and starts the movement task.
+	 * Seats an NPC body in a parked car and starts the same movement task a player gets. No database respawn and no
+	 * Netty input interceptor. A body that did not end up seated rolls the mount back and the car stays parked.
+	 *
+	 * @return {@code true} if the body is seated and the task runs
 	 */
 	public boolean mountNpc(LivingEntity body, UUID entityUUID) {
-		throw new UnsupportedOperationException("TDD stub");
+		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
+		if (parked == null) return false;
+
+		if (vehicleRegistry.isPlayerDriving(body.getUniqueId())) {
+			parkedVehicles.put(entityUUID, parked);
+			return false;
+		}
+
+		VehicleEntity entity       = parked.getEntity();
+		Entity        bukkitEntity = entity.getBukkitEntity();
+		if (bukkitEntity == null || bukkitEntity.isDead()) {
+			// A dead transient car is gone for good; a dead persistent one stays parked for the player respawn path.
+			if (!transientCars.remove(entityUUID)) parkedVehicles.put(entityUUID, parked);
+			return false;
+		}
+
+		VehicleSession session = VehicleSession.npcDriven(entity, parked.getCar(), body, parked.getPlacerUUID(),
+		                                                  parked.getDurability(), parked.getFuel(), parked.getMaxFuel(),
+		                                                  parked.getExhaustSide());
+		applyStoredTyres(session);
+		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
+		session.setTask(task);
+
+		// Register before mounting so the enter/dismount listeners can find the session.
+		vehicleRegistry.register(session);
+		entity.mount(body);
+
+		if (body.getVehicle() != bukkitEntity) {
+			vehicleRegistry.unregister(entityUUID);
+			session.removeDisplays();
+			parkedVehicles.put(entityUUID, parked);
+			return false;
+		}
+
+		task.runTaskTimer(plugin, 1L, 1L);
+		return true;
 	}
 
 	@Override
