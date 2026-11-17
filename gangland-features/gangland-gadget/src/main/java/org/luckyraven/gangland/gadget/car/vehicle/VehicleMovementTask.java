@@ -27,6 +27,11 @@ import org.luckyraven.gangland.item.fuel.FuelBar;
  */
 public class VehicleMovementTask extends BukkitRunnable {
 
+	/**
+	 * TDD stub (real value 3.0): a path point this close to the car counts as reached.
+	 */
+	public static final double PATH_ARRIVE = 0.0;
+
 	private final VehicleSession      session;
 	private final CarService          carService;
 	private final GadgetPhysicsConfig physicsConfig;

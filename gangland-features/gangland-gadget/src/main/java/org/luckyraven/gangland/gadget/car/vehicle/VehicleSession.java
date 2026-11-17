@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +21,7 @@ import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.gangland.item.fuel.FuelService;
 import org.luckyraven.gangland.item.fuel.FuelKey;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.luckyraven.gangland.gadget.car.ExhaustSide.random;
@@ -98,6 +100,51 @@ public class VehicleSession {
 		this.healthBar = Bukkit.createBossBar(buildHealthTitle(), BarColor.RED, BarStyle.SOLID);
 		this.healthBar.setProgress(durabilityProgress());
 		this.healthBar.addPlayer(driver);
+	}
+
+	/**
+	 * TDD stub (lane gadget-npc-drive): a session whose driver is null and whose body is a seated NPC.
+	 */
+	public static VehicleSession npcDriven(VehicleEntity entity, Car car, LivingEntity body, UUID placerUUID,
+	                                       int initialDurability, int initialFuel, int maxFuel,
+	                                       @Nullable ExhaustSide exhaustSide) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: true when an NPC, not a player, drives.
+	 */
+	public boolean isNpcDriven() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: the seated entity, the player itself or the NPC body.
+	 */
+	public LivingEntity getBody() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: player online, or NPC body valid and not dead.
+	 */
+	public boolean isDriverPresent() {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: replaces the whole NPC steering path (copied).
+	 */
+	public void setSteerPath(List<Location> path) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: the first path point not yet reached, or null.
+	 */
+	@Nullable
+	public Location steerGoal() {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	public void damage(int amount) {

@@ -24,6 +24,13 @@ public interface VehicleEntity {
 	void mount(Player player);
 
 	/**
+	 * Adds any entity (an NPC body) as a passenger. TDD stub: the real default forwards a {@code Player} to
+	 * {@link #mount(Player)}; {@code MinecartVehicle} overrides it with the real {@code addPassenger}.
+	 */
+	default void mount(Entity passenger) {
+	}
+
+	/**
 	 * Removes the vehicle entity from the world.
 	 */
 	void despawn();

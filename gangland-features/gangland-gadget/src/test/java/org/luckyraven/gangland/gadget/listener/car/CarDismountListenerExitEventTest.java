@@ -25,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -155,5 +157,43 @@ class CarDismountListenerExitEventTest {
 		listener.onDismount(exitFrom(cart));
 
 		assertEquals(1, fired.size());
+	}
+
+	// ------------------------------------------------------------------ NPC driver (lane gadget-npc-drive, R11)
+
+	@Test
+	@DisplayName("npcExit_notCancelled: an NPC session exit is never cancelled, never parks, never fires CarExitEvent")
+	void npcExit_notCancelled() {
+		Minecart cart = cart();
+		VehicleSession session = session();
+		when(session.isNpcDriven()).thenReturn(true);
+		when(registry.getByEntity(carUuid)).thenReturn(session);
+		// The Citizens PLAYER body is a Player that is neither sneaking, dead nor downed: a player would be cancelled.
+		when(player.isSneaking()).thenReturn(false);
+		when(player.isDead()).thenReturn(false);
+
+		VehicleExitEvent event = exitFrom(cart);
+		listener.onDismount(event);
+
+		verify(event, never()).setCancelled(anyBoolean());
+		verify(carService, never()).parkCar(any(UUID.class));
+		assertTrue(fired.isEmpty());
+	}
+
+	@Test
+	@DisplayName("npcExit_sneaking_stillNothing: even a sneaking NPC body is not parked and fires no CarExitEvent")
+	void npcExit_sneaking_stillNothing() {
+		Minecart cart = cart();
+		VehicleSession session = session();
+		when(session.isNpcDriven()).thenReturn(true);
+		when(registry.getByEntity(carUuid)).thenReturn(session);
+		when(player.isSneaking()).thenReturn(true);
+
+		VehicleExitEvent event = exitFrom(cart);
+		listener.onDismount(event);
+
+		verify(event, never()).setCancelled(anyBoolean());
+		verify(carService, never()).parkCar(any(UUID.class));
+		assertTrue(fired.isEmpty());
 	}
 }

@@ -8,6 +8,7 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -758,6 +759,36 @@ public class CarService implements BeanLifecycle {
 	@Nullable
 	public VehicleSession getSession(Player player) {
 		return vehicleRegistry.getByPlayer(player.getUniqueId());
+	}
+
+	/**
+	 * TDD stub (lane gadget-npc-drive): the active session of a car entity, or null.
+	 */
+	@Nullable
+	public VehicleSession sessionOf(UUID entityUUID) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: spawns a parked, never-saved car and returns its entity UUID.
+	 */
+	@Nullable
+	public UUID placeTransient(String carId, Location at, UUID owner) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: true for a car placed through {@link #placeTransient}.
+	 */
+	public boolean isTransient(UUID entityUUID) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
+	 * TDD stub: seats an NPC body in a parked car and starts the movement task.
+	 */
+	public boolean mountNpc(LivingEntity body, UUID entityUUID) {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	@Override
