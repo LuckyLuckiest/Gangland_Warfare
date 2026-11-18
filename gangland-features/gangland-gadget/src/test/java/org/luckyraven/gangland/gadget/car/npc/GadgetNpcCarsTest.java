@@ -268,4 +268,49 @@ class GadgetNpcCarsTest {
 
 		verify(carService).destroyCar(carId, false);
 	}
+
+	@Test
+	@DisplayName("remove: T-1114 - a dead Player passenger without NPC metadata is ignored -> destroyCar(uuid, false)")
+	void remove_deadPassenger_stillRemoves() {
+		when(carService.isTransient(carId)).thenReturn(true);
+		Player body = mock(Player.class);
+		when(body.hasMetadata("NPC")).thenReturn(false);
+		when(body.isDead()).thenReturn(true);
+		when(body.isValid()).thenReturn(true);
+		when(car.getPassengers()).thenReturn(List.of(body));
+
+		npcCars.remove(car);
+
+		verify(carService).destroyCar(carId, false);
+	}
+
+	@Test
+	@DisplayName("remove: T-1114 - an invalid Player passenger without NPC metadata is ignored -> destroyCar(uuid, false)")
+	void remove_invalidPassenger_stillRemoves() {
+		when(carService.isTransient(carId)).thenReturn(true);
+		Player body = mock(Player.class);
+		when(body.hasMetadata("NPC")).thenReturn(false);
+		when(body.isDead()).thenReturn(false);
+		when(body.isValid()).thenReturn(false);
+		when(car.getPassengers()).thenReturn(List.of(body));
+
+		npcCars.remove(car);
+
+		verify(carService).destroyCar(carId, false);
+	}
+
+	@Test
+	@DisplayName("remove: T-1114 - a living valid real Player passenger still refuses removal")
+	void remove_livingPlayerPassenger_stillRefused() {
+		when(carService.isTransient(carId)).thenReturn(true);
+		Player player = mock(Player.class);
+		when(player.hasMetadata("NPC")).thenReturn(false);
+		when(player.isDead()).thenReturn(false);
+		when(player.isValid()).thenReturn(true);
+		when(car.getPassengers()).thenReturn(List.of(player));
+
+		npcCars.remove(car);
+
+		verify(carService, never()).destroyCar(any(), anyBoolean());
+	}
 }
