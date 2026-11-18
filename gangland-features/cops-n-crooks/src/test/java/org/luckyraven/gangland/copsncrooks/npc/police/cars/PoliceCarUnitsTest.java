@@ -291,6 +291,7 @@ class PoliceCarUnitsTest {
 		fx.chase();
 		fx.cop(11, CopState.PURSUING);
 		fx.tick();
+		assertEquals(1, fx.carsMade.size());
 		fx.tick();
 		assertEquals(2, fx.carsMade.size());
 		fx.cop(12, CopState.PURSUING);
@@ -756,6 +757,30 @@ class PoliceCarUnitsTest {
 		assertEquals(1, fx.log.state("stalled").size());
 	}
 
+	@Test
+	@DisplayName("stall_waitResetsBaseline (R9): every non-pedalling tick resets the baseline, so a car that brake-waited 6 s is not stalled on its first pedalling tick")
+	void stall_waitResetsBaseline() {
+		Entity car = fx.convert();
+		fx.sightedAgo.set(0L);
+		fx.carTo(car, 53.0);
+		fx.advance(50);
+		fx.tick();
+		assertTrue(fx.lastSteer().forward());
+		for (int i = 0; i < 6; i++) {
+			fx.advance(400);
+			fx.creep(61);
+			fx.advance(600);
+			fx.tick();
+		}
+		assertFalse(fx.lastSteer().forward());
+		fx.creep(61);
+		fx.advance(50);
+		fx.tick();
+		assertTrue(fx.lastSteer().forward());
+		verify(fx.cars, never()).remove(any(Entity.class));
+		assertTrue(fx.log.state("stalled").isEmpty());
+	}
+
 	// -- car gone (R10, P-CAR-13) ----------------------------------------------------
 
 	@Test
@@ -876,6 +901,8 @@ class PoliceCarUnitsTest {
 		Entity first = fx.convert();
 		fx.tick();
 		Entity second = fx.car();
+		fx.setState(fx.rider(), CopState.CUFFING);
+		fx.tick();
 		fx.units.start();
 		fx.units.endAll();
 		fx.units.start();
@@ -884,8 +911,10 @@ class PoliceCarUnitsTest {
 		verify(fx.cars).remove(first);
 		verify(fx.cars).remove(second);
 		verify(fx.rider(), times(1)).setMounted(false);
+		verify(fx.cops.get(1), times(1)).setMounted(false);
 		verify(fx.scheduler, times(1)).runTaskTimer(eq(fx.plugin), any(Runnable.class), eq(20L), eq(20L));
 
+		fx.setState(fx.rider(), CopState.PURSUING);
 		fx.tick();
 		verify(fx.cars, times(2)).spawn(anyString(), any(Location.class), any(UUID.class));
 		fx.driveTo(120, 200);
