@@ -162,6 +162,7 @@ class LicenseCompassListenerTest {
 	@DisplayName("respawn with a contract: one tick later he gets a fresh tagged compass")
 	void respawnGivesTheCompassOneTickLater() {
 		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
 
 		listener.onRespawn(respawn());
 
