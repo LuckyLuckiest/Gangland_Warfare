@@ -631,6 +631,7 @@ class PoliceCarUnitsTest {
 		assertEquals(1, fx.log.state("parked").size());
 		verifyNoSteer();
 		clearInvocations(fx.rider());
+		fx.fresh.set(false); // C3b scene: with a fresh sighting and a driving target a WAITING cop walks back (P-CAR-4)
 		fx.tick();
 		verify(fx.rider(), never()).setMounted(anyBoolean());
 		assertEquals(1, fx.log.state("parked").size());
@@ -969,16 +970,16 @@ class PoliceCarUnitsTest {
 	}
 
 	@Test
-	@DisplayName("deathStub_c3a: a DRIVEN cop's death parks, removes, drops the unit and logs abandoned; a WAITING cop's removes without setMounted; a cop with no unit does nothing")
+	@DisplayName("deathStub_c3a (flipped by C3b, W4): a DRIVEN cop's death parks the car and FREES it (no remove, one freed line, unit dropped); a cop with no unit does nothing")
 	void deathStub_c3a() {
 		Entity car = fx.convert();
 		fx.units.onDriverDeath(fx.rider());
 		verify(fx.cars).park(car);
-		verify(fx.cars).remove(car);
-		verify(fx.rider()).setMounted(false);
-		assertEquals(1, fx.log.state("abandoned").size());
+		verify(fx.cars, never()).remove(any(Entity.class));
+		assertEquals(1, fx.log.state("freed").size());
+		assertTrue(fx.log.state("abandoned").isEmpty());
 		fx.tick();
-		verify(fx.cars, times(1)).remove(car);
+		verify(fx.cars, never()).remove(any(Entity.class));
 
 		clearInvocations(fx.cars);
 		verifyNoInteractions(fx.cars);
@@ -987,15 +988,17 @@ class PoliceCarUnitsTest {
 	}
 
 	@Test
-	@DisplayName("deathStub_c3a_waiting: a WAITING cop's death removes the car and never writes the mounted flag")
+	@DisplayName("deathStub_c3a_waiting (flipped by C3b, W4): a WAITING cop's death frees the car: no park, no remove, never a flag write, one freed line")
 	void deathStub_c3a_waiting() {
 		Entity car = fx.convert();
 		fx.setState(fx.rider(), CopState.CUFFING);
 		fx.tick();
 		clearInvocations(fx.rider(), fx.cars);
 		fx.units.onDriverDeath(fx.rider());
-		verify(fx.cars).remove(car);
+		verify(fx.cars, never()).remove(car);
+		verify(fx.cars, never()).park(any(Entity.class));
 		verify(fx.rider(), never()).setMounted(anyBoolean());
-		assertEquals(1, fx.log.state("abandoned").size());
+		assertEquals(1, fx.log.state("freed").size());
+		assertTrue(fx.log.state("abandoned").isEmpty());
 	}
 }
