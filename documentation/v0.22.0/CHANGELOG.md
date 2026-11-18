@@ -71,7 +71,8 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 
 ### Prisoner transport
 - After a cuff, a driver and two escort cops walk the prisoner on foot to the nearest station with a jail, instead of the
-  20-second countdown. The prisoner is pulled back when he gets more than 4 blocks away.
+  20-second countdown. The prisoner is pulled back when he gets more than 4 blocks away. When a leg starts, the prisoner is
+  brought to the escort (by default from up to 48 blocks away) and is then walked to the station.
 - Within 3 blocks of the station the leg ends and intake runs as before.
 - **Gang alerts:** online gang mates and allies are told where he is at the start and every 10 seconds.
 - **Rescue:** if the driver and every escort die, he is freed. Holding right-click on the driver also frees him.
@@ -128,7 +129,7 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 - **`/glw hunter contracts`** (licensed) lists online targets with posted money above the takedown minimum, excluding your own
   money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again
   30 minutes after his last contract was taken.
-- **Tracking:** the contract compass points at the last spot the city saw him, refreshed every 5 seconds. Never his live position.
+- **Tracking:** the contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live position. Your other compasses are not changed (while you are searched for, they show your way out). If you die or are downed, the contract compass is not dropped, and you get it back when you respawn or stand up.
 - **Capture:** hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor.
 - **Capture window:** if your lethal hit on your contract target would not leave him capturable, the hit does not kill. He is held
   downed, frozen and untouchable for 15 seconds (`Hunters.License.Capture_Window_Seconds`). A capture inside the window stands
@@ -147,11 +148,12 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 - **UI-21** Phone slots 21 and 23 had no handlers. They open the bounty lists now.
 - **T-549** Witnesses called the police on bounty hunters. They do not now.
 - **T-839** Bounty view title was hard-coded English. It comes from the messages file.
+- **T-1029** A failed head lookup no longer breaks the bounty view, poster windows or phone lists. A plain head is shown instead.
 - **T-1042** Breaker trigger at the admin's feet (see Pursuit breakers).
 
 ## Docket
 - Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route
-  search), T-1048 (commissary food while jailed).
+  search), T-1048 (commissary food while jailed), T-1029.
 - Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays
   in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided), T-1017 (posse capture behind BustedListener Respawn gate).
 - WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.
