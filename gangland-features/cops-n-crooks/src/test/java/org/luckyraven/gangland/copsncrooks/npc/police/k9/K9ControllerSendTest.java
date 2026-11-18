@@ -113,6 +113,8 @@ class K9ControllerSendTest {
 		K9Dog  dog  = fx.dog();
 		fx.moveDog(9);
 		clearInvocations(dog);
+		org.mockito.Mockito.when(dog.canSee(org.mockito.ArgumentMatchers.any(org.bukkit.entity.LivingEntity.class),
+		                                    org.mockito.ArgumentMatchers.anyDouble())).thenReturn(true);
 		fx.advance(500L);
 
 		fx.tick();
@@ -130,6 +132,8 @@ class K9ControllerSendTest {
 		K9Dog dog = fx.dog();
 		fx.moveDog(9);
 		clearInvocations(dog);
+		org.mockito.Mockito.when(dog.canSee(org.mockito.ArgumentMatchers.any(org.bukkit.entity.LivingEntity.class),
+		                                    org.mockito.ArgumentMatchers.anyDouble())).thenReturn(true);
 		fx.dogCanAttack.get(dog).set(false);
 
 		fx.tick();

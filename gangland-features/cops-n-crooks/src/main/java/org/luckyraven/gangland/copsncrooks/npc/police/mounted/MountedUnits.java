@@ -479,11 +479,11 @@ public class MountedUnits {
 		long ttl = settings().freeHorseSeconds() * 1000L;
 		for (Freed f : new ArrayList<>(freed.values())) {
 			Horse horse = f.horse();
-			if (!horse.isValid() || horse.isDead()) {
+			if (horse.isDead()) {
 				freed.remove(horse.getUniqueId());
 				continue;
 			}
-			Player thief = riderOf(horse);
+			Player thief = horse.isValid() ? riderOf(horse) : null;
 			if (thief != null) {
 				freed.remove(horse.getUniqueId());
 				Location at = horse.getLocation();

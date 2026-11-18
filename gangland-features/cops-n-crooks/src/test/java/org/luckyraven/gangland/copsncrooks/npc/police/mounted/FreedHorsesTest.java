@@ -145,6 +145,52 @@ class FreedHorsesTest {
 	}
 
 	@Test
+	@DisplayName("C-90 D-231-11 T-1060: a freed horse whose chunk unloaded (not valid, not dead) stays tracked and is removed through the server lookup at expiry")
+	void unloadedFreedHorse_keptThenRemovedOnHeldReference() {
+		Horse free = fx.knockOffByDeath();
+		when(free.isValid()).thenReturn(false);
+		when(free.isDead()).thenReturn(false);
+		Entity live = mock(Entity.class);
+		when(fx.server.getEntity(free.getUniqueId())).thenReturn(live);
+		fx.sweep();
+		fx.advanceSeconds(60);
+		fx.sweepTask().run();
+		verify(free, never()).remove();
+		fx.advanceSeconds(60);
+		fx.sweepTask().run();
+		verify(free, times(1)).remove();
+		fx.sweepTask().run();
+		verify(free, times(1)).remove();
+		assertEquals(1, log.matching("MOUNTED Bandit cop=\\d+ horse=\\d+ state=expired at=\\d+,\\d+,\\d+").size(), log.lines.toString());
+	}
+
+	@Test
+	@DisplayName("C-90 T-1060: a freed horse that was briefly not valid and is valid again before expiry is still stealable")
+	void unloadedFreedHorse_reloadedStillStolen() {
+		Horse free = fx.knockOffByDeath();
+		when(free.isValid()).thenReturn(false);
+		fx.sweep();
+		fx.sweepTask().run();
+		when(free.isValid()).thenReturn(true);
+		Player thief = rides(free, "Thief");
+		fx.sweepTask().run();
+		verify(fx.crimes, times(1)).commit(eq(thief), eq("Horse_Theft"), any(Location.class));
+	}
+
+	@Test
+	@DisplayName("C-90 T-1060: an unloaded freed horse the server no longer knows expires without an exception, once")
+	void unloadedFreedHorse_gone_expiresQuietly() {
+		Horse free = fx.knockOffByDeath();
+		when(free.isValid()).thenReturn(false);
+		when(fx.server.getEntity(free.getUniqueId())).thenReturn(null);
+		fx.sweep();
+		fx.advanceSeconds(500);
+		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> fx.sweepTask().run());
+		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> fx.sweepTask().run());
+		verify(free, times(1)).remove();
+	}
+
+	@Test
 	@DisplayName("endAll removes untaken freed horses (the stolen one is covered above)")
 	void endAll_removesUntaken() {
 		Horse free = fx.knockOffByDeath();
