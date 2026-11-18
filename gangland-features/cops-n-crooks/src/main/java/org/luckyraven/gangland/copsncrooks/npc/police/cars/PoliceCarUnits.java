@@ -332,7 +332,15 @@ public class PoliceCarUnits {
 
 	/** {@code CopDeathEvent}: a driver or waiting cop died; this lane only cleans up (police-cars-wait frees the car). */
 	public void onDriverDeath(CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
+		Optional<NpcCars> api = cars.get();
+		if (api.isEmpty()) {
+			return;
+		}
+		for (Unit u : new ArrayList<>(units)) {
+			if (u.cop == cop) {
+				release(u, true, "abandoned", api.get());
+			}
+		}
 	}
 
 	/** Quit: drops the player's trail. */
@@ -367,7 +375,15 @@ public class PoliceCarUnits {
 
 	/** Shutdown/reload hook: every car removed, state cleared; the sweep task keeps running. */
 	public void endAll() {
-		throw new UnsupportedOperationException("TDD stub");
+		Optional<NpcCars> api = cars.get();
+		if (api.isPresent()) {
+			for (Unit u : new ArrayList<>(units)) {
+				release(u, true, "abandoned", api.get());
+			}
+		}
+		units.clear();
+		tried.clear();
+		trails.clear();
 	}
 
 	/** This target's police cars only: another wanted player's tick never touches them. */
