@@ -516,6 +516,10 @@ The implementation, `GadgetSettings`, lives in the gadget module and parses the 
 | `getCarReverseSpeedRatio()`   | Fraction of max speed when reversing              | `0.5`         |
 | `getCarHardBrakeMultiplier()` | Multiplier on deceleration for hard brake / S key | `3.0`         |
 | `getCarFuelConsumePerTick()`  | Fuel units consumed per tick while moving         | `1`           |
+| `getNpcCornerSpeed()`         | Police-car bend speed, blocks/tick (0 = off)      | `0.3`         |
+| `getNpcCornerAngle()`         | Bend angle in degrees for sharp bends (10..90)    | `45.0`        |
+
+Police cars (NPC-driven cars) slow down for sharp bends. `Npc_Corner_Speed` (default `0.3`, which is 6 blocks per second; `0` or less turns it off) is the speed they take a bend at. `Npc_Corner_Angle` (default `45`, clamped to 10 to 90 degrees) is the bend angle that counts as sharp. Player-driven cars are not affected.
 
 #### Jetpack Constants
 

@@ -33,11 +33,10 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private double carHardBrakeMultiplier = 3.0;
 	@Getter
 	private int    carFuelConsumePerTick  = 1;
-	// TDD stub: neutral values until the green chunk gives them their defaults (0.3 and 45.0) and the parse.
 	@Getter
-	private double npcCornerSpeed         = 0.0;
+	private double npcCornerSpeed         = 0.3;
 	@Getter
-	private double npcCornerAngle         = 0.0;
+	private double npcCornerAngle         = 45.0;
 
 	@Getter
 	private int     carMoveIntervalTicks   = 4;
@@ -92,6 +91,9 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		hotwireMaxDistance     = module.getDouble("Hotwire.Max_Distance", 3.0);
 		hotwireConsumeLockpick = module.getBoolean("Hotwire.Consume_Lockpick", true);
 		hotwireLockpickItem    = module.getString("Hotwire.Lockpick_Item", "lockpick");
+		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
+		npcCornerSpeed = Math.max(0.0, module.getDouble("Gadgets.Car.Npc_Corner_Speed", 0.3));
+		npcCornerAngle = Math.min(90.0, Math.max(10.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", 45.0)));
 	}
 
 }
