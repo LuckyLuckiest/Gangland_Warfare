@@ -9,6 +9,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.copsncrooks.hunter.license.CaptureWindows;
 import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.hunter.license.HunterCompass;
 import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
@@ -30,11 +31,13 @@ public class LicenseCompassListener implements Listener {
 	private final JavaPlugin   plugin;
 	private final Contracts    contracts;
 	private final HunterCompass compass;
+	private final CaptureWindows windows;
 
-	public LicenseCompassListener(JavaPlugin plugin, Contracts contracts, HunterCompass compass) {
+	public LicenseCompassListener(JavaPlugin plugin, Contracts contracts, HunterCompass compass, CaptureWindows windows) {
 		this.plugin    = plugin;
 		this.contracts = contracts;
 		this.compass   = compass;
+		this.windows   = windows;
 	}
 
 	@EventHandler

@@ -5,8 +5,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import org.bukkit.entity.LivingEntity;
 import org.mockito.InOrder;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
@@ -98,5 +100,88 @@ class K9ControllerSealedTrailTest {
 		fx.tick();
 
 		verify(dog, atLeastOnce()).navigateTo(argThat((Location l) -> l.getX() == 31.0));
+	}
+
+	private void ticks(int n) {
+		for (int i = 0; i < n; i++) {
+			fx.tick();
+		}
+	}
+
+	@Test
+	@DisplayName("T-1077 heel, dog frozen far from its handler, nobody watching: the 2nd unstick teleports it to the handler")
+	void frozenHeelDog_unwatched_teleportsToHandler() {
+		fx.spawnPair();
+		LivingEntity body = fx.dogBody();
+		fx.moveDog(20);
+
+		ticks(6);
+
+		verify(body, atLeastOnce()).teleport(argThat((Location l) -> l.getX() == 0.0));
+	}
+
+	@Test
+	@DisplayName("T-1077 return, dog frozen far from its handler, nobody watching: the 2nd unstick teleports it to the handler")
+	void frozenReturnDog_unwatched_teleportsToHandler() {
+		fx.returning();
+		LivingEntity body = fx.dogBody();
+
+		ticks(6);
+
+		verify(body, atLeastOnce()).teleport(argThat((Location l) -> l.getX() == 0.0));
+	}
+
+	@Test
+	@DisplayName("T-1077 heel, dog frozen but a player watches the dog: no teleport")
+	void frozenHeelDog_dogWatched_noTeleport() {
+		fx.spawnPair();
+		LivingEntity body = fx.dogBody();
+		fx.moveDog(20);
+		fx.watchedX.add(20.0);
+
+		ticks(6);
+
+		verify(body, never()).teleport(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("T-1077 heel, dog frozen but a player watches the handler: no teleport")
+	void frozenHeelDog_handlerWatched_noTeleport() {
+		fx.spawnPair();
+		LivingEntity body = fx.dogBody();
+		fx.moveDog(20);
+		fx.watchedX.add(0.0);
+
+		ticks(6);
+
+		verify(body, never()).teleport(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("T-1077 track, dog frozen on a far goal: the 2nd unstick recalls it (RETURN), no teleport from TRACK itself")
+	void frozenTrackDog_recalled() {
+		K9Unit unit = fx.sendTrack();
+		LivingEntity body = fx.dogBody();
+		fx.moveTarget(80);
+		fx.moveDog(20);
+
+		ticks(6);
+
+		assertEquals(K9Unit.State.RETURN, unit.state());
+		verify(body, never()).teleport(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("T-1077 track, dog keeps moving: never recalled by the unstick")
+	void movingTrackDog_notRecalled() {
+		K9Unit unit = fx.sendTrack();
+		fx.moveTarget(80);
+
+		for (int i = 1; i <= 8; i++) {
+			fx.moveDog(i);
+			fx.tick();
+		}
+
+		assertEquals(K9Unit.State.TRACK, unit.state());
 	}
 }

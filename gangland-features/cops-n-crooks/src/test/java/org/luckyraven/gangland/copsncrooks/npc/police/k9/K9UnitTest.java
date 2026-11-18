@@ -279,4 +279,12 @@ class K9UnitTest {
 
 		assertEquals(12_345L, unit.trackCursor());
 	}
+
+	@Test
+	@DisplayName("T-1077: the first stuck line is due at once, a second within 5 s is not, one after 5 s is")
+	void stuckLogDue_firstCall_true() {
+		assertTrue(unit.stuckLogDue(1_000L));
+		assertFalse(unit.stuckLogDue(4_000L));
+		assertTrue(unit.stuckLogDue(6_000L));
+	}
 }
