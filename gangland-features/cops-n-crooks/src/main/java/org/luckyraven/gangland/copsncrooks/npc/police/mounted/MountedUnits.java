@@ -333,7 +333,15 @@ public class MountedUnits {
 		CopNpc   rider = m.rider();
 		CopState state = rider.getCurrentState();
 		if (state == CopState.PURSUING || state == CopState.COMBAT) {
-			m.horse().pursue(target, null, provider.get().getVisibilityCheckDistance());
+			double sight = provider.get().getVisibilityCheckDistance();
+			if (m.horse().canSee(target, sight)) {
+				m.horse().pursue(target, null, sight);
+			} else {
+				// T-1069: out of the horse's sight, ride to where the squad last saw the target
+				CopGroup group = m.group();
+				Location seen = group == null || group.getSquad() == null ? null : group.getSquad().lastKnownLocation();
+				m.horse().navigateTo(seen != null ? seen : target.getLocation());
+			}
 		} else {
 			Location beat = rider.getBeatAnchor();
 			m.horse().navigateTo(beat != null ? beat : rider.getSpawnLocation());
