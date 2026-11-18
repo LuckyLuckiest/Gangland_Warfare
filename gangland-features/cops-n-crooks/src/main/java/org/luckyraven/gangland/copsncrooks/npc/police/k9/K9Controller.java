@@ -8,6 +8,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.civilians.npc.combat.DownedTargetFilter;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
@@ -270,7 +271,18 @@ public class K9Controller {
 			recall(target, unit, now, dogAt);
 			return;
 		}
-		dog.navigateTo(next.at());
+		Location goal = next.at();
+		// T-1065: a trail head inside a sealed room is unreachable; aim Bark_Radius-1 from him on the dog's side
+		if (sameWorld(goal, targetAt) && goal.distance(targetAt) <= s.barkRadius()
+		    && dogAt.distance(targetAt) > s.barkRadius()) {
+			Vector away = dogAt.toVector().subtract(targetAt.toVector());
+			away.setY(0);
+			if (away.lengthSquared() > 1e-6) {
+				goal = targetAt.clone().add(away.normalize().multiply(s.barkRadius() - 1.0));
+				goal.setY(dogAt.getY());
+			}
+		}
+		dog.navigateTo(goal);
 	}
 
 	/** The dog is on him: bark, a silent squad sighting, the handler's report, then attack or come back. */
