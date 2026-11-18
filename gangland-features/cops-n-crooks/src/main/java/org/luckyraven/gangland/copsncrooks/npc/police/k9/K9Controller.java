@@ -56,6 +56,7 @@ public class K9Controller {
 	private static final double TRACK_SKIP      = 3.0;
 	private static final double STILL_EPSILON   = 0.3;
 	private static final int    STILL_TICKS     = 2;
+	private static final int    STUCK_FIRES_TELEPORT = 2;
 
 	private final JavaPlugin                         plugin;
 	private final Supplier<CopConfigProvider>        provider;
@@ -192,8 +193,9 @@ public class K9Controller {
 		K9Dog  dog = unit.dog();
 		double d   = distance(dogAt, handlerAt);
 		if (d > HEEL_RADIUS) {
-			unstick(unit, now, dogAt, handlerAt, true);
+			boolean fired = unstick(unit, now, dogAt, handlerAt, true);
 			dog.navigateTo(handlerAt);
+			if (fired) teleportIfStuck(unit, dogAt, handlerAt);
 		} else {
 			dog.pauseNavigation();
 		}
@@ -288,19 +290,33 @@ public class K9Controller {
 				goal.setY(dogAt.getY());
 			}
 		}
-		unstick(unit, now, dogAt, goal, distance(dogAt, goal) > TRACK_ARRIVE);
+		boolean fired = unstick(unit, now, dogAt, goal, distance(dogAt, goal) > TRACK_ARRIVE);
 		dog.navigateTo(goal);
+		// the fire count survives the recall, so the RETURN path teleports 2 ticks later; never from TRACK itself
+		if (fired && unit.stuckFires() >= STUCK_FIRES_TELEPORT) recall(target, unit, now, dogAt);
 	}
 
 	/** T-1077: a dog that stood still 2 ticks while its goal is far has its route dropped so navigateTo plans afresh. */
-	private void unstick(K9Unit unit, long now, Location dogAt, Location goal, boolean goalFar) {
-		if (!unit.stuck(goalFar, STILL_EPSILON, STILL_TICKS)) return;
-		unit.dog().stopNavigation();
+	private boolean unstick(K9Unit unit, long now, Location dogAt, Location goal, boolean goalFar) {
+		if (!unit.stuck(goalFar, STILL_EPSILON, STILL_TICKS)) return false;
+		K9Dog dog = unit.dog();
+		dog.stopNavigation();
 		if (unit.stuckLogDue(now)) {
-			log.debug("K9 {} stuck state={} moved={} goal={},{},{}", unit.dog().getNpc().getId(),
-			          unit.state().name().toLowerCase(Locale.ROOT), unit.lastMoved(), goal.getBlockX(), goal.getBlockY(),
-			          goal.getBlockZ());
+			log.debug("K9 {} stuck state={} moved={} fires={} navStuck={} hopeless={} unreachableMs={} goal={},{},{}",
+			          dog.getNpc().getId(), unit.state().name().toLowerCase(Locale.ROOT), unit.lastMoved(),
+			          unit.stuckFires(), dog.isNavigationStuck(), dog.isNavigationHopeless(), dog.millisUnreachable(),
+			          goal.getBlockX(), goal.getBlockY(), goal.getBlockZ());
 		}
+		return true;
+	}
+
+	/** T-1077: after the 2nd unstick in a row, an unwatched dog is put back beside its handler. */
+	private void teleportIfStuck(K9Unit unit, Location dogAt, Location handlerAt) {
+		if (unit.stuckFires() < STUCK_FIRES_TELEPORT || spawns.watched(dogAt) || spawns.watched(handlerAt)) return;
+		LivingEntity body = unit.dog().getEntity();
+		if (body == null) return;
+		body.teleport(handlerAt);
+		unit.resetStuckFires();
 	}
 
 	/** The dog is on him: bark, a silent squad sighting, the handler's report, then attack or come back. */
@@ -341,9 +357,9 @@ public class K9Controller {
 			logState(target, unit, dogAt);
 			return;
 		}
-		unstick(unit, now, dogAt, handlerAt, true);
+		boolean fired = unstick(unit, now, dogAt, handlerAt, true);
 		dog.navigateTo(handlerAt);
-		catchUp(unit, d, dogAt, handlerAt);
+		if (!catchUp(unit, d, dogAt, handlerAt) && fired) teleportIfStuck(unit, dogAt, handlerAt);
 	}
 
 	/** Teleports a dog more than {@link #CATCH_UP_RADIUS} away when neither body is watched. */

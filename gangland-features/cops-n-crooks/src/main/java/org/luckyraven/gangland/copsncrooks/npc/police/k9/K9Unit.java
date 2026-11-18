@@ -37,7 +37,8 @@ public final class K9Unit {
 	private       Location lastDogAt;
 	private       double   lastMoved;
 	private       int      stillTicks;
-	private       long     stuckLogAt = Long.MIN_VALUE;
+	private       long     stuckLogAt = Long.MIN_VALUE / 2;
+	private       int      stuckFires;
 
 	public K9Unit(CopGroup group, CopNpc handler, K9Dog dog, long now) {
 		this.group   = group;
@@ -133,6 +134,7 @@ public final class K9Unit {
 		worried = false;
 		readyAt = now + SEND_COOLDOWN_MS;
 		resetStill();
+		stuckFires = 0;
 	}
 
 	/** T-1077: records where the dog stands this tick; {@link #lastMoved()} is the distance since the previous call. */
@@ -154,11 +156,22 @@ public final class K9Unit {
 	public boolean stuck(boolean goalFar, double moveEpsilon, int limit) {
 		if (!goalFar || lastMoved >= moveEpsilon) {
 			stillTicks = 0;
+			stuckFires = 0;
 			return false;
 		}
 		if (++stillTicks < limit) return false;
 		stillTicks = 0;
+		stuckFires++;
 		return true;
+	}
+
+	/** T-1077: unsticks fired in a row without the dog moving or the goal coming close; recall and send keep it. */
+	public int stuckFires() {
+		return stuckFires;
+	}
+
+	public void resetStuckFires() {
+		stuckFires = 0;
 	}
 
 	/** Whether the stuck debug line may print at {@code now} (at most once per 5 s); records the print. */
