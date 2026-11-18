@@ -129,7 +129,7 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 - **`/glw hunter contracts`** (licensed) lists online targets with posted money above the takedown minimum, excluding your own
   money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again
   30 minutes after his last contract was taken.
-- **Tracking:** the contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live position. Your other compasses are not changed (while you are searched for, they show your way out). If you die, the contract compass is not dropped and you get it back when you respawn.
+- **Tracking:** the contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live position. Your other compasses are not changed (while you are searched for, they show your way out). If you die or are downed, the contract compass is not dropped, and you get it back when you respawn or stand up.
 - **Capture:** hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor.
 - **Capture window:** if your lethal hit on your contract target would not leave him capturable, the hit does not kill. He is held
   downed, frozen and untouchable for 15 seconds (`Hunters.License.Capture_Window_Seconds`). A capture inside the window stands
@@ -153,7 +153,7 @@ are not copied into the other files that already exist. `settings.yml`, the mess
 
 ## Docket
 - Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route
-  search), T-1048 (commissary food while jailed), T-1029, T-1157, T-1158.
+  search), T-1048 (commissary food while jailed), T-1029.
 - Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays
   in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided), T-1017 (posse capture behind BustedListener Respawn gate).
 - WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.

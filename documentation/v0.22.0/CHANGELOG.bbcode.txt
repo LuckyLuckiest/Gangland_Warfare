@@ -122,7 +122,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*][B][ICODE]/glw hunter license[/ICODE][/B] buys a licence for 5000 from your wallet, valid 7 real days. Run it again to see when yours expires.
 [*][B][ICODE]/glw hunter contracts[/ICODE][/B] (licensed) lists online targets with posted money above the takedown minimum, excluding your own money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again 30 minutes after his last contract was taken.
-[*][B]Tracking:[/B] the contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live position. Your other compasses are not changed (while you are searched for, they show your way out). If you die, the contract compass is not dropped and you get it back when you respawn.
+[*][B]Tracking:[/B] the contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live position. Your other compasses are not changed (while you are searched for, they show your way out). If you die or are downed, the contract compass is not dropped, and you get it back when you respawn or stand up.
 [*][B]Capture:[/B] hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor.
 [*][B]Capture window:[/B] if your lethal hit on your contract target would not leave him capturable, the hit does not kill. He is held downed, frozen and untouchable for 15 seconds ([ICODE]Hunters.License.Capture_Window_Seconds[/ICODE]). A capture inside the window stands him up and runs the normal capture. Any other exit (time out, either of you quits, you die or are restrained, the contract ends, reload) is his postponed death, credited to you, exactly once. A server stop inside the window kills him uncredited (known limit, T-1018).
 [*][B]Payout[/B] at intake: his posted money, excluding yours, plus a quarter of his fine (up to 2500). A kill pays only the posted money through the existing claim. Gang mates and allies are never paid.
@@ -148,7 +148,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Docket[/B][/SIZE]
 [LIST]
-[*]Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route search), T-1048 (commissary food while jailed), T-1029, T-1157, T-1158.
+[*]Fixed: T-547, UI-21, T-549, T-839 (partly; the Keystone message gets its own row), T-1042, T-1030 (roadblock route search), T-1048 (commissary food while jailed), T-1029.
 [*]Open and kept on the docket: T-840 (bounty view opens about six seconds after the click), T-1039 (jailbreak escapee stays in the cell block), T-1002 (a non-lethal hit on a COMBAT hunter stays assault, as decided), T-1017 (posse capture behind BustedListener Respawn gate).
 [*]WB-37 is partly stale (the phone bounty page opens from one place in phone.yml); recorded, not changed.
 [/LIST]

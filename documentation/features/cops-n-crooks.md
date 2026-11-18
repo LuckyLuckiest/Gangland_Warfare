@@ -1303,9 +1303,11 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - `/glw hunter send <player>` (op) is the test hook. `/glw hunter license` and `/glw hunter contracts` are the licence
   lane: `Hunters.License` (price, days, contract cooldown and minutes, compass refresh, capture hold, fine share and cap).
   The contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live
-  position. Your other compasses are not changed (while you are searched for, they show your way out). If you die, the
-  contract compass is not dropped and you get it back when you respawn. For developers: the spot is an untracked
-  lodestone on the item, and `HunterCompass` never calls `Player.setCompassTarget`. The `captor_id` column on `detainment`
+  position. Your other compasses are not changed (while you are searched for, they show your way out). If you die or are
+  downed, the contract compass is not dropped, and you get it back when you respawn or stand up. For developers: two
+  paths, `PlayerDeathEvent`/`PlayerRespawnEvent` (vanilla death) and the downed mark with `PlayerUndownedEvent`
+  (`User.Death.Respawn.Enable` true), both in `LicenseCompassListener`. The spot is an untracked lodestone on the item,
+  and `HunterCompass` never calls `Player.setCompassTarget`. The `captor_id` column on `detainment`
   records who captured a prisoner.
 - **Capture window** (`Hunters.License.Capture_Window_Seconds`, default 15). When a licensed hunter's lethal hit on his own
   contract target would not leave the target capturable through the core downed state, the hit does not kill. The target is
