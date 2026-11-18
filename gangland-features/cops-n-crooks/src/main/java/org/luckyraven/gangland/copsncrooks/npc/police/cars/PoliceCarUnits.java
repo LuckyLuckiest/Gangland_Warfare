@@ -65,6 +65,8 @@ public class PoliceCarUnits {
 	private static final double STALL_PROGRESS       = 1.0;
 	/** A pedalling car with no progress this long (ms) is stalled and removed. */
 	private static final long   STALL_MS             = 5000L;
+	/** A walking-back cop this close (blocks) to his standing car gets back in. */
+	private static final double SEAT_REACH           = 3.0;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -180,7 +182,9 @@ public class PoliceCarUnits {
 		if (u.waiting) {
 			if (u.cop.isMounted() || horseOf.test(u.cop)) {
 				release(u, false, "abandoned", api);
+				return;
 			}
+			tryRemount(u, target, group, api, now);
 			return;
 		}
 		CarTrail trail = trails.get(u.targetId);
@@ -224,6 +228,31 @@ public class PoliceCarUnits {
 		}
 		api.steer(u.car, !path.isEmpty(), path);
 		u.cop.pauseNavigation();
+	}
+
+	/** A WAITING cop, still chasing a driver he can see, walks back to his car and gets in again; silent while any condition is missing. */
+	private void tryRemount(Unit u, Player target, @Nullable CopGroup group, NpcCars api, long now) {
+		CopState state = u.cop.getCurrentState();
+		CarTrail trail = trails.get(u.targetId);
+		double radius = provider.get().getPoliceCarSettings().remountRadius();
+		LivingEntity body = u.cop.getEntity();
+		if ((state != CopState.PURSUING && state != CopState.COMBAT) || trail == null || now - trail.lastAt() > DRIVING_MS
+		    || group == null || !group.getSquad().hasFreshSighting() || radius <= 0 || handlerOf.test(u.cop) || body == null) {
+			return;
+		}
+		Location carAt = u.car.getLocation();
+		if (body.getWorld() == null || !body.getWorld().equals(carAt.getWorld()) || gap(body.getLocation(), carAt) > radius) {
+			return;
+		}
+		u.cop.navigateTo(carAt);
+		if (gap(body.getLocation(), carAt) <= SEAT_REACH && api.seat(u.car, body)) {
+			u.cop.setMounted(true);
+			u.waiting = false;
+			u.cursor  = trail.nearest(carAt);
+			u.baseAt  = now;
+			u.basePos = carAt;
+			logState(target.getName(), u, "remounted", carAt);
+		}
 	}
 
 	/** Ends a unit whose rider is gone, whose car is gone or whose rider is heading home; true when it ended. */
