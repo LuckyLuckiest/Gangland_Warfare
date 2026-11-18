@@ -89,6 +89,8 @@ public class SightModel implements CopPerception.SightFactor {
 
 		Long last = lastDebug.get(id);
 		if (last == null || now - last >= 5000L) {
+			// ponytail: sweep on write, SightModel has no lifecycle; stale entries only cost memory until the next SIGHT line
+			lastDebug.values().removeIf(t -> now - t >= 5000L);
 			lastDebug.put(id, now);
 			debugSink.accept(String.format(Locale.ROOT, "SIGHT %s factor=%.2f light=%d crowd=%.2f sneak=%.2f",
 			                               target.getName(), result, light, crowdF, sneakF));
