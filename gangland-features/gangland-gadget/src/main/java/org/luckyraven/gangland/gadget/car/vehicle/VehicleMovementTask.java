@@ -211,16 +211,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * scaled by the session speed multiplier. Never negative.
 	 */
 	double stopDistance(double speed, Car car) {
-		double step = car.getDeceleration() * physicsConfig.getCarHardBrakeMultiplier();
-		double distance = 0.0;
-		double v = speed;
-		// ponytail: step <= 0 would never reach zero, so the loop is guarded and the distance stays 0.
-		while (v > 0 && step > 0) {
-			v = decelerate(v, step);
-			distance += appliedSpeed(v);
-		}
-
-		return distance;
+		return slowDistance(speed, 0.0, car);
 	}
 
 	/**
@@ -228,7 +219,16 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * land below it), with the NPC brake step scaled by the session speed multiplier. Never negative.
 	 */
 	double slowDistance(double speed, double target, Car car) {
-		throw new UnsupportedOperationException("TDD stub");
+		double step = car.getDeceleration() * physicsConfig.getCarHardBrakeMultiplier();
+		double distance = 0.0;
+		double v = speed;
+		// ponytail: step <= 0 would never reach zero, so the loop is guarded and the distance stays 0.
+		while (v > target && v > 0 && step > 0) {
+			v = decelerate(v, step);
+			distance += appliedSpeed(v);
+		}
+
+		return distance;
 	}
 
 	/**
