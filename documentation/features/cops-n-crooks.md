@@ -1256,7 +1256,8 @@ which can be stolen (Horse_Theft) and expires as a free horse does. Any other en
 offline, rider gone, or shutdown or reload) removes a waiting horse with no free horse. Hitting a cop who is off his
 horse never rolls `Cops.Mounted.Knock_Off_Chance`.
 
-A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft).
+A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft). Cops do not
+hurt police horses, ridden or waiting.
 
 Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
 logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
@@ -1401,13 +1402,17 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   the squad is not in a post-escape search, a cease-fire or a standoff. The radio says `K9_Attack`.
 - **Track (fetch is track).** When the squad has had no sighting, the handler sends the dog after the scent. The trail
   lasts `Scent_Seconds` (60). Water breaks it: a dog tracking from before the water loses the trail; a new sighting
-  starts a new trail. No item is fetched.
+  starts a new trail. No item is fetched. The dog also tracks during the post-escape search; only the attack send is held
+  off there.
 - **Check and return.** While out, the handler checks every `Check_Interval_Seconds` (5). A dog still answering but out
   for `Return_Seconds` (40) is called back (`K9_Recall`). A dog silent for `Overdue_Seconds` (20) worries the party: the
   handler says `K9_Overdue`, the squad fans out and attacks. A dog within `Answer_Radius` (32) of its handler always
   answers, so worry only fires for a far, stuck or dead dog.
+- **Stuck dog.** A dog stuck while tracking is called back to its handler. A dog stuck while following or returning is
+  moved beside its handler, but only when no player can see either spot.
 - **Hurt or killed.** A player who hurts or kills the dog is assaulting its handler: escalation and every copAttacked
   hook (heat included). No `Kill_Cop` is booked. The radio says `K9_Down` when it goes down.
+- **Police animals.** Cops do not hurt the police dog or police horses.
 - **Handler down.** A dead, removed or returning handler hands the dog to the nearest fighting cop. With none left the dog
   leaves.
 - **Config.** `Health` (20.0), `Speed` (1.35), `Bite_Damage` (4.0), `Attack_Range` (24.0), `Bark_Radius` (6.0),

@@ -19,6 +19,9 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Come back.[/B] The handler recalls the dog; it answers within 32 blocks of the handler. A dog out too long is called back, and a dog that goes silent worries the party: they fan out and attack.
 [*][B]Hurting the dog.[/B] A player who hurts or kills the dog is assaulting its handler (escalation and heat as for an assault on an officer). No [ICODE]Kill_Cop[/ICODE] is booked.
 [*][B]Handler down.[/B] If the handler dies or leaves the group, the dog goes to the nearest fighting cop. With none left, the dog leaves.
+[*][B]Tracks after an escape.[/B] The dog tracks the scent during the search after an escape, not only while the squad is hunting.
+[*][B]Stuck dog.[/B] A dog stuck in place is brought back to its handler.
+[*][B]Police animals are safe.[/B] Police horses and the police dog are only hurt by players, never by cops, bounty hunters or other NPCs.
 [/LIST]
 [SIZE=5][B]Police chopper[/B][/SIZE]
 [LIST]
@@ -45,13 +48,6 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Chopper and dog sight.[/B] A chopper lighting you or a dog barking counts as a squad sighting, so ungated crimes are seen. Gated crimes still need a witness report.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
-[SIZE=6][B]Fixed[/B][/SIZE]
-[LIST]
-[*][B]T-1050[/B] prevented before release: a police dog's death would have booked [ICODE]Kill_Cop[/ICODE] (150 heat) through the heat tracker. Managed police (cops and dogs) are now excluded from that booking.
-[*][B]T-1054[/B] a police horse, ridden or waiting, cannot be mounted or leashed by a player.
-[*][B]T-1055[/B] a dog handler is never mounted or remounted onto a police horse.
-[/LIST]
-━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Known issues[/B][/SIZE]
 [LIST]
 [*][B]Explosives do not hurt the police chopper[/B] (Keystone KS-FL-12). Shooting it is the only way down.
@@ -75,7 +71,7 @@ Questions with no owner answer were settled by the approved design, the page's r
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Docket[/B][/SIZE]
 [LIST]
-[*][B]T-1050[/B] prevented before release (see Fixed). Bugs found while building 0.23.0 are in the bug docket with their status.
+[*]Bugs found while building 0.23.0 are in the bug docket with their status.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]API[/B][/SIZE]

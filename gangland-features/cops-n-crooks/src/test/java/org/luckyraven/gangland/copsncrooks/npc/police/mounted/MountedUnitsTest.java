@@ -280,6 +280,7 @@ class MountedUnitsTest {
 	void horsePursuesRiderPaused() {
 		CopHorse horse = fx.mounted();
 		CopNpc   rider = fx.rider();
+		when(horse.canSee(any(org.bukkit.entity.LivingEntity.class), org.mockito.ArgumentMatchers.anyDouble())).thenReturn(true);
 		clearInvocations(horse, rider);
 		fx.tick();
 		InOrder order = inOrder(horse, rider);
@@ -293,9 +294,25 @@ class MountedUnitsTest {
 	void combatRider_horsePursues() {
 		CopHorse horse = fx.mounted();
 		fx.setState(fx.rider(), CopState.COMBAT);
+		when(horse.canSee(any(org.bukkit.entity.LivingEntity.class), org.mockito.ArgumentMatchers.anyDouble())).thenReturn(true);
 		clearInvocations(horse);
 		fx.tick();
 		verify(horse).pursue(eq(fx.target), isNull(), eq(48.0));
+	}
+
+	@Test
+	@DisplayName("T-1069 horseOutOfSight_ridesToLastKnown: a PURSUING rider whose horse cannot see the target walks to the squad's last-known spot, never pursue(target,null,48)")
+	void horseOutOfSight_ridesToLastKnown() {
+		CopHorse horse = fx.mounted();
+		org.luckyraven.keystone.npc.NpcSquad squad = mock(org.luckyraven.keystone.npc.NpcSquad.class);
+		Location seen = new Location(null, 77, 64, 5);
+		when(squad.lastKnownLocation()).thenReturn(seen);
+		when(fx.group.getSquad()).thenReturn(squad);
+		when(horse.canSee(any(org.bukkit.entity.LivingEntity.class), org.mockito.ArgumentMatchers.anyDouble())).thenReturn(false);
+		clearInvocations(horse);
+		fx.tick();
+		verify(horse).navigateTo(seen);
+		verify(horse, never()).pursue(any(), any(), org.mockito.ArgumentMatchers.anyDouble());
 	}
 
 	@Test

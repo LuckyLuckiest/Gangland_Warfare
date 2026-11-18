@@ -28,12 +28,18 @@ public final class K9Unit {
 	private       boolean  worried;
 	private       boolean  dogDown;
 	private       Location lastAnswerSpot;
+	private       Location sentSpot;
 	private       long     trackCursor;
 	private       long     sentAt;
 	private       long     lastAnswerAt;
 	private       long     nextCheckAt;
 	private       long     readyAt;
 	private       long     returnStartedAt;
+	private       Location lastDogAt;
+	private       double   lastMoved;
+	private       int      stillTicks;
+	private       long     stuckLogAt = Long.MIN_VALUE / 2;
+	private       int      stuckFires;
 
 	public K9Unit(CopGroup group, CopNpc handler, K9Dog dog, long now) {
 		this.group   = group;
@@ -70,6 +76,11 @@ public final class K9Unit {
 		return lastAnswerSpot;
 	}
 
+	/** The spot the dog was sent toward; only {@link #send} sets it, an answer never moves it. */
+	public Location sentSpot() {
+		return sentSpot;
+	}
+
 	/** The scent time the dog walks toward next. */
 	public long trackCursor() {
 		return trackCursor;
@@ -99,7 +110,9 @@ public final class K9Unit {
 		sentAt         = now;
 		lastAnswerAt   = now;
 		lastAnswerSpot = goal;
+		sentSpot       = goal;
 		nextCheckAt    = now + checkIntervalSeconds * 1000L;
+		resetStill();
 	}
 
 	public void answer(Location where, long now) {
@@ -115,6 +128,7 @@ public final class K9Unit {
 	public void recall(long now) {
 		state           = State.RETURN;
 		returnStartedAt = now;
+		resetStill();
 	}
 
 	public long returnStartedAt() {
@@ -126,6 +140,62 @@ public final class K9Unit {
 		state   = State.HEEL;
 		worried = false;
 		readyAt = now + SEND_COOLDOWN_MS;
+		resetStill();
+		stuckFires = 0;
+	}
+
+	/** T-1077: records where the dog stands this tick; {@link #lastMoved()} is the distance since the previous call. */
+	public void observe(Location dogAt) {
+		boolean same = lastDogAt != null && lastDogAt.getWorld() == dogAt.getWorld();
+		lastMoved = same ? lastDogAt.distance(dogAt) : Double.MAX_VALUE;
+		lastDogAt = dogAt.clone();
+	}
+
+	public double lastMoved() {
+		return lastMoved;
+	}
+
+	/**
+	 * T-1077: counts a tick in which the dog did not move while its goal is far (any other tick zeroes the count).
+	 *
+	 * @return true, with the count zeroed, once the dog has stood still {@code limit} ticks in a row
+	 */
+	public boolean stuck(boolean goalFar, double moveEpsilon, int limit) {
+		if (!goalFar || lastMoved >= moveEpsilon) {
+			stillTicks = 0;
+			stuckFires = 0;
+			return false;
+		}
+		if (++stillTicks < limit) return false;
+		stillTicks = 0;
+		stuckFires++;
+		return true;
+	}
+
+	/** T-1077: unsticks fired in a row without the dog moving or the goal coming close; recall and send keep it. */
+	public int stuckFires() {
+		return stuckFires;
+	}
+
+	public void resetStuckFires() {
+		stuckFires = 0;
+	}
+
+	/** Zeroes the still-tick count and the unstick fires, for a tick that does not chase a far goal. */
+	public void resetStuck() {
+		stillTicks = 0;
+		stuckFires = 0;
+	}
+
+	/** Whether the stuck debug line may print at {@code now} (at most once per 5 s); records the print. */
+	public boolean stuckLogDue(long now) {
+		if (now - stuckLogAt < 5_000L) return false;
+		stuckLogAt = now;
+		return true;
+	}
+
+	private void resetStill() {
+		stillTicks = 0;
 	}
 
 	public void dogDownUnseen() {

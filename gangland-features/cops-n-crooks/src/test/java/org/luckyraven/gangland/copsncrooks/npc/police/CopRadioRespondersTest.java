@@ -134,6 +134,19 @@ class CopRadioRespondersTest {
 	}
 
 	@Test
+	@DisplayName("r13 m1 (pin, green at once): a TRANSPORTING cop inside Radio.Range is never drafted and stays TRANSPORTING")
+	void transportingCop_neverPulled() {
+		CopNpc transporting = fx.cop(CopState.TRANSPORTING, 5, 0);
+		join(transporting);
+
+		call();
+
+		assertEquals(CopState.TRANSPORTING, transporting.getCurrentState());
+		verify(transporting, never()).transitionTo(any());
+		verify(fx.radio, never()).respond(any(), any(), any());
+	}
+
+	@Test
 	@DisplayName("a cop hunting a player (its own wanted player or an attacker) is never pulled")
 	void copHuntingAPlayer_neverPulled() {
 		Player other = fx.player(200, 200);

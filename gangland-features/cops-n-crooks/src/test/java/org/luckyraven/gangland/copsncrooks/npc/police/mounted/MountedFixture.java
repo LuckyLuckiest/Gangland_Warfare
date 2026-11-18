@@ -269,6 +269,7 @@ final class MountedFixture {
 
 	CopHorse buildHorse(NPC npc, Location at) {
 		CopHorse      horse = mock(CopHorse.class);
+		when(horse.canSee(any(org.bukkit.entity.LivingEntity.class), org.mockito.ArgumentMatchers.anyDouble())).thenReturn(true); // default: the horse sees its target; T-1069 tests stub false
 		AtomicBoolean valid = new AtomicBoolean(true);
 		LivingEntity  body  = mock(LivingEntity.class);
 		double[]      pos   = {at.getX(), at.getY(), at.getZ()};

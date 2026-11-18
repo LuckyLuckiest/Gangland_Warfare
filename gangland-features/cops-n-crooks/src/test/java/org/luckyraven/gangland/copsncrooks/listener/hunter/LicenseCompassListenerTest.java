@@ -4,6 +4,8 @@ import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterMessages;
 import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
 import org.luckyraven.gangland.copsncrooks.hunter.LastReported;
+import org.luckyraven.gangland.copsncrooks.hunter.license.CaptureWindows;
 import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.hunter.license.HunterCompass;
 import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
@@ -31,6 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -61,6 +65,7 @@ class LicenseCompassListenerTest {
 	private final ItemStack          plain     = mock(ItemStack.class);
 	private final ItemStack          sword     = mock(ItemStack.class);
 	private final Contracts.Contract contract  = new Contracts.Contract(hunterId, UUID.randomUUID(), 0L, 9_000_000L);
+	private final CaptureWindows    windows   = mock(CaptureWindows.class);
 	private LicenseCompassListener   listener;
 
 	@BeforeEach
@@ -90,7 +95,7 @@ class LicenseCompassListenerTest {
 		HunterSettings.License settings = new HunterSettings.License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
 		HunterCompass compass = new HunterCompass(plugin, () -> settings, contracts, new LastReported(() -> 0L),
 		                                          id -> hunter, mock(HunterMessages.class), items);
-		listener = new LicenseCompassListener(plugin, contracts, compass);
+		listener = new LicenseCompassListener(plugin, contracts, compass, windows);
 	}
 
 	@AfterEach
@@ -188,6 +193,7 @@ class LicenseCompassListenerTest {
 	@DisplayName("keepInventory true: the compass stays in his inventory, so the respawn give adds no duplicate")
 	void keepInventoryGivesNoDuplicate() {
 		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
 		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain});
 		PlayerDeathEvent event = death(true);
 
@@ -279,6 +285,55 @@ class LicenseCompassListenerTest {
 		listener.onDamage(damage(zombie, false));
 
 		verify(inventory, never()).setItem(anyInt(), any());
+	}
+
+	@Test
+	@DisplayName("T-1160 (m1): downed again in the tick he stood up - the delayed give adds no compass")
+	void delayedGiveSkipsADownedHunter() {
+		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
+
+		listener.onUndowned(new PlayerUndownedEvent(hunter));
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTaskLater(eq(plugin), later.capture(), eq(1L));
+		DownedPlayerRegistry.add(hunterId);
+		later.getValue().run();
+		verify(inventory, never()).addItem(any(ItemStack.class));
+	}
+
+	@Test
+	@DisplayName("T-1161 (m2): a downed mark with an open capture window keeps the compass")
+	void openCaptureWindowKeepsTheCompass() {
+		DownedPlayerRegistry.add(hunterId);
+		when(windows.isOpen(hunterId)).thenReturn(true);
+		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain});
+
+		listener.onDamage(damage(hunter, false));
+
+		verify(inventory, never()).setItem(anyInt(), any());
+	}
+
+	@Test
+	@DisplayName("T-1161 (m2): a downed mark with no capture window still removes the compass")
+	void noCaptureWindowRemovesTheCompass() {
+		DownedPlayerRegistry.add(hunterId);
+		when(windows.isOpen(hunterId)).thenReturn(false);
+		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain});
+
+		listener.onDamage(damage(hunter, false));
+
+		verify(inventory).setItem(0, null);
+	}
+
+	@Test
+	@DisplayName("m4: the damage handler listens at MONITOR and does not ignore cancelled events")
+	void damageHandlerAnnotationIsPinned() throws NoSuchMethodException {
+		EventHandler handler = LicenseCompassListener.class.getMethod("onDamage", EntityDamageEvent.class)
+		                                                   .getAnnotation(EventHandler.class);
+
+		assertEquals(EventPriority.MONITOR, handler.priority());
+		assertFalse(handler.ignoreCancelled());
 	}
 
 	@Test

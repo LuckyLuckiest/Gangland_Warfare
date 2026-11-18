@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -79,7 +80,7 @@ class K9ControllerSendTest {
 	}
 
 	enum NotAllowed {
-		CUFFING, SEARCHING, CEASE_FIRE, STANDOFF, DOWNED, BELOW_MIN_LEVEL, OUT_OF_RANGE, NO_SIGHT
+		CUFFING, GUARDING, SEARCHING, CEASE_FIRE, STANDOFF, DOWNED, BELOW_MIN_LEVEL, OUT_OF_RANGE, NO_SIGHT
 	}
 
 	@ParameterizedTest
@@ -90,6 +91,7 @@ class K9ControllerSendTest {
 		fx.allowAttack();
 		switch (why) {
 			case CUFFING -> fx.cop(3, CopState.CUFFING);
+			case GUARDING -> fx.cop(3, CopState.GUARDING);
 			case SEARCHING -> fx.searching.set(true);
 			case CEASE_FIRE -> fx.ceaseFire.set(true);
 			case STANDOFF -> fx.standoff.set(true);
@@ -150,7 +152,7 @@ class K9ControllerSendTest {
 	}
 
 	enum AttackEnd {
-		CUFFING, DOWNED, OFFLINE, VEHICLE, NOT_WANTED
+		CUFFING, GUARDING, DOWNED, OFFLINE, VEHICLE, NOT_WANTED
 	}
 
 	@ParameterizedTest
@@ -160,6 +162,7 @@ class K9ControllerSendTest {
 		K9Unit unit = fx.sendAttack();
 		switch (end) {
 			case CUFFING -> fx.cop(3, CopState.CUFFING);
+			case GUARDING -> fx.cop(3, CopState.GUARDING);
 			case DOWNED -> fx.downedTarget.set(true);
 			case OFFLINE -> fx.targetOnline.set(false);
 			case VEHICLE -> fx.targetInVehicle.set(true);
@@ -212,6 +215,49 @@ class K9ControllerSendTest {
 		fx.tick();
 
 		assertEquals(K9Unit.State.TRACK, unit.state());
+	}
+
+	@Test
+	@DisplayName("P-K9-3 sendTrack_duringPostEscapeSearch: searching (attack not allowed), hunt not over -> TRACK + K9_Track; hunt over (cease-fire) -> stays HEEL")
+	void sendTrack_duringPostEscapeSearch() {
+		K9Unit unit = fx.spawnPair();
+		fx.recordScent(4);
+		fx.sightingAge.set(6_000L);
+		fx.searching.set(true);
+
+		fx.tick();
+
+		assertEquals(K9Unit.State.TRACK, unit.state());
+		fx.said("K9_Track", 1);
+	}
+
+	@Test
+	@DisplayName("P-K9-3 sendTrack_huntOverDuringSearch: searching with cease-fire -> no TRACK, no K9_Track")
+	void sendTrack_huntOverDuringSearch() {
+		K9Unit unit = fx.spawnPair();
+		fx.recordScent(4);
+		fx.sightingAge.set(6_000L);
+		fx.searching.set(true);
+		fx.ceaseFire.set(true);
+
+		fx.tick();
+
+		assertEquals(K9Unit.State.HEEL, unit.state());
+		fx.said("K9_Track", 0);
+	}
+
+	@Test
+	@DisplayName("P-K9-2 sendAttack_neverDuringSearch: searching, target in range and in sight -> never ATTACK")
+	void sendAttack_neverDuringSearch() {
+		K9Unit unit = fx.spawnPair();
+		fx.allowAttack();
+		fx.searching.set(true);
+
+		fx.tick();
+
+		assertNotEquals(K9Unit.State.ATTACK, unit.state());
+		fx.said("K9_Attack", 0);
+		verify(fx.dog(), never()).setAngry(true);
 	}
 
 	@Test

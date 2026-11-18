@@ -54,6 +54,9 @@ public class K9Controller {
 	private static final int    TRACK_SAMPLES   = 3;
 	private static final double TRACK_ARRIVE    = 2.0;
 	private static final double TRACK_SKIP      = 3.0;
+	private static final double STILL_EPSILON   = 0.3;
+	private static final int    STILL_TICKS     = 2;
+	private static final int    STUCK_FIRES_TELEPORT = 2;
 
 	private final JavaPlugin                         plugin;
 	private final Supplier<CopConfigProvider>        provider;
@@ -177,6 +180,7 @@ public class K9Controller {
 		if (dogBody == null || handlerBody == null) return;
 		Location dogAt     = dogBody.getLocation();
 		Location handlerAt = handlerBody.getLocation();
+		unit.observe(dogAt);
 		switch (unit.state()) {
 			case HEEL -> heelTick(target, unit, s, now, dogAt, handlerAt);
 			case ATTACK -> attackTick(target, unit, s, now, dogAt);
@@ -189,14 +193,18 @@ public class K9Controller {
 		K9Dog  dog = unit.dog();
 		double d   = distance(dogAt, handlerAt);
 		if (d > HEEL_RADIUS) {
+			boolean fired = unstick(unit, now, dogAt, handlerAt, true);
 			dog.navigateTo(handlerAt);
+			if (fired) teleportIfStuck(unit, now, dogAt, handlerAt);
 		} else {
 			dog.pauseNavigation();
+			unit.resetStuck();
 		}
 		if (catchUp(unit, d, dogAt, handlerAt) || !unit.canSend(now)) return;
 		Location targetAt = target.getLocation();
-		if (!sameWorld(targetAt, handlerAt) || !attackAllowed(target, unit.group(), s)) return;
-		if (distance(targetAt, handlerAt) <= s.attackRange()
+		if (!sameWorld(targetAt, handlerAt)) return;
+		if (attackAllowed(target, unit.group(), s)
+		    && distance(targetAt, handlerAt) <= s.attackRange()
 		    && (unit.handler().hasLineOfSight(target) || dog.hasLineOfSight(target))) {
 			unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
 			dog.setAngry(true);
@@ -204,6 +212,7 @@ public class K9Controller {
 			logState(target, unit, dogAt);
 			return;
 		}
+		if (huntOver(target, unit)) return;
 		sendTrack(target, unit, s, now, dogAt);
 	}
 
@@ -227,6 +236,7 @@ public class K9Controller {
 
 	private void attackTick(Player target, K9Unit unit, K9Settings s, long now, Location dogAt) {
 		K9Dog dog = unit.dog();
+		unit.resetStuck();
 		if (huntOver(target, unit)) {
 			recall(target, unit, now, dogAt);
 			return;
@@ -236,10 +246,16 @@ public class K9Controller {
 		if (dog.canSee(target, s.attackRange())) {
 			dog.pursue(target, null, s.attackRange());
 		} else {
-			// T-1061: no sight of his own, so walk to where the squad last saw him, else to where he is now
+			// T-1061: no sight of his own, so walk to where the squad last saw him, else to where he was sent; never to
+			// where he is now (that would be the sight he does not have)
 			NpcSquad squad = unit.group().getSquad();
 			Location lastKnown = squad == null ? null : squad.lastKnownLocation();
-			dog.navigateTo(lastKnown != null && sameWorld(lastKnown, dogAt) ? lastKnown : targetAt);
+			Location sent = unit.sentSpot();
+			if (lastKnown != null && sameWorld(lastKnown, dogAt)) {
+				dog.navigateTo(lastKnown);
+			} else if (sent != null && sameWorld(sent, dogAt)) {
+				dog.navigateTo(sent);
+			}
 		}
 		if (dogAt.distance(targetAt) <= dog.biteReach() && dog.canAttack()) {
 			dog.attackEntity(target);
@@ -272,17 +288,52 @@ public class K9Controller {
 			return;
 		}
 		Location goal = next.at();
-		// T-1065: a trail head inside a sealed room is unreachable; aim Bark_Radius-1 from him on the dog's side
+		// T-1065/T-1072: a trail head inside a sealed room is unreachable; aim Bark_Radius-2 from him on the dog's side
 		if (sameWorld(goal, targetAt) && goal.distance(targetAt) <= s.barkRadius()
-		    && dogAt.distance(targetAt) > s.barkRadius()) {
+		    && sameWorld(dogAt, targetAt) && dogAt.distance(targetAt) > s.barkRadius()) {
 			Vector away = dogAt.toVector().subtract(targetAt.toVector());
 			away.setY(0);
 			if (away.lengthSquared() > 1e-6) {
-				goal = targetAt.clone().add(away.normalize().multiply(s.barkRadius() - 1.0));
+				goal = targetAt.clone().add(away.normalize().multiply(Math.max(1.0, s.barkRadius() - 2.0)));
 				goal.setY(dogAt.getY());
 			}
 		}
+		boolean fired = unstick(unit, now, dogAt, goal, distance(dogAt, goal) > TRACK_ARRIVE);
 		dog.navigateTo(goal);
+		// the fire count survives the recall, so the RETURN path teleports 2 ticks later; never from TRACK itself
+		if (fired && unit.stuckFires() >= STUCK_FIRES_TELEPORT) {
+			if (unit.stuckLogDue(now)) {
+				log.debug("K9 {} stuck-teleport recall from TRACK fires={}", dog.getNpc().getId(), unit.stuckFires());
+			}
+			recall(target, unit, now, dogAt);
+		}
+	}
+
+	/** T-1077: a dog that stood still 2 ticks while its goal is far has its route dropped so navigateTo plans afresh. */
+	private boolean unstick(K9Unit unit, long now, Location dogAt, Location goal, boolean goalFar) {
+		if (!unit.stuck(goalFar, STILL_EPSILON, STILL_TICKS)) return false;
+		K9Dog dog = unit.dog();
+		dog.stopNavigation();
+		if (unit.stuckLogDue(now)) {
+			log.debug("K9 {} stuck state={} moved={} fires={} navStuck={} hopeless={} unreachableMs={} goal={},{},{}",
+			          dog.getNpc().getId(), unit.state().name().toLowerCase(Locale.ROOT), unit.lastMoved(),
+			          unit.stuckFires(), dog.isNavigationStuck(), dog.isNavigationHopeless(), dog.millisUnreachable(),
+			          goal.getBlockX(), goal.getBlockY(), goal.getBlockZ());
+		}
+		return true;
+	}
+
+	/** T-1077: after the 2nd unstick in a row, an unwatched dog is put back beside its handler. */
+	private void teleportIfStuck(K9Unit unit, long now, Location dogAt, Location handlerAt) {
+		if (unit.stuckFires() < STUCK_FIRES_TELEPORT || spawns.watched(dogAt) || spawns.watched(handlerAt)) return;
+		LivingEntity body = unit.dog().getEntity();
+		if (body == null) return;
+		if (unit.stuckLogDue(now)) {
+			log.debug("K9 {} stuck-teleport to handler state={} fires={}", unit.dog().getNpc().getId(),
+			          unit.state().name().toLowerCase(Locale.ROOT), unit.stuckFires());
+		}
+		body.teleport(handlerAt);
+		unit.resetStuckFires();
 	}
 
 	/** The dog is on him: bark, a silent squad sighting, the handler's report, then attack or come back. */
@@ -323,8 +374,9 @@ public class K9Controller {
 			logState(target, unit, dogAt);
 			return;
 		}
+		boolean fired = unstick(unit, now, dogAt, handlerAt, true);
 		dog.navigateTo(handlerAt);
-		catchUp(unit, d, dogAt, handlerAt);
+		if (!catchUp(unit, d, dogAt, handlerAt) && fired) teleportIfStuck(unit, now, dogAt, handlerAt);
 	}
 
 	/** Teleports a dog more than {@link #CATCH_UP_RADIUS} away when neither body is watched. */
@@ -349,7 +401,7 @@ public class K9Controller {
 
 	private static boolean cuffing(CopGroup group) {
 		for (CopNpc cop : group.getCops()) {
-			if (cop.isValid() && cop.getCurrentState() == CopState.CUFFING) return true;
+			if (cop.isValid() && (cop.getCurrentState() == CopState.CUFFING || cop.getCurrentState() == CopState.GUARDING)) return true;
 		}
 		return false;
 	}
