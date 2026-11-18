@@ -94,6 +94,8 @@ public class PoliceCarUnits {
 		final UUID     targetId;
 		final String   targetName;
 		final CopNpc   cop;
+		/** The suspect's cop group this car was converted in: a different or null group ends the chase. */
+		final CopGroup group;
 		final int      copId;
 		final int      bodyId;
 		Entity         car;
@@ -105,11 +107,12 @@ public class PoliceCarUnits {
 		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
 		boolean        waiting;
 
-		Unit(UUID targetId, String targetName, CopNpc cop, int copId, int bodyId, Entity car, long cursor, long baseAt,
+		Unit(UUID targetId, String targetName, CopNpc cop, CopGroup group, int copId, int bodyId, Entity car, long cursor, long baseAt,
 		     Location basePos) {
 			this.targetId   = targetId;
 			this.targetName = targetName;
 			this.cop      = cop;
+			this.group    = group;
 			this.copId    = copId;
 			this.bodyId   = bodyId;
 			this.car      = car;
@@ -148,7 +151,12 @@ public class PoliceCarUnits {
 		}
 		warned = false;
 		long now = clock.getAsLong();
+		boolean chaseOn = group != null && target.isOnline();
 		for (Unit u : unitsOf(target.getUniqueId())) {
+			if (!chaseOn || u.group != group) {
+				release(u, true, "abandoned", api.get());
+				continue;
+			}
 			step(u, target, group, api.get(), now);
 		}
 		if (group == null || !target.isOnline()) {
@@ -211,7 +219,7 @@ public class PoliceCarUnits {
 	/** Ends a unit whose rider is gone, whose car is gone or whose rider is heading home; true when it ended. */
 	private boolean cleanup(Unit u, NpcCars api) {
 		CopState state = u.cop.getCurrentState();
-		if (!u.cop.isValid()) {
+		if (!u.cop.isValid() || u.cop.getGroup() != u.group) {
 			release(u, true, "abandoned", api);
 		} else if (!u.car.isValid()) {
 			release(u, false, "wrecked", api);
@@ -282,13 +290,13 @@ public class PoliceCarUnits {
 			    || body == null || body.getWorld() == null || spawns.watched(body.getLocation())) {
 				continue;
 			}
-			attempt(target, cop, body, s, api, p, ahead.get(0), now);
+			attempt(target, group, cop, body, s, api, p, ahead.get(0), now);
 			return;
 		}
 	}
 
 	/** The one conversion attempt a cop ever gets: success or not, he is never tried again. */
-	private void attempt(Player target, CopNpc cop, LivingEntity body, PoliceCarSettings s, NpcCars api,
+	private void attempt(Player target, CopGroup group, CopNpc cop, LivingEntity body, PoliceCarSettings s, NpcCars api,
 	                     CarTrail.Point p, Location next, long now) {
 		tried.add(cop);
 		Location at = p.at();
@@ -307,7 +315,7 @@ public class PoliceCarUnits {
 			return;
 		}
 		cop.setMounted(true);
-		Unit unit = new Unit(target.getUniqueId(), target.getName(), cop, cop.getNpc().getId(), body.getEntityId(), car,
+		Unit unit = new Unit(target.getUniqueId(), target.getName(), cop, group, cop.getNpc().getId(), body.getEntityId(), car,
 		                     p.time(), now, car.getLocation());
 		units.add(unit);
 		logState(target.getName(), unit, "spawned", car.getLocation());
@@ -341,8 +349,20 @@ public class PoliceCarUnits {
 		plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweep, SWEEP_TICKS, SWEEP_TICKS);
 	}
 
-	/** The 1 Hz sweep; empty until the later chunks give it work. */
+	/** The 1 Hz sweep: ends units whose chase is over or whose car or rider is gone, drops the trails of groupless players. */
 	private void sweep() {
+		Optional<NpcCars> api = cars.get();
+		if (api.isPresent()) {
+			for (Unit u : new ArrayList<>(units)) {
+				Player target = plugin.getServer().getPlayer(u.targetId);
+				if (target == null || !target.isOnline() || copManager.groupOf(u.targetId) != u.group) {
+					release(u, true, "abandoned", api.get());
+				} else {
+					cleanup(u, api.get());
+				}
+			}
+		}
+		trails.keySet().removeIf(id -> copManager.groupOf(id) == null);
 	}
 
 	/** Shutdown/reload hook: every car removed, state cleared; the sweep task keeps running. */
