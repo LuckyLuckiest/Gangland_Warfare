@@ -60,7 +60,7 @@ public class LicenseCompassListener implements Listener {
 			return;
 		}
 		Player player = (Player) event.getEntity();
-		if (DownedPlayerRegistry.isDowned(player.getUniqueId())) {
+		if (DownedPlayerRegistry.isDowned(player.getUniqueId()) && !windows.isOpen(player.getUniqueId())) {
 			compass.remove(player);
 		}
 	}
@@ -76,7 +76,8 @@ public class LicenseCompassListener implements Listener {
 
 	private void giveLater(Player player) {
 		plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-			if (player.isOnline() && contracts.active(player.getUniqueId()) != null) {
+			if (player.isOnline() && contracts.active(player.getUniqueId()) != null
+				&& !DownedPlayerRegistry.isDowned(player.getUniqueId())) {
 				compass.give(player);
 			}
 		}, 1L);
