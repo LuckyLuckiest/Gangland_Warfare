@@ -65,6 +65,8 @@ public class PoliceCarUnits {
 	private static final double STALL_PROGRESS       = 1.0;
 	/** A pedalling car with no progress this long (ms) is stalled and removed. */
 	private static final long   STALL_MS             = 5000L;
+	/** A walking-back cop this close (blocks) to his standing car gets back in. */
+	private static final double SEAT_REACH           = 3.0;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -78,6 +80,8 @@ public class PoliceCarUnits {
 
 	/** The live police cars of every chase. */
 	private final List<Unit>          units   = new ArrayList<>();
+	/** The cars left standing by a dead cop, locked and waiting to be stolen or to expire. */
+	private final List<Freed>         freed   = new ArrayList<>();
 	/** One conversion attempt per cop, success or not. */
 	private final Set<CopNpc>         tried   = Collections.newSetFromMap(new WeakHashMap<>());
 	/** The suspect's tyre trail, per player. */
@@ -120,6 +124,11 @@ public class PoliceCarUnits {
 			this.baseAt   = baseAt;
 			this.basePos  = basePos;
 		}
+	}
+
+	/** A dead cop's car, left standing: the car, the suspect it was chasing, the dead cop, and when he died. */
+	private record Freed(Entity car, String targetName, int copId, int bodyId, long freedAt) {
+
 	}
 
 	public PoliceCarUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
@@ -171,6 +180,11 @@ public class PoliceCarUnits {
 			return;
 		}
 		if (u.waiting) {
+			if (u.cop.isMounted() || horseOf.test(u.cop)) {
+				release(u, false, "abandoned", api);
+				return;
+			}
+			tryRemount(u, target, group, api, now);
 			return;
 		}
 		CarTrail trail = trails.get(u.targetId);
@@ -214,6 +228,31 @@ public class PoliceCarUnits {
 		}
 		api.steer(u.car, !path.isEmpty(), path);
 		u.cop.pauseNavigation();
+	}
+
+	/** A WAITING cop, still chasing a driver he can see, walks back to his car and gets in again; silent while any condition is missing. */
+	private void tryRemount(Unit u, Player target, @Nullable CopGroup group, NpcCars api, long now) {
+		CopState state = u.cop.getCurrentState();
+		CarTrail trail = trails.get(u.targetId);
+		double radius = provider.get().getPoliceCarSettings().remountRadius();
+		LivingEntity body = u.cop.getEntity();
+		if ((state != CopState.PURSUING && state != CopState.COMBAT) || trail == null || now - trail.lastAt() > DRIVING_MS
+		    || group == null || !group.getSquad().hasFreshSighting() || radius <= 0 || handlerOf.test(u.cop) || body == null) {
+			return;
+		}
+		Location carAt = u.car.getLocation();
+		if (body.getWorld() == null || !body.getWorld().equals(carAt.getWorld()) || gap(body.getLocation(), carAt) > radius) {
+			return;
+		}
+		u.cop.navigateTo(carAt);
+		if (gap(body.getLocation(), carAt) <= SEAT_REACH && api.seat(u.car, body)) {
+			u.cop.setMounted(true);
+			u.waiting = false;
+			u.cursor  = trail.nearest(carAt);
+			u.baseAt  = now;
+			u.basePos = carAt;
+			logState(target.getName(), u, "remounted", carAt);
+		}
 	}
 
 	/** Ends a unit whose rider is gone, whose car is gone or whose rider is heading home; true when it ended. */
@@ -330,7 +369,7 @@ public class PoliceCarUnits {
 		trails.computeIfAbsent(id, k -> new CarTrail()).sample(to, clock.getAsLong());
 	}
 
-	/** {@code CopDeathEvent}: a driver or waiting cop died; this lane only cleans up (police-cars-wait frees the car). */
+	/** {@code CopDeathEvent}: a driver or waiting cop died; his car is freed (never removed here). */
 	public void onDriverDeath(CopNpc cop) {
 		Optional<NpcCars> api = cars.get();
 		if (api.isEmpty()) {
@@ -338,9 +377,32 @@ public class PoliceCarUnits {
 		}
 		for (Unit u : new ArrayList<>(units)) {
 			if (u.cop == cop) {
-				release(u, true, "abandoned", api.get());
+				free(u, api.get());
 			}
 		}
+	}
+
+	/** The car of a dead cop: a DRIVEN car is parked and its flag cleared, a WAITING car is left as it stands. */
+	private void free(Unit u, NpcCars api) {
+		units.remove(u);
+		Location at = u.car.getLocation();
+		if (!u.waiting) {
+			api.park(u.car);
+			u.cop.setMounted(false);
+		}
+		long now = clock.getAsLong();
+		freed.add(new Freed(u.car, u.targetName, u.copId, u.bodyId, now));
+		logState(u.targetName, u.copId, u.bodyId, u.car, "freed", at);
+	}
+
+	/** The thief in a car: a live, valid real player without NPC metadata; a dead or dying body or a seated NPC is not one. */
+	private static @Nullable Player thiefOf(Entity car) {
+		for (Entity e : car.getPassengers()) {
+			if (e instanceof Player p && !p.hasMetadata("NPC") && !p.isDead() && p.isValid()) {
+				return p;
+			}
+		}
+		return null;
 	}
 
 	/** Quit: drops the player's trail. */
@@ -362,15 +424,39 @@ public class PoliceCarUnits {
 		Optional<NpcCars> api = cars.get();
 		if (api.isPresent()) {
 			for (Unit u : new ArrayList<>(units)) {
+				Player thief = u.waiting ? thiefOf(u.car) : null;
 				Player target = plugin.getServer().getPlayer(u.targetId);
-				if (target == null || !target.isOnline() || copManager.groupOf(u.targetId) != u.group) {
+				if (thief != null) {
+					units.remove(u);
+					logState(thief.getName(), u, "stolen", u.car.getLocation());
+				} else if (target == null || !target.isOnline() || copManager.groupOf(u.targetId) != u.group) {
 					release(u, true, "abandoned", api.get());
 				} else {
 					cleanup(u, api.get());
 				}
 			}
+			sweepFreed(api.get());
 		}
 		trails.keySet().removeIf(id -> copManager.groupOf(id) == null);
+	}
+
+	/** The freed cars: an invalid one is removed through its held reference, a stolen one is untracked, one past its TTL expires. */
+	private void sweepFreed(NpcCars api) {
+		long ttl = provider.get().getPoliceCarSettings().freeCarSeconds() * 1000L;
+		for (Freed f : new ArrayList<>(freed)) {
+			Player thief = thiefOf(f.car());
+			if (!f.car().isValid()) {
+				freed.remove(f);
+				api.remove(f.car());
+			} else if (thief != null) {
+				freed.remove(f);
+				logState(thief.getName(), f.copId(), f.bodyId(), f.car(), "stolen", f.car().getLocation());
+			} else if (clock.getAsLong() - f.freedAt() >= ttl) {
+				freed.remove(f);
+				api.remove(f.car());
+				logState(f.targetName(), f.copId(), f.bodyId(), f.car(), "expired", f.car().getLocation());
+			}
+		}
 	}
 
 	/** Shutdown/reload hook: every car removed, state cleared; the sweep task keeps running. */
@@ -380,8 +466,12 @@ public class PoliceCarUnits {
 			for (Unit u : new ArrayList<>(units)) {
 				release(u, true, "abandoned", api.get());
 			}
+			for (Freed f : freed) {
+				api.get().remove(f.car());
+			}
 		}
 		units.clear();
+		freed.clear();
 		tried.clear();
 		trails.clear();
 	}
@@ -398,7 +488,11 @@ public class PoliceCarUnits {
 	}
 
 	private static void logState(String targetName, Unit unit, String state, Location at) {
-		log.debug("POLICE_CAR {} cop={} car={} body={} state={} at={},{},{}", targetName, unit.copId,
-		          unit.car.getEntityId(), unit.bodyId, state, at.getBlockX(), at.getBlockY(), at.getBlockZ());
+		logState(targetName, unit.copId, unit.bodyId, unit.car, state, at);
+	}
+
+	private static void logState(String targetName, int copId, int bodyId, Entity car, String state, Location at) {
+		log.debug("POLICE_CAR {} cop={} car={} body={} state={} at={},{},{}", targetName, copId,
+		          car.getEntityId(), bodyId, state, at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 }

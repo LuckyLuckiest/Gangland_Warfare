@@ -405,6 +405,45 @@ final class PoliceCarFixture implements AutoCloseable {
 		carAt.get(car)[0] = new Location(null, l.getX(), l.getY(), l.getZ());
 	}
 
+	/** {@code car.getPassengers()} answers {@code who} from now on (C3b: thief detection). */
+	void passengers(Entity car, Entity... who) {
+		when(car.getPassengers()).thenReturn(List.of(who));
+	}
+
+	/** A live, valid real player (no NPC metadata): the thief of a freed or waiting car. */
+	Player thief(String name) {
+		return player(name);
+	}
+
+	/** A Citizens player-type NPC body: a Player WITH the "NPC" metadata. */
+	Player npcPlayer(String name) {
+		Player p = player(name);
+		when(p.hasMetadata("NPC")).thenReturn(true);
+		return p;
+	}
+
+	/** A dying Citizens-style body: a Player without NPC metadata that is dead and no longer valid (design 14 #3). */
+	Player dyingPlayer(String name) {
+		Player p = player(name);
+		when(p.isDead()).thenReturn(true);
+		when(p.isValid()).thenReturn(false);
+		return p;
+	}
+
+	/** A Player that is dead but still valid (W5 conjunct: the {@code isDead} test alone must exclude him). */
+	Player deadValidPlayer(String name) {
+		Player p = player(name);
+		when(p.isDead()).thenReturn(true);
+		return p;
+	}
+
+	/** A Player that is alive but no longer valid (W5 conjunct: the {@code isValid} test alone must exclude him). */
+	Player invalidLivePlayer(String name) {
+		Player p = player(name);
+		when(p.isValid()).thenReturn(false);
+		return p;
+	}
+
 	Steer lastSteer() {
 		return steers.get(steers.size() - 1);
 	}
