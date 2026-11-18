@@ -1,5 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -10,8 +12,8 @@ import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
- * T-1081 (council C-105): a cop's own fire never hurts a police horse or the K9 dog. Scaffold: the handlers are added by
- * the fix chunk (cancel EntityDamageByEntityEvent and WeaponRaytraceImpactEvent from a cop NPC onto a police unit or horse).
+ * T-1081 (council C-105): a cop's own fire never hurts a police horse or the K9 dog. Cancels EntityDamageByEntityEvent
+ * and WeaponRaytraceImpactEvent when a cop NPC fires onto a police unit or police horse.
  *
  * @since 0.23.0
  */
@@ -28,11 +30,28 @@ public class PoliceAnimalFireListener implements Listener {
 
 	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onDamage(EntityDamageByEntityEvent event) {
-		// scaffold: the fix chunk fills this
+		Entity damager = event.getDamager();
+		Entity source  = damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter
+		                 ? shooter
+		                 : damager;
+		if (isCopFireOnPoliceAnimal(event.getEntity(), source)) {
+			event.setCancelled(true);
+		}
 	}
 
 	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onWeaponImpact(WeaponRaytraceImpactEvent event) {
-		// scaffold: the fix chunk fills this
+		if (isCopFireOnPoliceAnimal(event.getHitEntity(), event.getShooter())) {
+			event.setCancelled(true);
+		}
 	}
+
+	private boolean isCopFireOnPoliceAnimal(Entity victim, Entity shooter) {
+		if (victim == null || shooter == null) {
+			return false;
+		}
+		boolean policeAnimal = copManager.isPoliceUnit(victim) || mounted.isPoliceHorse(victim);
+		return policeAnimal && copManager.isCopNpc(shooter);
+	}
+
 }
