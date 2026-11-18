@@ -3,12 +3,14 @@ package org.luckyraven.gangland.copsncrooks.listener.hunter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.hunter.license.HunterCompass;
+import org.luckyraven.gangland.core.downed.PlayerUndownedEvent;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
@@ -43,6 +45,14 @@ public class LicenseCompassListener implements Listener {
 			return;
 		}
 		plugin.getServer().getScheduler().runTaskLater(plugin, () -> compass.give(player), 1L);
+	}
+
+	/** Red-test skeleton (C-100 / T-1157): the fix chunk fills this in. */
+	public void onDamage(EntityDamageEvent event) {
+	}
+
+	/** Red-test skeleton (C-100 / T-1157): the fix chunk fills this in. */
+	public void onUndowned(PlayerUndownedEvent event) {
 	}
 
 	@EventHandler

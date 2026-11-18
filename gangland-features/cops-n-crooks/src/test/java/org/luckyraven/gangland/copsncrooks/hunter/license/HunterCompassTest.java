@@ -311,6 +311,8 @@ class HunterCompassTest {
 	@DisplayName("C-95 / T-1156: point() writes the target to the carried compass ITEM (untracked lodestone, meta set back, item put back) and never calls Player.setCompassTarget")
 	void pointWritesTheItemNotThePlayer() {
 		carryCompass();
+		// m2: the untagged stack has real compass meta, so only the isCompass guard keeps it out of setLodestone
+		when(other.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.CompassMeta.class));
 		reported.report(targetId, new Location(world, 10, 64, 20));
 
 		hunterCompass.tick();
@@ -320,6 +322,7 @@ class HunterCompassTest {
 		verify(compass).setItemMeta(meta);
 		verify(inventory).setItem(2, compass);
 		verify(inventory, never()).setItem(org.mockito.ArgumentMatchers.eq(1), any());
+		verify(other, never()).setItemMeta(any());
 		verify(hunter, never()).setCompassTarget(any(Location.class));
 	}
 

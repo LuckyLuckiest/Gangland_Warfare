@@ -4,6 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -11,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,8 @@ import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
 import org.luckyraven.gangland.copsncrooks.hunter.LastReported;
 import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.hunter.license.HunterCompass;
+import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
+import org.luckyraven.gangland.core.downed.PlayerUndownedEvent;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
@@ -87,6 +91,18 @@ class LicenseCompassListenerTest {
 		HunterCompass compass = new HunterCompass(plugin, () -> settings, contracts, new LastReported(() -> 0L),
 		                                          id -> hunter, mock(HunterMessages.class), items);
 		listener = new LicenseCompassListener(plugin, contracts, compass);
+	}
+
+	@AfterEach
+	void clearDowned() {
+		DownedPlayerRegistry.remove(hunterId);
+	}
+
+	private EntityDamageEvent damage(org.bukkit.entity.Entity entity, boolean cancelled) {
+		EntityDamageEvent event = mock(EntityDamageEvent.class);
+		when(event.getEntity()).thenReturn(entity);
+		when(event.isCancelled()).thenReturn(cancelled);
+		return event;
 	}
 
 	private PlayerDeathEvent death(boolean keepInventory, ItemStack... drops) {
@@ -217,5 +233,144 @@ class LicenseCompassListenerTest {
 		listener.onJoin(join());
 
 		verify(inventory, never()).setItem(anyInt(), any());
+	}
+
+	@Test
+	@DisplayName("C-100 B1: a damage event of a downed player takes only the tagged compass out of his inventory")
+	void downedDamageRemovesTheTaggedCompass() {
+		DownedPlayerRegistry.add(hunterId);
+		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain, sword});
+
+		listener.onDamage(damage(hunter, false));
+
+		verify(inventory).setItem(0, null);
+		verify(inventory, never()).setItem(eq(1), any());
+		verify(inventory, never()).setItem(eq(2), any());
+	}
+
+	@Test
+	@DisplayName("C-100 B1: the core cancels the lethal hit, and a cancelled event still counts")
+	void cancelledDownedDamageStillCounts() {
+		DownedPlayerRegistry.add(hunterId);
+		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain});
+
+		listener.onDamage(damage(hunter, true));
+
+		verify(inventory).setItem(0, null);
+	}
+
+	@Test
+	@DisplayName("C-100 B1: a damage event of a player who is not downed touches nothing")
+	void notDownedDamageIsUntouched() {
+		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain});
+
+		listener.onDamage(damage(hunter, false));
+
+		verify(inventory, never()).setItem(anyInt(), any());
+	}
+
+	@Test
+	@DisplayName("C-100 B1: a damage event of a non-player entity is ignored")
+	void nonPlayerDamageIsIgnored() {
+		DownedPlayerRegistry.add(hunterId);
+		org.bukkit.entity.Entity zombie = mock(org.bukkit.entity.Entity.class);
+
+		listener.onDamage(damage(zombie, false));
+
+		verify(inventory, never()).setItem(anyInt(), any());
+	}
+
+	@Test
+	@DisplayName("C-100 B1: a later hit while still downed is idempotent (plain compass stays)")
+	void secondDownedHitIsIdempotent() {
+		DownedPlayerRegistry.add(hunterId);
+		when(inventory.getContents()).thenReturn(new ItemStack[]{null, plain});
+
+		listener.onDamage(damage(hunter, false));
+
+		verify(inventory, never()).setItem(anyInt(), any());
+	}
+
+	@Test
+	@DisplayName("C-100 B1: standing up with a contract gives one compass one tick later")
+	void undownedWithContractGivesTheCompass() {
+		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
+
+		listener.onUndowned(new PlayerUndownedEvent(hunter));
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTaskLater(eq(plugin), later.capture(), eq(1L));
+		later.getValue().run();
+		verify(inventory, times(1)).addItem(tagged);
+	}
+
+	@Test
+	@DisplayName("C-100 B1: standing up without a contract gives nothing")
+	void undownedWithoutContractGivesNothing() {
+		when(contracts.active(hunterId)).thenReturn(null);
+
+		listener.onUndowned(new PlayerUndownedEvent(hunter));
+
+		verify(scheduler, never()).runTaskLater(any(JavaPlugin.class), any(Runnable.class), anyLong());
+		verify(inventory, never()).addItem(any(ItemStack.class));
+	}
+
+	@Test
+	@DisplayName("C-100 B1: keepInventory (compass still carried) - standing up adds no duplicate")
+	void undownedWithCompassStillThereAddsNoDuplicate() {
+		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
+		when(inventory.getContents()).thenReturn(new ItemStack[]{tagged, plain});
+
+		listener.onUndowned(new PlayerUndownedEvent(hunter));
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTaskLater(eq(plugin), later.capture(), eq(1L));
+		later.getValue().run();
+		verify(inventory, never()).addItem(any(ItemStack.class));
+	}
+
+	@Test
+	@DisplayName("m1: respawn - the contract ends between the event and the 1-tick task, so nothing is given")
+	void respawnContractEndedBeforeTheTaskGivesNothing() {
+		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
+
+		listener.onRespawn(respawn());
+		when(contracts.active(hunterId)).thenReturn(null);
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTaskLater(eq(plugin), later.capture(), eq(1L));
+		later.getValue().run();
+		verify(inventory, never()).addItem(any(ItemStack.class));
+	}
+
+	@Test
+	@DisplayName("m1: respawn - the player went offline before the 1-tick task, so nothing is given")
+	void respawnOfflineBeforeTheTaskGivesNothing() {
+		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(false);
+
+		listener.onRespawn(respawn());
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTaskLater(eq(plugin), later.capture(), eq(1L));
+		later.getValue().run();
+		verify(inventory, never()).addItem(any(ItemStack.class));
+	}
+
+	@Test
+	@DisplayName("m1: the 1-tick task still gives when he is online and the contract is live")
+	void respawnTaskStillGivesWhenLive() {
+		when(contracts.active(hunterId)).thenReturn(contract);
+		when(hunter.isOnline()).thenReturn(true);
+
+		listener.onRespawn(respawn());
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTaskLater(eq(plugin), later.capture(), eq(1L));
+		later.getValue().run();
+		verify(inventory, times(1)).addItem(tagged);
 	}
 }
