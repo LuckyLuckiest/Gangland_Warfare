@@ -54,6 +54,8 @@ public class K9Controller {
 	private static final int    TRACK_SAMPLES   = 3;
 	private static final double TRACK_ARRIVE    = 2.0;
 	private static final double TRACK_SKIP      = 3.0;
+	private static final double STILL_EPSILON   = 0.3;
+	private static final int    STILL_TICKS     = 2;
 
 	private final JavaPlugin                         plugin;
 	private final Supplier<CopConfigProvider>        provider;
@@ -177,6 +179,7 @@ public class K9Controller {
 		if (dogBody == null || handlerBody == null) return;
 		Location dogAt     = dogBody.getLocation();
 		Location handlerAt = handlerBody.getLocation();
+		unit.observe(dogAt);
 		switch (unit.state()) {
 			case HEEL -> heelTick(target, unit, s, now, dogAt, handlerAt);
 			case ATTACK -> attackTick(target, unit, s, now, dogAt);
@@ -189,6 +192,7 @@ public class K9Controller {
 		K9Dog  dog = unit.dog();
 		double d   = distance(dogAt, handlerAt);
 		if (d > HEEL_RADIUS) {
+			unstick(unit, now, dogAt, handlerAt, true);
 			dog.navigateTo(handlerAt);
 		} else {
 			dog.pauseNavigation();
@@ -284,7 +288,19 @@ public class K9Controller {
 				goal.setY(dogAt.getY());
 			}
 		}
+		unstick(unit, now, dogAt, goal, distance(dogAt, goal) > TRACK_ARRIVE);
 		dog.navigateTo(goal);
+	}
+
+	/** T-1077: a dog that stood still 2 ticks while its goal is far has its route dropped so navigateTo plans afresh. */
+	private void unstick(K9Unit unit, long now, Location dogAt, Location goal, boolean goalFar) {
+		if (!unit.stuck(goalFar, STILL_EPSILON, STILL_TICKS)) return;
+		unit.dog().stopNavigation();
+		if (unit.stuckLogDue(now)) {
+			log.debug("K9 {} stuck state={} moved={} goal={},{},{}", unit.dog().getNpc().getId(),
+			          unit.state().name().toLowerCase(Locale.ROOT), unit.lastMoved(), goal.getBlockX(), goal.getBlockY(),
+			          goal.getBlockZ());
+		}
 	}
 
 	/** The dog is on him: bark, a silent squad sighting, the handler's report, then attack or come back. */
@@ -325,6 +341,7 @@ public class K9Controller {
 			logState(target, unit, dogAt);
 			return;
 		}
+		unstick(unit, now, dogAt, handlerAt, true);
 		dog.navigateTo(handlerAt);
 		catchUp(unit, d, dogAt, handlerAt);
 	}

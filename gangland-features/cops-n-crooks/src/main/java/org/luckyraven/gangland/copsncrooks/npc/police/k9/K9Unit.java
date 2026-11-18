@@ -34,6 +34,10 @@ public final class K9Unit {
 	private       long     nextCheckAt;
 	private       long     readyAt;
 	private       long     returnStartedAt;
+	private       Location lastDogAt;
+	private       double   lastMoved;
+	private       int      stillTicks;
+	private       long     stuckLogAt = Long.MIN_VALUE;
 
 	public K9Unit(CopGroup group, CopNpc handler, K9Dog dog, long now) {
 		this.group   = group;
@@ -100,6 +104,7 @@ public final class K9Unit {
 		lastAnswerAt   = now;
 		lastAnswerSpot = goal;
 		nextCheckAt    = now + checkIntervalSeconds * 1000L;
+		resetStill();
 	}
 
 	public void answer(Location where, long now) {
@@ -115,6 +120,7 @@ public final class K9Unit {
 	public void recall(long now) {
 		state           = State.RETURN;
 		returnStartedAt = now;
+		resetStill();
 	}
 
 	public long returnStartedAt() {
@@ -126,6 +132,44 @@ public final class K9Unit {
 		state   = State.HEEL;
 		worried = false;
 		readyAt = now + SEND_COOLDOWN_MS;
+		resetStill();
+	}
+
+	/** T-1077: records where the dog stands this tick; {@link #lastMoved()} is the distance since the previous call. */
+	public void observe(Location dogAt) {
+		boolean same = lastDogAt != null && lastDogAt.getWorld() == dogAt.getWorld();
+		lastMoved = same ? lastDogAt.distance(dogAt) : Double.MAX_VALUE;
+		lastDogAt = dogAt.clone();
+	}
+
+	public double lastMoved() {
+		return lastMoved;
+	}
+
+	/**
+	 * T-1077: counts a tick in which the dog did not move while its goal is far (any other tick zeroes the count).
+	 *
+	 * @return true, with the count zeroed, once the dog has stood still {@code limit} ticks in a row
+	 */
+	public boolean stuck(boolean goalFar, double moveEpsilon, int limit) {
+		if (!goalFar || lastMoved >= moveEpsilon) {
+			stillTicks = 0;
+			return false;
+		}
+		if (++stillTicks < limit) return false;
+		stillTicks = 0;
+		return true;
+	}
+
+	/** Whether the stuck debug line may print at {@code now} (at most once per 5 s); records the print. */
+	public boolean stuckLogDue(long now) {
+		if (now - stuckLogAt < 5_000L) return false;
+		stuckLogAt = now;
+		return true;
+	}
+
+	private void resetStill() {
+		stillTicks = 0;
 	}
 
 	public void dogDownUnseen() {
