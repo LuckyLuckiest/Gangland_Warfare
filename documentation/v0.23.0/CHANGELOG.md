@@ -21,7 +21,7 @@ not paste the new blocks gets the built-in defaults.
 - **Handler down.** If the handler dies or leaves the group, the dog goes to the nearest fighting cop. With none left, the dog leaves.
 - **Tracks after an escape.** The dog tracks the scent during the search after an escape, not only while the squad is hunting.
 - **Stuck dog.** A dog stuck in place is brought back to its handler.
-- **Police animals are safe.** Cops no longer hurt police horses or the dog.
+- **Police animals are safe.** Police horses and the police dog are only hurt by players, never by cops, bounty hunters or other NPCs.
 
 ### Police chopper
 - **Air One** flies over a chase from wanted level 3. A second chopper comes at level 5. Each chopper has its own hit points and cooldown.
@@ -43,11 +43,6 @@ not paste the new blocks gets the built-in defaults.
 - **Chase rundown.** The pursuit report prints `Choppers downed: n` after `Cops_Down`, only when at least one chopper went down. The lines run Header, Ending, Duration, Peak, Cops_Down, Choppers_Down, Busts, Cost, and Breakers last.
 - **Chopper and dog sight.** A chopper lighting you or a dog barking counts as a squad sighting, so ungated crimes are seen. Gated crimes still need a witness report.
 
-## Fixed
-- **T-1050** prevented before release: a police dog's death would have booked `Kill_Cop` (150 heat) through the heat tracker. Managed police (cops and dogs) are now excluded from that booking.
-- **T-1054** a police horse, ridden or waiting, cannot be mounted or leashed by a player.
-- **T-1055** a dog handler is never mounted or remounted onto a police horse.
-
 ## Known issues
 - **Explosives do not hurt the police chopper** (Keystone KS-FL-12). Shooting it is the only way down.
 - **Mounted police are verified on Paper 1.21.11 with Citizens 2.0.43 only.** Other builds may behave differently.
@@ -66,7 +61,7 @@ not paste the new blocks gets the built-in defaults.
 Questions with no owner answer were settled by the approved design, the page's recommendation or the safest default that keeps shipped behaviour: D1 to D16 (the K9 design), the flight design's rows and D-23-01 to D-23-37 (the chopper, mounted and release decisions). The decision log is part of the release record and is not shipped with the plugin. The rundown order above is the one the council ruled and supersedes the earlier order that put Breakers before Choppers_Down.
 
 ## Docket
-- **T-1050** prevented before release (see Fixed). Bugs found while building 0.23.0 are in the bug docket with their status.
+- Bugs found while building 0.23.0 are in the bug docket with their status.
 
 ## API
 - **`gangland-api` 3.0**, inherited from 0.22.0. 0.23.0 adds no api member, no command, no permission and no module `Host_Api` change.

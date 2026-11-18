@@ -17,7 +17,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-/** T-1065: a trail head inside a sealed room is unreachable; the dog must aim Bark_Radius-1 from the target instead. */
+/** T-1065: a trail head inside a sealed room is unreachable; the dog must aim Bark_Radius-2 from the target instead. */
 class K9ControllerSealedTrailTest {
 
 	private K9Fixture fx;

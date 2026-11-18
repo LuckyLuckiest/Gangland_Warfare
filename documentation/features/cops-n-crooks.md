@@ -1407,7 +1407,8 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   for `Return_Seconds` (40) is called back (`K9_Recall`). A dog silent for `Overdue_Seconds` (20) worries the party: the
   handler says `K9_Overdue`, the squad fans out and attacks. A dog within `Answer_Radius` (32) of its handler always
   answers, so worry only fires for a far, stuck or dead dog.
-- **Stuck dog.** A dog stuck in place is teleported back to its handler, and recalled if it stays stuck.
+- **Stuck dog.** A dog stuck while tracking is called back to its handler. A dog stuck while following or returning is
+  moved beside its handler, but only when no player can see either spot.
 - **Hurt or killed.** A player who hurts or kills the dog is assaulting its handler: escalation and every copAttacked
   hook (heat included). No `Kill_Cop` is booked. The radio says `K9_Down` when it goes down.
 - **Police animals.** Cops do not hurt the police dog or police horses.

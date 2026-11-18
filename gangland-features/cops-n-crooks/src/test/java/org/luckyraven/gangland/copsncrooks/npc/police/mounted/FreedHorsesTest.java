@@ -158,13 +158,11 @@ class FreedHorsesTest {
 	}
 
 	@Test
-	@DisplayName("C-90 D-231-11 T-1060: a freed horse whose chunk unloaded (not valid, not dead) stays tracked and is removed through the server lookup at expiry")
+	@DisplayName("C-90 D-231-11 T-1060: a freed horse whose chunk unloaded (not valid, not dead) stays tracked and is removed at expiry")
 	void unloadedFreedHorse_keptThenRemovedOnHeldReference() {
 		Horse free = fx.knockOffByDeath();
 		when(free.isValid()).thenReturn(false);
 		when(free.isDead()).thenReturn(false);
-		Entity live = mock(Entity.class);
-		when(fx.server.getEntity(free.getUniqueId())).thenReturn(live);
 		fx.sweep();
 		fx.advanceSeconds(60);
 		fx.sweepTask().run();
@@ -195,7 +193,6 @@ class FreedHorsesTest {
 	void unloadedFreedHorse_gone_expiresQuietly() {
 		Horse free = fx.knockOffByDeath();
 		when(free.isValid()).thenReturn(false);
-		when(fx.server.getEntity(free.getUniqueId())).thenReturn(null);
 		fx.sweep();
 		fx.advanceSeconds(500);
 		org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> fx.sweepTask().run());
