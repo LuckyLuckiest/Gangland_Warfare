@@ -28,6 +28,7 @@ public final class K9Unit {
 	private       boolean  worried;
 	private       boolean  dogDown;
 	private       Location lastAnswerSpot;
+	private       Location sentSpot;
 	private       long     trackCursor;
 	private       long     sentAt;
 	private       long     lastAnswerAt;
@@ -75,6 +76,11 @@ public final class K9Unit {
 		return lastAnswerSpot;
 	}
 
+	/** The spot the dog was sent toward; only {@link #send} sets it, an answer never moves it. */
+	public Location sentSpot() {
+		return sentSpot;
+	}
+
 	/** The scent time the dog walks toward next. */
 	public long trackCursor() {
 		return trackCursor;
@@ -104,6 +110,7 @@ public final class K9Unit {
 		sentAt         = now;
 		lastAnswerAt   = now;
 		lastAnswerSpot = goal;
+		sentSpot       = goal;
 		nextCheckAt    = now + checkIntervalSeconds * 1000L;
 		resetStill();
 	}
@@ -171,6 +178,12 @@ public final class K9Unit {
 	}
 
 	public void resetStuckFires() {
+		stuckFires = 0;
+	}
+
+	/** Zeroes the still-tick count and the unstick fires, for a tick that does not chase a far goal. */
+	public void resetStuck() {
+		stillTicks = 0;
 		stuckFires = 0;
 	}
 

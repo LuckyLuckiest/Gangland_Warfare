@@ -271,6 +271,31 @@ class K9UnitTest {
 	}
 
 	@Test
+	@DisplayName("K9 m4: sentSpot is the send goal and no answer ever moves it, unlike lastAnswerSpot")
+	void sentSpot_setBySendOnly() {
+		unit.send(K9Unit.State.ATTACK, goal, 0L, 5);
+		unit.answer(at(12), 8_000L);
+
+		assertSame(goal, unit.sentSpot());
+		assertEquals(at(12), unit.lastAnswerSpot());
+	}
+
+	@Test
+	@DisplayName("K9 m2: resetStuck zeroes the still-tick count and the unstick fires")
+	void resetStuck_zeroesBothCounters() {
+		unit.observe(at(0));
+		unit.observe(at(0));
+		assertFalse(unit.stuck(true, 0.1, 2));
+		assertTrue(unit.stuck(true, 0.1, 2));
+		assertEquals(1, unit.stuckFires());
+
+		unit.resetStuck();
+
+		assertEquals(0, unit.stuckFires());
+		assertFalse(unit.stuck(true, 0.1, 2), "the still-tick count restarted from zero");
+	}
+
+	@Test
 	@DisplayName("advanceTrack moves the scent cursor")
 	void advanceTrack_movesCursor() {
 		unit.send(K9Unit.State.TRACK, goal, 0L, 5);

@@ -195,9 +195,10 @@ public class K9Controller {
 		if (d > HEEL_RADIUS) {
 			boolean fired = unstick(unit, now, dogAt, handlerAt, true);
 			dog.navigateTo(handlerAt);
-			if (fired) teleportIfStuck(unit, dogAt, handlerAt);
+			if (fired) teleportIfStuck(unit, now, dogAt, handlerAt);
 		} else {
 			dog.pauseNavigation();
+			unit.resetStuck();
 		}
 		if (catchUp(unit, d, dogAt, handlerAt) || !unit.canSend(now)) return;
 		Location targetAt = target.getLocation();
@@ -235,6 +236,7 @@ public class K9Controller {
 
 	private void attackTick(Player target, K9Unit unit, K9Settings s, long now, Location dogAt) {
 		K9Dog dog = unit.dog();
+		unit.resetStuck();
 		if (huntOver(target, unit)) {
 			recall(target, unit, now, dogAt);
 			return;
@@ -244,10 +246,16 @@ public class K9Controller {
 		if (dog.canSee(target, s.attackRange())) {
 			dog.pursue(target, null, s.attackRange());
 		} else {
-			// T-1061: no sight of his own, so walk to where the squad last saw him, else to where he is now
+			// T-1061: no sight of his own, so walk to where the squad last saw him, else to where he was sent; never to
+			// where he is now (that would be the sight he does not have)
 			NpcSquad squad = unit.group().getSquad();
 			Location lastKnown = squad == null ? null : squad.lastKnownLocation();
-			dog.navigateTo(lastKnown != null && sameWorld(lastKnown, dogAt) ? lastKnown : targetAt);
+			Location sent = unit.sentSpot();
+			if (lastKnown != null && sameWorld(lastKnown, dogAt)) {
+				dog.navigateTo(lastKnown);
+			} else if (sent != null && sameWorld(sent, dogAt)) {
+				dog.navigateTo(sent);
+			}
 		}
 		if (dogAt.distance(targetAt) <= dog.biteReach() && dog.canAttack()) {
 			dog.attackEntity(target);
@@ -282,7 +290,7 @@ public class K9Controller {
 		Location goal = next.at();
 		// T-1065/T-1072: a trail head inside a sealed room is unreachable; aim Bark_Radius-2 from him on the dog's side
 		if (sameWorld(goal, targetAt) && goal.distance(targetAt) <= s.barkRadius()
-		    && dogAt.distance(targetAt) > s.barkRadius()) {
+		    && sameWorld(dogAt, targetAt) && dogAt.distance(targetAt) > s.barkRadius()) {
 			Vector away = dogAt.toVector().subtract(targetAt.toVector());
 			away.setY(0);
 			if (away.lengthSquared() > 1e-6) {
@@ -293,7 +301,12 @@ public class K9Controller {
 		boolean fired = unstick(unit, now, dogAt, goal, distance(dogAt, goal) > TRACK_ARRIVE);
 		dog.navigateTo(goal);
 		// the fire count survives the recall, so the RETURN path teleports 2 ticks later; never from TRACK itself
-		if (fired && unit.stuckFires() >= STUCK_FIRES_TELEPORT) recall(target, unit, now, dogAt);
+		if (fired && unit.stuckFires() >= STUCK_FIRES_TELEPORT) {
+			if (unit.stuckLogDue(now)) {
+				log.debug("K9 {} stuck-teleport recall from TRACK fires={}", dog.getNpc().getId(), unit.stuckFires());
+			}
+			recall(target, unit, now, dogAt);
+		}
 	}
 
 	/** T-1077: a dog that stood still 2 ticks while its goal is far has its route dropped so navigateTo plans afresh. */
@@ -311,10 +324,14 @@ public class K9Controller {
 	}
 
 	/** T-1077: after the 2nd unstick in a row, an unwatched dog is put back beside its handler. */
-	private void teleportIfStuck(K9Unit unit, Location dogAt, Location handlerAt) {
+	private void teleportIfStuck(K9Unit unit, long now, Location dogAt, Location handlerAt) {
 		if (unit.stuckFires() < STUCK_FIRES_TELEPORT || spawns.watched(dogAt) || spawns.watched(handlerAt)) return;
 		LivingEntity body = unit.dog().getEntity();
 		if (body == null) return;
+		if (unit.stuckLogDue(now)) {
+			log.debug("K9 {} stuck-teleport to handler state={} fires={}", unit.dog().getNpc().getId(),
+			          unit.state().name().toLowerCase(Locale.ROOT), unit.stuckFires());
+		}
 		body.teleport(handlerAt);
 		unit.resetStuckFires();
 	}
@@ -359,7 +376,7 @@ public class K9Controller {
 		}
 		boolean fired = unstick(unit, now, dogAt, handlerAt, true);
 		dog.navigateTo(handlerAt);
-		if (!catchUp(unit, d, dogAt, handlerAt) && fired) teleportIfStuck(unit, dogAt, handlerAt);
+		if (!catchUp(unit, d, dogAt, handlerAt) && fired) teleportIfStuck(unit, now, dogAt, handlerAt);
 	}
 
 	/** Teleports a dog more than {@link #CATCH_UP_RADIUS} away when neither body is watched. */
