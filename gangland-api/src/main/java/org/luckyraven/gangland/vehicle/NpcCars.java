@@ -43,7 +43,9 @@ public interface NpcCars {
 	 * Pedal and route for an NPC-driven car until the next call: every tick the car drops the points of {@code path}
 	 * it has reached (within 3 blocks) and turns toward the next one at its own turn speed; it accelerates while
 	 * {@code forward} and a point is left within 90 degrees, coasts through a sharper turn, and brakes to a stop when
-	 * no point is left or {@code forward} is false (it never reverses). {@code path} must not be null
+	 * no point is left or {@code forward} is false (it never reverses). Braking starts early, so the car stops at least 1.5 blocks short of the last point. A bend
+	 * sharper than the gadget module's corner angle slows the car to its corner speed until it is through (the
+	 * Gadgets.Car.Npc_Corner_Speed and Gadgets.Car.Npc_Corner_Angle settings of gadget_settings.yml). {@code path} must not be null
 	 * ({@code List.of()} = stop): null throws NullPointerException. No-op unless an NPC drives {@code car}.
 	 *
 	 * @param car     the car to steer
@@ -63,7 +65,7 @@ public interface NpcCars {
 
 	/**
 	 * Removes a car made by {@link #spawn}, driven by an NPC or parked. No-op for any other car, and while a player
-	 * sits in it.
+	 * sits in it. A dead or invalid passenger does not count as sitting in it.
 	 *
 	 * @param car the car to remove
 	 */
