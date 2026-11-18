@@ -34,6 +34,11 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 */
 	public static final double PATH_ARRIVE = 3.0;
 
+	/**
+	 * Blocks an NPC-driven car keeps between its rest position and the last point of its path (council C-96).
+	 */
+	public static final double STOP_MARGIN = 1.5;
+
 	private final VehicleSession      session;
 	private final CarService          carService;
 	private final GadgetPhysicsConfig physicsConfig;
@@ -199,6 +204,14 @@ public class VehicleMovementTask extends BukkitRunnable {
 		}
 
 		return path.isEmpty() ? null : path.get(0);
+	}
+
+	/**
+	 * Blocks the car still covers when it brakes from the stored {@code speed} with the brake step the NPC branch applies,
+	 * scaled by the session speed multiplier. Never negative.
+	 */
+	double stopDistance(double speed, Car car) {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	private static double horizontalDistance(Location from, Location to) {
