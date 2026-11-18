@@ -483,6 +483,7 @@ public class MountedUnits {
 		for (Freed f : new ArrayList<>(freed.values())) {
 			Horse horse = f.horse();
 			if (horse.isDead()) {
+				logState(f.targetName(), f.copId(), f.horseId(), "gone valid=" + horse.isValid(), horse.getLocation());
 				freed.remove(horse.getUniqueId());
 				continue;
 			}
