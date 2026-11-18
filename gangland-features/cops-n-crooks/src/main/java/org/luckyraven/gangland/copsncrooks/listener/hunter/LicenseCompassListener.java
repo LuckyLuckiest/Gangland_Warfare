@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.listener.hunter;
 
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -32,13 +33,23 @@ public class LicenseCompassListener implements Listener {
 
 	@EventHandler
 	public void onDeath(PlayerDeathEvent event) {
+		event.getDrops().removeIf(compass::isContractCompass);
 	}
 
 	@EventHandler
 	public void onRespawn(PlayerRespawnEvent event) {
+		Player player = event.getPlayer();
+		if (contracts.active(player.getUniqueId()) == null) {
+			return;
+		}
+		plugin.getServer().getScheduler().runTaskLater(plugin, () -> compass.give(player), 1L);
 	}
 
 	@EventHandler
 	public void onJoin(PlayerJoinEvent event) {
+		Player player = event.getPlayer();
+		if (contracts.active(player.getUniqueId()) == null) {
+			compass.remove(player);
+		}
 	}
 }
