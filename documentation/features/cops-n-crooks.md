@@ -1463,3 +1463,88 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
   (see the mounted section above).
+- `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `parked`, `remounted`,
+  `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
+  [Police cars (0.23.1)](#police-cars-0231) below).
+- `TRANSPORT pickup <player> result=<reached|timeout> after=<ms>`, logged once when the escort's walk to the prisoner ends
+  (see [Prisoner transport](#prisoner-transport-copsncrookstransportyml)).
+
+## Police cars (0.23.1)
+
+Cops chase drivers in police cars. The cars are gadget cars built and driven through the gadget module, so police cars
+need the gadget module; without it the cops chase on foot and the log says so once. The block is `Cops.Police_Cars` in
+`copsncrooks/cops.yml`. Police cars add no command, no permission and no database table.
+
+### When a police car is sent
+- You are at wanted level `Min_Level` (2) or higher, you are driving a gadget car, and a cop has just seen you.
+- One cop who is pursuing or in combat, is not on a horse, is not a K9 handler and is not in sight of a player gets into a
+  new police car about 32 blocks behind you on your trail. A cop gets one try: if it fails he is never tried again. At
+  most `Max_Per_Chase` (2) police cars run in one chase, driven or waiting.
+- `Car_Type` (`sports_car`) is the car the cops drive, an id from the gadget module's `items/cars.yml`. An unknown id means
+  no police cars. `Enabled: false` or `Max_Per_Chase: 0` turns them off.
+
+### Trail
+The police car follows the road you drove, not a straight line: while cops hunt you, each move of your car is recorded as a
+point, and the police car steers along those points. It brakes early when your trail has gone quiet, so it stops short of a parked car instead of ramming
+it. A car faster than 0.8 blocks per tick (16 blocks per second) needs a larger `Bail_Distance`.
+
+Cars use their real `Max_Speed` from 0.23.1 (see [migration-0.23.1.md](../migration-0.23.1.md#2-cars-reach-their-max_speed)).
+
+### Sharp bends
+A police car slows for a sharp bend. Two keys in the gadget module's `gadget/gadget_settings.yml`, under `Gadgets.Car`,
+decide how, and they apply to police cars (NPC-driven cars) only, never to player cars:
+
+- `Npc_Corner_Speed` (0.3 blocks per tick, 6 blocks per second): the speed the car slows to for a sharp bend. 0 turns the
+  slowdown off.
+- `Npc_Corner_Angle` (45 degrees, 10 to 90): the bend angle that counts as sharp.
+
+This only slows the car for a bend in the trail it follows. It does not see walls and does not steer around them.
+
+### Get out and get in
+- **Get out.** If you stop and get out, the cop stops and gets out when you are within `Bail_Distance` (10, range 4 to 32) of
+  him or he is at the end of your trail, and he comes at you on foot. His car stays where he left it, parked, with the
+  cop waiting for it. He also gets out when he leaves PURSUING or COMBAT.
+- **Get in.** If you drive off in his sight and the car is within `Remount_Radius` (24, 0 = never) of him, he walks back,
+  gets in and drives after you in the same car. A cop who is a K9 handler never gets back in.
+- A cop who is heading home (RETURNING or IDLE) does not walk back to his car.
+
+### Sent home
+When the chase ends (your wanted level is cleared, you go offline, the cop leaves the group, or the cop heads home), his
+police car is parked and removed, and the cop walks home. A waiting car is removed the same way.
+
+### Stalled
+A police car with its cop driving that cannot move for 5 seconds while it has somewhere to go is stalled. It is removed and
+the cop is not given another car.
+
+### Death, theft and clean-up
+- **A wrecked car** (destroyed, or lost with its chunk) is removed. The cop is not given another car.
+- **A dead cop's car** stays where it is, locked. A lockpick hotwires it (`Car_Theft`, as for any car) and a player can then
+  drive it off. If nobody takes it within `Free_Car_Seconds` (120, at least 10) it is removed.
+- **A waiting car** (the cop got out) is taken the same way: a player who sits in it takes it, and it is no longer a
+  police car of the chase.
+- **No car survives a restart or a reload.** Police cars are never saved; a shutdown or a reload removes every one of
+  them, driven, waiting or freed.
+
+### Config
+Block `Cops.Police_Cars` in `copsncrooks/cops.yml`. A missing block reads the defaults, so an existing server is unchanged
+except for the new units. The text to paste is in
+[migration-0.23.1.md](../migration-0.23.1.md#3-new-block-to-paste-optional-a-missing-block-uses-the-defaults).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | true | Cops chase drivers in police cars. |
+| `Min_Level` | 2 | Lowest wanted level (1 to 5) that sends police cars. |
+| `Car_Type` | `sports_car` | The car the cops drive. |
+| `Max_Per_Chase` | 2 | Most police cars in one chase (0 to 6; 0 = none). |
+| `Bail_Distance` | 10.0 | Blocks from a non-driving suspect at which the cop gets out (4 to 32). |
+| `Remount_Radius` | 24.0 | Blocks within which a cop walks back to his car (0 to 64; 0 = never). |
+| `Free_Car_Seconds` | 120 | Seconds a dead cop's car waits before it is removed (at least 10). |
+
+The gadget module's `Gadgets.Car.Npc_Corner_Speed` (0.3) and `Gadgets.Car.Npc_Corner_Angle` (45.0) are in
+`gadget/gadget_settings.yml`.
+
+### Debug
+With `Debug` on, `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>` is logged once per change. `s`
+is `spawned` (car built), `parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
+`wrecked` (car lost), `stalled` (could not move), `freed` (cop died, car left locked), `stolen` (a player sat in a waiting
+or freed car) or `expired` (freed car timed out).
