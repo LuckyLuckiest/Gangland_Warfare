@@ -1461,7 +1461,9 @@ unchanged except for the new units. The full text to paste is in
 The house shape is `TAG <player> key=value`, written to the module debug log when `Debug` is on.
 - `K9 <player> state=<HEEL|ATTACK|TRACK|RETURN> handler=<id> dog=<id> at=<x>,<y>,<z>`; also `K9 <player> bite`,
   `K9 <player> heel dist=<n>`, `K9 <player> check out=<ms> silent=<bool> result=<r>`,
-  `K9 <player> fanout spot=<x,y,z> mode=<m>`, `K9 <player> state=closed ...`, `K9 <player> handover handler=<id>`.
+  `K9 <player> fanout spot=<x,y,z> mode=<m>`, `K9 <player> state=closed ...`, `K9 <player> handover handler=<id>`,
+  `K9 <dog> stuck-teleport to handler state=<s> fires=<n>` (a frozen unwatched dog is put back beside its handler), and
+  `K9 <dog> stuck-teleport recall from TRACK fires=<n>` (a frozen dog on a far goal is recalled to RETURN).
 - `CHOPPER <player> lit=<true|false>`, `CHOPPER <player> slot=<n> state=<s> at=<x,y,z>`,
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
   `CHOPPER <player> hit by=<name> hp=<n>`.
