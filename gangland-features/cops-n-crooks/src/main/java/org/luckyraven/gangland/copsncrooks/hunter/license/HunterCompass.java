@@ -118,6 +118,11 @@ public final class HunterCompass implements BeanLifecycle {
 		}
 	}
 
+	/** Whether the item is a tagged contract compass (the one HunterCompass hands out), as opposed to any other compass. */
+	public boolean isContractCompass(ItemStack item) {
+		return items.isCompass(item);
+	}
+
 	/** Takes every tagged compass out of the hunter's inventory. */
 	public void remove(Player hunter) {
 		ItemStack[] contents = hunter.getInventory().getContents();

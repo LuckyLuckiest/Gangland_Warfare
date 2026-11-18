@@ -375,23 +375,31 @@ class SightModelTest {
 	}
 
 	@Test
-	@DisplayName("T-1151: a debug throttle entry older than the 5 s window is pruned; a fresh one stays")
+	@DisplayName("T-1151: a debug throttle entry older than the 5 s window is pruned; a fresher one stays")
 	void debugThrottleEntriesArePruned() {
 		light(2);
 		factor();
 		assertEquals(1, model.debugEntries());
 
-		Player al   = mock(Player.class);
-		UUID   alId = UUID.randomUUID();
-		when(al.getUniqueId()).thenReturn(alId);
-		when(al.getName()).thenReturn("Al");
-		when(al.getLocation()).thenReturn(new Location(world, 0, 64, 0));
-		when(al.getEyeLocation()).thenReturn(eyes);
-		when(al.getInventory()).thenReturn(inventory);
-		now.addAndGet(6_000L);
-		model.factor(cop, al);
+		now.addAndGet(4_000L);
+		model.factor(cop, otherPlayer("Bo"));
+		assertEquals(2, model.debugEntries());
 
-		assertEquals(1, model.debugEntries());
+		// the first entry is now 6 s old (pruned), Bo's is 2 s old (kept), Al is added
+		now.addAndGet(2_000L);
+		model.factor(cop, otherPlayer("Al"));
+
+		assertEquals(2, model.debugEntries());
+	}
+
+	private Player otherPlayer(String name) {
+		Player other = mock(Player.class);
+		when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(other.getName()).thenReturn(name);
+		when(other.getLocation()).thenReturn(new Location(world, 0, 64, 0));
+		when(other.getEyeLocation()).thenReturn(eyes);
+		when(other.getInventory()).thenReturn(inventory);
+		return other;
 	}
 
 	@Test

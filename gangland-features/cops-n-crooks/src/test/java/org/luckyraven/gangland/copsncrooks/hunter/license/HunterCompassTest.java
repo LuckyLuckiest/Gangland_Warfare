@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.hunter.license;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
@@ -10,6 +11,7 @@ import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import org.luckyraven.gangland.copsncrooks.hunter.HunterSettings;
 import org.luckyraven.gangland.copsncrooks.hunter.LastReported;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.mockito.MockedStatic;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -75,9 +79,15 @@ class HunterCompassTest {
 	private final UUID               targetId  = UUID.randomUUID();
 	private final Contracts.Contract contract  = new Contracts.Contract(hunterId, targetId, 1_000_000L, 9_000_000L);
 	private HunterCompass            hunterCompass;
+	private MockedStatic<Bukkit>     bukkit;
 
 	@BeforeEach
 	void setUp() {
+		// Location.isWorldLoaded() asks Bukkit.getWorld(uid): the loaded test world is found, anything else is unloaded
+		UUID worldId = UUID.randomUUID();
+		when(world.getUID()).thenReturn(worldId);
+		bukkit = mockStatic(Bukkit.class);
+		bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
 		when(hunter.getUniqueId()).thenReturn(hunterId);
 		when(hunter.getInventory()).thenReturn(inventory);
 		when(hunter.getWorld()).thenReturn(world);
@@ -98,6 +108,29 @@ class HunterCompassTest {
 
 		HunterSettings.License settings = new HunterSettings.License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
 		hunterCompass = new HunterCompass(plugin, () -> settings, contracts, reported, onlineMap::get, messages, items);
+	}
+
+	@AfterEach
+	void tearDown() {
+		bukkit.close();
+	}
+
+	/** A reported spot whose world was unloaded since: getWorld() throws like Spigot 1.16.5, isWorldLoaded() is false. */
+	private static final class UnloadedSpot extends Location {
+
+		UnloadedSpot() {
+			super(null, 1, 64, 1);
+		}
+
+		@Override
+		public World getWorld() {
+			throw new IllegalArgumentException("World unloaded");
+		}
+
+		@Override
+		public boolean isWorldLoaded() {
+			return false;
+		}
 	}
 
 	/** The hunter carries the tagged compass item (C-95: the target lives on the item, not on the player). */
@@ -286,23 +319,64 @@ class HunterCompassTest {
 		verify(meta).setLodestoneTracked(false);
 		verify(compass).setItemMeta(meta);
 		verify(inventory).setItem(2, compass);
+		verify(inventory, never()).setItem(org.mockito.ArgumentMatchers.eq(1), any());
 		verify(hunter, never()).setCompassTarget(any(Location.class));
 	}
 
 	@Test
-	@DisplayName("C-95 / T-1156: a wanted SEARCHING hunter keeps his item target while WantedHud owns the player target")
-	void wantedHudKeepsThePlayerTarget() {
+	@DisplayName("C-95 / T-1156: ticks never call Player.setCompassTarget (WantedHud owns it while he is searched for) and keep writing the item target")
+	void ticksLeaveThePlayerTargetToWantedHud() {
 		carryCompass();
 		reported.report(targetId, new Location(world, 10, 64, 20));
-		Location zoneExit = new Location(world, 500, 64, 500);
 
-		hunter.setCompassTarget(zoneExit); // what WantedHud.aimCompass does every 10 ticks
 		hunterCompass.tick();
 		hunterCompass.tick();
 
-		verify(hunter, times(1)).setCompassTarget(any(Location.class));
-		verify(hunter).setCompassTarget(zoneExit);
+		verify(hunter, never()).setCompassTarget(any(Location.class));
 		assertEquals(10, lastCompassTarget().getX());
+		verify(compass, times(2)).setItemMeta(meta);
+	}
+
+	@Test
+	@DisplayName("T-1158 (M8): a reported spot in an UNLOADED world is skipped without error and the next contract is still pointed")
+	void unloadedWorldSpotDoesNotAbortTheTick() {
+		UUID   hunter2Id = UUID.randomUUID();
+		UUID   target2Id = UUID.randomUUID();
+		Player hunter2   = mock(Player.class);
+		PlayerInventory inventory2 = mock(PlayerInventory.class);
+		ItemStack compass2 = mock(ItemStack.class);
+		CompassMeta meta2  = mock(CompassMeta.class);
+		when(hunter2.getUniqueId()).thenReturn(hunter2Id);
+		when(hunter2.getInventory()).thenReturn(inventory2);
+		when(inventory2.getContents()).thenReturn(new ItemStack[]{compass2});
+		when(compass2.getItemMeta()).thenReturn(meta2);
+		onlineMap.put(hunter2Id, hunter2);
+		HunterCompass.Items both = new HunterCompass.Items() {
+			@Override
+			public ItemStack create() {
+				return compass;
+			}
+
+			@Override
+			public boolean isCompass(ItemStack item) {
+				return item == compass || item == compass2;
+			}
+		};
+		HunterSettings.License settings = new HunterSettings.License(true, 5000, 7, 1800, 30, 5, 3, 0.25, 2500);
+		HunterCompass two = new HunterCompass(plugin, () -> settings, contracts, reported, onlineMap::get, messages, both);
+		Contracts.Contract first  = new Contracts.Contract(hunterId, targetId, 1_000_000L, 9_000_000L);
+		Contracts.Contract second = new Contracts.Contract(hunter2Id, target2Id, 1_000_000L, 9_000_000L);
+		when(contracts.all()).thenReturn(List.of(first, second));
+		carryCompass();
+		reported.report(targetId, new UnloadedSpot());
+		reported.report(target2Id, new Location(world, 30, 64, 40));
+
+		two.tick();
+
+		verify(meta, never()).setLodestone(any(Location.class));
+		ArgumentCaptor<Location> pointed = ArgumentCaptor.forClass(Location.class);
+		verify(meta2).setLodestone(pointed.capture());
+		assertEquals(30, pointed.getValue().getX());
 	}
 
 	@Test
