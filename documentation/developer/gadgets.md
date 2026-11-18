@@ -578,6 +578,23 @@ Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Ho
 
 Migration notes: the keys are optional and have no legacy fallback; existing configs keep working without edits.
 
+### NPC-driven cars and NpcCars (0.23.1)
+
+`gangland-api` 3.1 `NpcCars` (`org.luckyraven.gangland.vehicle`) lets another module drive a car with no dependency on
+this one. The gadget module offers it through the `npcCars` bean in `GadgetModuleConfig`, a `GadgetNpcCars` adapter over
+`CarService`. The cops-n-crooks police cars are the first user.
+
+- **Transient cars.** `spawn` makes a parked car that is never saved and is gone after a restart. `remove` deletes a car
+  from `spawn` that is parked or NPC-driven, and does nothing while a player sits in it (a dead or invalid passenger does
+  not count). A non-null owner refuses a player; a player reaches the car only through the owner rule (a lockpick hotwire).
+- **NPC-driven sessions.** `seat` puts the driver in a parked car from `spawn` and starts the drive. `steer(car, forward,
+  path)` holds until the next call: the car drops path points it reaches within 3 blocks, accelerates while `forward`,
+  coasts through sharp turns, and brakes when the path is empty or `forward` is false. It never reverses. A bend sharper
+  than `Gadgets.Car.Npc_Corner_Angle` (45) slows the car to `Gadgets.Car.Npc_Corner_Speed` (0.3) until it is through; both
+  are in `gadget/gadget_settings.yml` and affect NPC drives only.
+- **Ending a drive.** `park` ejects the driver and leaves the car parked. `VehicleEntity.release` hands the car back to
+  vanilla drag, so a parked car does not keep the driven speed.
+
 ## Jetpack System (5 classes)
 
 The jetpack system provides velocity-based flight for players wearing a jetpack wearable in the

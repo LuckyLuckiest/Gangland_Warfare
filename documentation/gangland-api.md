@@ -95,6 +95,14 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 3.1 (0.23.1)
+
+`GanglandApi.VERSION` is `"3.1"`. Additive only: nothing in 3.0 changed. The gadget and cops-n-crooks modules declare `Host_Api: 3.1`; a 3.0 module still loads on a 3.1 host, but a 3.1 module is refused by a 3.0 host with `module.host.incompatible`.
+
+| Addition | Where | Kind |
+|---|---|---|
+| `NpcCars` | `org.luckyraven.gangland.vehicle` | Interface: `spawn`, `seat`, `steer`, `park`, `remove`. Offered by the gadget module's `npcCars` bean. Resolve per call with `container.getAllInstances(NpcCars.class)`; none means no NPC cars. Cars it makes are never saved and are gone after a restart. |
+
 ## Api 3.0 (0.22.0)
 
 `GanglandApi.VERSION` is `"3.0"`. A major bump: the sign framework left `gangland-api` for Keystone. Removed: the 31 `sign-api` types, `sign.type.Sign` and `WeaponParsedSign`. Kept: the FQN list of sign types that remain in the api. `SignTypeContribution` now returns Keystone's `Sign`. Modules declare `Host_Api: 3.0`; a `2.x` module is refused with `module.host.incompatible`.
