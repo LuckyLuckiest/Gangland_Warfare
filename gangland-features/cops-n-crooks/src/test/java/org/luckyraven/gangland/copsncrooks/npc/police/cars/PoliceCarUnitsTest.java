@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -1001,5 +1002,96 @@ class PoliceCarUnitsTest {
 		verify(fx.rider(), never()).setMounted(anyBoolean());
 		assertEquals(1, fx.log.state("freed").size());
 		assertTrue(fx.log.state("abandoned").isEmpty());
+	}
+
+	// -- gate-fix r1 W1-TEST-COPS: post-merge items 3, 4 and 6 --------------------------------------------------------
+
+	@Test
+	@DisplayName("trailWriter_npcDriverHasNoGroup (item 3): a CarMoveEvent naming an NPC body (no cop group) samples nothing, so he never feeds a trail")
+	void trailWriter_npcDriverHasNoGroup() {
+		Player npc = fx.npcPlayer("Officer");
+		UUID npcId = npc.getUniqueId();
+		double x = 0;
+		while (x < 60) {
+			x = Math.min(x + 3.0, 60);
+			fx.advance(200);
+			fx.targetPos[0] = x;
+			fx.units.onCarMove(npc, new Location(fx.world, x, 64, 0));
+		}
+		// had the car moves been sampled, this player would now be a chase target with a trail 60 blocks long
+		doReturn(fx.group).when(fx.copManager).groupOf(npcId);
+		fx.units.tick(npc, fx.group);
+		verifyNoSpawn();
+		fx.units.start();
+		fx.sweepTask().run();
+		verifyNoSpawn();
+	}
+
+	@Test
+	@DisplayName("noConvert_transportingEscort (item 4): a TransportService escort (TRANSPORTING, no group) beside the trail is never converted, even when listed in the chase's cops")
+	void noConvert_transportingEscort() {
+		fx.chase();
+		fx.invalidate(fx.rider());
+		CopNpc escort = fx.cop(27, CopState.TRANSPORTING);
+		fx.copGroup.get(escort).set(null);
+		fx.tick();
+		verifyNoSpawn();
+		verify(fx.cars, never()).seat(any(Entity.class), any(LivingEntity.class));
+		verify(escort, never()).setMounted(anyBoolean());
+		assertTrue(fx.log.state("spawned").isEmpty());
+		fx.setState(escort, CopState.PURSUING);
+		fx.tick();
+		verify(fx.cars).spawn(anyString(), any(Location.class), any(UUID.class));
+	}
+
+	@Test
+	@DisplayName("endAll_afterGadgetGone (item 6): the gadget destroyed every car first; endAll still completes, removes each car through its held reference and clears its state")
+	void endAll_afterGadgetGone() {
+		CopNpc second = fx.cop(11, CopState.PURSUING);
+		CopNpc third = fx.cop(12, CopState.PURSUING);
+		Entity waiting = fx.convert();
+		fx.tick();
+		Entity freed = fx.car();
+		fx.units.onDriverDeath(second);
+		fx.tick();
+		Entity driven = fx.car();
+		fx.setState(fx.rider(), CopState.CUFFING);
+		fx.tick();
+		assertEquals(3, fx.carsMade.size(), "scene: a waiting car, a freed car and a driven car");
+		assertEquals(1, fx.log.state("freed").size());
+		clearInvocations(fx.cars);
+		for (Entity car : List.of(waiting, freed, driven)) {
+			fx.carValid.get(car).set(false);
+		}
+
+		assertDoesNotThrow(fx.units::endAll);
+
+		verify(fx.cars).remove(waiting);
+		verify(fx.cars).remove(freed);
+		verify(fx.cars).remove(driven);
+		verify(fx.cars).park(driven);
+		verify(fx.cars, never()).park(waiting);
+		verify(third).setMounted(false);
+
+		clearInvocations(fx.cars);
+		fx.tick();
+		fx.units.start();
+		fx.sweepTask().run();
+		verify(fx.cars, never()).remove(any(Entity.class));
+		verify(fx.cars, never()).spawn(anyString(), any(Location.class), any(UUID.class));
+	}
+
+	@Test
+	@DisplayName("endAll_gadgetBeanAbsent (item 6): with the NpcCars bean gone entirely, endAll throws nothing and still clears the units")
+	void endAll_gadgetBeanAbsent() {
+		fx.cop(11, CopState.PURSUING);
+		fx.convert();
+		fx.carsPresent.set(false);
+		assertDoesNotThrow(fx.units::endAll);
+		fx.carsPresent.set(true);
+		clearInvocations(fx.cars);
+		fx.tick();
+		verify(fx.cars, never()).remove(any(Entity.class));
+		verify(fx.cars, never()).park(any(Entity.class));
 	}
 }
