@@ -53,6 +53,12 @@ public class PoliceCarUnits {
 	private static final long   DRIVING_MS  = 2000L;
 	/** How far behind the target (blocks) a police car is spawned. */
 	private static final double LEAD        = 32.0;
+	/** A target whose last move is older than this (ms) has stopped: the car brakes short of him. */
+	private static final long   EARLY_BRAKE_MS       = 500L;
+	/** The trail points this close (blocks) to the head are not driven to once he has stopped. */
+	private static final double EARLY_BRAKE_DISTANCE = 6.0;
+	/** The most trail points handed to one steer call. */
+	private static final int    PATH_POINTS          = 16;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -121,7 +127,8 @@ public class PoliceCarUnits {
 		if (!provider.get().getPoliceCarSettings().enabled()) {
 			return;
 		}
-		if (cars.get().isEmpty()) {
+		Optional<NpcCars> api = cars.get();
+		if (api.isEmpty()) {
 			if (!warned) {
 				warned = true;
 				log.info(NO_GADGET);
@@ -129,10 +136,44 @@ public class PoliceCarUnits {
 			return;
 		}
 		warned = false;
+		long now = clock.getAsLong();
+		for (Unit u : unitsOf(target.getUniqueId())) {
+			step(u, group, api.get(), now);
+		}
 		if (group == null || !target.isOnline()) {
 			return;
 		}
-		convert(target, group, provider.get().getPoliceCarSettings(), cars.get().get(), clock.getAsLong());
+		convert(target, group, provider.get().getPoliceCarSettings(), api.get(), now);
+	}
+
+	/** One AI tick of a police car: the path is the suspect's trail ahead of the car, steered, then the rider's own navigation paused. */
+	private void step(Unit u, @Nullable CopGroup group, NpcCars api, long now) {
+		CarTrail trail = trails.get(u.targetId);
+		LivingEntity body = u.cop.getEntity();
+		Location carAt = u.car.getLocation();
+		if (trail == null || body == null || carAt.getWorld() == null) {
+			return;
+		}
+		long ago = group == null ? Long.MAX_VALUE : group.getSquad().millisSinceSighting();
+		u.cursor = trail.progress(u.cursor, carAt, PATH_POINTS);
+		List<Location> raw = trail.path(u.cursor, now - ago, PATH_POINTS);
+		CarTrail.Point head = trail.head();
+		if (head != null && now - trail.lastAt() > EARLY_BRAKE_MS) {
+			while (!raw.isEmpty() && gap(raw.get(raw.size() - 1), head.at()) <= EARLY_BRAKE_DISTANCE) {
+				raw.remove(raw.size() - 1);
+			}
+		}
+		List<Location> path = CarTrail.ahead(raw, carAt);
+		api.steer(u.car, !path.isEmpty(), path);
+		u.cop.pauseNavigation();
+	}
+
+	/* Plain arithmetic: Location.distance throws on a null world. */
+	private static double gap(Location a, Location b) {
+		double dx = a.getX() - b.getX();
+		double dy = a.getY() - b.getY();
+		double dz = a.getZ() - b.getZ();
+		return Math.sqrt(dx * dx + dy * dy + dz * dz);
 	}
 
 	/** Puts the first eligible pursuing cop of this chase into a new police car 32 blocks back on the trail. */
