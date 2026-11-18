@@ -80,7 +80,7 @@ class K9ControllerSendTest {
 	}
 
 	enum NotAllowed {
-		CUFFING, SEARCHING, CEASE_FIRE, STANDOFF, DOWNED, BELOW_MIN_LEVEL, OUT_OF_RANGE, NO_SIGHT
+		CUFFING, GUARDING, SEARCHING, CEASE_FIRE, STANDOFF, DOWNED, BELOW_MIN_LEVEL, OUT_OF_RANGE, NO_SIGHT
 	}
 
 	@ParameterizedTest
@@ -91,6 +91,7 @@ class K9ControllerSendTest {
 		fx.allowAttack();
 		switch (why) {
 			case CUFFING -> fx.cop(3, CopState.CUFFING);
+			case GUARDING -> fx.cop(3, CopState.GUARDING);
 			case SEARCHING -> fx.searching.set(true);
 			case CEASE_FIRE -> fx.ceaseFire.set(true);
 			case STANDOFF -> fx.standoff.set(true);
@@ -151,7 +152,7 @@ class K9ControllerSendTest {
 	}
 
 	enum AttackEnd {
-		CUFFING, DOWNED, OFFLINE, VEHICLE, NOT_WANTED
+		CUFFING, GUARDING, DOWNED, OFFLINE, VEHICLE, NOT_WANTED
 	}
 
 	@ParameterizedTest
@@ -161,6 +162,7 @@ class K9ControllerSendTest {
 		K9Unit unit = fx.sendAttack();
 		switch (end) {
 			case CUFFING -> fx.cop(3, CopState.CUFFING);
+			case GUARDING -> fx.cop(3, CopState.GUARDING);
 			case DOWNED -> fx.downedTarget.set(true);
 			case OFFLINE -> fx.targetOnline.set(false);
 			case VEHICLE -> fx.targetInVehicle.set(true);

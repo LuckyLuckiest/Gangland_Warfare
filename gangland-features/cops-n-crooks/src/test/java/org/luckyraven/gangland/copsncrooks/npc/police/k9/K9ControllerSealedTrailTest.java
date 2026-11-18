@@ -21,16 +21,16 @@ class K9ControllerSealedTrailTest {
 	}
 
 	@Test
-	@DisplayName("T-1065 track, trail head within Bark_Radius of the target, dog far: navigateTo a point Bark_Radius-1 (5) from the target on the dog's side")
+	@DisplayName("T-1065/T-1072 track, trail head within Bark_Radius of the target, dog far: navigateTo a point Bark_Radius-2 (4) from the target on the dog's side")
 	void trailHeadNearTarget_dogAimsJustOutsideBarkRadius() {
 		fx.sendTrack();
 		K9Dog dog = fx.dog();
-		fx.moveTarget(35);
+		fx.moveTarget(36);
 		clearInvocations(dog);
 
 		fx.tick();
 
-		verify(dog, atLeastOnce()).navigateTo(argThat((Location l) -> Math.abs(l.getX() - 30.0) < 1e-6));
+		verify(dog, atLeastOnce()).navigateTo(argThat((Location l) -> Math.abs(l.getX() - 32.0) < 1e-6));
 	}
 
 	@Test
