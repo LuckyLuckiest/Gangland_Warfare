@@ -26,6 +26,7 @@ import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.PoliceCarModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
@@ -64,7 +65,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CopsNCrooksModuleTest {
 
 	@Test
-	@DisplayName("configure registers the thirty-seven configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.22.0 record to roadblocks, 0.23.0 chopper, k9 and mounted) and the three packages")
+	@DisplayName("configure registers the thirty-eight configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.22.0 record to roadblocks, 0.23.0 chopper, k9 and mounted, 0.23.1 police cars) and the three packages")
 	void configure_declaresConfigsAndPackages() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -83,7 +84,8 @@ class CopsNCrooksModuleTest {
 				JailModuleConfig.class, TransportModuleConfig.class, GangHeatModuleConfig.class,
 				PayrollModuleConfig.class, BreakerModuleConfig.class,
 				HunterModuleConfig.class, TempBlocksModuleConfig.class, RoadblockModuleConfig.class,
-				ChopperModuleConfig.class, K9ModuleConfig.class, MountedModuleConfig.class),
+				ChopperModuleConfig.class, K9ModuleConfig.class, MountedModuleConfig.class,
+				PoliceCarModuleConfig.class),
 					registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
@@ -103,7 +105,7 @@ class CopsNCrooksModuleTest {
 	}
 
 	@Test
-	@DisplayName("configure_declaresMountedModuleConfig: MountedModuleConfig is registered once, last (0.23.0 mounted)")
+	@DisplayName("configure_declaresMountedModuleConfig: MountedModuleConfig is registered once, second to last (0.23.0 mounted; 0.23.1 police cars follow it)")
 	void configure_declaresMountedModuleConfig() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -111,7 +113,21 @@ class CopsNCrooksModuleTest {
 
 		List<Class<?>> configurations = registrations.configurations();
 		assertEquals(1, configurations.stream().filter(MountedModuleConfig.class::equals).count());
-		assertEquals(MountedModuleConfig.class, configurations.get(configurations.size() - 1));
+		assertEquals(MountedModuleConfig.class, configurations.get(configurations.size() - 2));
+	}
+
+	@Test
+	@DisplayName("registersPoliceCarModuleConfig: PoliceCarModuleConfig is registered once, last, right after MountedModuleConfig (0.23.1 police cars)")
+	void registersPoliceCarModuleConfig() {
+		ModuleRegistrations registrations = new ModuleRegistrations();
+
+		new CopsNCrooksModule().configure(registrations);
+
+		List<Class<?>> configurations = registrations.configurations();
+		assertEquals(1, configurations.stream().filter(PoliceCarModuleConfig.class::equals).count());
+		assertEquals(PoliceCarModuleConfig.class, configurations.get(configurations.size() - 1));
+		assertEquals(configurations.indexOf(MountedModuleConfig.class) + 1,
+		             configurations.indexOf(PoliceCarModuleConfig.class));
 	}
 
 	@Test

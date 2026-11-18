@@ -1,0 +1,404 @@
+package org.luckyraven.gangland.copsncrooks.npc.police.cars;
+
+import lombok.CustomLog;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.PoliceCarSettings;
+import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.vehicle.NpcCars;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.LongSupplier;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+
+/**
+ * Police cars (0.23.1, DESIGN-police-cars section 4), shaped like {@code MountedUnits}: a pursuing cop who sees a
+ * wanted player driving a gadget car is put in a police car that follows the suspect's tyre trail. TDD skeleton:
+ * every behaviour throws until the green chunks land. The ONLY constructor is public (the T-1055 lesson).
+ *
+ * @since 0.23.1
+ */
+@CustomLog
+public class PoliceCarUnits {
+
+	/** The owner id every police car is spawned for (a non-null owner refuses a player). */
+	public static final UUID POLICE = UUID.nameUUIDFromBytes("gangland:police-car".getBytes(StandardCharsets.UTF_8));
+
+	/** The one INFO line when the gadget module is missing while police cars are enabled. */
+	private static final String NO_GADGET = "Police cars: the gadget module is not installed, cops chase drivers on foot";
+	/** The 1 Hz sweep period, in ticks. */
+	private static final long   SWEEP_TICKS = 20L;
+	/** A target whose last car move is at most this old (ms) is still driving. */
+	private static final long   DRIVING_MS  = 2000L;
+	/** How far behind the target (blocks) a police car is spawned. */
+	private static final double LEAD        = 32.0;
+	/** A target whose last move is older than this (ms) has stopped: the car brakes short of him. */
+	private static final long   EARLY_BRAKE_MS       = 500L;
+	/** The trail points this close (blocks) to the head are not driven to once he has stopped. */
+	private static final double EARLY_BRAKE_DISTANCE = 6.0;
+	/** A driving target unseen this long (ms) with no trail left to follow: he gets out. */
+	private static final long   UNSEEN_MS           = 5000L;
+	/** The most trail points handed to one steer call. */
+	private static final int    PATH_POINTS          = 16;
+	/** A pedalling car that has moved less than this (blocks) since its baseline has made no progress. */
+	private static final double STALL_PROGRESS       = 1.0;
+	/** A pedalling car with no progress this long (ms) is stalled and removed. */
+	private static final long   STALL_MS             = 5000L;
+
+	private final JavaPlugin                      plugin;
+	private final Supplier<CopConfigProvider>     provider;
+	private final CopManager                      copManager;
+	private final CopSpawnManager                 spawns;
+	private final ToIntFunction<Player>           levelOf;
+	private final LongSupplier                    clock;
+	private final Supplier<Optional<NpcCars>>     cars;
+	private final Predicate<CopNpc>               handlerOf;
+	private final Predicate<CopNpc>               horseOf;
+
+	/** The live police cars of every chase. */
+	private final List<Unit>          units   = new ArrayList<>();
+	/** One conversion attempt per cop, success or not. */
+	private final Set<CopNpc>         tried   = Collections.newSetFromMap(new WeakHashMap<>());
+	/** The suspect's tyre trail, per player. */
+	private final Map<UUID, CarTrail> trails  = new HashMap<>();
+	/** Car type ids already warned about as unknown. */
+	private final Set<String>         unknownTypes = new HashSet<>();
+	/** The missing-gadget INFO has been written; cleared once the gadget is back. */
+	private       boolean             warned;
+	private       boolean             started;
+
+	/** A police car on a chase: the cop driving it, the car, and the suspect whose trail it follows. */
+	private static final class Unit {
+
+		final UUID     targetId;
+		final String   targetName;
+		final CopNpc   cop;
+		/** The suspect's cop group this car was converted in: a different or null group ends the chase. */
+		final CopGroup group;
+		final int      copId;
+		final int      bodyId;
+		Entity         car;
+		/** Time of the last trail point the car has reached. */
+		long           cursor;
+		/** The stall baseline: when it was taken and where the car stood. */
+		long           baseAt;
+		Location       basePos;
+		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
+		boolean        waiting;
+
+		Unit(UUID targetId, String targetName, CopNpc cop, CopGroup group, int copId, int bodyId, Entity car, long cursor, long baseAt,
+		     Location basePos) {
+			this.targetId   = targetId;
+			this.targetName = targetName;
+			this.cop      = cop;
+			this.group    = group;
+			this.copId    = copId;
+			this.bodyId   = bodyId;
+			this.car      = car;
+			this.cursor   = cursor;
+			this.baseAt   = baseAt;
+			this.basePos  = basePos;
+		}
+	}
+
+	public PoliceCarUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
+	                      CopSpawnManager spawns, ToIntFunction<Player> levelOf, LongSupplier clock,
+	                      Supplier<Optional<NpcCars>> cars, Predicate<CopNpc> handlerOf, Predicate<CopNpc> horseOf) {
+		this.plugin     = plugin;
+		this.provider   = provider;
+		this.copManager = copManager;
+		this.spawns     = spawns;
+		this.levelOf    = levelOf;
+		this.clock      = clock;
+		this.cars       = cars;
+		this.handlerOf  = handlerOf;
+		this.horseOf    = horseOf;
+	}
+
+	/** AI-tick hook, after the cops ticked: converts, drives and cleans up this target's police cars. */
+	public void tick(Player target, @Nullable CopGroup group) {
+		if (!provider.get().getPoliceCarSettings().enabled()) {
+			return;
+		}
+		Optional<NpcCars> api = cars.get();
+		if (api.isEmpty()) {
+			if (!warned) {
+				warned = true;
+				log.info(NO_GADGET);
+			}
+			return;
+		}
+		warned = false;
+		long now = clock.getAsLong();
+		boolean chaseOn = group != null && target.isOnline();
+		for (Unit u : unitsOf(target.getUniqueId())) {
+			if (!chaseOn || u.group != group) {
+				release(u, true, "abandoned", api.get());
+				continue;
+			}
+			step(u, target, group, api.get(), now);
+		}
+		if (group == null || !target.isOnline()) {
+			return;
+		}
+		convert(target, group, provider.get().getPoliceCarSettings(), api.get(), now);
+	}
+
+	/** One AI tick of a police car: gets him out (R7) or steers along the suspect's trail, then pauses the rider's own navigation. */
+	private void step(Unit u, Player target, @Nullable CopGroup group, NpcCars api, long now) {
+		if (cleanup(u, api)) {
+			return;
+		}
+		if (u.waiting) {
+			return;
+		}
+		CarTrail trail = trails.get(u.targetId);
+		LivingEntity body = u.cop.getEntity();
+		if (body == null) {
+			return;
+		}
+		Location carAt = u.car.getLocation();
+		boolean seated = body.getVehicle() == u.car;
+		CopState state = u.cop.getCurrentState();
+		if (!seated || (state != CopState.PURSUING && state != CopState.COMBAT)) {
+			getOut(u, target, api, carAt, seated);
+			return;
+		}
+		if (trail == null || carAt.getWorld() == null) {
+			return;
+		}
+		long ago = group == null ? Long.MAX_VALUE : group.getSquad().millisSinceSighting();
+		u.cursor = trail.progress(u.cursor, carAt, PATH_POINTS);
+		List<Location> raw = trail.path(u.cursor, now - ago, PATH_POINTS);
+		CarTrail.Point head = trail.head();
+		if (head != null && now - trail.lastAt() > EARLY_BRAKE_MS) {
+			while (!raw.isEmpty() && gap(raw.get(raw.size() - 1), head.at()) <= EARLY_BRAKE_DISTANCE) {
+				raw.remove(raw.size() - 1);
+			}
+		}
+		List<Location> path = CarTrail.ahead(raw, carAt);
+		boolean driving = now - trail.lastAt() <= DRIVING_MS;
+		if ((!driving && (path.isEmpty() || gap(carAt, target.getLocation()) <= provider.get().getPoliceCarSettings()
+		                                                                                .bailDistance()))
+		    || (path.isEmpty() && driving && ago >= UNSEEN_MS)) {
+			getOut(u, target, api, carAt, true);
+			return;
+		}
+		if (path.isEmpty() || gap(carAt, u.basePos) >= STALL_PROGRESS) {
+			u.baseAt  = now;
+			u.basePos = carAt;
+		} else if (now - u.baseAt >= STALL_MS) {
+			release(u, true, "stalled", api);
+			return;
+		}
+		api.steer(u.car, !path.isEmpty(), path);
+		u.cop.pauseNavigation();
+	}
+
+	/** Ends a unit whose rider is gone, whose car is gone or whose rider is heading home; true when it ended. */
+	private boolean cleanup(Unit u, NpcCars api) {
+		CopState state = u.cop.getCurrentState();
+		if (!u.cop.isValid() || u.cop.getGroup() != u.group) {
+			release(u, true, "abandoned", api);
+		} else if (!u.car.isValid()) {
+			release(u, false, "wrecked", api);
+		} else if (state == CopState.RETURNING || state == CopState.IDLE) {
+			release(u, true, "abandoned", api);
+		} else {
+			return false;
+		}
+		return true;
+	}
+
+	/** The one way a unit ends: dropped, parked only while DRIVEN, car removed through the held reference, flag cleared only if DRIVEN. */
+	private void release(Unit u, boolean park, String state, NpcCars api) {
+		units.remove(u);
+		boolean driven = !u.waiting;
+		Location at = u.car.getLocation();
+		if (park && driven) {
+			api.park(u.car);
+		}
+		api.remove(u.car);
+		if (driven) {
+			u.cop.setMounted(false);
+		}
+		logState(u.targetName, u, state, at);
+	}
+
+	/** He gets out: the car is parked if he is still in it and stays where it stands, he is on foot and WAITING. */
+	private void getOut(Unit u, Player target, NpcCars api, Location carAt, boolean seated) {
+		if (seated) {
+			api.park(u.car);
+		}
+		u.cop.setMounted(false);
+		u.waiting = true;
+		logState(target.getName(), u, "parked", carAt);
+	}
+
+	/* Plain arithmetic: Location.distance throws on a null world. */
+	private static double gap(Location a, Location b) {
+		double dx = a.getX() - b.getX();
+		double dy = a.getY() - b.getY();
+		double dz = a.getZ() - b.getZ();
+		return Math.sqrt(dx * dx + dy * dy + dz * dz);
+	}
+
+	/** Puts the first eligible pursuing cop of this chase into a new police car 32 blocks back on the trail. */
+	private void convert(Player target, CopGroup group, PoliceCarSettings s, NpcCars api, long now) {
+		if (levelOf.applyAsInt(target) < s.minLevel()) {
+			return;
+		}
+		CarTrail trail = trails.get(target.getUniqueId());
+		if (trail == null || now - trail.lastAt() > DRIVING_MS || !group.getSquad().hasFreshSighting()
+		    || unitsOf(target.getUniqueId()).size() >= s.maxPerChase()) {
+			return;
+		}
+		long seenUntil = now - group.getSquad().millisSinceSighting();
+		CarTrail.Point p = trail.behind(target.getLocation(), LEAD, l -> !spawns.watched(l));
+		if (p == null) {
+			return;
+		}
+		List<Location> ahead = trail.path(p.time(), seenUntil, 1);
+		if (ahead.isEmpty()) {
+			return;
+		}
+		for (CopNpc cop : new ArrayList<>(group.getCops())) {
+			LivingEntity body = cop.getEntity();
+			if (!cop.isValid() || cop.isMounted() || horseOf.test(cop) || tried.contains(cop) || handlerOf.test(cop)
+			    || (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT)
+			    || body == null || body.getWorld() == null || spawns.watched(body.getLocation())) {
+				continue;
+			}
+			attempt(target, group, cop, body, s, api, p, ahead.get(0), now);
+			return;
+		}
+	}
+
+	/** The one conversion attempt a cop ever gets: success or not, he is never tried again. */
+	private void attempt(Player target, CopGroup group, CopNpc cop, LivingEntity body, PoliceCarSettings s, NpcCars api,
+	                     CarTrail.Point p, Location next, long now) {
+		tried.add(cop);
+		Location at = p.at();
+		at.setDirection(next.toVector().subtract(at.toVector()));
+		Optional<Entity> made = api.spawn(s.carType(), at, POLICE);
+		if (made.isEmpty()) {
+			if (unknownTypes.add(s.carType())) {
+				log.warn("Police cars: unknown Car_Type '{}', no police cars", s.carType());
+			}
+			return;
+		}
+		Entity car = made.get();
+		body.teleport(car.getLocation());
+		if (!api.seat(car, body)) {
+			api.remove(car);
+			return;
+		}
+		cop.setMounted(true);
+		Unit unit = new Unit(target.getUniqueId(), target.getName(), cop, group, cop.getNpc().getId(), body.getEntityId(), car,
+		                     p.time(), now, car.getLocation());
+		units.add(unit);
+		logState(target.getName(), unit, "spawned", car.getLocation());
+	}
+
+	/** {@code CarMoveEvent}: samples the suspect's tyre trail while he has a cop group. */
+	public void onCarMove(Player driver, Location to) {
+		UUID id = driver.getUniqueId();
+		if (copManager.groupOf(id) == null) {
+			return;
+		}
+		trails.computeIfAbsent(id, k -> new CarTrail()).sample(to, clock.getAsLong());
+	}
+
+	/** {@code CopDeathEvent}: a driver or waiting cop died; this lane only cleans up (police-cars-wait frees the car). */
+	public void onDriverDeath(CopNpc cop) {
+		Optional<NpcCars> api = cars.get();
+		if (api.isEmpty()) {
+			return;
+		}
+		for (Unit u : new ArrayList<>(units)) {
+			if (u.cop == cop) {
+				release(u, true, "abandoned", api.get());
+			}
+		}
+	}
+
+	/** Quit: drops the player's trail. */
+	public void forget(UUID playerId) {
+		trails.remove(playerId);
+	}
+
+	/** Starts the 1 Hz sweep; idempotent. */
+	public void start() {
+		if (started) {
+			return;
+		}
+		started = true;
+		plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweep, SWEEP_TICKS, SWEEP_TICKS);
+	}
+
+	/** The 1 Hz sweep: ends units whose chase is over or whose car or rider is gone, drops the trails of groupless players. */
+	private void sweep() {
+		Optional<NpcCars> api = cars.get();
+		if (api.isPresent()) {
+			for (Unit u : new ArrayList<>(units)) {
+				Player target = plugin.getServer().getPlayer(u.targetId);
+				if (target == null || !target.isOnline() || copManager.groupOf(u.targetId) != u.group) {
+					release(u, true, "abandoned", api.get());
+				} else {
+					cleanup(u, api.get());
+				}
+			}
+		}
+		trails.keySet().removeIf(id -> copManager.groupOf(id) == null);
+	}
+
+	/** Shutdown/reload hook: every car removed, state cleared; the sweep task keeps running. */
+	public void endAll() {
+		Optional<NpcCars> api = cars.get();
+		if (api.isPresent()) {
+			for (Unit u : new ArrayList<>(units)) {
+				release(u, true, "abandoned", api.get());
+			}
+		}
+		units.clear();
+		tried.clear();
+		trails.clear();
+	}
+
+	/** This target's police cars only: another wanted player's tick never touches them. */
+	private List<Unit> unitsOf(UUID targetId) {
+		List<Unit> out = new ArrayList<>();
+		for (Unit u : units) {
+			if (u.targetId.equals(targetId)) {
+				out.add(u);
+			}
+		}
+		return out;
+	}
+
+	private static void logState(String targetName, Unit unit, String state, Location at) {
+		log.debug("POLICE_CAR {} cop={} car={} body={} state={} at={},{},{}", targetName, unit.copId,
+		          unit.car.getEntityId(), unit.bodyId, state, at.getBlockX(), at.getBlockY(), at.getBlockZ());
+	}
+}

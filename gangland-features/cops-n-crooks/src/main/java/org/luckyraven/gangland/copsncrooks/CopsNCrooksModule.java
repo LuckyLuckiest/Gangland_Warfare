@@ -20,6 +20,7 @@ import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.PoliceCarModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
@@ -107,6 +108,7 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(ChopperModuleConfig.class) // 0.23.0 chopper
 		         .configuration(K9ModuleConfig.class)
 		         .configuration(MountedModuleConfig.class) // 0.23.0 mounted
+		         .configuration(PoliceCarModuleConfig.class) // 0.23.1 police cars
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);
