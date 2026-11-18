@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -212,6 +213,49 @@ class K9ControllerSendTest {
 		fx.tick();
 
 		assertEquals(K9Unit.State.TRACK, unit.state());
+	}
+
+	@Test
+	@DisplayName("P-K9-3 sendTrack_duringPostEscapeSearch: searching (attack not allowed), hunt not over -> TRACK + K9_Track; hunt over (cease-fire) -> stays HEEL")
+	void sendTrack_duringPostEscapeSearch() {
+		K9Unit unit = fx.spawnPair();
+		fx.recordScent(4);
+		fx.sightingAge.set(6_000L);
+		fx.searching.set(true);
+
+		fx.tick();
+
+		assertEquals(K9Unit.State.TRACK, unit.state());
+		fx.said("K9_Track", 1);
+	}
+
+	@Test
+	@DisplayName("P-K9-3 sendTrack_huntOverDuringSearch: searching with cease-fire -> no TRACK, no K9_Track")
+	void sendTrack_huntOverDuringSearch() {
+		K9Unit unit = fx.spawnPair();
+		fx.recordScent(4);
+		fx.sightingAge.set(6_000L);
+		fx.searching.set(true);
+		fx.ceaseFire.set(true);
+
+		fx.tick();
+
+		assertEquals(K9Unit.State.HEEL, unit.state());
+		fx.said("K9_Track", 0);
+	}
+
+	@Test
+	@DisplayName("P-K9-2 sendAttack_neverDuringSearch: searching, target in range and in sight -> never ATTACK")
+	void sendAttack_neverDuringSearch() {
+		K9Unit unit = fx.spawnPair();
+		fx.allowAttack();
+		fx.searching.set(true);
+
+		fx.tick();
+
+		assertNotEquals(K9Unit.State.ATTACK, unit.state());
+		fx.said("K9_Attack", 0);
+		verify(fx.dog(), never()).setAngry(true);
 	}
 
 	@Test
