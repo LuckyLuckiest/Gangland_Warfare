@@ -57,6 +57,8 @@ public class PoliceCarUnits {
 	private static final long   EARLY_BRAKE_MS       = 500L;
 	/** The trail points this close (blocks) to the head are not driven to once he has stopped. */
 	private static final double EARLY_BRAKE_DISTANCE = 6.0;
+	/** A driving target unseen this long (ms) with no trail left to follow: he gets out. */
+	private static final long   UNSEEN_MS           = 5000L;
 	/** The most trail points handed to one steer call. */
 	private static final int    PATH_POINTS          = 16;
 
@@ -95,6 +97,8 @@ public class PoliceCarUnits {
 		/** The stall baseline: when it was taken and where the car stood. */
 		long           baseAt;
 		Location       basePos;
+		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
+		boolean        waiting;
 
 		Unit(UUID targetId, CopNpc cop, int copId, int bodyId, Entity car, long cursor, long baseAt, Location basePos) {
 			this.targetId = targetId;
@@ -138,7 +142,7 @@ public class PoliceCarUnits {
 		warned = false;
 		long now = clock.getAsLong();
 		for (Unit u : unitsOf(target.getUniqueId())) {
-			step(u, group, api.get(), now);
+			step(u, target, group, api.get(), now);
 		}
 		if (group == null || !target.isOnline()) {
 			return;
@@ -146,12 +150,24 @@ public class PoliceCarUnits {
 		convert(target, group, provider.get().getPoliceCarSettings(), api.get(), now);
 	}
 
-	/** One AI tick of a police car: the path is the suspect's trail ahead of the car, steered, then the rider's own navigation paused. */
-	private void step(Unit u, @Nullable CopGroup group, NpcCars api, long now) {
+	/** One AI tick of a police car: gets him out (R7) or steers along the suspect's trail, then pauses the rider's own navigation. */
+	private void step(Unit u, Player target, @Nullable CopGroup group, NpcCars api, long now) {
+		if (u.waiting) {
+			return;
+		}
 		CarTrail trail = trails.get(u.targetId);
 		LivingEntity body = u.cop.getEntity();
+		if (body == null) {
+			return;
+		}
 		Location carAt = u.car.getLocation();
-		if (trail == null || body == null || carAt.getWorld() == null) {
+		boolean seated = body.getVehicle() == u.car;
+		CopState state = u.cop.getCurrentState();
+		if (!seated || (state != CopState.PURSUING && state != CopState.COMBAT)) {
+			getOut(u, target, api, carAt, seated);
+			return;
+		}
+		if (trail == null || carAt.getWorld() == null) {
 			return;
 		}
 		long ago = group == null ? Long.MAX_VALUE : group.getSquad().millisSinceSighting();
@@ -164,8 +180,25 @@ public class PoliceCarUnits {
 			}
 		}
 		List<Location> path = CarTrail.ahead(raw, carAt);
+		boolean driving = now - trail.lastAt() <= DRIVING_MS;
+		if ((!driving && (path.isEmpty() || gap(carAt, target.getLocation()) <= provider.get().getPoliceCarSettings()
+		                                                                                .bailDistance()))
+		    || (path.isEmpty() && driving && ago >= UNSEEN_MS)) {
+			getOut(u, target, api, carAt, true);
+			return;
+		}
 		api.steer(u.car, !path.isEmpty(), path);
 		u.cop.pauseNavigation();
+	}
+
+	/** He gets out: the car is parked if he is still in it and stays where it stands, he is on foot and WAITING. */
+	private void getOut(Unit u, Player target, NpcCars api, Location carAt, boolean seated) {
+		if (seated) {
+			api.park(u.car);
+		}
+		u.cop.setMounted(false);
+		u.waiting = true;
+		logState(target.getName(), u, "parked", carAt);
 	}
 
 	/* Plain arithmetic: Location.distance throws on a null world. */
