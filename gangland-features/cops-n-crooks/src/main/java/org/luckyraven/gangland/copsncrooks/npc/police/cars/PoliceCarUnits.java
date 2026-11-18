@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.npc.police.cars;
 
 import lombok.CustomLog;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -13,8 +14,15 @@ import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.vehicle.NpcCars;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -33,6 +41,11 @@ public class PoliceCarUnits {
 	/** The owner id every police car is spawned for (a non-null owner refuses a player). */
 	public static final UUID POLICE = UUID.nameUUIDFromBytes("gangland:police-car".getBytes(StandardCharsets.UTF_8));
 
+	/** The one INFO line when the gadget module is missing while police cars are enabled. */
+	private static final String NO_GADGET = "Police cars: the gadget module is not installed, cops chase drivers on foot";
+	/** The 1 Hz sweep period, in ticks. */
+	private static final long   SWEEP_TICKS = 20L;
+
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
 	private final CopManager                      copManager;
@@ -42,6 +55,30 @@ public class PoliceCarUnits {
 	private final Supplier<Optional<NpcCars>>     cars;
 	private final Predicate<CopNpc>               handlerOf;
 	private final Predicate<CopNpc>               horseOf;
+
+	/** The live police cars of every chase. */
+	private final List<Unit>          units   = new ArrayList<>();
+	/** One conversion attempt per cop, success or not. */
+	private final Set<CopNpc>         tried   = Collections.newSetFromMap(new WeakHashMap<>());
+	/** The suspect's tyre trail, per player. */
+	private final Map<UUID, CarTrail> trails  = new HashMap<>();
+	/** The missing-gadget INFO has been written; cleared once the gadget is back. */
+	private       boolean             warned;
+	private       boolean             started;
+
+	/** A police car on a chase: the cop driving it, the car, and the suspect whose trail it follows. */
+	private static final class Unit {
+
+		final UUID   targetId;
+		final CopNpc cop;
+		Entity       car;
+
+		Unit(UUID targetId, CopNpc cop, Entity car) {
+			this.targetId = targetId;
+			this.cop      = cop;
+			this.car      = car;
+		}
+	}
 
 	public PoliceCarUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                      CopSpawnManager spawns, ToIntFunction<Player> levelOf, LongSupplier clock,
@@ -59,12 +96,26 @@ public class PoliceCarUnits {
 
 	/** AI-tick hook, after the cops ticked: converts, drives and cleans up this target's police cars. */
 	public void tick(Player target, @Nullable CopGroup group) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (!provider.get().getPoliceCarSettings().enabled()) {
+			return;
+		}
+		if (cars.get().isEmpty()) {
+			if (!warned) {
+				warned = true;
+				log.info(NO_GADGET);
+			}
+			return;
+		}
+		warned = false;
 	}
 
 	/** {@code CarMoveEvent}: samples the suspect's tyre trail while he has a cop group. */
 	public void onCarMove(Player driver, Location to) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID id = driver.getUniqueId();
+		if (copManager.groupOf(id) == null) {
+			return;
+		}
+		trails.computeIfAbsent(id, k -> new CarTrail()).sample(to, clock.getAsLong());
 	}
 
 	/** {@code CopDeathEvent}: a driver or waiting cop died; this lane only cleans up (police-cars-wait frees the car). */
@@ -74,16 +125,40 @@ public class PoliceCarUnits {
 
 	/** Quit: drops the player's trail. */
 	public void forget(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		trails.remove(playerId);
 	}
 
 	/** Starts the 1 Hz sweep; idempotent. */
 	public void start() {
-		throw new UnsupportedOperationException("TDD stub");
+		if (started) {
+			return;
+		}
+		started = true;
+		plugin.getServer().getScheduler().runTaskTimer(plugin, this::sweep, SWEEP_TICKS, SWEEP_TICKS);
+	}
+
+	/** The 1 Hz sweep; empty until the later chunks give it work. */
+	private void sweep() {
 	}
 
 	/** Shutdown/reload hook: every car removed, state cleared; the sweep task keeps running. */
 	public void endAll() {
 		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** This target's police cars only: another wanted player's tick never touches them. */
+	private List<Unit> unitsOf(UUID targetId) {
+		List<Unit> out = new ArrayList<>();
+		for (Unit u : units) {
+			if (u.targetId.equals(targetId)) {
+				out.add(u);
+			}
+		}
+		return out;
+	}
+
+	private static void logState(String targetName, int copId, String state, Location at) {
+		log.debug("POLICE_CAR {} cop={} state={} at={},{},{}", targetName, copId, state,
+		          at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 }
