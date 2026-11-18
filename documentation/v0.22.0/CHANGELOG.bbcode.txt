@@ -68,7 +68,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 
 [SIZE=5][B]Prisoner transport[/B][/SIZE]
 [LIST]
-[*]After a cuff, a driver and two escort cops walk the prisoner on foot to the nearest station with a jail, instead of the 20-second countdown. The prisoner is pulled back when he gets more than 4 blocks away. When a leg starts, the prisoner is brought to the escort (from up to 48 blocks away) and is then walked to the station.
+[*]After a cuff, a driver and two escort cops walk the prisoner on foot to the nearest station with a jail, instead of the 20-second countdown. The prisoner is pulled back when he gets more than 4 blocks away. When a leg starts, the prisoner is brought to the escort (by default from up to 48 blocks away) and is then walked to the station.
 [*]Within 3 blocks of the station the leg ends and intake runs as before.
 [*][B]Gang alerts:[/B] online gang mates and allies are told where he is at the start and every 10 seconds.
 [*][B]Rescue:[/B] if the driver and every escort die, he is freed. Holding right-click on the driver also frees him.
@@ -122,7 +122,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*][B][ICODE]/glw hunter license[/ICODE][/B] buys a licence for 5000 from your wallet, valid 7 real days. Run it again to see when yours expires.
 [*][B][ICODE]/glw hunter contracts[/ICODE][/B] (licensed) lists online targets with posted money above the takedown minimum, excluding your own money. Never you, your gang mates or allies. Clicking one takes the contract. Only one at a time. A target can be taken again 30 minutes after his last contract was taken.
-[*][B]Tracking:[/B] the contract compass points at the last spot the city saw him, refreshed every 5 seconds. Never his live position.
+[*][B]Tracking:[/B] the contract compass item points at the target, not at your own compass. It aims at the last spot the city saw him, refreshed every 5 seconds. Never his live position.
 [*][B]Capture:[/B] hold right-click on your downed contract target for 3 seconds. He is handcuffed as Dead or Alive with you as captor.
 [*][B]Capture window:[/B] if your lethal hit on your contract target would not leave him capturable, the hit does not kill. He is held downed, frozen and untouchable for 15 seconds ([ICODE]Hunters.License.Capture_Window_Seconds[/ICODE]). A capture inside the window stands him up and runs the normal capture. Any other exit (time out, either of you quits, you die or are restrained, the contract ends, reload) is his postponed death, credited to you, exactly once. A server stop inside the window kills him uncredited (known limit, T-1018).
 [*][B]Payout[/B] at intake: his posted money, excluding yours, plus a quarter of his fine (up to 2500). A kill pays only the posted money through the existing claim. Gang mates and allies are never paid.
@@ -141,6 +141,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]UI-21[/B] Phone slots 21 and 23 had no handlers. They open the bounty lists now.
 [*][B]T-549[/B] Witnesses called the police on bounty hunters. They do not now.
 [*][B]T-839[/B] Bounty view title was hard-coded English. It comes from the messages file.
+[*][B]T-1029[/B] A failed head lookup no longer breaks the bounty view, poster windows or phone lists. A plain head is shown instead.
 [*][B]T-1042[/B] Breaker trigger at the admin's feet (see Pursuit breakers).
 [/LIST]
 
