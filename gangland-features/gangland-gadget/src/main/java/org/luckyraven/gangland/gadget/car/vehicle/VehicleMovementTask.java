@@ -73,7 +73,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 		if (session.isNpcDriven()) {
 			// the path, not the keys, is the input: no goal or no pedal brakes, a goal over 90 deg off coasts
 			Location goal = dropReachedPoints(entity.getLocation());
-			if (goal == null || !forward) {
+			if (goal == null || !forward || pedalLeavesNoRoom(entity.getLocation(), car)) {
 				forward  = false;
 				backward = currentSpeed > 0;
 			} else {
@@ -221,6 +221,21 @@ public class VehicleMovementTask extends BukkitRunnable {
 		}
 
 		return distance;
+	}
+
+	/**
+	 * True when one more pedal tick would leave the car no room to stop within {@link #STOP_MARGIN} of the last path
+	 * point: the horizontal distance left, minus that tick's travel and the braking distance from the speed it reaches.
+	 * An empty path is never "no room".
+	 */
+	private boolean pedalLeavesNoRoom(Location at, Car car) {
+		List<Location> path = session.getSteerPath();
+		if (path.isEmpty()) return false;
+
+		double next = Math.min(car.getMaxSpeed(), currentSpeed + car.getAcceleration());
+
+		return horizontalDistance(at, path.get(path.size() - 1)) - appliedSpeed(next) - stopDistance(next, car)
+		       < STOP_MARGIN;
 	}
 
 	private static double horizontalDistance(Location from, Location to) {
