@@ -1,6 +1,8 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
 import org.bukkit.entity.Arrow;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -13,6 +15,7 @@ import org.luckyraven.bartizan.api.event.WeaponRaytraceImpactEvent;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -31,12 +34,14 @@ class PoliceAnimalFireListenerTest {
 	private final LivingEntity             horse      = mock(LivingEntity.class);
 	private final LivingEntity             plainHorse = mock(LivingEntity.class);
 	private final LivingEntity             cop        = mock(LivingEntity.class);
+	private final LivingEntity             hunter     = mock(LivingEntity.class);
 	private final Player                   player     = mock(Player.class);
 
 	PoliceAnimalFireListenerTest() {
 		when(copManager.isPoliceUnit(dog)).thenReturn(true);
 		when(mounted.isPoliceHorse(horse)).thenReturn(true);
-		when(copManager.isCopNpc(cop)).thenReturn(true);
+		when(cop.hasMetadata("NPC")).thenReturn(true);
+		when(hunter.hasMetadata("NPC")).thenReturn(true);
 	}
 
 	@SuppressWarnings("deprecation")
@@ -109,5 +114,55 @@ class PoliceAnimalFireListenerTest {
 	void otherImpacts_notCancelled() {
 		verify(impact(dog, player), never()).setCancelled(true);
 		verify(impact(plainHorse, cop), never()).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("T-1084: a bounty hunter's hit on the dog or a police horse is cancelled")
+	void hunterHit_cancelled() {
+		assertTrue(hit(hunter, dog).isCancelled());
+		assertTrue(hit(hunter, horse).isCancelled());
+	}
+
+	@Test
+	@DisplayName("T-1084: a bounty hunter's projectile on the dog or a police horse is cancelled")
+	void hunterProjectile_cancelled() {
+		assertTrue(hit(arrowFrom(hunter), dog).isCancelled());
+		assertTrue(hit(arrowFrom(hunter), horse).isCancelled());
+	}
+
+	@Test
+	@DisplayName("T-1084: a bounty hunter's weapon impact on the dog or a police horse is cancelled")
+	void hunterImpact_cancelled() {
+		verify(impact(dog, hunter)).setCancelled(true);
+		verify(impact(horse, hunter)).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("an NPC's hit on a player or a plain horse is not cancelled")
+	void npcHitOnOthers_notCancelled() {
+		assertFalse(hit(hunter, player).isCancelled());
+		assertFalse(hit(hunter, plainHorse).isCancelled());
+		assertFalse(hit(cop, player).isCancelled());
+		verify(impact(plainHorse, hunter), never()).setCancelled(true);
+	}
+
+	@Test
+	@DisplayName("a real player's projectile on the dog or a police horse is not cancelled")
+	void playerProjectile_notCancelled() {
+		assertFalse(hit(arrowFrom(player), dog).isCancelled());
+		assertFalse(hit(arrowFrom(player), horse).isCancelled());
+	}
+
+	@Test
+	@DisplayName("m7: both handlers run at HIGH and skip cancelled events")
+	void handlerAnnotations_pinned() throws Exception {
+		EventHandler damage = PoliceAnimalFireListener.class.getMethod("onDamage", EntityDamageByEntityEvent.class)
+		                                                    .getAnnotation(EventHandler.class);
+		EventHandler impact = PoliceAnimalFireListener.class.getMethod("onWeaponImpact", WeaponRaytraceImpactEvent.class)
+		                                                    .getAnnotation(EventHandler.class);
+		assertEquals(EventPriority.HIGH, damage.priority());
+		assertTrue(damage.ignoreCancelled());
+		assertEquals(EventPriority.HIGH, impact.priority());
+		assertTrue(impact.ignoreCancelled());
 	}
 }
