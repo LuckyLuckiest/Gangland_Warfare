@@ -69,6 +69,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 		boolean backward = session.isInputBackward();
 		boolean left     = session.isInputLeft();
 		boolean right    = session.isInputRight();
+		double  cornerCap = Double.NaN;
 
 		if (session.isNpcDriven()) {
 			// the path, not the keys, is the input: no goal or no pedal brakes, a goal over 90 deg off coasts
@@ -79,6 +80,13 @@ public class VehicleMovementTask extends BukkitRunnable {
 			} else {
 				forward  = steerToward(entity.getLocation(), goal);
 				backward = false;
+				if (forward) {
+					cornerCap = governingCornerSpeed(entity.getLocation(), car);
+					if (!Double.isNaN(cornerCap) && currentSpeed > cornerCap) {
+						forward  = false;
+						backward = true;
+					}
+				}
 			}
 			left  = false;
 			right = false;
@@ -91,6 +99,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 			}
 			if (!session.isNpcDriven()) updateSteering(body, forward, left, right);
 			updateSpeed(car, forward, backward);
+			if (forward && !Double.isNaN(cornerCap) && currentSpeed > cornerCap) currentSpeed = cornerCap;
 		} else {
 			coastToStop(car);
 		}
@@ -211,16 +220,73 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * scaled by the session speed multiplier. Never negative.
 	 */
 	double stopDistance(double speed, Car car) {
+		return slowDistance(speed, 0.0, car);
+	}
+
+	/**
+	 * Blocks the car still covers when it brakes from the stored {@code speed} down to {@code target} (the last step may
+	 * land below it), with the NPC brake step scaled by the session speed multiplier. Never negative.
+	 */
+	double slowDistance(double speed, double target, Car car) {
 		double step = car.getDeceleration() * physicsConfig.getCarHardBrakeMultiplier();
 		double distance = 0.0;
 		double v = speed;
 		// ponytail: step <= 0 would never reach zero, so the loop is guarded and the distance stays 0.
-		while (v > 0 && step > 0) {
+		while (v > target && v > 0 && step > 0) {
 			v = decelerate(v, step);
 			distance += appliedSpeed(v);
 		}
 
 		return distance;
+	}
+
+	/**
+	 * The speed cap the NPC car must hold this tick for a sharp bend ahead, or {@code NaN} when none applies. The knobs are
+	 * read live on every call. A cap of 0 or less, or one at or above the car's top speed, never applies. Inside the
+	 * bend's hold zone the cap applies outright; before it, only once one more tick of travel plus the braking distance
+	 * down to the cap would no longer fit in the distance left.
+	 */
+	private double governingCornerSpeed(Location at, Car car) {
+		double configured = physicsConfig.getNpcCornerSpeed();
+		if (configured <= 0 || configured >= car.getMaxSpeed()) return Double.NaN;
+
+		double distance = cornerDistance(at);
+		if (Double.isNaN(distance)) return Double.NaN;
+		if (distance <= PATH_ARRIVE + STOP_MARGIN) return configured;
+
+		double next = Math.min(car.getMaxSpeed(), currentSpeed + car.getAcceleration());
+		if (currentSpeed > configured
+		    && distance - appliedSpeed(next) - slowDistance(next, configured, car) < STOP_MARGIN) return configured;
+
+		return Double.NaN;
+	}
+
+	/**
+	 * Horizontal distance along the path from {@code at} to the first leg whose bearing differs from the current heading by
+	 * more than the corner angle knob.
+	 *
+	 * @return that distance, or {@code NaN} when the path has fewer than two points or no leg is that sharp
+	 */
+	private double cornerDistance(Location at) {
+		List<Location> path = session.getSteerPath();
+		if (path.size() < 2) return Double.NaN;
+
+		double   angle    = physicsConfig.getNpcCornerAngle();
+		double   distance = 0.0;
+		Location from     = at;
+		for (Location to : path) {
+			double dx = to.getX() - from.getX();
+			double dz = to.getZ() - from.getZ();
+			if (Math.hypot(dx, dz) > 1e-6) {
+				double bearing = Math.toDegrees(Math.atan2(-dx, dz));
+				double delta   = ((bearing - currentYaw) % 360.0 + 540.0) % 360.0 - 180.0;
+				if (Math.abs(delta) > angle) return distance;
+			}
+			distance += Math.hypot(dx, dz);
+			from = to;
+		}
+
+		return Double.NaN;
 	}
 
 	/**

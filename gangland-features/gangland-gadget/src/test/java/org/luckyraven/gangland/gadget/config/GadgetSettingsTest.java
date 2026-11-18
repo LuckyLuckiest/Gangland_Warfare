@@ -9,9 +9,11 @@ import org.luckyraven.keystone.persistence.FileManager;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -82,6 +84,78 @@ class GadgetSettingsTest {
 		settings.initialize();
 
 		assertEquals(10, settings.getJetpackThrustRampTicks());
+	}
+
+	@Test
+	@DisplayName("cornerKnobs_defaultsAndClamp: missing keys -> 0.3 and 45.0; angle 5 -> 10, 120 -> 90; speed -1 -> off")
+	void cornerKnobs_defaultsAndClamp() {
+		module.set("Gadgets.Car.Npc_Corner_Speed", null);
+		module.set("Gadgets.Car.Npc_Corner_Angle", null);
+		settings.initialize();
+
+		assertEquals(0.3, settings.getNpcCornerSpeed(), 1e-12, "a file without the key keeps the default");
+		assertEquals(45.0, settings.getNpcCornerAngle(), 1e-12, "a file without the key keeps the default");
+
+		module.set("Gadgets.Car.Npc_Corner_Angle", 5.0);
+		settings.initialize();
+		assertEquals(10.0, settings.getNpcCornerAngle(), 1e-12, "angle clamped up to 10");
+
+		module.set("Gadgets.Car.Npc_Corner_Angle", 120.0);
+		settings.initialize();
+		assertEquals(90.0, settings.getNpcCornerAngle(), 1e-12, "angle clamped down to 90");
+
+		module.set("Gadgets.Car.Npc_Corner_Angle", 30.0);
+		module.set("Gadgets.Car.Npc_Corner_Speed", -1.0);
+		settings.initialize();
+		assertTrue(settings.getNpcCornerSpeed() <= 0.0, "a negative speed switches the cap off");
+		assertEquals(30.0, settings.getNpcCornerAngle(), 1e-12, "an in-range angle is kept");
+
+		module.set("Gadgets.Car.Npc_Corner_Speed", 0.45);
+		settings.initialize();
+		assertEquals(0.45, settings.getNpcCornerSpeed(), 1e-12, "a configured speed is kept");
+	}
+
+	@Test
+	@DisplayName("cornerKnobs_shippedYmlCarriesThem: both keys under Gadgets.Car with the defaults, each after a plain-words comment")
+	void cornerKnobs_shippedYmlCarriesThem() throws Exception {
+		assertEquals(0.3, module.getDouble("Gadgets.Car.Npc_Corner_Speed", -1.0), 1e-12);
+		assertEquals(45.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", -1.0), 1e-12);
+
+		settings.initialize();
+		assertEquals(0.3, settings.getNpcCornerSpeed(), 1e-12);
+		assertEquals(45.0, settings.getNpcCornerAngle(), 1e-12);
+
+		String text;
+		try (Reader reader = new InputStreamReader(getClass().getResourceAsStream("/gadget/gadget_settings.yml"),
+		                                           StandardCharsets.UTF_8)) {
+			text = new java.io.BufferedReader(reader).lines().collect(java.util.stream.Collectors.joining("\n"));
+		}
+		List<String> lines = List.of(text.split("\n"));
+		for (String key : List.of("Npc_Corner_Speed:", "Npc_Corner_Angle:")) {
+			int index = -1;
+			for (int i = 0; i < lines.size(); i++) {
+				if (lines.get(i).trim().startsWith(key)) {
+					index = i;
+				}
+			}
+			assertTrue(index > 0, key + " is in the file");
+			assertTrue(lines.get(index - 1).trim().startsWith("#"), key + " has a comment line above it");
+		}
+		assertTrue(text.contains("6 blocks per second"), "the speed comment says what 0.3 means");
+		assertTrue(text.contains("police"), "the comment says only NPC-driven cars (police cars) use it");
+	}
+
+	@Test
+	@DisplayName("cornerKnobs_reloadPicksUpNewValues: initialize() again re-reads the module file")
+	void cornerKnobs_reloadPicksUpNewValues() {
+		settings.initialize();
+		module.set("Gadgets.Car.Npc_Corner_Speed", 0.5);
+		module.set("Gadgets.Car.Npc_Corner_Angle", 60.0);
+
+		settings.initialize();
+
+		assertEquals(0.5, settings.getNpcCornerSpeed(), 1e-12);
+		assertEquals(60.0, settings.getNpcCornerAngle(), 1e-12);
 	}
 
 }
