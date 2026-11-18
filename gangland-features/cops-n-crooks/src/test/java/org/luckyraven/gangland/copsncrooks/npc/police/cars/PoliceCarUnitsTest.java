@@ -976,6 +976,7 @@ class PoliceCarUnitsTest {
 		fx.units.onDriverDeath(fx.rider());
 		verify(fx.cars).park(car);
 		verify(fx.cars, never()).remove(any(Entity.class));
+		verify(fx.rider()).setMounted(false);
 		assertEquals(1, fx.log.state("freed").size());
 		assertTrue(fx.log.state("abandoned").isEmpty());
 		fx.tick();

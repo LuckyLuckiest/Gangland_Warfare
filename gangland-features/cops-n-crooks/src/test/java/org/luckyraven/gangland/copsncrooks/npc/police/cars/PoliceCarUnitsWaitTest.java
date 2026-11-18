@@ -145,6 +145,21 @@ class PoliceCarUnitsWaitTest {
 		assertTrue(fx.lastSteer().path().stream().allMatch(l -> l.getX() > 39.0));
 	}
 
+	@Test
+	@DisplayName("remount_cursorBackwardLeg: the car stood BEHIND the old cursor (x=15, cursor at x=27): after the re-seat the first steer point is x=18, not x=30")
+	void remount_cursorBackwardLeg() {
+		Entity car = waiting(CopState.PURSUING);
+		fx.carTo(car, 15.0);
+		riderAt(14.0);
+		fx.tick();
+		verify(fx.rider()).setMounted(true);
+		fx.advance(50);
+		fx.tick();
+		assertTrue(fx.lastSteer().forward());
+		assertEquals(18.0, fx.lastSteer().path().get(0).getX(), 0.01,
+		             "the cursor was reset to the point nearest the car; a stale cursor would start at x=30");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"notDriving", "noFreshSighting", "carFar", "radiusZero", "handler", "otherWorld", "cuffing"})
 	@DisplayName("remount_blocked_eachCondition: one missing condition never calls navigateTo, seat or setMounted; the condition back, he walks")
@@ -325,6 +340,20 @@ class PoliceCarUnitsWaitTest {
 		assertEquals(1, fx.log.state("abandoned").size());
 	}
 
+	@Test
+	@DisplayName("takenByHorse_returningAndHorse: a RETURNING WAITING rider who also has a horse: exactly one abandoned line and one remove (the home path wins, W1 adds nothing)")
+	void takenByHorse_returningAndHorse() {
+		Entity car = waiting(CopState.RETURNING);
+		fx.copSeated.get(fx.rider()).set(true);
+		fx.horses.add(fx.rider());
+		fx.tick();
+		fx.tick();
+		verify(fx.cars, times(1)).remove(car);
+		verify(fx.cars, never()).park(any(Entity.class));
+		verify(fx.rider(), never()).setMounted(anyBoolean());
+		assertEquals(1, fx.log.state("abandoned").size());
+	}
+
 	// -- a cop dies (W4, P-CAR-6) --------------------------------------------------------
 
 	@Test
@@ -430,6 +459,34 @@ class PoliceCarUnitsWaitTest {
 		fx.units.onDriverDeath(fx.rider());
 		clearInvocations(fx.cars);
 		fx.passengers(car, fx.dyingPlayer("Falling"));
+		fx.sweep();
+		assertTrue(fx.log.state("stolen").isEmpty());
+		fx.advance(120_000);
+		fx.sweep();
+		verify(fx.cars).remove(car);
+	}
+
+	@Test
+	@DisplayName("freed_deadOnlyPlayerPassenger_notThief (W5 conjunct): a Player that is dead but still valid is not a thief; the car expires")
+	void freed_deadOnlyPlayerPassenger_notThief() {
+		Entity car = fx.convert();
+		fx.units.onDriverDeath(fx.rider());
+		clearInvocations(fx.cars);
+		fx.passengers(car, fx.deadValidPlayer("Dead"));
+		fx.sweep();
+		assertTrue(fx.log.state("stolen").isEmpty());
+		fx.advance(120_000);
+		fx.sweep();
+		verify(fx.cars).remove(car);
+	}
+
+	@Test
+	@DisplayName("freed_invalidOnlyPlayerPassenger_notThief (W5 conjunct): a Player that is alive but invalid is not a thief; the car expires")
+	void freed_invalidOnlyPlayerPassenger_notThief() {
+		Entity car = fx.convert();
+		fx.units.onDriverDeath(fx.rider());
+		clearInvocations(fx.cars);
+		fx.passengers(car, fx.invalidLivePlayer("Gone"));
 		fx.sweep();
 		assertTrue(fx.log.state("stolen").isEmpty());
 		fx.advance(120_000);
@@ -579,6 +636,7 @@ class PoliceCarUnitsWaitTest {
 	@Test
 	@DisplayName("freed_notInCap: one freed + one DRIVEN with Max_Per_Chase 2: a further conversion is still allowed")
 	void freed_notInCap() {
+		fx.settings.set(withCap(2));
 		fx.cop(11, CopState.PURSUING);
 		fx.cop(12, CopState.PURSUING);
 		fx.convert();

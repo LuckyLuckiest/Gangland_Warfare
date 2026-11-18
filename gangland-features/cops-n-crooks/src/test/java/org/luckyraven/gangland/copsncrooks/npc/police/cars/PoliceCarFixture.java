@@ -430,6 +430,20 @@ final class PoliceCarFixture implements AutoCloseable {
 		return p;
 	}
 
+	/** A Player that is dead but still valid (W5 conjunct: the {@code isDead} test alone must exclude him). */
+	Player deadValidPlayer(String name) {
+		Player p = player(name);
+		when(p.isDead()).thenReturn(true);
+		return p;
+	}
+
+	/** A Player that is alive but no longer valid (W5 conjunct: the {@code isValid} test alone must exclude him). */
+	Player invalidLivePlayer(String name) {
+		Player p = player(name);
+		when(p.isValid()).thenReturn(false);
+		return p;
+	}
+
 	Steer lastSteer() {
 		return steers.get(steers.size() - 1);
 	}
