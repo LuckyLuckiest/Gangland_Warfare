@@ -148,7 +148,7 @@ public final class HunterCompass implements BeanLifecycle {
 			return;
 		}
 		LastReported.Entry entry = lastReported.get(contract.target());
-		if (entry == null || entry.location().getWorld() == null) {
+		if (entry == null || !entry.location().isWorldLoaded()) {
 			return;
 		}
 		setLodestone(hunter, entry.location());
