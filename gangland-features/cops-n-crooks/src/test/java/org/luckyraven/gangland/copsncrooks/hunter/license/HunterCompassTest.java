@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
@@ -56,6 +57,7 @@ class HunterCompassTest {
 	private final PlayerInventory    inventory = mock(PlayerInventory.class);
 	private final ItemStack          compass   = mock(ItemStack.class);
 	private final ItemStack          other     = mock(ItemStack.class);
+	private final CompassMeta        meta      = mock(CompassMeta.class);
 	private final HunterCompass.Items items    = new HunterCompass.Items() {
 		@Override
 		public ItemStack create() {
@@ -98,15 +100,22 @@ class HunterCompassTest {
 		hunterCompass = new HunterCompass(plugin, () -> settings, contracts, reported, onlineMap::get, messages, items);
 	}
 
+	/** The hunter carries the tagged compass item (C-95: the target lives on the item, not on the player). */
+	private void carryCompass() {
+		when(inventory.getContents()).thenReturn(new ItemStack[]{null, other, compass});
+		when(compass.getItemMeta()).thenReturn(meta);
+	}
+
 	private Location lastCompassTarget() {
 		ArgumentCaptor<Location> captor = ArgumentCaptor.forClass(Location.class);
-		verify(hunter, org.mockito.Mockito.atLeastOnce()).setCompassTarget(captor.capture());
+		verify(meta, org.mockito.Mockito.atLeastOnce()).setLodestone(captor.capture());
 		return captor.getValue();
 	}
 
 	@Test
 	@DisplayName("the compass points at the last REPORTED spot; the live position of a target who moved is never read")
 	void pointsAtLastReportedNotLive() {
+		carryCompass();
 		reported.report(targetId, new Location(world, 10, 64, 20));
 
 		hunterCompass.tick();
@@ -130,32 +139,36 @@ class HunterCompassTest {
 	@Test
 	@DisplayName("a target with no reported spot leaves the compass alone (nothing to point at)")
 	void noReportNoTarget() {
+		carryCompass();
+
 		hunterCompass.tick();
 
-		verify(hunter, never()).setCompassTarget(any(Location.class));
+		verify(meta, never()).setLodestone(any(Location.class));
 	}
 
 	@Test
 	@DisplayName("a tick expires contracts first, then points the compasses of those that are left")
 	void tickExpiresFirst() {
+		carryCompass();
 		reported.report(targetId, new Location(world, 10, 64, 20));
 
 		hunterCompass.tick();
 
-		InOrder order = inOrder(contracts, hunter);
+		InOrder order = inOrder(contracts, meta);
 		order.verify(contracts).expire();
-		order.verify(hunter).setCompassTarget(any(Location.class));
+		order.verify(meta).setLodestone(any(Location.class));
 	}
 
 	@Test
 	@DisplayName("a hunter who went offline is skipped without error")
 	void offlineHunterSkipped() {
+		carryCompass();
 		reported.report(targetId, new Location(world, 10, 64, 20));
 		onlineMap.remove(hunterId);
 
 		hunterCompass.tick();
 
-		verify(hunter, never()).setCompassTarget(any(Location.class));
+		verify(meta, never()).setLodestone(any(Location.class));
 	}
 
 	@Test
@@ -175,7 +188,10 @@ class HunterCompassTest {
 	@DisplayName("give() adds the tagged compass once and points it at once when a spot is known")
 	void giveAddsOnceAndPoints() {
 		reported.report(targetId, new Location(world, 10, 64, 20));
-		when(inventory.addItem(compass)).thenReturn(new HashMap<>());
+		when(inventory.addItem(compass)).thenAnswer(invocation -> {
+			carryCompass();
+			return new HashMap<>();
+		});
 
 		hunterCompass.give(hunter);
 		verify(inventory, times(1)).addItem(compass);
@@ -259,16 +275,47 @@ class HunterCompassTest {
 	}
 
 	@Test
-	@DisplayName("judge-fix r1 M2: when the contract ends the compass stops at the world spawn instead of the old spot")
+	@DisplayName("C-95 / T-1156: point() writes the target to the carried compass ITEM (untracked lodestone, meta set back, item put back) and never calls Player.setCompassTarget")
+	void pointWritesTheItemNotThePlayer() {
+		carryCompass();
+		reported.report(targetId, new Location(world, 10, 64, 20));
+
+		hunterCompass.tick();
+
+		assertEquals(10, lastCompassTarget().getX());
+		verify(meta).setLodestoneTracked(false);
+		verify(compass).setItemMeta(meta);
+		verify(inventory).setItem(2, compass);
+		verify(hunter, never()).setCompassTarget(any(Location.class));
+	}
+
+	@Test
+	@DisplayName("C-95 / T-1156: a wanted SEARCHING hunter keeps his item target while WantedHud owns the player target")
+	void wantedHudKeepsThePlayerTarget() {
+		carryCompass();
+		reported.report(targetId, new Location(world, 10, 64, 20));
+		Location zoneExit = new Location(world, 500, 64, 500);
+
+		hunter.setCompassTarget(zoneExit); // what WantedHud.aimCompass does every 10 ticks
+		hunterCompass.tick();
+		hunterCompass.tick();
+
+		verify(hunter, times(1)).setCompassTarget(any(Location.class));
+		verify(hunter).setCompassTarget(zoneExit);
+		assertEquals(10, lastCompassTarget().getX());
+	}
+
+	@Test
+	@DisplayName("C-95 / T-1156: when the contract ends the compass item's lodestone is cleared and the player target is not touched")
 	@SuppressWarnings("unchecked")
-	void endingResetsTheCompassTarget() {
-		Location spawn = new Location(world, 1, 70, 1);
-		when(world.getSpawnLocation()).thenReturn(spawn);
+	void endingClearsTheLodestone() {
+		carryCompass();
 		ArgumentCaptor<BiConsumer<Contracts.Contract, Contracts.End>> listener = ArgumentCaptor.forClass(BiConsumer.class);
 		verify(contracts).addEndListener(listener.capture());
 
 		listener.getValue().accept(contract, Contracts.End.CAPTURED);
 
-		verify(hunter).setCompassTarget(spawn);
+		verify(meta).setLodestone(null);
+		verify(hunter, never()).setCompassTarget(any(Location.class));
 	}
 }

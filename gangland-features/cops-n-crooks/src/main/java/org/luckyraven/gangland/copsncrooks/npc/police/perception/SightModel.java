@@ -96,6 +96,11 @@ public class SightModel implements CopPerception.SightFactor {
 		return result;
 	}
 
+	/** How many players the throttled SIGHT line still remembers (test seam, T-1151). */
+	int debugEntries() {
+		return lastDebug.size();
+	}
+
 	/** Records a gunshot by {@code player}: for {@code Shot_Reset_Seconds} his factor is 1. */
 	public void shot(Player player) {
 		lastShot.put(player.getUniqueId(), clock.getAsLong());

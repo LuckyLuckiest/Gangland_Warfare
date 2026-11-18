@@ -374,6 +374,11 @@ public class RoadblockService implements BeanLifecycle {
 		names.clear();
 	}
 
+	/** The throttle map of the "ROADBLOCK none" line (test seam, T-1151). */
+	Map<UUID, Long> noneThrottle() {
+		return lastNone;
+	}
+
 	/** The posted staff sets still registered. */
 	public List<Posted> posted() {
 		return List.copyOf(posted);
