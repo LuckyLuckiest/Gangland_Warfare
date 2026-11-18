@@ -61,6 +61,10 @@ public class PoliceCarUnits {
 	private static final long   UNSEEN_MS           = 5000L;
 	/** The most trail points handed to one steer call. */
 	private static final int    PATH_POINTS          = 16;
+	/** A pedalling car that has moved less than this (blocks) since its baseline has made no progress. */
+	private static final double STALL_PROGRESS       = 1.0;
+	/** A pedalling car with no progress this long (ms) is stalled and removed. */
+	private static final long   STALL_MS             = 5000L;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -88,6 +92,7 @@ public class PoliceCarUnits {
 	private static final class Unit {
 
 		final UUID     targetId;
+		final String   targetName;
 		final CopNpc   cop;
 		final int      copId;
 		final int      bodyId;
@@ -100,8 +105,10 @@ public class PoliceCarUnits {
 		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
 		boolean        waiting;
 
-		Unit(UUID targetId, CopNpc cop, int copId, int bodyId, Entity car, long cursor, long baseAt, Location basePos) {
-			this.targetId = targetId;
+		Unit(UUID targetId, String targetName, CopNpc cop, int copId, int bodyId, Entity car, long cursor, long baseAt,
+		     Location basePos) {
+			this.targetId   = targetId;
+			this.targetName = targetName;
 			this.cop      = cop;
 			this.copId    = copId;
 			this.bodyId   = bodyId;
@@ -152,6 +159,9 @@ public class PoliceCarUnits {
 
 	/** One AI tick of a police car: gets him out (R7) or steers along the suspect's trail, then pauses the rider's own navigation. */
 	private void step(Unit u, Player target, @Nullable CopGroup group, NpcCars api, long now) {
+		if (cleanup(u, api)) {
+			return;
+		}
 		if (u.waiting) {
 			return;
 		}
@@ -187,8 +197,45 @@ public class PoliceCarUnits {
 			getOut(u, target, api, carAt, true);
 			return;
 		}
+		if (path.isEmpty() || gap(carAt, u.basePos) >= STALL_PROGRESS) {
+			u.baseAt  = now;
+			u.basePos = carAt;
+		} else if (now - u.baseAt >= STALL_MS) {
+			release(u, true, "stalled", api);
+			return;
+		}
 		api.steer(u.car, !path.isEmpty(), path);
 		u.cop.pauseNavigation();
+	}
+
+	/** Ends a unit whose rider is gone, whose car is gone or whose rider is heading home; true when it ended. */
+	private boolean cleanup(Unit u, NpcCars api) {
+		CopState state = u.cop.getCurrentState();
+		if (!u.cop.isValid()) {
+			release(u, true, "abandoned", api);
+		} else if (!u.car.isValid()) {
+			release(u, false, "wrecked", api);
+		} else if (state == CopState.RETURNING || state == CopState.IDLE) {
+			release(u, true, "abandoned", api);
+		} else {
+			return false;
+		}
+		return true;
+	}
+
+	/** The one way a unit ends: dropped, parked only while DRIVEN, car removed through the held reference, flag cleared only if DRIVEN. */
+	private void release(Unit u, boolean park, String state, NpcCars api) {
+		units.remove(u);
+		boolean driven = !u.waiting;
+		Location at = u.car.getLocation();
+		if (park && driven) {
+			api.park(u.car);
+		}
+		api.remove(u.car);
+		if (driven) {
+			u.cop.setMounted(false);
+		}
+		logState(u.targetName, u, state, at);
 	}
 
 	/** He gets out: the car is parked if he is still in it and stays where it stands, he is on foot and WAITING. */
@@ -260,8 +307,8 @@ public class PoliceCarUnits {
 			return;
 		}
 		cop.setMounted(true);
-		Unit unit = new Unit(target.getUniqueId(), cop, cop.getNpc().getId(), body.getEntityId(), car, p.time(), now,
-		                     car.getLocation());
+		Unit unit = new Unit(target.getUniqueId(), target.getName(), cop, cop.getNpc().getId(), body.getEntityId(), car,
+		                     p.time(), now, car.getLocation());
 		units.add(unit);
 		logState(target.getName(), unit, "spawned", car.getLocation());
 	}
