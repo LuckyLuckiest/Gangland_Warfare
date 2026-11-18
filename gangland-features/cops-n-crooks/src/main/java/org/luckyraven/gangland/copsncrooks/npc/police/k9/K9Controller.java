@@ -195,8 +195,9 @@ public class K9Controller {
 		}
 		if (catchUp(unit, d, dogAt, handlerAt) || !unit.canSend(now)) return;
 		Location targetAt = target.getLocation();
-		if (!sameWorld(targetAt, handlerAt) || !attackAllowed(target, unit.group(), s)) return;
-		if (distance(targetAt, handlerAt) <= s.attackRange()
+		if (!sameWorld(targetAt, handlerAt)) return;
+		if (attackAllowed(target, unit.group(), s)
+		    && distance(targetAt, handlerAt) <= s.attackRange()
 		    && (unit.handler().hasLineOfSight(target) || dog.hasLineOfSight(target))) {
 			unit.send(K9Unit.State.ATTACK, targetAt, now, s.checkIntervalSeconds());
 			dog.setAngry(true);
@@ -204,6 +205,7 @@ public class K9Controller {
 			logState(target, unit, dogAt);
 			return;
 		}
+		if (huntOver(target, unit)) return;
 		sendTrack(target, unit, s, now, dogAt);
 	}
 
