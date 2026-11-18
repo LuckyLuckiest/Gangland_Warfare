@@ -19,6 +19,9 @@ not paste the new blocks gets the built-in defaults.
 - **Come back.** The handler recalls the dog; it answers within 32 blocks of the handler. A dog out too long is called back, and a dog that goes silent worries the party: they fan out and attack.
 - **Hurting the dog.** A player who hurts or kills the dog is assaulting its handler (escalation and heat as for an assault on an officer). No `Kill_Cop` is booked.
 - **Handler down.** If the handler dies or leaves the group, the dog goes to the nearest fighting cop. With none left, the dog leaves.
+- **Tracks after an escape.** The dog tracks the scent during the search after an escape, not only while the squad is hunting.
+- **Stuck dog.** A dog stuck in place is brought back to its handler.
+- **Police animals are safe.** Cops no longer hurt police horses or the dog.
 
 ### Police chopper
 - **Air One** flies over a chase from wanted level 3. A second chopper comes at level 5. Each chopper has its own hit points and cooldown.

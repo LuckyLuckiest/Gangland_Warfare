@@ -19,6 +19,9 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Come back.[/B] The handler recalls the dog; it answers within 32 blocks of the handler. A dog out too long is called back, and a dog that goes silent worries the party: they fan out and attack.
 [*][B]Hurting the dog.[/B] A player who hurts or kills the dog is assaulting its handler (escalation and heat as for an assault on an officer). No [ICODE]Kill_Cop[/ICODE] is booked.
 [*][B]Handler down.[/B] If the handler dies or leaves the group, the dog goes to the nearest fighting cop. With none left, the dog leaves.
+[*][B]Tracks after an escape.[/B] The dog tracks the scent during the search after an escape, not only while the squad is hunting.
+[*][B]Stuck dog.[/B] A dog stuck in place is brought back to its handler.
+[*][B]Police animals are safe.[/B] Cops no longer hurt police horses or the dog.
 [/LIST]
 [SIZE=5][B]Police chopper[/B][/SIZE]
 [LIST]
