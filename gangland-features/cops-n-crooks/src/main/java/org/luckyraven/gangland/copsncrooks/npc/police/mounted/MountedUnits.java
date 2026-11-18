@@ -454,9 +454,9 @@ public class MountedUnits {
 		return false;
 	}
 
-	/** Whether this unit holds cop as a rider, seated or with his horse waiting (C-81). TDD skeleton. */
+	/** Whether this unit holds cop as a rider, seated or with his horse waiting (C-81). */
 	public boolean holds(CopNpc cop) {
-		return false;
+		return mounts.containsKey(cop);
 	}
 
 	/** Starts the 1 Hz sweep (rider death, freed-horse theft and expiry); idempotent. */
