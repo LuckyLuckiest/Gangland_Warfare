@@ -178,6 +178,9 @@ public class PoliceCarUnits {
 			return;
 		}
 		if (u.waiting) {
+			if (u.cop.isMounted() || horseOf.test(u.cop)) {
+				release(u, false, "abandoned", api);
+			}
 			return;
 		}
 		CarTrail trail = trails.get(u.targetId);
