@@ -12,8 +12,11 @@ import org.luckyraven.keystone.npc.NpcDifficulty;
 
 /**
  * The police horse: an {@link AbstractNpc} on a HORSE body that carries one {@code CopNpc} rider. Never melees, never
- * shoots, carries no police mark and stays Citizens-protected (D-23-06): a player's hit lands on it, an NPC's never
- * does (T-1084), and the rider is knocked off, the horse is not killed. The body is made, spawned and seated by {@link MountedUnits}; this class never spawns. @since 0.23.0
+ * shoots and carries no police mark. Its Citizens protection is stripped at spawn like every Gangland NPC, so a
+ * player's hit lands and can kill it; an NPC's hit never lands (T-1084). The body is made, spawned and seated by
+ * {@link MountedUnits}; this class never spawns.
+ *
+ * @since 0.23.0
  */
 public class CopHorse extends AbstractNpc {
 
@@ -52,8 +55,8 @@ public class CopHorse extends AbstractNpc {
 	}
 
 	/**
-	 * D-23-06: the horse stays Citizens-protected. The base {@code isValid} would strip protection and invulnerability,
-	 * so this override only checks the body is spawned and alive and never calls {@code super.isValid()}.
+	 * Checks only that the body is spawned and alive. This override skips the base {@code isValid} so that
+	 * {@code ensureDamageable} is not run every tick.
 	 */
 	@Override
 	public boolean isValid() {

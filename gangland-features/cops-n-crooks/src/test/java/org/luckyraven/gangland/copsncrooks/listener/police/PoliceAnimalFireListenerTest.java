@@ -1,11 +1,11 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
 import org.bukkit.entity.Arrow;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.projectiles.ProjectileSource;
@@ -23,8 +23,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** T-1081 (C-105 B2): cops' own gunfire must not kill police horses or the police dog. */
-@DisplayName("PoliceAnimalFireListener - cop fire on police animals is cancelled (T-1081)")
+/** T-1081 (C-105 B2), widened by T-1084: no NPC's gunfire may hurt police horses or the police dog. */
+@DisplayName("PoliceAnimalFireListener - NPC fire on police animals is cancelled (T-1081, T-1084)")
 class PoliceAnimalFireListenerTest {
 
 	private final CopManager               copManager = mock(CopManager.class);
@@ -66,25 +66,25 @@ class PoliceAnimalFireListenerTest {
 	}
 
 	@Test
-	@DisplayName("a cop's hit on the police dog is cancelled")
+	@DisplayName("an NPC's hit on the police dog is cancelled")
 	void copHitOnDog_cancelled() {
 		assertTrue(hit(cop, dog).isCancelled());
 	}
 
 	@Test
-	@DisplayName("a cop's hit on a police horse is cancelled")
+	@DisplayName("an NPC's hit on a police horse is cancelled")
 	void copHitOnHorse_cancelled() {
 		assertTrue(hit(cop, horse).isCancelled());
 	}
 
 	@Test
-	@DisplayName("a cop's projectile on the dog is cancelled")
+	@DisplayName("an NPC's projectile on the dog is cancelled")
 	void copProjectileOnDog_cancelled() {
 		assertTrue(hit(arrowFrom(cop), dog).isCancelled());
 	}
 
 	@Test
-	@DisplayName("a cop's projectile on a police horse is cancelled")
+	@DisplayName("an NPC's projectile on a police horse is cancelled")
 	void copProjectileOnHorse_cancelled() {
 		assertTrue(hit(arrowFrom(cop), horse).isCancelled());
 	}
@@ -97,20 +97,20 @@ class PoliceAnimalFireListenerTest {
 	}
 
 	@Test
-	@DisplayName("a cop's hit on a plain horse is not cancelled")
+	@DisplayName("an NPC's hit on a plain horse is not cancelled")
 	void copHitOnPlainHorse_notCancelled() {
 		assertFalse(hit(cop, plainHorse).isCancelled());
 	}
 
 	@Test
-	@DisplayName("a cop's weapon impact on the dog and on a police horse is cancelled")
+	@DisplayName("an NPC's weapon impact on the dog and on a police horse is cancelled")
 	void copImpactOnPoliceAnimal_cancelled() {
 		verify(impact(dog, cop)).setCancelled(true);
 		verify(impact(horse, cop)).setCancelled(true);
 	}
 
 	@Test
-	@DisplayName("a player's weapon impact, or a cop's on a plain horse, is not cancelled")
+	@DisplayName("a player's weapon impact, or an NPC's on a plain horse, is not cancelled")
 	void otherImpacts_notCancelled() {
 		verify(impact(dog, player), never()).setCancelled(true);
 		verify(impact(plainHorse, cop), never()).setCancelled(true);

@@ -21,7 +21,7 @@ not paste the new blocks gets the built-in defaults.
 - **Handler down.** If the handler dies or leaves the group, the dog goes to the nearest fighting cop. With none left, the dog leaves.
 - **Tracks after an escape.** The dog tracks the scent during the search after an escape, not only while the squad is hunting.
 - **Stuck dog.** A dog stuck in place is brought back to its handler.
-- **Police animals are safe.** Police horses and the police dog are only hurt by players, never by cops, bounty hunters or other NPCs.
+- **Police animals are safe.** Cops, bounty hunters and other NPCs never hurt a police horse or the police dog; a player's hit still lands.
 
 ### Police chopper
 - **Air One** flies over a chase from wanted level 3. A second chopper comes at level 5. Each chopper has its own hit points and cooldown.

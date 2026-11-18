@@ -1256,8 +1256,8 @@ which can be stolen (Horse_Theft) and expires as a free horse does. Any other en
 offline, rider gone, or shutdown or reload) removes a waiting horse with no free horse. Hitting a cop who is off his
 horse never rolls `Cops.Mounted.Knock_Off_Chance`.
 
-A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft). Cops do not
-hurt police horses, ridden or waiting.
+A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft). No NPC (cop,
+bounty hunter, civilian) hurts police horses, ridden or waiting; a player's hit still lands.
 
 Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
 logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
@@ -1412,7 +1412,7 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   moved beside its handler, but only when no player can see either spot.
 - **Hurt or killed.** A player who hurts or kills the dog is assaulting its handler: escalation and every copAttacked
   hook (heat included). No `Kill_Cop` is booked. The radio says `K9_Down` when it goes down.
-- **Police animals.** Cops do not hurt the police dog or police horses.
+- **Police animals.** No NPC (cop, bounty hunter, civilian) hurts the police dog or police horses; a player's hit still lands.
 - **Handler down.** A dead, removed or returning handler hands the dog to the nearest fighting cop. With none left the dog
   leaves.
 - **Config.** `Health` (20.0), `Speed` (1.35), `Bite_Damage` (4.0), `Attack_Range` (24.0), `Bark_Radius` (6.0),

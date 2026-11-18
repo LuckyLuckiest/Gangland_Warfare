@@ -21,7 +21,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Handler down.[/B] If the handler dies or leaves the group, the dog goes to the nearest fighting cop. With none left, the dog leaves.
 [*][B]Tracks after an escape.[/B] The dog tracks the scent during the search after an escape, not only while the squad is hunting.
 [*][B]Stuck dog.[/B] A dog stuck in place is brought back to its handler.
-[*][B]Police animals are safe.[/B] Police horses and the police dog are only hurt by players, never by cops, bounty hunters or other NPCs.
+[*][B]Police animals are safe.[/B] Cops, bounty hunters and other NPCs never hurt a police horse or the police dog; a player's hit still lands.
 [/LIST]
 [SIZE=5][B]Police chopper[/B][/SIZE]
 [LIST]
