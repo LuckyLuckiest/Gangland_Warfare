@@ -274,13 +274,13 @@ public class K9Controller {
 			return;
 		}
 		Location goal = next.at();
-		// T-1065: a trail head inside a sealed room is unreachable; aim Bark_Radius-1 from him on the dog's side
+		// T-1065/T-1072: a trail head inside a sealed room is unreachable; aim Bark_Radius-2 from him on the dog's side
 		if (sameWorld(goal, targetAt) && goal.distance(targetAt) <= s.barkRadius()
 		    && dogAt.distance(targetAt) > s.barkRadius()) {
 			Vector away = dogAt.toVector().subtract(targetAt.toVector());
 			away.setY(0);
 			if (away.lengthSquared() > 1e-6) {
-				goal = targetAt.clone().add(away.normalize().multiply(s.barkRadius() - 1.0));
+				goal = targetAt.clone().add(away.normalize().multiply(Math.max(1.0, s.barkRadius() - 2.0)));
 				goal.setY(dogAt.getY());
 			}
 		}
