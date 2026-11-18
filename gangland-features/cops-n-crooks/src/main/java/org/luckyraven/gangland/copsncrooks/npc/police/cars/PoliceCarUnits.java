@@ -3,13 +3,16 @@ package org.luckyraven.gangland.copsncrooks.npc.police.cars;
 import lombok.CustomLog;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.PoliceCarSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.vehicle.NpcCars;
 
@@ -17,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,6 +49,10 @@ public class PoliceCarUnits {
 	private static final String NO_GADGET = "Police cars: the gadget module is not installed, cops chase drivers on foot";
 	/** The 1 Hz sweep period, in ticks. */
 	private static final long   SWEEP_TICKS = 20L;
+	/** A target whose last car move is at most this old (ms) is still driving. */
+	private static final long   DRIVING_MS  = 2000L;
+	/** How far behind the target (blocks) a police car is spawned. */
+	private static final double LEAD        = 32.0;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -62,6 +70,8 @@ public class PoliceCarUnits {
 	private final Set<CopNpc>         tried   = Collections.newSetFromMap(new WeakHashMap<>());
 	/** The suspect's tyre trail, per player. */
 	private final Map<UUID, CarTrail> trails  = new HashMap<>();
+	/** Car type ids already warned about as unknown. */
+	private final Set<String>         unknownTypes = new HashSet<>();
 	/** The missing-gadget INFO has been written; cleared once the gadget is back. */
 	private       boolean             warned;
 	private       boolean             started;
@@ -69,14 +79,26 @@ public class PoliceCarUnits {
 	/** A police car on a chase: the cop driving it, the car, and the suspect whose trail it follows. */
 	private static final class Unit {
 
-		final UUID   targetId;
-		final CopNpc cop;
-		Entity       car;
+		final UUID     targetId;
+		final CopNpc   cop;
+		final int      copId;
+		final int      bodyId;
+		Entity         car;
+		/** Time of the last trail point the car has reached. */
+		long           cursor;
+		/** The stall baseline: when it was taken and where the car stood. */
+		long           baseAt;
+		Location       basePos;
 
-		Unit(UUID targetId, CopNpc cop, Entity car) {
+		Unit(UUID targetId, CopNpc cop, int copId, int bodyId, Entity car, long cursor, long baseAt, Location basePos) {
 			this.targetId = targetId;
 			this.cop      = cop;
+			this.copId    = copId;
+			this.bodyId   = bodyId;
 			this.car      = car;
+			this.cursor   = cursor;
+			this.baseAt   = baseAt;
+			this.basePos  = basePos;
 		}
 	}
 
@@ -107,6 +129,67 @@ public class PoliceCarUnits {
 			return;
 		}
 		warned = false;
+		if (group == null || !target.isOnline()) {
+			return;
+		}
+		convert(target, group, provider.get().getPoliceCarSettings(), cars.get().get(), clock.getAsLong());
+	}
+
+	/** Puts the first eligible pursuing cop of this chase into a new police car 32 blocks back on the trail. */
+	private void convert(Player target, CopGroup group, PoliceCarSettings s, NpcCars api, long now) {
+		if (levelOf.applyAsInt(target) < s.minLevel()) {
+			return;
+		}
+		CarTrail trail = trails.get(target.getUniqueId());
+		if (trail == null || now - trail.lastAt() > DRIVING_MS || !group.getSquad().hasFreshSighting()
+		    || unitsOf(target.getUniqueId()).size() >= s.maxPerChase()) {
+			return;
+		}
+		long seenUntil = now - group.getSquad().millisSinceSighting();
+		CarTrail.Point p = trail.behind(target.getLocation(), LEAD, l -> !spawns.watched(l));
+		if (p == null) {
+			return;
+		}
+		List<Location> ahead = trail.path(p.time(), seenUntil, 1);
+		if (ahead.isEmpty()) {
+			return;
+		}
+		for (CopNpc cop : new ArrayList<>(group.getCops())) {
+			LivingEntity body = cop.getEntity();
+			if (!cop.isValid() || cop.isMounted() || horseOf.test(cop) || tried.contains(cop) || handlerOf.test(cop)
+			    || (cop.getCurrentState() != CopState.PURSUING && cop.getCurrentState() != CopState.COMBAT)
+			    || body == null || body.getWorld() == null || spawns.watched(body.getLocation())) {
+				continue;
+			}
+			attempt(target, cop, body, s, api, p, ahead.get(0), now);
+			return;
+		}
+	}
+
+	/** The one conversion attempt a cop ever gets: success or not, he is never tried again. */
+	private void attempt(Player target, CopNpc cop, LivingEntity body, PoliceCarSettings s, NpcCars api,
+	                     CarTrail.Point p, Location next, long now) {
+		tried.add(cop);
+		Location at = p.at();
+		at.setDirection(next.toVector().subtract(at.toVector()));
+		Optional<Entity> made = api.spawn(s.carType(), at, POLICE);
+		if (made.isEmpty()) {
+			if (unknownTypes.add(s.carType())) {
+				log.warn("Police cars: unknown Car_Type '{}', no police cars", s.carType());
+			}
+			return;
+		}
+		Entity car = made.get();
+		body.teleport(car.getLocation());
+		if (!api.seat(car, body)) {
+			api.remove(car);
+			return;
+		}
+		cop.setMounted(true);
+		Unit unit = new Unit(target.getUniqueId(), cop, cop.getNpc().getId(), body.getEntityId(), car, p.time(), now,
+		                     car.getLocation());
+		units.add(unit);
+		logState(target.getName(), unit, "spawned", car.getLocation());
 	}
 
 	/** {@code CarMoveEvent}: samples the suspect's tyre trail while he has a cop group. */
@@ -157,8 +240,8 @@ public class PoliceCarUnits {
 		return out;
 	}
 
-	private static void logState(String targetName, int copId, String state, Location at) {
-		log.debug("POLICE_CAR {} cop={} state={} at={},{},{}", targetName, copId, state,
-		          at.getBlockX(), at.getBlockY(), at.getBlockZ());
+	private static void logState(String targetName, Unit unit, String state, Location at) {
+		log.debug("POLICE_CAR {} cop={} car={} body={} state={} at={},{},{}", targetName, unit.copId,
+		          unit.car.getEntityId(), unit.bodyId, state, at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 }
