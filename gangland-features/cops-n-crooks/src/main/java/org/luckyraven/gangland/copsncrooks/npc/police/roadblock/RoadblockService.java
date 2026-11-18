@@ -307,6 +307,7 @@ public class RoadblockService implements BeanLifecycle {
 		}
 		strips.prune(now);
 		cooldown.values().removeIf(until -> now >= until);
+		lastNone.values().removeIf(t -> now - t >= NONE_LOG_MILLIS);
 	}
 
 	/** The suspect's chase ended: despawns his staff ({@code chase_end}); his cooldown runs out on its own. */
@@ -371,6 +372,7 @@ public class RoadblockService implements BeanLifecycle {
 		posted.clear();
 		strips.prune(Long.MAX_VALUE);
 		cooldown.clear();
+		lastNone.clear();
 		names.clear();
 	}
 
