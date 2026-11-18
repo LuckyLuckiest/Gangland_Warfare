@@ -236,6 +236,7 @@ class GadgetNpcCarsTest {
 		when(carService.isTransient(carId)).thenReturn(true);
 		Player player = mock(Player.class);
 		when(player.hasMetadata("NPC")).thenReturn(false);
+		when(player.isValid()).thenReturn(true);
 		when(car.getPassengers()).thenReturn(List.of(player));
 
 		npcCars.remove(car);

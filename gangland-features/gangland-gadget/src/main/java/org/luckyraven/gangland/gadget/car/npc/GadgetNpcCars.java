@@ -75,7 +75,7 @@ public class GadgetNpcCars implements NpcCars {
 			return;
 		}
 		for (Entity passenger : car.getPassengers()) {
-			if (passenger instanceof Player player && !player.hasMetadata("NPC")) {
+			if (passenger instanceof Player player && player.isValid() && !player.isDead() && !player.hasMetadata("NPC")) {
 				return;
 			}
 		}
