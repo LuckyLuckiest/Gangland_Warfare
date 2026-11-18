@@ -78,6 +78,8 @@ public class PoliceCarUnits {
 
 	/** The live police cars of every chase. */
 	private final List<Unit>          units   = new ArrayList<>();
+	/** The cars left standing by a dead cop, locked and waiting to be stolen or to expire. */
+	private final List<Freed>         freed   = new ArrayList<>();
 	/** One conversion attempt per cop, success or not. */
 	private final Set<CopNpc>         tried   = Collections.newSetFromMap(new WeakHashMap<>());
 	/** The suspect's tyre trail, per player. */
@@ -120,6 +122,11 @@ public class PoliceCarUnits {
 			this.baseAt   = baseAt;
 			this.basePos  = basePos;
 		}
+	}
+
+	/** A dead cop's car, left standing: the car, the suspect it was chasing, the dead cop, and when he died. */
+	private record Freed(Entity car, String targetName, int copId, int bodyId, long freedAt) {
+
 	}
 
 	public PoliceCarUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
@@ -330,7 +337,7 @@ public class PoliceCarUnits {
 		trails.computeIfAbsent(id, k -> new CarTrail()).sample(to, clock.getAsLong());
 	}
 
-	/** {@code CopDeathEvent}: a driver or waiting cop died; this lane only cleans up (police-cars-wait frees the car). */
+	/** {@code CopDeathEvent}: a driver or waiting cop died; his car is freed (never removed here). */
 	public void onDriverDeath(CopNpc cop) {
 		Optional<NpcCars> api = cars.get();
 		if (api.isEmpty()) {
@@ -338,9 +345,22 @@ public class PoliceCarUnits {
 		}
 		for (Unit u : new ArrayList<>(units)) {
 			if (u.cop == cop) {
-				release(u, true, "abandoned", api.get());
+				free(u, api.get());
 			}
 		}
+	}
+
+	/** The car of a dead cop: a DRIVEN car is parked and its flag cleared, a WAITING car is left as it stands. */
+	private void free(Unit u, NpcCars api) {
+		units.remove(u);
+		Location at = u.car.getLocation();
+		if (!u.waiting) {
+			api.park(u.car);
+			u.cop.setMounted(false);
+		}
+		long now = clock.getAsLong();
+		freed.add(new Freed(u.car, u.targetName, u.copId, u.bodyId, now));
+		logState(u.targetName, u.copId, u.bodyId, u.car, "freed", at);
 	}
 
 	/** Quit: drops the player's trail. */
@@ -398,7 +418,11 @@ public class PoliceCarUnits {
 	}
 
 	private static void logState(String targetName, Unit unit, String state, Location at) {
-		log.debug("POLICE_CAR {} cop={} car={} body={} state={} at={},{},{}", targetName, unit.copId,
-		          unit.car.getEntityId(), unit.bodyId, state, at.getBlockX(), at.getBlockY(), at.getBlockZ());
+		logState(targetName, unit.copId, unit.bodyId, unit.car, state, at);
+	}
+
+	private static void logState(String targetName, int copId, int bodyId, Entity car, String state, Location at) {
+		log.debug("POLICE_CAR {} cop={} car={} body={} state={} at={},{},{}", targetName, copId,
+		          car.getEntityId(), bodyId, state, at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 }
