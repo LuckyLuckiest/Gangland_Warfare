@@ -1,0 +1,655 @@
+package org.luckyraven.gangland.gadget.car.vehicle;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.Event;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarService;
+import org.luckyraven.gangland.gadget.car.ExhaustSide;
+import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
+import org.luckyraven.keystone.testkit.BukkitStatics;
+import org.luckyraven.keystone.util.ParticleUtil;
+import org.mockito.MockedStatic;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Lane gadget-corner-speed (OWNER ruling C-97 "Create a configurable speed cap", spd-verdict-r2 designChanges #3/#4,
+ * acceptance row cnc231-PCAR-12): an NPC-driven car brakes in time for a sharp bend of its steer path, holds the
+ * configured corner speed through it and accelerates again on the straight after.
+ *
+ * <p>Same harness shape as {@code VehicleMovementTaskStopTest}: the {@code updateMovement} answer advances the entity by
+ * the applied speed along the yaw (Bukkit yaw 0 faces +Z, yaw -90 faces +X), so every test drives the task tick by tick
+ * with the real sports_car numbers (top speed 0.8, acceleration 0.04, deceleration 0.02, hard brake x 3 = 0.06 per
+ * braking tick, turn speed 4 degrees per tick). The road is an L: 40 blocks along +Z, a 90 degree turn at the vertex
+ * (0, 40), 30 blocks along +X, path points about 3 blocks apart.
+ *
+ * <p>Pinned reading of the brief (R0/R3/R4): the slow-down is the stop lane's one-tick lookahead, so a tick brakes
+ * for the corner when, after this tick's own move at the speed it would reach, the car could no longer be at the corner
+ * speed with {@link VehicleMovementTask#STOP_MARGIN} to spare; the corner speed is never exceeded by a pedal tick.
+ */
+@DisplayName("VehicleMovementTask - NPC corner speed cap")
+class VehicleMovementTaskCornerTest {
+
+	private static final double EPS       = 1e-9;
+	private static final double MAX       = 0.8;
+	private static final double ACCEL     = 0.04;
+	private static final double BRAKE     = 0.02 * 3.0;
+	private static final double MARGIN    = 1.5;
+	private static final double ROAD_HALF = 3.5;
+	private static final double CORNER    = 0.3;
+	private static final int    MAX_TICKS = 700;
+
+	/**
+	 * One tick: the car position before and after, the stored speed before and after and the heading after.
+	 */
+	private record Tick(double xBefore, double zBefore, double x, double z, double storedBefore, double storedAfter,
+	                    float yawAfter) {
+
+		boolean braked() {
+			return storedAfter < storedBefore - EPS;
+		}
+	}
+
+	private BukkitStatics              bukkit;
+	private MockedStatic<ParticleUtil> particles;
+	private final List<Event>          fired   = new ArrayList<>();
+	private final List<Double>         applied = new ArrayList<>();
+	private final List<Float>          yaws    = new ArrayList<>();
+
+	private World               world;
+	private UUID                carUuid;
+	private VehicleEntity       entity;
+	private Entity              bukkitEntity;
+	private LivingEntity        body;
+	private Location            bodyLocation;
+	private CarService          carService;
+	private GadgetPhysicsConfig config;
+	private Car                 car;
+	private VehicleSession      session;
+	private VehicleMovementTask task;
+
+	private double posX;
+	private double posZ;
+	private double multiplier;
+	private double cornerSpeed;
+	private double cornerAngle;
+
+	@BeforeEach
+	void setUp() {
+		bukkit    = BukkitStatics.install();
+		particles = mockStatic(ParticleUtil.class);
+		doAnswer(invocation -> {
+			fired.add(invocation.getArgument(0));
+			return null;
+		}).when(bukkit.pluginManager()).callEvent(any(Event.class));
+		bukkit.statics()
+		      .when(() -> Bukkit.createBossBar(org.mockito.ArgumentMatchers.anyString(), any(BarColor.class),
+		                                       any(BarStyle.class)))
+		      .thenReturn(mock(BossBar.class));
+
+		BukkitScheduler scheduler = mock(BukkitScheduler.class);
+		BukkitTask      scheduled = mock(BukkitTask.class);
+		when(scheduled.getTaskId()).thenReturn(77);
+		when(scheduler.runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(scheduled);
+		bukkit.statics().when(Bukkit::getScheduler).thenReturn(scheduler);
+
+		world        = mock(World.class);
+		carUuid      = UUID.randomUUID();
+		bukkitEntity = mock(Entity.class);
+
+		entity = mock(VehicleEntity.class);
+		when(entity.isAlive()).thenReturn(true);
+		when(entity.getEntityUUID()).thenReturn(carUuid);
+		when(entity.getBukkitEntity()).thenReturn(bukkitEntity);
+		when(entity.getLocation()).thenAnswer(invocation -> new Location(world, posX, 64, posZ));
+		doAnswer(invocation -> {
+			double speed = invocation.getArgument(0);
+			float  yaw   = invocation.getArgument(1);
+			applied.add(speed);
+			yaws.add(yaw);
+			double radians = Math.toRadians(yaw);
+			posX += -Math.sin(radians) * speed;
+			posZ += Math.cos(radians) * speed;
+			return null;
+		}).when(entity).updateMovement(anyDouble(), anyFloat());
+
+		bodyLocation = new Location(world, 0, 64, 0, 0f, 0f);
+		body         = mock(LivingEntity.class);
+		when(body.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(body.isValid()).thenReturn(true);
+		when(body.isDead()).thenReturn(false);
+		when(body.getVehicle()).thenReturn(bukkitEntity);
+		when(body.getLocation()).thenAnswer(invocation -> bodyLocation);
+
+		cornerSpeed = CORNER;
+		cornerAngle = 45.0;
+
+		config = mock(GadgetPhysicsConfig.class);
+		when(config.getCarMoveIntervalTicks()).thenReturn(4);
+		when(config.getCarHardBrakeMultiplier()).thenReturn(3.0);
+		when(config.getNpcCornerSpeed()).thenAnswer(invocation -> cornerSpeed);
+		when(config.getNpcCornerAngle()).thenAnswer(invocation -> cornerAngle);
+
+		carService = mock(CarService.class);
+
+		start(MAX, 1.0);
+	}
+
+	@AfterEach
+	void tearDown() {
+		particles.close();
+		bukkit.close();
+	}
+
+	// ------------------------------------------------------------------ helpers
+
+	/**
+	 * A fresh car at the origin facing +Z, at rest, with the given top speed and session speed multiplier.
+	 */
+	private void start(double maxSpeed, double speedMultiplier) {
+		posX       = 0;
+		posZ       = 0;
+		multiplier = speedMultiplier;
+		applied.clear();
+		yaws.clear();
+
+		car = Car.builder()
+		         .carId("sports_car")
+		         .displayName("Sports Car")
+		         .itemMaterial(Material.MINECART)
+		         .lore(List.of())
+		         .maxSpeed(maxSpeed)
+		         .acceleration(ACCEL)
+		         .deceleration(0.02)
+		         .turnSpeed(4.0)
+		         .maxHealth(100.0)
+		         .fuelEnabled(false)
+		         .maxDurability(500)
+		         .build();
+
+		session = VehicleSession.npcDriven(entity, car, body, UUID.randomUUID(), 500, 0, 0, ExhaustSide.LEFT);
+		session.setInput(true, false, false, false);
+		session.setSpeedMultiplier(speedMultiplier);
+		task = new VehicleMovementTask(session, carService, config);
+	}
+
+	private Location at(double x, double z) {
+		return new Location(world, x, 64, z);
+	}
+
+	/**
+	 * Path points every {@code step} blocks from {@code from} to {@code to} (the end point always included).
+	 */
+	private List<Location> leg(double fromX, double fromZ, double toX, double toZ, double step) {
+		double         length = Math.hypot(toX - fromX, toZ - fromZ);
+		int            count  = (int) Math.ceil(length / step - 1e-9);
+		List<Location> points = new ArrayList<>();
+		for (int i = 1; i <= count; i++) {
+			double t = Math.min(1.0, i * step / length);
+			points.add(at(fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t));
+		}
+		return points;
+	}
+
+	/**
+	 * The L: 40 blocks along +Z, a 90 degree turn at (0, 40), {@code second} blocks along +X.
+	 */
+	private List<Location> lPath(double second) {
+		List<Location> path = new ArrayList<>(leg(0, 0, 0, 40, 3.0));
+		path.addAll(leg(0, 40, second, 40, 3.0));
+		return path;
+	}
+
+	/**
+	 * Straight along +Z for {@code first} blocks, then {@code second} blocks turned by {@code degrees} (towards +X).
+	 */
+	private List<Location> bendPath(double first, double degrees, double second) {
+		double         radians = Math.toRadians(degrees);
+		double         toX     = Math.sin(radians) * second;
+		double         toZ     = first + Math.cos(radians) * second;
+		List<Location> path    = new ArrayList<>(leg(0, 0, 0, first, 3.0));
+		path.addAll(leg(0, first, toX, toZ, 3.0));
+		return path;
+	}
+
+	private double stored(int index) {
+		return applied.get(index) / multiplier;
+	}
+
+	/**
+	 * Drives the path tick by tick until the car is at rest again after moving (or the tick cap), recording every tick.
+	 */
+	private List<Tick> drive(List<Location> path) {
+		session.setSteerPath(path);
+
+		List<Tick> ticks = new ArrayList<>();
+		for (int i = 0; i < MAX_TICKS; i++) {
+			double xBefore      = posX;
+			double zBefore      = posZ;
+			double storedBefore = applied.isEmpty() ? 0.0 : stored(applied.size() - 1);
+			task.run();
+			double storedAfter = stored(applied.size() - 1);
+			ticks.add(new Tick(xBefore, zBefore, posX, posZ, storedBefore, storedAfter, yaws.get(yaws.size() - 1)));
+			if (i > 0 && storedAfter <= 0.0) {
+				break;
+			}
+		}
+		return ticks;
+	}
+
+	/**
+	 * Runs exactly {@code count} ticks (no stop at rest): the baseline fingerprint window.
+	 */
+	private void runTicks(List<Location> path, int count) {
+		session.setSteerPath(path);
+		for (int i = 0; i < count; i++) {
+			task.run();
+		}
+	}
+
+	/**
+	 * Distance the car covers braking from {@code stored} down to {@code target} (the last step may land below it), one
+	 * scaled step per tick, in the order the task applies them.
+	 */
+	private double slowSum(double stored, double target, double scale) {
+		double speed = stored;
+		double sum   = 0.0;
+		while (speed > target) {
+			speed = Math.max(0.0, speed - BRAKE);
+			sum += scale * speed;
+		}
+		return sum;
+	}
+
+	/**
+	 * The pinned lookahead rule: a tick brakes for a corner {@code distance} blocks ahead when pedalling it would leave
+	 * the car unable to be at the corner speed with the margin to spare.
+	 */
+	private boolean cornerBrakes(double distance, double stored, double corner, double scale) {
+		if (stored <= corner) {
+			return false;
+		}
+		double next = Math.min(MAX, stored + ACCEL);
+		return distance - scale * next - slowSum(next, corner, scale) < MARGIN;
+	}
+
+	/**
+	 * Distance of a point to the L centre line: the leg (0, 0)-(0, 40) and the leg (0, 40)-(second, 40).
+	 */
+	private static double offRoad(double x, double z, double second) {
+		return Math.min(segmentDistance(x, z, 0, 0, 0, 40), segmentDistance(x, z, 0, 40, second, 40));
+	}
+
+	private static double segmentDistance(double px, double pz, double ax, double az, double bx, double bz) {
+		double dx   = bx - ax;
+		double dz   = bz - az;
+		double t    = Math.max(0.0, Math.min(1.0, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
+		return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+	}
+
+	private static double distanceToVertex(Tick tick) {
+		return Math.hypot(tick.xBefore, 40 - tick.zBefore);
+	}
+
+	// ------------------------------------------------------------------ the helper
+
+	@Test
+	@DisplayName("slowDistance_isTheSumOfTheRealBrakeSteps: 0.8 to 0.3 is 9 braking ticks, 4.5 blocks; to 0 it is stopDistance")
+	void slowDistance_isTheSumOfTheRealBrakeSteps() {
+		assertEquals(slowSum(MAX, CORNER, 1.0), task.slowDistance(MAX, CORNER, car), 1e-9,
+		             "same step, same order as updateSpeed + updateMovement");
+		assertEquals(4.5, task.slowDistance(MAX, CORNER, car), 1e-9, "0.74 + 0.68 + ... + 0.26");
+		assertEquals(task.stopDistance(MAX, car), task.slowDistance(MAX, 0.0, car), 1e-9,
+		             "one helper: stopDistance(v) = slowDistance(v, 0)");
+	}
+
+	@Test
+	@DisplayName("slowDistance_atOrBelowTarget_isZero: nothing to shed, never negative")
+	void slowDistance_atOrBelowTarget_isZero() {
+		assertEquals(0.0, task.slowDistance(0.3, CORNER, car), EPS);
+		assertEquals(0.0, task.slowDistance(0.1, CORNER, car), EPS);
+		assertEquals(0.0, task.slowDistance(-0.2, CORNER, car), EPS);
+	}
+
+	@Test
+	@DisplayName("slowDistance_scalesWithTheSpeedMultiplier: the applied speed is what moves the car (R9)")
+	void slowDistance_scalesWithTheSpeedMultiplier() {
+		start(MAX, 2.0);
+
+		assertEquals(slowSum(MAX, CORNER, 2.0), task.slowDistance(MAX, CORNER, car), 1e-9);
+		assertEquals(9.0, task.slowDistance(MAX, CORNER, car), 1e-9);
+	}
+
+	// ------------------------------------------------------------------ the 90 degree corner
+
+	@Test
+	@DisplayName("corner90_entrySpeedAtOrUnderCap: full speed on the straight, at the cap within 1.5 blocks of the corner point")
+	void corner90_entrySpeedAtOrUnderCap() {
+		List<Tick> ticks = drive(lPath(30));
+
+		double straightTop = 0.0;
+		double entrySpeed  = Double.NaN;
+		double turnInSpeed = Double.NaN;
+		for (Tick tick : ticks) {
+			if (tick.zBefore < 20.0) {
+				straightTop = Math.max(straightTop, tick.storedAfter);
+			}
+			if (Double.isNaN(entrySpeed) && 40.0 - tick.z <= VehicleMovementTask.STOP_MARGIN) {
+				entrySpeed = tick.storedAfter;
+			}
+			// the first turning tick: the vertex has just been dropped, the lookahead leaves at most one brake step over
+			if (Double.isNaN(turnInSpeed) && tick.yawAfter != 0f) {
+				turnInSpeed = tick.storedAfter;
+			}
+		}
+
+		assertEquals(MAX, straightTop, EPS, "full speed on the straight");
+		assertFalse(Double.isNaN(entrySpeed), "the car reached the corner");
+		assertTrue(entrySpeed <= CORNER + EPS, "speed within the margin of the corner point " + entrySpeed);
+		assertTrue(turnInSpeed <= CORNER + BRAKE + 1e-6, "speed on the first turning tick " + turnInSpeed);
+	}
+
+	@Test
+	@DisplayName("corner90_neverAboveCapWhileTurning: from the first tick at the cap until the heading is 40 degrees round")
+	void corner90_neverAboveCapWhileTurning() {
+		List<Tick> ticks = drive(lPath(30));
+
+		boolean atCap = false;
+		for (Tick tick : ticks) {
+			// the cap is first reached short of the vertex, at the very start of the turn
+			if (tick.storedAfter <= CORNER + EPS && tick.zBefore > 30.0 && tick.zBefore < 40.0
+			    && tick.yawAfter > -20.0f) {
+				atCap = true;
+			}
+			boolean turnedEnough = tick.yawAfter <= -40.0f;
+			if (atCap && !turnedEnough) {
+				assertTrue(tick.storedAfter <= CORNER + EPS,
+				           "speed " + tick.storedAfter + " at z " + tick.zBefore + " yaw " + tick.yawAfter);
+			}
+		}
+		assertTrue(atCap, "the car slowed to the corner speed before the bend");
+	}
+
+	@Test
+	@DisplayName("corner90_staysWithinRoad: with the defaults the car stays within 3.5 blocks of the centre line (7-wide road)")
+	void corner90_staysWithinRoad() {
+		List<Tick> ticks = drive(lPath(30));
+
+		double worst = 0.0;
+		for (Tick tick : ticks) {
+			worst = Math.max(worst, offRoad(tick.x, tick.z, 30));
+		}
+
+		assertTrue(worst <= ROAD_HALF, "largest distance from the centre line " + worst);
+	}
+
+	@Test
+	@DisplayName("corner90_speedsUpAfter: within 60 ticks after the bend the car is back above 0.7 on the second straight")
+	void corner90_speedsUpAfter() {
+		List<Tick> ticks = drive(lPath(30));
+
+		int bendDone = -1;
+		for (int i = 0; i < ticks.size(); i++) {
+			if (ticks.get(i).yawAfter <= -89.0f) {
+				bendDone = i;
+				break;
+			}
+		}
+		assertTrue(bendDone >= 0, "the car turned the corner");
+
+		double slowest = MAX;
+		for (int i = 25; i < bendDone; i++) {
+			slowest = Math.min(slowest, ticks.get(i).storedAfter);
+		}
+		assertTrue(slowest <= CORNER + BRAKE + 1e-6, "the car slowed for the bend first, slowest " + slowest);
+
+		double best = 0.0;
+		for (int i = bendDone; i < Math.min(ticks.size(), bendDone + 60); i++) {
+			best = Math.max(best, ticks.get(i).storedAfter);
+		}
+		assertTrue(best > 0.7, "best speed in the 60 ticks after the bend " + best);
+	}
+
+	@Test
+	@DisplayName("brakeNotEarlierThanNeeded: the first braking tick is the first where distance <= slowDistance(next) + 1.5")
+	void brakeNotEarlierThanNeeded() {
+		for (double scale : new double[] {1.0, 2.0}) {
+			start(MAX, scale);
+			List<Tick> ticks = drive(lPath(30));
+
+			int first = -1;
+			for (int i = 0; i < ticks.size(); i++) {
+				if (ticks.get(i).braked()) {
+					first = i;
+					break;
+				}
+			}
+			assertTrue(first >= 0, "scale " + scale + ": the car braked for the corner");
+
+			for (int i = 0; i <= first; i++) {
+				Tick   tick     = ticks.get(i);
+				double distance = 40.0 - tick.zBefore;
+				assertEquals(i == first, cornerBrakes(distance, tick.storedBefore, CORNER, scale),
+				             "scale " + scale + " tick " + i + " distance " + distance + " speed " + tick.storedBefore);
+			}
+		}
+	}
+
+	@Test
+	@DisplayName("speedMultiplier_slowsInTimeToo: at 2.0 the stored speed is the same at the turn-in, the car still takes the road")
+	void speedMultiplier_slowsInTimeToo() {
+		start(MAX, 2.0);
+		List<Tick> ticks = drive(lPath(30));
+
+		double turnInSpeed = Double.NaN;
+		for (Tick tick : ticks) {
+			if (Double.isNaN(turnInSpeed) && tick.yawAfter != 0f) {
+				turnInSpeed = tick.storedAfter;
+			}
+		}
+
+		assertFalse(Double.isNaN(turnInSpeed), "the car turned");
+		assertTrue(turnInSpeed <= CORNER + BRAKE + 1e-6, "stored speed at the turn-in " + turnInSpeed);
+	}
+
+	// ------------------------------------------------------------------ cap off and out of reach
+
+	/**
+	 * The recorded baseline: the tick sequence through the L with no cap (the first {@link #BASELINE_TICKS} ticks, which
+	 * cover the whole approach, the slide round the bend and the run-out), taken from the code before this lane. A
+	 * fingerprint: the sum of the applied speeds, the position and the heading after the last tick.
+	 */
+	private void assertBaselineSequence() {
+		runTicks(lPath(30), BASELINE_TICKS);
+
+		double sumApplied = 0.0;
+		for (double value : applied) {
+			sumApplied += value;
+		}
+
+		assertEquals(BASELINE_TICKS, applied.size(), "tick count");
+		assertEquals(BASELINE_SUM, sumApplied, 1e-6, "sum of applied speeds");
+		assertEquals(BASELINE_X, posX, 1e-6, "end x");
+		assertEquals(BASELINE_Z, posZ, 1e-6, "end z");
+		assertEquals(BASELINE_YAW, yaws.get(yaws.size() - 1), 1e-4, "end heading");
+	}
+
+	private static final int    BASELINE_TICKS = 150;
+	private static final double BASELINE_SUM   = 89.52;
+	private static final double BASELINE_X     = -1.8884274667719516;
+	private static final double BASELINE_Z     = 41.773990651857424;
+	private static final float  BASELINE_YAW   = -376f;
+
+	@Test
+	@DisplayName("capOff_sequenceUnchanged: Npc_Corner_Speed 0 or below drives exactly the pre-lane tick sequence (R6)")
+	void capOff_sequenceUnchanged() {
+		for (double off : new double[] {0.0, -1.0}) {
+			start(MAX, 1.0);
+			cornerSpeed = off;
+
+			assertBaselineSequence();
+		}
+		verify(config, atLeastOnce()).getNpcCornerSpeed();
+	}
+
+	@Test
+	@DisplayName("capAboveTopSpeed_noEffect: Npc_Corner_Speed 2.0 (over the car's 0.8) is the same as the cap off")
+	void capAboveTopSpeed_noEffect() {
+		cornerSpeed = 2.0;
+
+		assertBaselineSequence();
+		verify(config, atLeastOnce()).getNpcCornerSpeed();
+	}
+
+	@Test
+	@DisplayName("capAtTopSpeed_noEffect: a cap equal to the car's own top speed brakes for nothing")
+	void capAtTopSpeed_noEffect() {
+		cornerSpeed = MAX;
+
+		assertBaselineSequence();
+		verify(config, atLeastOnce()).getNpcCornerSpeed();
+	}
+
+	@Test
+	@DisplayName("knobReadLive: switching the cap on mid-drive (a reload) takes effect on the next tick")
+	void knobReadLive() {
+		cornerSpeed = 0.0;
+		session.setSteerPath(lPath(30));
+		for (int i = 0; i < 25; i++) {
+			task.run();
+		}
+		assertEquals(MAX, stored(applied.size() - 1), EPS, "cap off: full speed after 25 ticks");
+
+		cornerSpeed = CORNER;
+		double slowest = MAX;
+		for (int i = 0; i < 60; i++) {
+			task.run();
+			slowest = Math.min(slowest, stored(applied.size() - 1));
+		}
+
+		assertTrue(slowest <= CORNER + EPS, "the freshly read cap slowed the car, slowest " + slowest);
+	}
+
+	// ------------------------------------------------------------------ never triggers
+
+	@Test
+	@DisplayName("straight_and_gentleBend_neverCapped: a straight path and a 30 degree bend: no braking before the final stop")
+	void straight_and_gentleBend_neverCapped() {
+		double stopZone = task.stopDistance(MAX, car) + 2.0 * MARGIN + MAX;
+
+		List<Tick> straight = drive(leg(0, 0, 0, 90, 3.0));
+		assertNoBrakingBeforeStop(straight, 90.0, stopZone);
+		verify(config, atLeastOnce()).getNpcCornerSpeed();
+
+		start(MAX, 1.0);
+		List<Tick> bend = drive(bendPath(30, 30, 40));
+		double     endZ = 30 + Math.cos(Math.toRadians(30)) * 40;
+		double     endX = Math.sin(Math.toRadians(30)) * 40;
+		for (int i = 25; i < bend.size(); i++) {
+			Tick tick = bend.get(i);
+			if (Math.hypot(endX - tick.xBefore, endZ - tick.zBefore) > stopZone) {
+				assertEquals(MAX, tick.storedAfter, EPS, "tick " + i + ": full speed through the gentle bend");
+			}
+		}
+	}
+
+	private void assertNoBrakingBeforeStop(List<Tick> ticks, double endZ, double stopZone) {
+		boolean topped = false;
+		for (int i = 0; i < ticks.size(); i++) {
+			Tick tick = ticks.get(i);
+			topped |= tick.storedAfter >= MAX - EPS;
+			if (endZ - tick.zBefore > stopZone) {
+				assertFalse(tick.braked(), "tick " + i + " braked far from the end");
+			}
+		}
+		assertTrue(topped, "the car reached full speed");
+	}
+
+	@Test
+	@DisplayName("singlePointAndEmptyPath_neverCapped: one far point is a plain run to the stop, no path coasts (R7)")
+	void singlePointAndEmptyPath_neverCapped() {
+		List<Tick> one = drive(List.of(at(0, 60)));
+		assertNoBrakingBeforeStop(one, 60.0, task.stopDistance(MAX, car) + 2.0 * MARGIN + MAX);
+		verify(config, atLeastOnce()).getNpcCornerSpeed();
+
+		start(MAX, 1.0);
+		session.setSteerPath(List.of());
+		task.run();
+		assertEquals(0.0, stored(applied.size() - 1), EPS, "no path: the car stays put");
+	}
+
+	@Test
+	@DisplayName("angleKnob: Npc_Corner_Angle 20 brakes for the 30 degree bend that the default 45 leaves alone")
+	void angleKnob() {
+		cornerAngle = 20.0;
+		List<Tick> ticks = drive(bendPath(40, 30, 40));
+
+		double endZ = 40 + Math.cos(Math.toRadians(30)) * 40;
+		double endX = Math.sin(Math.toRadians(30)) * 40;
+		double stopZone = task.stopDistance(MAX, car) + 2.0 * MARGIN + MAX;
+
+		boolean brakedForBend = false;
+		double  slowest       = MAX;
+		for (int i = 25; i < ticks.size(); i++) {
+			Tick tick = ticks.get(i);
+			if (Math.hypot(endX - tick.xBefore, endZ - tick.zBefore) > stopZone) {
+				brakedForBend |= tick.braked();
+				slowest = Math.min(slowest, tick.storedAfter);
+			}
+		}
+
+		assertTrue(brakedForBend, "the 30 degree bend is over a 20 degree angle: the car brakes for it");
+		assertTrue(slowest <= MAX / 2.0, "slowest speed before the final stop " + slowest);
+	}
+
+	// ------------------------------------------------------------------ the stop still wins
+
+	@Test
+	@DisplayName("stopStillWins: a short second leg after the corner: the car still rests >= 1.5 blocks short of the last point (R5)")
+	void stopStillWins() {
+		List<Tick> ticks = drive(lPath(9));
+
+		Tick last = ticks.get(ticks.size() - 1);
+		assertEquals(0.0, last.storedAfter, EPS, "the car came to rest");
+		double restToEnd = Math.hypot(9.0 - last.x, 40.0 - last.z);
+		assertTrue(restToEnd >= MARGIN - 1e-6, "rest " + restToEnd + " blocks short of the last point");
+
+		double worst = 0.0;
+		for (Tick tick : ticks) {
+			worst = Math.max(worst, offRoad(tick.x, tick.z, 9));
+		}
+		assertTrue(worst <= ROAD_HALF, "and the corner was taken on the road, largest distance from the centre line " + worst);
+	}
+}

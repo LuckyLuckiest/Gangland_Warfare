@@ -33,6 +33,11 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private double carHardBrakeMultiplier = 3.0;
 	@Getter
 	private int    carFuelConsumePerTick  = 1;
+	// TDD stub: neutral values until the green chunk gives them their defaults (0.3 and 45.0) and the parse.
+	@Getter
+	private double npcCornerSpeed         = 0.0;
+	@Getter
+	private double npcCornerAngle         = 0.0;
 
 	@Getter
 	private int     carMoveIntervalTicks   = 4;

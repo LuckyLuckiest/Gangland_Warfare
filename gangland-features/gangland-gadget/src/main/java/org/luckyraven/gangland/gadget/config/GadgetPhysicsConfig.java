@@ -50,6 +50,18 @@ public interface GadgetPhysicsConfig {
 	 */
 	int getCarFuelConsumePerTick();
 
+	/**
+	 * Speed in blocks per tick an NPC-driven car takes a sharp bend at ({@code Gadgets.Car.Npc_Corner_Speed}); 0 or
+	 * less switches the cap off. Only cars driven by NPCs (police cars) use it.
+	 */
+	double getNpcCornerSpeed();
+
+	/**
+	 * Degrees a path segment must differ from the car's heading to count as a sharp bend
+	 * ({@code Gadgets.Car.Npc_Corner_Angle}, clamped to 10..90).
+	 */
+	double getNpcCornerAngle();
+
 	// --- Car events and hotwire (0.20.0) ---
 
 	/**

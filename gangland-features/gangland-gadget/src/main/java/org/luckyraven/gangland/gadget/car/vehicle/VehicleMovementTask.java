@@ -224,6 +224,14 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	/**
+	 * Blocks the car still covers when it brakes from the stored {@code speed} down to {@code target} (the last step may
+	 * land below it), with the NPC brake step scaled by the session speed multiplier. Never negative.
+	 */
+	double slowDistance(double speed, double target, Car car) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/**
 	 * True when one more pedal tick would leave the car no room to stop within {@link #STOP_MARGIN} of the last path
 	 * point: the horizontal distance left, minus that tick's travel and the braking distance from the speed it reaches.
 	 * An empty path is never "no room".
