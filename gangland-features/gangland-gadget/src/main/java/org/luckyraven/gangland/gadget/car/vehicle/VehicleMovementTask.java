@@ -211,7 +211,16 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * scaled by the session speed multiplier. Never negative.
 	 */
 	double stopDistance(double speed, Car car) {
-		throw new UnsupportedOperationException("TDD stub");
+		double step = car.getDeceleration() * physicsConfig.getCarHardBrakeMultiplier();
+		double distance = 0.0;
+		double v = speed;
+		// ponytail: step <= 0 would never reach zero, so the loop is guarded and the distance stays 0.
+		while (v > 0 && step > 0) {
+			v = decelerate(v, step);
+			distance += appliedSpeed(v);
+		}
+
+		return distance;
 	}
 
 	private static double horizontalDistance(Location from, Location to) {
