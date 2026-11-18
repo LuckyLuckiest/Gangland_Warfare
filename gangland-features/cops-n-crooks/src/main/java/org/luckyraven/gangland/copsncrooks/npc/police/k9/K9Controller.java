@@ -351,7 +351,7 @@ public class K9Controller {
 
 	private static boolean cuffing(CopGroup group) {
 		for (CopNpc cop : group.getCops()) {
-			if (cop.isValid() && cop.getCurrentState() == CopState.CUFFING) return true;
+			if (cop.isValid() && (cop.getCurrentState() == CopState.CUFFING || cop.getCurrentState() == CopState.GUARDING)) return true;
 		}
 		return false;
 	}
