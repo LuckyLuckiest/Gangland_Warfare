@@ -12,8 +12,8 @@ import org.luckyraven.keystone.npc.NpcDifficulty;
 
 /**
  * The police horse: an {@link AbstractNpc} on a HORSE body that carries one {@code CopNpc} rider. Never melees, never
- * shoots, carries no police mark and stays Citizens-protected (D-23-06): the rider is knocked off, the horse is not
- * killed. The body is made, spawned and seated by {@link MountedUnits}; this class never spawns. @since 0.23.0
+ * shoots, carries no police mark and stays Citizens-protected (D-23-06): a player's hit lands on it, an NPC's never
+ * does (T-1084), and the rider is knocked off, the horse is not killed. The body is made, spawned and seated by {@link MountedUnits}; this class never spawns. @since 0.23.0
  */
 public class CopHorse extends AbstractNpc {
 

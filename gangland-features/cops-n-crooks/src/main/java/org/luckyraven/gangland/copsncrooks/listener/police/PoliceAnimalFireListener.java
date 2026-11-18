@@ -12,8 +12,9 @@ import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
- * T-1081 (council C-105): a cop's own fire never hurts a police horse or the K9 dog. Cancels EntityDamageByEntityEvent
- * and WeaponRaytraceImpactEvent when a cop NPC fires onto a police unit or police horse.
+ * T-1081 (council C-105), widened by T-1084: no NPC's fire ever hurts a police horse or the K9 dog. Cancels
+ * EntityDamageByEntityEvent and WeaponRaytraceImpactEvent when any NPC (cop, bounty hunter, civilian) fires onto a
+ * police unit or police horse. A player's hit is never cancelled here.
  *
  * @since 0.23.0
  */
@@ -51,7 +52,7 @@ public class PoliceAnimalFireListener implements Listener {
 			return false;
 		}
 		boolean policeAnimal = copManager.isPoliceUnit(victim) || mounted.isPoliceHorse(victim);
-		return policeAnimal && copManager.isCopNpc(shooter);
+		return policeAnimal && shooter.hasMetadata("NPC");
 	}
 
 }
