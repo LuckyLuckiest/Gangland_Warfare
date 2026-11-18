@@ -307,8 +307,8 @@ Wanted:
          Particle: "DUST"
          # Particles drawn around the ring
          Points: 48
-      # The way out of the search zone: an arrow and the distance in the boss bar, and the needle of a compass (or the
-      # phone) in your hand. It never shows where the cops are
+      # The way out of the search zone: an arrow and the distance in the boss bar, and the needle of a plain
+      # compass (not the contract compass) or the phone in your hand. It never shows where the cops are
       Compass:
          # false = no arrow, and a held compass keeps its own target
          Enable: true

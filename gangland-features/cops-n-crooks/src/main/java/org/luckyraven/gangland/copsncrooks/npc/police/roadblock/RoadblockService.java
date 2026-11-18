@@ -69,9 +69,11 @@ public class RoadblockService implements BeanLifecycle {
 
 	/** How far a staff cop may wander from his spot (PerimeterController pattern). */
 	private static final double LEASH = 3.0;
+	private static final long   NONE_LOG_MILLIS = 5_000L;
 
 	private final SpikeStrips      strips   = new SpikeStrips();
 	private final Map<UUID, Long>  cooldown = new HashMap<>();
+	private final Map<UUID, Long>  lastNone = new HashMap<>();
 	private final List<Posted>     posted   = new ArrayList<>();
 	/** Suspect names for the despawn log, filled when a barrier is staffed. */
 	private final Map<UUID, String> names   = new HashMap<>();
@@ -106,6 +108,19 @@ public class RoadblockService implements BeanLifecycle {
 		this.clock = clock;
 	}
 
+	/** Why a move placed nothing, at most once per 5 s per player so a chase does not flood the log. */
+	private Decision none(UUID id, Player player, String reason, int distance) {
+		if (log.isDebugEnabled()) {
+			long now = clock.getAsLong();
+			Long last = lastNone.get(id);
+			if (last == null || now - last >= NONE_LOG_MILLIS) {
+				lastNone.put(id, now);
+				log.debug("ROADBLOCK none {} reason={} d={}", player.getName(), reason, distance);
+			}
+		}
+		return Decision.NONE;
+	}
+
 	/**
 	 * One car move of {@code player}: places a barrier (stars below {@code Spike.Min_Stars}) or a spike strip ahead of
 	 * him when enabled, stars and speed are enough and the cooldown is over. The spot is searched along the road ahead:
@@ -118,19 +133,22 @@ public class RoadblockService implements BeanLifecycle {
 	public Decision decide(Player player, Location from, Location to, double blocksPerSecond) {
 		RoadblockSettings s = settings.get();
 		World world = to.getWorld();
+		UUID id = player.getUniqueId();
 		if (!s.enabled() || world == null) {
-			return Decision.NONE;
+			return none(id, player, "disabled", 0);
 		}
 
-		UUID id = player.getUniqueId();
 		int level = stars.applyAsInt(player);
-		if (level < s.minStars() || blocksPerSecond <= s.minSpeed()) {
-			return Decision.NONE;
+		if (level < s.minStars()) {
+			return none(id, player, "stars", 0);
+		}
+		if (blocksPerSecond <= s.minSpeed()) {
+			return none(id, player, "speed", 0);
 		}
 		long now = clock.getAsLong();
 		Long until = cooldown.get(id);
 		if (until != null && now < until) {
-			return Decision.NONE;
+			return none(id, player, "cooldown", 0);
 		}
 
 		boolean spike = level >= s.spike().minStars();
@@ -148,7 +166,10 @@ public class RoadblockService implements BeanLifecycle {
 		RoadFinder.PathPoint at = null;
 		Location centre = null;
 		int usedDistance = nearest;
+		int lastTried = nearest;
+		boolean sawWatched = false;
 		for (int d = nearest; d <= max && d <= route.size(); d += step) {
+			lastTried = d;
 			RoadFinder.PathPoint point = route.get(d - 1);
 			List<RoadFinder.Cell> line = RoadFinder.lineAt(t, (int) Math.floor(point.x()), (int) Math.floor(point.z()),
 			                                               point.headingX(), point.headingZ(), point.floorY(), width,
@@ -159,6 +180,7 @@ public class RoadblockService implements BeanLifecycle {
 			RoadFinder.Cell middle = line.get(line.size() / 2);
 			Location spot = new Location(world, middle.x() + 0.5, middle.y(), middle.z() + 0.5);
 			if (spawner.watched(spot)) {
+				sawWatched = true;
 				continue;
 			}
 			cells = line;
@@ -168,19 +190,19 @@ public class RoadblockService implements BeanLifecycle {
 			break;
 		}
 		if (at == null) {
-			return Decision.NONE;
+			return none(id, player, sawWatched ? "watched" : "no_line", lastTried);
 		}
 		RoadFinder.Cell mid = cells.get(cells.size() / 2);
 		restoreMillis += Math.min(30_000L, (long) (usedDistance * 1000.0 / blocksPerSecond));
 
 		if (unknownMaterials.contains(material)) {
-			return Decision.NONE;
+			return none(id, player, "material", usedDistance);
 		}
 		BlockData data = blockData.apply(material);
 		if (data == null) {
 			unknownMaterials.add(material);
 			log.warn("Roadblock material {} is unknown, nothing placed", material);
-			return Decision.NONE;
+			return none(id, player, "material", usedDistance);
 		}
 		Map<Location, BlockData> changes = new LinkedHashMap<>();
 		for (RoadFinder.Cell cell : cells) {
@@ -188,7 +210,7 @@ public class RoadblockService implements BeanLifecycle {
 		}
 		TempBlockSet set = tempBlocks.place(spike ? "spike" : "roadblock", changes, restoreMillis);
 		if (set == null || set.blocks().isEmpty()) {
-			return Decision.NONE;
+			return none(id, player, "empty", usedDistance);
 		}
 		cooldown.put(id, now + s.cooldownSeconds() * 1000L);
 
@@ -285,6 +307,7 @@ public class RoadblockService implements BeanLifecycle {
 		}
 		strips.prune(now);
 		cooldown.values().removeIf(until -> now >= until);
+		lastNone.values().removeIf(t -> now - t >= NONE_LOG_MILLIS);
 	}
 
 	/** The suspect's chase ended: despawns his staff ({@code chase_end}); his cooldown runs out on its own. */
@@ -349,7 +372,13 @@ public class RoadblockService implements BeanLifecycle {
 		posted.clear();
 		strips.prune(Long.MAX_VALUE);
 		cooldown.clear();
+		lastNone.clear();
 		names.clear();
+	}
+
+	/** The throttle map of the "ROADBLOCK none" line (test seam, T-1151). */
+	Map<UUID, Long> noneThrottle() {
+		return lastNone;
 	}
 
 	/** The posted staff sets still registered. */

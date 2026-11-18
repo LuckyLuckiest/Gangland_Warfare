@@ -315,4 +315,22 @@ class RoadblockServiceLifecycleTest {
 		assertEquals(0, fx.service.posted().size());
 		assertEquals(0, fx.service.stripCount());
 	}
+
+	@Test
+	@DisplayName("T-1151: the sweep drops \"ROADBLOCK none\" throttle entries older than the window and keeps fresh ones; shutdown clears all")
+	void sweep_prunesNoneThrottle() {
+		java.util.UUID old   = java.util.UUID.randomUUID();
+		java.util.UUID fresh = java.util.UUID.randomUUID();
+		long now = fx.patrol.clock[0];
+		fx.service.noneThrottle().put(old, now - 6_000L);
+		fx.service.noneThrottle().put(fresh, now - 1_000L);
+
+		fx.service.sweep();
+
+		assertEquals(java.util.Set.of(fresh), fx.service.noneThrottle().keySet());
+
+		fx.service.onShutdown();
+
+		assertEquals(0, fx.service.noneThrottle().size());
+	}
 }

@@ -3,11 +3,13 @@ package org.luckyraven.gangland.copsncrooks.hunter.license;
 import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -116,6 +118,11 @@ public final class HunterCompass implements BeanLifecycle {
 		}
 	}
 
+	/** Whether the item is a tagged contract compass (the one HunterCompass hands out), as opposed to any other compass. */
+	public boolean isContractCompass(ItemStack item) {
+		return items.isCompass(item);
+	}
+
 	/** Takes every tagged compass out of the hunter's inventory. */
 	public void remove(Player hunter) {
 		ItemStack[] contents = hunter.getInventory().getContents();
@@ -141,10 +148,24 @@ public final class HunterCompass implements BeanLifecycle {
 			return;
 		}
 		LastReported.Entry entry = lastReported.get(contract.target());
-		if (entry == null || entry.location().getWorld() == null) {
+		if (entry == null || !entry.location().isWorldLoaded()) {
 			return;
 		}
-		hunter.setCompassTarget(entry.location());
+		setLodestone(hunter, entry.location());
+	}
+
+	/** Writes the lodestone of every tagged compass the hunter carries (null clears it); never Player.setCompassTarget. */
+	private void setLodestone(Player hunter, Location target) {
+		ItemStack[] contents = hunter.getInventory().getContents();
+		for (int i = 0; i < contents.length; i++) {
+			ItemStack slot = contents[i];
+			if (slot != null && items.isCompass(slot) && slot.getItemMeta() instanceof CompassMeta compassMeta) {
+				compassMeta.setLodestone(target);
+				compassMeta.setLodestoneTracked(false);
+				slot.setItemMeta(compassMeta);
+				hunter.getInventory().setItem(i, slot);
+			}
+		}
 	}
 
 	/** A contract ended: the compass goes; EXPIRED and the other endings say so, CAPTURED stays quiet. */
@@ -153,11 +174,8 @@ public final class HunterCompass implements BeanLifecycle {
 		if (hunter == null) {
 			return;
 		}
+		setLodestone(hunter, null);
 		remove(hunter);
-		World world = hunter.getWorld();
-		if (world != null) {
-			hunter.setCompassTarget(world.getSpawnLocation());
-		}
 		if (reason == Contracts.End.CAPTURED) {
 			return;
 		}

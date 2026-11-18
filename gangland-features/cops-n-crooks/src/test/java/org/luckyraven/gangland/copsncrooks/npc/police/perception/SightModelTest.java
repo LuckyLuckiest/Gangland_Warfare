@@ -375,6 +375,34 @@ class SightModelTest {
 	}
 
 	@Test
+	@DisplayName("T-1151: a debug throttle entry older than the 5 s window is pruned; a fresher one stays")
+	void debugThrottleEntriesArePruned() {
+		light(2);
+		factor();
+		assertEquals(1, model.debugEntries());
+
+		now.addAndGet(4_000L);
+		model.factor(cop, otherPlayer("Bo"));
+		assertEquals(2, model.debugEntries());
+
+		// the first entry is now 6 s old (pruned), Bo's is 2 s old (kept), Al is added
+		now.addAndGet(2_000L);
+		model.factor(cop, otherPlayer("Al"));
+
+		assertEquals(2, model.debugEntries());
+	}
+
+	private Player otherPlayer(String name) {
+		Player other = mock(Player.class);
+		when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(other.getName()).thenReturn(name);
+		when(other.getLocation()).thenReturn(new Location(world, 0, 64, 0));
+		when(other.getEyeLocation()).thenReturn(eyes);
+		when(other.getInventory()).thenReturn(inventory);
+		return other;
+	}
+
+	@Test
 	@DisplayName("debug: one SIGHT line per player per 5 s, with factor, light, crowd and sneak")
 	void debugLineThrottledPerPlayer() {
 		light(2);

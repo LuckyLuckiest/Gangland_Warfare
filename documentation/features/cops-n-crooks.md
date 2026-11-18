@@ -1332,7 +1332,13 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
   needs `User.Death.Respawn.Enable` true (T-1017).
 - `/glw hunter send <player>` (op) is the test hook. `/glw hunter license` and `/glw hunter contracts` are the licence
   lane: `Hunters.License` (price, days, contract cooldown and minutes, compass refresh, capture hold, fine share and cap).
-  The `captor_id` column on `detainment` records who captured a prisoner.
+  The contract compass carries its own target: the last spot the city saw him, refreshed every 5 seconds, never his live
+  position. Your other compasses are not changed (while you are searched for, they show your way out). If you die or are
+  downed, the contract compass is not dropped, and you get it back when you respawn or stand up. For developers: two
+  paths, `PlayerDeathEvent`/`PlayerRespawnEvent` (vanilla death) and the downed mark with `PlayerUndownedEvent`
+  (`User.Death.Respawn.Enable` true), both in `LicenseCompassListener`. The spot is an untracked lodestone on the item,
+  and `HunterCompass` never calls `Player.setCompassTarget`. The `captor_id` column on `detainment`
+  records who captured a prisoner.
 - **Capture window** (`Hunters.License.Capture_Window_Seconds`, default 15). When a licensed hunter's lethal hit on his own
   contract target would not leave the target capturable through the core downed state, the hit does not kill. The target is
   held downed in `DownedPlayerRegistry` for the window, frozen and untouchable; both are told when it opens and closes. A
@@ -1343,7 +1349,8 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 
 ### Prisoner transport (`copsncrooks/transport.yml`)
 - After a cuff, a driver cop and `Escort_Size` escorts (state `TRANSPORTING`) walk the prisoner to the nearest station with
-  a jail. The leg is memory only and ends at the station (intake as before), on RESCUED, or by falling back to the timer.
+  a jail. When a leg starts, the prisoner is brought to the escort (by default from up to 48 blocks away) and is then walked to the
+  station. The leg is memory only and ends at the station (intake as before), on RESCUED, or by falling back to the timer.
 - Gang mates and allies get the `Alert` line every `Alert.Interval_Seconds`.
 
 ### Gang heat and raids (`copsncrooks/gang_heat.yml`)
@@ -1361,6 +1368,7 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - Restore and travel time are capped at 30 seconds (D-22-51c).
 - At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier, with the same route search and keys under `Spike`.
   A car crossing it fires `CarSpikedEvent` once per strip.
+- Debug line `ROADBLOCK none <player> reason=<disabled|stars|speed|cooldown|no_line|watched|material|empty> d=<distance>` (at most once per 5 s per player).
 
 ### Pursuit breakers (`copsncrooks/breakers.yml`)
 - The setup wand's BREAKER save stores the targeted block (6-block ray trace) as trigger. An arrow or Bartizan bullet hitting
