@@ -293,7 +293,7 @@ class PoliceCarUnitsTest {
 		fx.cop(11, CopState.PURSUING);
 		fx.tick();
 		assertEquals(1, fx.carsMade.size());
-		fx.carTo(fx.car(), 10);
+		fx.carTo(fx.car(), 2);
 		fx.tick();
 		assertEquals(2, fx.carsMade.size());
 		fx.cop(12, CopState.PURSUING);
@@ -1052,11 +1052,11 @@ class PoliceCarUnitsTest {
 		CopNpc second = fx.cop(11, CopState.PURSUING);
 		CopNpc third = fx.cop(12, CopState.PURSUING);
 		Entity waiting = fx.convert();
-		fx.carTo(waiting, 10);
+		fx.carTo(waiting, 2);
 		fx.tick();
 		Entity freed = fx.car();
 		fx.units.onDriverDeath(second);
-		fx.carTo(freed, 10);
+		fx.carTo(freed, 2);
 		fx.tick();
 		Entity driven = fx.car();
 		fx.setState(fx.rider(), CopState.CUFFING);

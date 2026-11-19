@@ -109,19 +109,20 @@ class PoliceCarUnitsFollowGapTest {
 	}
 
 	@Test
-	@DisplayName("follow_equalCursorsDoNotTrim: two cars with the same trail cursor trim neither, even a few blocks apart")
-	void follow_equalCursorsDoNotTrim() {
+	@DisplayName("follow_equalCursorsTrimFarther: two cars with the same trail cursor: the one farther from the trail head is trimmed behind the nearer one (T-1127 tie-break)")
+	void follow_equalCursorsTrimFarther() {
 		fx.cop(11, CopState.PURSUING);
 		Entity a = fx.convert();
-		fx.carTo(a, 10);
+		fx.carTo(a, 2);
 		fx.tick();
 		assertEquals(2, fx.carsMade.size());
 		Entity b = fx.car();
 		fx.carTo(a, 28);
 		fx.steers.clear();
 		fx.tick();
-		assertTrue(lastX(lastSteerOf(b).path()) >= 42.0 - 1e-9, "equal cursors: B is not behind A");
-		assertTrue(lastX(lastSteerOf(a).path()) >= 42.0 - 1e-9, "equal cursors: A is not behind B");
+		List<Location> pathB = lastSteerOf(b).path();
+		assertTrue(pathB.isEmpty() || lastX(pathB) < 42.0 - 1e-9, "equal cursors: B, farther from the head, is trimmed behind A");
+		assertTrue(lastX(lastSteerOf(a).path()) >= 42.0 - 1e-9, "equal cursors: A, nearer the head, is not trimmed");
 	}
 
 	@Test
@@ -174,12 +175,12 @@ class PoliceCarUnitsFollowGapTest {
 	}
 
 	@Test
-	@DisplayName("spawn_sevenFromLiveCar: a live car 7 blocks from the spawn spot does not block the conversion")
-	void spawn_sevenFromLiveCar() {
+	@DisplayName("spawn_refusedSpotAheadOfLiveCar: a driven car 7 blocks behind the spawn spot (spot ahead of it, within SPAWN_CLEAR 24) blocks the conversion (T-1127)")
+	void spawn_refusedSpotAheadOfLiveCar() {
 		fx.cop(11, CopState.PURSUING);
 		Entity a = fx.convert();
 		fx.carTo(a, 20);
 		fx.tick();
-		assertEquals(2, fx.spawnCalls.size());
+		assertEquals(1, fx.spawnCalls.size());
 	}
 }
