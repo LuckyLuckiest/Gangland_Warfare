@@ -69,6 +69,8 @@ public class PoliceCarUnits {
 	private static final double SEAT_REACH           = 3.0;
 	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it, and no car is spawned this close to a live one (T-1127). */
 	private static final double FOLLOW_GAP           = 6.0;
+	/** No car is spawned on a spot ahead of a DRIVEN car of its chase (spot time at or past that car's cursor) closer than this (blocks) to it (T-1127). */
+	private static final double SPAWN_CLEAR          = 24.0;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -236,12 +238,19 @@ public class PoliceCarUnits {
 	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world); the whole path when none. */
 	private List<Location> behindOtherCars(Unit u, List<Location> path) {
 		int cut = path.size();
+		CarTrail trail = trails.get(u.targetId);
+		CarTrail.Point head = trail == null ? null : trail.head();
 		for (Unit o : unitsOf(u.targetId)) {
-			if (o == u || o.waiting || !o.car.isValid() || o.cursor <= u.cursor) {
+			if (o == u || o.waiting || !o.car.isValid() || o.cursor < u.cursor) {
 				continue;
 			}
 			Location oAt = o.car.getLocation();
 			if (oAt.getWorld() == null) {
+				continue;
+			}
+			// Equal cursors: only the car strictly nearer the trail head is "ahead" (T-1127).
+			if (o.cursor == u.cursor && (head == null || !oAt.getWorld().equals(head.at().getWorld())
+			                             || gap(oAt, head.at()) >= gap(u.car.getLocation(), head.at()))) {
 				continue;
 			}
 			for (int i = 0; i < cut; i++) {
@@ -355,6 +364,10 @@ public class PoliceCarUnits {
 		for (Unit o : unitsOf(target.getUniqueId())) {
 			Location oAt = o.car.isValid() ? o.car.getLocation() : null;
 			if (oAt != null && oAt.getWorld() != null && oAt.getWorld().equals(spot.getWorld()) && gap(oAt, spot) < FOLLOW_GAP) {
+				return;
+			}
+			if (oAt != null && !o.waiting && p.time() >= o.cursor && oAt.getWorld() != null && oAt.getWorld().equals(spot.getWorld())
+			    && gap(oAt, spot) < SPAWN_CLEAR) {
 				return;
 			}
 		}
