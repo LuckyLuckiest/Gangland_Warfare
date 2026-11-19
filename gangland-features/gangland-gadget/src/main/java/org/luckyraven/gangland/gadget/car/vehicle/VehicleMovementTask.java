@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.gadget.car.vehicle;
 
+import lombok.CustomLog;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -27,7 +28,13 @@ import java.util.List;
  * main thread. W speeds up forward, S brakes then reverses, A/D steer, W+S triggers a burnout spin. Fuel is consumed
  * each tick if fuel is enabled.
  */
+@CustomLog
 public class VehicleMovementTask extends BukkitRunnable {
+
+	/**
+	 * Ticks between two debug samples of an NPC-driven car.
+	 */
+	private static final int NPC_DEBUG_INTERVAL = 20;
 
 	/**
 	 * A path point this close to the car (horizontally, in blocks) counts as reached.
@@ -54,6 +61,11 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private float   cornerLatchYaw;
 	private double  cornerLatchBearing = Double.NaN;
 	private double  sharpLegBearing    = Double.NaN;
+
+	// NPC debug sampling (t1127): the position at the end of the previous tick and of the previous sample
+	private int      npcDebugTicks;
+	private Location npcDebugLastTick;
+	private Location npcDebugLastSample;
 
 	public VehicleMovementTask(VehicleSession session, CarService carService, GadgetPhysicsConfig physicsConfig) {
 		this.session       = session;
@@ -411,7 +423,36 @@ public class VehicleMovementTask extends BukkitRunnable {
 			session.setLastKnownLocation(live.clone());
 		}
 
+		if (session.isNpcDriven()) debugNpcTick(entity, applied);
+
 		session.updateDisplays(buildFuelDisplay(car));
+	}
+
+	/**
+	 * Debug only, NPC-driven cars only: every {@link #NPC_DEBUG_INTERVAL} ticks logs the applied speed against the
+	 * horizontal distance the car moved since the previous tick and since the previous sample (blocks per tick, so a
+	 * healthy 0.8 b/t car shows about 0.8 for both), plus whether it stands on the ground. A one-tick step far below the
+	 * applied speed while the window average holds up means the position syncs come at an uneven rhythm.
+	 */
+	private void debugNpcTick(VehicleEntity entity, double applied) {
+		if (!log.isDebugEnabled()) return;
+
+		Location now = entity.getLocation();
+		if (now == null || now.getWorld() == null) return;
+
+		if (++npcDebugTicks % NPC_DEBUG_INTERVAL == 0) {
+			double lastTick = npcDebugLastTick != null && npcDebugLastTick.getWorld() == now.getWorld()
+			                  ? horizontalDistance(npcDebugLastTick, now) : Double.NaN;
+			double window   = npcDebugLastSample != null && npcDebugLastSample.getWorld() == now.getWorld()
+			                  ? horizontalDistance(npcDebugLastSample, now) / NPC_DEBUG_INTERVAL : Double.NaN;
+			boolean ground  = entity.getBukkitEntity() != null && entity.getBukkitEntity().isOnGround();
+
+			log.debug("NPC_CAR_TICK car={} applied={} stepSinceLastTick={} stepAvgPerTick={} onGround={}",
+			          entity.getEntityUUID(), applied, lastTick, window, ground);
+			npcDebugLastSample = now.clone();
+		}
+
+		npcDebugLastTick = now.clone();
 	}
 
 	/**
