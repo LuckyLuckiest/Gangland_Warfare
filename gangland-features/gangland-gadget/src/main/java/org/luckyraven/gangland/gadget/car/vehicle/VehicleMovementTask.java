@@ -54,6 +54,16 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 */
 	private static final double CORNER_LEAD = 0.6;
 
+	/**
+	 * Blocks of path ahead that must run straight (within {@link #STRAIGHT_TOLERANCE}) for the car to count as lined up.
+	 */
+	private static final double CORNER_SPAN = 6.0;
+
+	/**
+	 * Largest bearing difference in degrees at which a leg still counts as straight on.
+	 */
+	private static final double STRAIGHT_TOLERANCE = 10.0;
+
 	private final VehicleSession      session;
 	private final CarService          carService;
 	private final GadgetPhysicsConfig physicsConfig;
@@ -67,6 +77,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 	// the NPC corner cap, held from the first governing tick until the heading has turned Npc_Corner_Angle
 	private boolean cornerLatched;
 	private float   cornerLatchYaw;
+	// the heading while the road ahead was last straight on: the corner is measured against it, not the turning heading
+	private float   approachYaw;
 	private double  cornerLatchBearing = Double.NaN;
 	private double  sharpLegBearing    = Double.NaN;
 	private Location sharpLegVertex;
@@ -83,6 +95,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 		this.physicsConfig = physicsConfig;
 		this.currentSpeed  = 0;
 		this.currentYaw    = seat().getLocation().getYaw();
+		this.approachYaw   = currentYaw;
 	}
 
 	@Override
@@ -110,6 +123,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 				forward  = steerToward(entity.getLocation(), goal);
 				backward = false;
 				if (forward) {
+					if (!cornerLatched && legsStraight(entity.getLocation(), currentYaw)) approachYaw = currentYaw;
 					cornerCap = governingCornerSpeed(entity.getLocation(), car);
 					if (!Double.isNaN(cornerCap) && currentSpeed > cornerCap) {
 						forward  = false;
@@ -294,11 +308,16 @@ public class VehicleMovementTask extends BukkitRunnable {
 				unlatchCorner();
 				return Double.NaN;
 			}
-			if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()) return configured;
+			// released only once turned the full angle AND lined up with the road ahead
+			if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()
+			    || !legsStraight(at, currentYaw)) {
+				return configured;
+			}
 			unlatchCorner();
+			approachYaw = currentYaw;
 		}
 
-		double distance = cornerDistance(at, currentYaw);
+		double distance = cornerDistance(at, approachYaw);
 		if (Double.isNaN(distance)) {
 			cornerLatchBearing = Double.NaN;
 			return Double.NaN;
@@ -321,7 +340,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 	private double latchCorner(double configured) {
 		cornerLatched      = true;
-		cornerLatchYaw     = currentYaw;
+		cornerLatchYaw     = approachYaw;
 		cornerLatchBearing = sharpLegBearing;
 		cornerLatchPoint   = sharpLegVertex;
 		return configured;
@@ -353,6 +372,30 @@ public class VehicleMovementTask extends BukkitRunnable {
 		}
 
 		return horizontalDistance(path.get(path.size() - 1), cornerLatchPoint) < horizontalDistance(at, cornerLatchPoint);
+	}
+
+	/**
+	 * True when every leg that starts within {@link #CORNER_SPAN} of {@code at} along the path bears within
+	 * {@link #STRAIGHT_TOLERANCE} of {@code yaw}.
+	 */
+	private boolean legsStraight(Location at, double yaw) {
+		double   distance = 0.0;
+		Location from     = at;
+		for (Location to : session.getSteerPath()) {
+			if (distance >= CORNER_SPAN) break;
+
+			double dx  = to.getX() - from.getX();
+			double dz  = to.getZ() - from.getZ();
+			double len = Math.hypot(dx, dz);
+			if (len > 1e-6) {
+				double bearing = Math.toDegrees(Math.atan2(-dx, dz));
+				if (Math.abs(wrapDegrees(bearing - yaw)) > STRAIGHT_TOLERANCE) return false;
+			}
+			distance += len;
+			from = to;
+		}
+
+		return true;
 	}
 
 	private static double wrapDegrees(double degrees) {
