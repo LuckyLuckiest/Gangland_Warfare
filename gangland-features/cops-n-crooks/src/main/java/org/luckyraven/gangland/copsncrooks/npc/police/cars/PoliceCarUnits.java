@@ -67,6 +67,8 @@ public class PoliceCarUnits {
 	private static final long   STALL_MS             = 5000L;
 	/** A walking-back cop this close (blocks) to his standing car gets back in. */
 	private static final double SEAT_REACH           = 3.0;
+	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it, and no car is spawned this close to a live one (T-1127). */
+	private static final double FOLLOW_GAP           = 6.0;
 
 	private final JavaPlugin                      plugin;
 	private final Supplier<CopConfigProvider>     provider;
@@ -212,6 +214,7 @@ public class PoliceCarUnits {
 			}
 		}
 		List<Location> path = CarTrail.ahead(raw, carAt);
+		List<Location> steerPath = behindOtherCars(u, path);
 		boolean driving = now - trail.lastAt() <= DRIVING_MS;
 		if ((!driving && (path.isEmpty() || gap(carAt, target.getLocation()) <= provider.get().getPoliceCarSettings()
 		                                                                                .bailDistance()))
@@ -226,8 +229,30 @@ public class PoliceCarUnits {
 			release(u, true, "stalled", api);
 			return;
 		}
-		api.steer(u.car, !path.isEmpty(), path);
+		api.steer(u.car, !steerPath.isEmpty(), steerPath);
 		u.cop.pauseNavigation();
+	}
+
+	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world); the whole path when none. */
+	private List<Location> behindOtherCars(Unit u, List<Location> path) {
+		int cut = path.size();
+		for (Unit o : unitsOf(u.targetId)) {
+			if (o == u || o.waiting || !o.car.isValid() || o.cursor <= u.cursor) {
+				continue;
+			}
+			Location oAt = o.car.getLocation();
+			if (oAt.getWorld() == null) {
+				continue;
+			}
+			for (int i = 0; i < cut; i++) {
+				Location point = path.get(i);
+				if (oAt.getWorld().equals(point.getWorld()) && gap(point, oAt) < FOLLOW_GAP) {
+					cut = i;
+					break;
+				}
+			}
+		}
+		return cut == path.size() ? path : new ArrayList<>(path.subList(0, cut));
 	}
 
 	/** A WAITING cop, still chasing a driver he can see, walks back to his car and gets in again; silent while any condition is missing. */
@@ -325,6 +350,13 @@ public class PoliceCarUnits {
 		List<Location> ahead = trail.path(p.time(), seenUntil, 1);
 		if (ahead.isEmpty()) {
 			return;
+		}
+		Location spot = p.at();
+		for (Unit o : unitsOf(target.getUniqueId())) {
+			Location oAt = o.car.isValid() ? o.car.getLocation() : null;
+			if (oAt != null && oAt.getWorld() != null && oAt.getWorld().equals(spot.getWorld()) && gap(oAt, spot) < FOLLOW_GAP) {
+				return;
+			}
 		}
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
 			LivingEntity body = cop.getEntity();
