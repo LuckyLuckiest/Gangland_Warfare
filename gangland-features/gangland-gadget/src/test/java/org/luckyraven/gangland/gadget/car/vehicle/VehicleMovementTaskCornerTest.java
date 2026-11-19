@@ -825,6 +825,21 @@ class VehicleMovementTaskCornerTest {
 	}
 
 	@Test
+	@DisplayName("T-1137 latch_windowEndsAtTheBend_keepsTheCap: a refreshed steer window that ends short of the bend keeps the cap")
+	void latch_windowEndsAtTheBend_keepsTheCap() {
+		driveUntilCapped(lPath(30));
+
+		// the next consumed window: it ends 6 blocks ahead, short of the vertex (0, 40); the bend is in a later window
+		session.setSteerPath(leg(posX, posZ, 0, posZ + 6.0, 3.0));
+
+		for (int i = 0; i < 5; i++) {
+			task.run();
+			assertTrue(stored(applied.size() - 1) <= CORNER + EPS,
+			           "the cap dropped before the apex, stored speed " + stored(applied.size() - 1) + " at z " + posZ);
+		}
+	}
+
+	@Test
 	@DisplayName("T-1136 m10 latch_debugOff_noNpcCarTickSample: a debug-off NPC session never samples the car")
 	void latch_debugOff_noNpcCarTickSample() {
 		session.setSteerPath(leg(0, 0, 0, 120, 3.0));
