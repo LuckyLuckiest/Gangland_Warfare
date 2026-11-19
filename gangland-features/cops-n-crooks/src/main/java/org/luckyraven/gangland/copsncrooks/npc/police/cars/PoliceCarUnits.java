@@ -238,8 +238,6 @@ public class PoliceCarUnits {
 	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world); the whole path when none. */
 	private List<Location> behindOtherCars(Unit u, List<Location> path) {
 		int cut = path.size();
-		CarTrail trail = trails.get(u.targetId);
-		CarTrail.Point head = trail == null ? null : trail.head();
 		for (Unit o : unitsOf(u.targetId)) {
 			if (o == u || o.waiting || !o.car.isValid() || o.cursor < u.cursor) {
 				continue;
@@ -248,9 +246,8 @@ public class PoliceCarUnits {
 			if (oAt.getWorld() == null) {
 				continue;
 			}
-			// Equal cursors: only the car strictly nearer the trail head is "ahead" (T-1127).
-			if (o.cursor == u.cursor && (head == null || !oAt.getWorld().equals(head.at().getWorld())
-			                             || gap(oAt, head.at()) >= gap(u.car.getLocation(), head.at()))) {
+			// Equal cursors: only the car strictly nearer the head of the path being steered is "ahead" (T-1127, m1).
+			if (o.cursor == u.cursor && (path.isEmpty() || gap(oAt, path.get(0)) >= gap(u.car.getLocation(), path.get(0)))) {
 				continue;
 			}
 			for (int i = 0; i < cut; i++) {
@@ -261,7 +258,28 @@ public class PoliceCarUnits {
 				}
 			}
 		}
+		// A freed (standing, thiefless) car of any chase is an obstacle too (T-1135).
+		for (Location f : freedBlockers()) {
+			for (int i = 0; i < cut; i++) {
+				if (f.getWorld().equals(path.get(i).getWorld()) && gap(path.get(i), f) < FOLLOW_GAP) {
+					cut = i;
+					break;
+				}
+			}
+		}
 		return cut == path.size() ? path : new ArrayList<>(path.subList(0, cut));
+	}
+
+	/** Where each freed car stands that is still an obstacle: valid, in a world, and with no live player in it (checked now, no sweep needed). */
+	private List<Location> freedBlockers() {
+		List<Location> out = new ArrayList<>();
+		for (Freed f : freed) {
+			Location at = f.car().isValid() && thiefOf(f.car()) == null ? f.car().getLocation() : null;
+			if (at != null && at.getWorld() != null) {
+				out.add(at);
+			}
+		}
+		return out;
 	}
 
 	/** A WAITING cop, still chasing a driver he can see, walks back to his car and gets in again; silent while any condition is missing. */
@@ -369,6 +387,17 @@ public class PoliceCarUnits {
 			if (oAt != null && !o.waiting && p.time() >= o.cursor && oAt.getWorld() != null && oAt.getWorld().equals(spot.getWorld())
 			    && gap(oAt, spot) < SPAWN_CLEAR) {
 				return;
+			}
+		}
+		// A freed car blocks the spawn: near the spot or on the stretch of trail ahead of it (T-1135). Not counted in the cap.
+		List<Location> blockers = freedBlockers();
+		if (!blockers.isEmpty()) {
+			List<Location> stretch = trail.path(p.time() - 1, Long.MAX_VALUE, CarTrail.SIZE);
+			for (Location f : blockers) {
+				if (f.getWorld().equals(spot.getWorld()) && (gap(f, spot) < FOLLOW_GAP || stretch.stream()
+				                                                                                  .anyMatch(l -> f.getWorld().equals(l.getWorld()) && gap(l, f) < FOLLOW_GAP))) {
+					return;
+				}
 			}
 		}
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
