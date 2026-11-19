@@ -49,6 +49,12 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private int      movingTicks;
 	private Location lastEventLocation;
 
+	// the NPC corner cap, held from the first governing tick until the heading has turned Npc_Corner_Angle
+	private boolean cornerLatched;
+	private float   cornerLatchYaw;
+	private double  cornerLatchBearing = Double.NaN;
+	private double  sharpLegBearing    = Double.NaN;
+
 	public VehicleMovementTask(VehicleSession session, CarService carService, GadgetPhysicsConfig physicsConfig) {
 		this.session       = session;
 		this.carService    = carService;
@@ -248,17 +254,49 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
-		if (configured <= 0 || configured >= car.getMaxSpeed()) return Double.NaN;
+		if (configured <= 0 || configured >= car.getMaxSpeed() || session.getSteerPath().size() < 2) {
+			unlatchCorner();
+			return Double.NaN;
+		}
+
+		// a rounded trail has no single sharp leg: hold the cap until the heading has really turned
+		if (cornerLatched) {
+			if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()) return configured;
+			cornerLatched = false;
+		}
 
 		double distance = cornerDistance(at);
 		if (Double.isNaN(distance)) return Double.NaN;
-		if (distance <= PATH_ARRIVE + STOP_MARGIN) return configured;
+		// the leftover of a bend already turned is not a new corner
+		if (!Double.isNaN(cornerLatchBearing)
+		    && Math.abs(wrapDegrees(sharpLegBearing - cornerLatchBearing)) <= physicsConfig.getNpcCornerAngle()) {
+			return Double.NaN;
+		}
+		if (distance <= PATH_ARRIVE + STOP_MARGIN) return latchCorner(configured);
 
 		double next = Math.min(car.getMaxSpeed(), currentSpeed + car.getAcceleration());
 		if (currentSpeed > configured
-		    && distance - appliedSpeed(next) - slowDistance(next, configured, car) < STOP_MARGIN) return configured;
+		    && distance - appliedSpeed(next) - slowDistance(next, configured, car) < STOP_MARGIN) {
+			return latchCorner(configured);
+		}
 
 		return Double.NaN;
+	}
+
+	private double latchCorner(double configured) {
+		cornerLatched      = true;
+		cornerLatchYaw     = currentYaw;
+		cornerLatchBearing = sharpLegBearing;
+		return configured;
+	}
+
+	private void unlatchCorner() {
+		cornerLatched      = false;
+		cornerLatchBearing = Double.NaN;
+	}
+
+	private static double wrapDegrees(double degrees) {
+		return ((degrees % 360.0) + 540.0) % 360.0 - 180.0;
 	}
 
 	/**
@@ -279,8 +317,10 @@ public class VehicleMovementTask extends BukkitRunnable {
 			double dz = to.getZ() - from.getZ();
 			if (Math.hypot(dx, dz) > 1e-6) {
 				double bearing = Math.toDegrees(Math.atan2(-dx, dz));
-				double delta   = ((bearing - currentYaw) % 360.0 + 540.0) % 360.0 - 180.0;
-				if (Math.abs(delta) > angle) return distance;
+				if (Math.abs(wrapDegrees(bearing - currentYaw)) > angle) {
+					sharpLegBearing = bearing;
+					return distance;
+				}
 			}
 			distance += Math.hypot(dx, dz);
 			from = to;
