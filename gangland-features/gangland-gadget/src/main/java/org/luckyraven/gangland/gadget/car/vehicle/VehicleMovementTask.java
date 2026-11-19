@@ -46,6 +46,14 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 */
 	public static final double STOP_MARGIN = 1.5;
 
+	/**
+	 * Extra blocks the corner lookahead brakes ahead of {@link #STOP_MARGIN}. The latch is decided on a tick boundary, so it
+	 * can fall up to one tick (0.8 blocks) after the exact point; the cap must still hold when the car comes within
+	 * {@link #PATH_ARRIVE} of the vertex and turns in, which the plain margin only managed when the tick landed early.
+	 * ponytail: a fixed lead, scale it with the tick travel if a faster car turns in over the cap.
+	 */
+	private static final double CORNER_LEAD = 0.6;
+
 	private final VehicleSession      session;
 	private final CarService          carService;
 	private final GadgetPhysicsConfig physicsConfig;
@@ -304,7 +312,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 		double next = Math.min(car.getMaxSpeed(), currentSpeed + car.getAcceleration());
 		if (currentSpeed > configured
-		    && distance - appliedSpeed(next) - slowDistance(next, configured, car) < STOP_MARGIN) {
+		    && distance - appliedSpeed(next) - slowDistance(next, configured, car) < STOP_MARGIN + CORNER_LEAD) {
 			return latchCorner(configured);
 		}
 
