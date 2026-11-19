@@ -92,6 +92,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 		if (session.isNpcDriven()) {
 			// the path, not the keys, is the input: no goal or no pedal brakes, a goal over 90 deg off coasts
 			Location goal = dropReachedPoints(entity.getLocation());
+			if (goal == null) unlatchCorner();
 			if (goal == null || !forward || pedalLeavesNoRoom(entity.getLocation(), car)) {
 				forward  = false;
 				backward = currentSpeed > 0;
@@ -273,12 +274,20 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 		// a rounded trail has no single sharp leg: hold the cap until the heading has really turned
 		if (cornerLatched) {
+			// the corner left the path (re-planned or reached): nothing is left to hold the cap for
+			if (Double.isNaN(cornerDistance(at, cornerLatchYaw))) {
+				unlatchCorner();
+				return Double.NaN;
+			}
 			if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()) return configured;
 			cornerLatched = false;
 		}
 
-		double distance = cornerDistance(at);
-		if (Double.isNaN(distance)) return Double.NaN;
+		double distance = cornerDistance(at, currentYaw);
+		if (Double.isNaN(distance)) {
+			cornerLatchBearing = Double.NaN;
+			return Double.NaN;
+		}
 		// the leftover of a bend already turned is not a new corner
 		if (!Double.isNaN(cornerLatchBearing)
 		    && Math.abs(wrapDegrees(sharpLegBearing - cornerLatchBearing)) <= physicsConfig.getNpcCornerAngle()) {
@@ -317,7 +326,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 *
 	 * @return that distance, or {@code NaN} when the path has fewer than two points or no leg is that sharp
 	 */
-	private double cornerDistance(Location at) {
+	private double cornerDistance(Location at, double referenceYaw) {
 		List<Location> path = session.getSteerPath();
 		if (path.size() < 2) return Double.NaN;
 
@@ -329,7 +338,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 			double dz = to.getZ() - from.getZ();
 			if (Math.hypot(dx, dz) > 1e-6) {
 				double bearing = Math.toDegrees(Math.atan2(-dx, dz));
-				if (Math.abs(wrapDegrees(bearing - currentYaw)) > angle) {
+				if (Math.abs(wrapDegrees(bearing - referenceYaw)) > angle) {
 					sharpLegBearing = bearing;
 					return distance;
 				}
