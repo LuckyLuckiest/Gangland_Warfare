@@ -245,7 +245,11 @@ public class PoliceCarUnits {
 			return;
 		}
 		u.cop.navigateTo(carAt);
-		if (gap(body.getLocation(), carAt) <= SEAT_REACH && api.seat(u.car, body)) {
+		if (gap(body.getLocation(), carAt) <= SEAT_REACH) {
+			u.cop.stopNavigation();
+			if (!api.seat(u.car, body)) {
+				return;
+			}
 			u.cop.setMounted(true);
 			u.waiting = false;
 			u.cursor  = trail.nearest(carAt);
@@ -349,6 +353,7 @@ public class PoliceCarUnits {
 		}
 		Entity car = made.get();
 		body.teleport(car.getLocation());
+		cop.stopNavigation();
 		if (!api.seat(car, body)) {
 			api.remove(car);
 			return;
