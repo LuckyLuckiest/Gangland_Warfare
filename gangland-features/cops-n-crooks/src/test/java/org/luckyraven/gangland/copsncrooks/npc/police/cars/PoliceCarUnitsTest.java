@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -297,6 +298,7 @@ class PoliceCarUnitsTest {
 		fx.tick();
 		assertEquals(2, fx.carsMade.size());
 		fx.cop(12, CopState.PURSUING);
+		fx.carTo(fx.car(), -30);
 		fx.tick();
 		verify(fx.cars, times(2)).spawn(anyString(), any(Location.class), any(UUID.class));
 
@@ -902,7 +904,7 @@ class PoliceCarUnitsTest {
 	void endAll_keepsTask() {
 		fx.cop(11, CopState.PURSUING);
 		Entity first = fx.convert();
-		fx.carTo(first, 10);
+		fx.carTo(first, 2);
 		fx.tick();
 		Entity second = fx.car();
 		fx.setState(fx.rider(), CopState.CUFFING);
@@ -925,6 +927,9 @@ class PoliceCarUnitsTest {
 		fx.tick();
 		Entity third = fx.car();
 		verify(fx.cars, times(3)).spawn(anyString(), any(Location.class), any(UUID.class));
+		assertNotSame(first, second);
+		assertNotSame(second, third);
+		assertNotSame(first, third);
 		fx.currentGroup.set(null);
 		fx.sweepTask().run();
 		verify(fx.cars).remove(third);

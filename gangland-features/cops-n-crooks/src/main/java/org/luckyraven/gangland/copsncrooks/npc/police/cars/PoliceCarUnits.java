@@ -34,8 +34,8 @@ import java.util.function.ToIntFunction;
 
 /**
  * Police cars (0.23.1, DESIGN-police-cars section 4), shaped like {@code MountedUnits}: a pursuing cop who sees a
- * wanted player driving a gadget car is put in a police car that follows the suspect's tyre trail. TDD skeleton:
- * every behaviour throws until the green chunks land. The ONLY constructor is public (the T-1055 lesson).
+ * wanted player driving a gadget car is put in a police car that follows the suspect's tyre trail. Every behaviour is
+ * implemented. The ONLY constructor is public (the T-1055 lesson).
  *
  * @since 0.23.1
  */

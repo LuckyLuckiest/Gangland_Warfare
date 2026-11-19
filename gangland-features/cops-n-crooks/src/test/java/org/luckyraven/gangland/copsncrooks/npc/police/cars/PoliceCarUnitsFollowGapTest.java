@@ -86,6 +86,7 @@ class PoliceCarUnitsFollowGapTest {
 			assertTrue(gap(l, ahead) >= FOLLOW_GAP - 1e-9, "path point x=" + l.getX() + " is within 6 of the car ahead");
 		}
 		assertTrue(lastX(path) <= 33.0 + 1e-9);
+		assertEquals(33.0, lastX(path), 1e-9, "the 33 point is the last one 6 blocks short of the car at 39");
 	}
 
 	@Test
@@ -182,5 +183,15 @@ class PoliceCarUnitsFollowGapTest {
 		fx.carTo(a, 20);
 		fx.tick();
 		assertEquals(1, fx.spawnCalls.size());
+	}
+
+	@Test
+	@DisplayName("spawn_sevenBehindDrivenCar_allowed: a driven car 7 blocks ahead of the spawn spot (the spot is behind it) does not block the conversion; only the 6-block gap applies")
+	void spawn_sevenBehindDrivenCar_allowed() {
+		fx.cop(11, CopState.PURSUING);
+		Entity a = fx.convert();
+		fx.carTo(a, 34);
+		fx.tick();
+		assertEquals(2, fx.spawnCalls.size());
 	}
 }
