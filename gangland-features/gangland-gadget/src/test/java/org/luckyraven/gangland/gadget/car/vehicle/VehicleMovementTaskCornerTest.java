@@ -652,4 +652,88 @@ class VehicleMovementTaskCornerTest {
 		}
 		assertTrue(worst <= ROAD_HALF, "and the corner was taken on the road, largest distance from the centre line " + worst);
 	}
+
+	// ------------------------------------------------------------------ PCAR-12: the rounded (arc) trail
+
+	/**
+	 * Straight along +Z for {@code first} blocks, then a quarter circle of {@code radius} blocks turning towards +X (path
+	 * points about {@code step} blocks apart, the way a rounded Runner trail is laid), then {@code second} blocks along +X.
+	 */
+	private List<Location> arcPath(double first, double radius, double second, double step) {
+		List<Location> path = new ArrayList<>(leg(0, 0, 0, first, 3.0));
+		int            n    = (int) Math.ceil(radius * Math.PI / 2.0 / step);
+		for (int i = 1; i <= n; i++) {
+			double theta = Math.PI / 2.0 * i / n;
+			path.add(at(radius - radius * Math.cos(theta), first + radius * Math.sin(theta)));
+		}
+		path.addAll(leg(radius, first + radius, radius + second, first + radius, 3.0));
+		return path;
+	}
+
+	private static double arcOffRoad(double x, double z, double first, double radius, double second) {
+		double arc = Math.abs(Math.hypot(x - radius, z - first) - radius);
+		boolean onArc = x <= radius && z >= first;
+		return Math.min(Math.min(segmentDistance(x, z, 0, 0, 0, first),
+		                         segmentDistance(x, z, radius, first + radius, radius + second, first + radius)),
+		                onArc ? arc : Double.MAX_VALUE);
+	}
+
+	@Test
+	@DisplayName("PCAR-12 arc_capHoldsUntilHeadingTurned: radius-7 trail, speed stays at the cap from the bend until the heading is 40 degrees round")
+	void arc_capHoldsUntilHeadingTurned() {
+		List<Tick> ticks = drive(arcPath(40, 7, 30, 2.0));
+
+		boolean braking = false;
+		for (Tick tick : ticks) {
+			if (tick.braked()) {
+				braking = true;
+			}
+			// from the first braking tick until the heading is 40 degrees round the car never speeds up past the cap
+			if (braking && tick.yawAfter > -40.0f) {
+				assertTrue(tick.storedAfter <= Math.max(CORNER + EPS, tick.storedBefore) + EPS,
+				           "sped up to " + tick.storedAfter + " from " + tick.storedBefore + " at z " + tick.zBefore
+				           + " yaw " + tick.yawAfter);
+			}
+			// and by 30 degrees round it is at the cap, not on its way back to 0.8
+			if (braking && tick.yawAfter < -30.0f && tick.yawAfter > -40.0f) {
+				assertTrue(tick.storedAfter <= CORNER + BRAKE + 1e-6,
+				           "speed " + tick.storedAfter + " at yaw " + tick.yawAfter);
+			}
+		}
+		assertTrue(braking, "the car braked for the bend");
+	}
+
+	@Test
+	@DisplayName("PCAR-12 arc_staysWithinRoad: radius-7 trail, the car stays within 3.5 blocks of the centre line")
+	void arc_staysWithinRoad() {
+		List<Tick> ticks = drive(arcPath(40, 7, 30, 2.0));
+
+		double worst = 0.0;
+		for (Tick tick : ticks) {
+			worst = Math.max(worst, arcOffRoad(tick.x, tick.z, 40, 7, 30));
+		}
+
+		assertTrue(worst <= ROAD_HALF, "largest distance from the centre line " + worst);
+	}
+
+	@Test
+	@DisplayName("PCAR-12 arc_speedsUpAfterTheBend: guard, once round the arc the car is back above 0.7 on the straight and is not re-capped for ever")
+	void arc_speedsUpAfterTheBend() {
+		List<Tick> ticks = drive(arcPath(40, 7, 30, 2.0));
+
+		int bendDone = -1;
+		for (int i = 0; i < ticks.size(); i++) {
+			if (ticks.get(i).yawAfter <= -89.0f) {
+				bendDone = i;
+				break;
+			}
+		}
+		assertTrue(bendDone >= 0, "the car turned the bend");
+
+		double best = 0.0;
+		for (int i = bendDone; i < Math.min(ticks.size(), bendDone + 60); i++) {
+			best = Math.max(best, ticks.get(i).storedAfter);
+		}
+		assertTrue(best > 0.7, "best speed in the 60 ticks after the bend " + best);
+	}
 }
