@@ -737,6 +737,214 @@ class VehicleMovementTaskCornerTest {
 		assertTrue(best > 0.7, "best speed in the 60 ticks after the bend " + best);
 	}
 
+	// ------------------------------------------------------------------ T-1141: the recorded r9 trails
+
+	/**
+	 * Leg bearings (degrees from the first road, towards the second) of the rounded suspect trails the r9 acceptance
+	 * recorded round a 90 degree road corner: 3-block legs turning 10 to 30 degrees each (CarTrail.STEP).
+	 */
+	private static final double[][] R9_TRAILS = {
+			{-7, 23, 43, 53, 69, 86}, {-1, 14, 36, 48, 65, 83}, {-2, 32, 40, 53, 75, 95}
+	};
+	private static final double[]   R9_KNOBS  = {0.5, 0.3};
+
+	private double r9Vertex(double first, double[] bearings) {
+		double z = first;
+		for (double bearing : bearings) {
+			z += 3.0 * Math.cos(Math.toRadians(bearing));
+		}
+		return z;
+	}
+
+	/**
+	 * The trail: a straight of {@code first} blocks along +Z, one 3-block leg per bearing, then 60 blocks along +X. The
+	 * road is the L through (0, 0), the vertex (0, r9Vertex) and on along +X.
+	 */
+	private List<Location> r9Trail(double first, double[] bearings) {
+		List<Location> path = new ArrayList<>(leg(0, 0, 0, first, 3.0));
+		double         x    = 0.0;
+		double         z    = first;
+		for (double bearing : bearings) {
+			x += 3.0 * Math.sin(Math.toRadians(bearing));
+			z += 3.0 * Math.cos(Math.toRadians(bearing));
+			path.add(at(x, z));
+		}
+		path.addAll(leg(x, z, x + 60.0, z, 3.0));
+		return path;
+	}
+
+	/**
+	 * The window PoliceCarUnits feeds: the 16 points from the one nearest the car.
+	 */
+	private List<Location> r9Window(List<Location> full) {
+		int    nearest = 0;
+		double best    = Double.MAX_VALUE;
+		for (int i = 0; i < full.size(); i++) {
+			double distance = Math.hypot(full.get(i).getX() - posX, full.get(i).getZ() - posZ);
+			if (distance < best) {
+				best    = distance;
+				nearest = i;
+			}
+		}
+		return new ArrayList<>(full.subList(nearest, Math.min(full.size(), nearest + 16)));
+	}
+
+	/**
+	 * Drives the trail with the steer window renewed every 20 ticks until the car is at rest again.
+	 */
+	private List<Tick> driveFed(List<Location> full) {
+		List<Tick> ticks = new ArrayList<>();
+		for (int i = 0; i < MAX_TICKS; i++) {
+			if (i % 20 == 0) {
+				session.setSteerPath(r9Window(full));
+			}
+			double xBefore      = posX;
+			double zBefore      = posZ;
+			double storedBefore = applied.isEmpty() ? 0.0 : stored(applied.size() - 1);
+			task.run();
+			double storedAfter = stored(applied.size() - 1);
+			ticks.add(new Tick(xBefore, zBefore, posX, posZ, storedBefore, storedAfter, yaws.get(yaws.size() - 1)));
+			if (i > 0 && storedAfter <= 0.0) {
+				break;
+			}
+		}
+		return ticks;
+	}
+
+	@Test
+	@DisplayName("T-1141 r9Trails_capHeldAtTheApex: every recorded rounded trail, knobs 0.5 and 0.3, 10 phases: at the cap at the closest approach to the vertex")
+	void r9Trails_capHeldAtTheApex() {
+		List<String> failures = new ArrayList<>();
+		for (double knob : R9_KNOBS) {
+			for (double[] bearings : R9_TRAILS) {
+				for (int p = 0; p < 10; p++) {
+					double phase  = 0.3 * p;
+					double vertex = r9Vertex(60.0 + phase, bearings);
+					cornerSpeed = knob;
+					start(MAX, 1.0);
+					List<Tick> ticks = driveFed(r9Trail(60.0 + phase, bearings));
+
+					double closest = Double.MAX_VALUE;
+					double apex    = Double.NaN;
+					for (Tick tick : ticks) {
+						double distance = Math.hypot(tick.x, tick.z - vertex);
+						if (distance < closest) {
+							closest = distance;
+							apex    = tick.storedAfter;
+						}
+					}
+					if (!(apex <= knob + 0.03)) {
+						failures.add("knob " + knob + " trail " + bearings[0] + "/" + bearings[5] + " phase " + phase
+						             + " apex speed " + apex);
+					}
+				}
+			}
+		}
+		assertTrue(failures.isEmpty(), failures.size() + " of 60 runs above the cap at the apex: " + failures);
+	}
+
+	@Test
+	@DisplayName("T-1141 r9Trails_staysWithinRoad: every recorded rounded trail, knobs 0.5 and 0.3, 10 phases: within 3.5 blocks of the road")
+	void r9Trails_staysWithinRoad() {
+		List<String> failures = new ArrayList<>();
+		for (double knob : R9_KNOBS) {
+			for (double[] bearings : R9_TRAILS) {
+				for (int p = 0; p < 10; p++) {
+					double phase  = 0.3 * p;
+					double vertex = r9Vertex(60.0 + phase, bearings);
+					cornerSpeed = knob;
+					start(MAX, 1.0);
+					List<Tick> ticks = driveFed(r9Trail(60.0 + phase, bearings));
+
+					double worst = 0.0;
+					for (Tick tick : ticks) {
+						worst = Math.max(worst, Math.min(segmentDistance(tick.x, tick.z, 0, 0, 0, vertex),
+						                                 segmentDistance(tick.x, tick.z, 0, vertex, 80, vertex)));
+					}
+					if (worst > ROAD_HALF) {
+						failures.add("knob " + knob + " trail " + bearings[0] + "/" + bearings[5] + " phase " + phase
+						             + " off the road by " + worst);
+					}
+				}
+			}
+		}
+		assertTrue(failures.isEmpty(), failures.size() + " of 60 runs left the road: " + failures);
+	}
+
+	@Test
+	@DisplayName("T-1141 r9Trails_speedsUpAfterTheBend: guard, the cap is released once the car is round and lined up: above 0.7 within 60 ticks")
+	void r9Trails_speedsUpAfterTheBend() {
+		List<String> failures = new ArrayList<>();
+		for (double knob : R9_KNOBS) {
+			for (double[] bearings : R9_TRAILS) {
+				for (int p = 0; p < 10; p++) {
+					double phase = 0.3 * p;
+					cornerSpeed = knob;
+					start(MAX, 1.0);
+					List<Tick> ticks = driveFed(r9Trail(60.0 + phase, bearings));
+
+					int round = -1;
+					for (int i = 0; i < ticks.size(); i++) {
+						if (ticks.get(i).yawAfter <= -80.0f) {
+							round = i;
+							break;
+						}
+					}
+					double best = 0.0;
+					for (int i = Math.max(round, 0); round >= 0 && i < Math.min(ticks.size(), round + 60); i++) {
+						best = Math.max(best, ticks.get(i).storedAfter);
+					}
+					if (round < 0 || best <= 0.7) {
+						failures.add("knob " + knob + " trail " + bearings[0] + "/" + bearings[5] + " phase " + phase
+						             + " round at tick " + round + " best " + best);
+					}
+				}
+			}
+		}
+		assertTrue(failures.isEmpty(), failures.size() + " of 60 runs stayed capped after the bend: " + failures);
+	}
+
+	@Test
+	@DisplayName("T-1141 r9LaneJog_speedsUpAfterTheJog: guard, a 48.6 degree 3-block jog on a fed window: back above 0.7 within 40 ticks")
+	void r9LaneJog_speedsUpAfterTheJog() {
+		List<String> failures = new ArrayList<>();
+		for (int p = 0; p < 10; p++) {
+			double         first = 60.0 + 0.3 * p;
+			double         jogX  = 3.0 * Math.sin(Math.toRadians(48.6));
+			double         jogZ  = first + 3.0 * Math.cos(Math.toRadians(48.6));
+			List<Location> full  = new ArrayList<>(leg(0, 0, 0, first, 3.0));
+			full.add(at(jogX, jogZ));
+			full.addAll(leg(jogX, jogZ, jogX, jogZ + 120.0, 3.0));
+			start(MAX, 1.0);
+
+			int passed = -1;
+			int i      = 0;
+			for (; i < MAX_TICKS; i++) {
+				if (i % 20 == 0) {
+					session.setSteerPath(r9Window(full));
+				}
+				task.run();
+				if (posZ > jogZ + 2.0) {
+					passed = i;
+					break;
+				}
+			}
+			double best = 0.0;
+			for (int k = 0; passed >= 0 && k < 40; k++) {
+				i++;
+				if (i % 20 == 0) {
+					session.setSteerPath(r9Window(full));
+				}
+				task.run();
+				best = Math.max(best, stored(applied.size() - 1));
+			}
+			if (passed < 0 || best <= 0.7) {
+				failures.add("phase " + 0.3 * p + " passed " + passed + " best " + best);
+			}
+		}
+		assertTrue(failures.isEmpty(), "the car stayed capped after the jog: " + failures);
+	}
+
 	// ------------------------------------------------------------------ T-1136: the latch must let go
 
 	/**
