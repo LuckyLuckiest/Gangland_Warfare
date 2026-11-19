@@ -1473,6 +1473,7 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
 - `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `parked`, `remounted`,
   `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
   [Police cars (0.23.1)](#police-cars-0231) below).
+- `NPC_CAR_TICK car=<id> applied=<n> stepSinceLastTick=<n> stepAvgPerTick=<n> onGround=<bool>`, logged by the gadget car task when gadget `Debug` is on (`VehicleMovementTask.java:450`).
 - `TRANSPORT pickup <player> result=<reached|timeout> after=<ms>`, logged once when the escort's walk to the prisoner ends
   (see [Prisoner transport](#prisoner-transport-copsncrookstransportyml)).
 
@@ -1493,7 +1494,7 @@ need the gadget module; without it the cops chase on foot and the log says so on
 ### Trail
 The police car follows the road you drove, not a straight line: while cops hunt you, each move of your car is recorded as a
 point, and the police car steers along those points. It brakes early when your trail has gone quiet, so it stops short of a parked car instead of ramming
-it. A car faster than 0.8 blocks per tick (16 blocks per second) needs a larger `Bail_Distance`.
+it. A car faster than 0.8 blocks per tick (16 blocks per second) needs a larger `Bail_Distance`. A car steers `FOLLOW_GAP` (6 blocks) short of a driven car ahead in its chase, and no car spawns within 6 blocks of a live police car (T-1127).
 
 Cars use their real `Max_Speed` from 0.23.1 (see [migration-0.23.1.md](../migration-0.23.1.md#2-cars-reach-their-max_speed)).
 
