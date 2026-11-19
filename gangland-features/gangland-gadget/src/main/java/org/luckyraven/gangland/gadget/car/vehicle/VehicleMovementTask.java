@@ -61,6 +61,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private float   cornerLatchYaw;
 	private double  cornerLatchBearing = Double.NaN;
 	private double  sharpLegBearing    = Double.NaN;
+	private Location sharpLegVertex;
+	private Location cornerLatchPoint;
 
 	// NPC debug sampling (t1127): the position at the end of the previous tick and of the previous sample
 	private int      npcDebugTicks;
@@ -267,20 +269,25 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
-		if (configured <= 0 || configured >= car.getMaxSpeed() || session.getSteerPath().size() < 2) {
+		boolean shortPath = session.getSteerPath().size() < 2;
+		if (configured <= 0 || configured >= car.getMaxSpeed() || (shortPath && !cornerLatched)) {
 			unlatchCorner();
 			return Double.NaN;
 		}
 
 		// a rounded trail has no single sharp leg: hold the cap until the heading has really turned
 		if (cornerLatched) {
-			// the corner left the path (re-planned or reached): nothing is left to hold the cap for
+			// a steer window that lacks the bend keeps the cap while the latched corner point is still ahead on the path
 			if (Double.isNaN(cornerDistance(at, cornerLatchYaw))) {
+				if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()
+				    && cornerPointStillAhead(at)) {
+					return configured;
+				}
 				unlatchCorner();
 				return Double.NaN;
 			}
 			if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()) return configured;
-			cornerLatched = false;
+			unlatchCorner();
 		}
 
 		double distance = cornerDistance(at, currentYaw);
@@ -308,12 +315,36 @@ public class VehicleMovementTask extends BukkitRunnable {
 		cornerLatched      = true;
 		cornerLatchYaw     = currentYaw;
 		cornerLatchBearing = sharpLegBearing;
+		cornerLatchPoint   = sharpLegVertex;
 		return configured;
 	}
 
 	private void unlatchCorner() {
 		cornerLatched      = false;
 		cornerLatchBearing = Double.NaN;
+		cornerLatchPoint   = null;
+	}
+
+	/**
+	 * True while the latched corner point is still ahead of the car (not passed) and the steer path either runs through
+	 * it (within {@link #PATH_ARRIVE} of a leg) or still heads toward it.
+	 */
+	private boolean cornerPointStillAhead(Location at) {
+		List<Location> path = session.getSteerPath();
+		if (cornerLatchPoint == null || path.isEmpty()) return false;
+
+		double yaw   = Math.toRadians(cornerLatchYaw);
+		double along = (cornerLatchPoint.getX() - at.getX()) * -Math.sin(yaw)
+		               + (cornerLatchPoint.getZ() - at.getZ()) * Math.cos(yaw);
+		if (along <= 0) return false;
+
+		Location from = at;
+		for (Location to : path) {
+			if (segmentDistance(cornerLatchPoint, from, to) <= PATH_ARRIVE) return true;
+			from = to;
+		}
+
+		return horizontalDistance(path.get(path.size() - 1), cornerLatchPoint) < horizontalDistance(at, cornerLatchPoint);
 	}
 
 	private static double wrapDegrees(double degrees) {
@@ -340,6 +371,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 				double bearing = Math.toDegrees(Math.atan2(-dx, dz));
 				if (Math.abs(wrapDegrees(bearing - referenceYaw)) > angle) {
 					sharpLegBearing = bearing;
+					sharpLegVertex  = from.clone();
 					return distance;
 				}
 			}
@@ -363,6 +395,16 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 		return horizontalDistance(at, path.get(path.size() - 1)) - appliedSpeed(next) - stopDistance(next, car)
 		       < STOP_MARGIN;
+	}
+
+	private static double segmentDistance(Location point, Location a, Location b) {
+		double dx   = b.getX() - a.getX();
+		double dz   = b.getZ() - a.getZ();
+		double len2 = dx * dx + dz * dz;
+		double t    = len2 < 1e-12 ? 0.0 : Math.max(0.0, Math.min(1.0,
+				((point.getX() - a.getX()) * dx + (point.getZ() - a.getZ()) * dz) / len2));
+
+		return Math.hypot(point.getX() - (a.getX() + t * dx), point.getZ() - (a.getZ() + t * dz));
 	}
 
 	private static double horizontalDistance(Location from, Location to) {
