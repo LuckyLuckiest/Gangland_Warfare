@@ -736,4 +736,102 @@ class VehicleMovementTaskCornerTest {
 		}
 		assertTrue(best > 0.7, "best speed in the 60 ticks after the bend " + best);
 	}
+
+	// ------------------------------------------------------------------ T-1136: the latch must let go
+
+	/**
+	 * Runs ticks on the given path until the car is at the corner cap (the latch is set), then returns.
+	 */
+	private void driveUntilCapped(List<Location> path) {
+		session.setSteerPath(path);
+		for (int i = 0; i < MAX_TICKS; i++) {
+			task.run();
+			if (posZ > 20.0 && stored(applied.size() - 1) <= CORNER + EPS) {
+				return;
+			}
+		}
+		throw new AssertionError("the car never reached the corner cap");
+	}
+
+	private double bestSpeedOver(int ticks) {
+		double best = 0.0;
+		for (int i = 0; i < ticks; i++) {
+			task.run();
+			best = Math.max(best, stored(applied.size() - 1));
+		}
+		return best;
+	}
+
+	@Test
+	@DisplayName("T-1136 latch_pathSwapToStraight_speedsUp: the corner leaves the path (a refreshed path): back above 0.7 within 60 ticks")
+	void latch_pathSwapToStraight_speedsUp() {
+		driveUntilCapped(lPath(30));
+
+		session.setSteerPath(leg(posX, posZ, posX, posZ + 120.0, 3.0));
+
+		double best = bestSpeedOver(60);
+		assertTrue(best > 0.7, "the corner is gone from the path but the car stayed capped, best speed " + best);
+	}
+
+	@Test
+	@DisplayName("T-1136 latch_laneJog_speedsUpAfterTheJog: a 47 degree lane jog latches and then the 110-block straight runs at full speed")
+	void latch_laneJog_speedsUpAfterTheJog() {
+		List<Location> path = new ArrayList<>(leg(0, 0, 0, 40, 3.0));
+		path.add(at(-3.2, 43.0));
+		path.addAll(leg(-3.2, 43.0, -3.2, 160.0, 3.0));
+		session.setSteerPath(path);
+
+		int passed = -1;
+		for (int i = 0; i < MAX_TICKS; i++) {
+			task.run();
+			if (posZ > 50.0) {
+				passed = i;
+				break;
+			}
+		}
+		assertTrue(passed >= 0, "the car passed the jog");
+
+		double best = bestSpeedOver(60);
+		assertTrue(best > 0.7, "past the jog the car stayed capped, best speed " + best);
+	}
+
+	@Test
+	@DisplayName("T-1136 latch_forgetsTheBend_laterSharpCornerIsCapped: right turn to east, a gentle left curve back, then a sharp right is capped")
+	void latch_forgetsTheBend_laterSharpCornerIsCapped() {
+		// bearings: north (0), east (-90), curve left to -70 then -50 (20 degrees each: never sharp), then -100 (50 off the
+		// heading -50, so sharp, yet within 45 degrees of the first bend's bearing -90)
+		double[] p3 = {40 + 20 * Math.sin(Math.toRadians(70)), 40 + 20 * Math.cos(Math.toRadians(70))};
+		double[] p4 = {p3[0] + 40 * Math.sin(Math.toRadians(50)), p3[1] + 40 * Math.cos(Math.toRadians(50))};
+		double[] p5 = {p4[0] + 60 * Math.sin(Math.toRadians(100)), p4[1] + 60 * Math.cos(Math.toRadians(100))};
+
+		List<Location> path = new ArrayList<>(leg(0, 0, 0, 40, 3.0));
+		path.addAll(leg(0, 40, 40, 40, 3.0));
+		path.addAll(leg(40, 40, p3[0], p3[1], 3.0));
+		path.addAll(leg(p3[0], p3[1], p4[0], p4[1], 3.0));
+		path.addAll(leg(p4[0], p4[1], p5[0], p5[1], 3.0));
+
+		List<Tick> ticks = drive(path);
+
+		Tick entry = null;
+		for (Tick tick : ticks) {
+			if (Math.hypot(p4[0] - tick.xBefore, p4[1] - tick.zBefore) <= 3.0) {
+				entry = tick;
+				break;
+			}
+		}
+		assertTrue(entry != null, "the car reached the second corner");
+		assertTrue(entry.storedAfter <= CORNER + BRAKE + 1e-6,
+		           "the later sharp corner was taken uncapped at " + entry.storedAfter);
+	}
+
+	@Test
+	@DisplayName("T-1136 m10 latch_debugOff_noNpcCarTickSample: a debug-off NPC session never samples the car")
+	void latch_debugOff_noNpcCarTickSample() {
+		session.setSteerPath(leg(0, 0, 0, 120, 3.0));
+		for (int i = 0; i < 60; i++) {
+			task.run();
+		}
+
+		verify(bukkitEntity, org.mockito.Mockito.never()).isOnGround();
+	}
 }

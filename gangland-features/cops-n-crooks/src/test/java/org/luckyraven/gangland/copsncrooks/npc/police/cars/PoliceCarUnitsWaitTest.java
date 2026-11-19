@@ -368,6 +368,7 @@ class PoliceCarUnitsWaitTest {
 		assertEquals(1, fx.log.state("freed").size());
 		assertTrue(fx.log.state("abandoned").isEmpty());
 
+		fx.carTo(car, -30);
 		fx.tick();
 		verify(fx.cars, times(2)).spawn(anyString(), any(Location.class), any(UUID.class));
 	}
@@ -620,12 +621,15 @@ class PoliceCarUnitsWaitTest {
 		fx.cop(12, CopState.PURSUING);
 		Entity freed = fx.convert();
 		fx.units.onDriverDeath(fx.rider());
+		fx.carTo(freed, -30);
 		fx.tick();
 		Entity parked = fx.car();
 		fx.setState(fx.cops.get(1), CopState.CUFFING);
 		fx.tick();
+		fx.carTo(parked, -30);
 		fx.tick();
 		Entity driven = fx.car();
+		assertEquals(3, new java.util.HashSet<>(List.of(freed, parked, driven)).size(), "three distinct cars");
 		clearInvocations(fx.cars);
 		fx.units.endAll();
 		verify(fx.cars).remove(freed);
@@ -639,13 +643,15 @@ class PoliceCarUnitsWaitTest {
 		fx.settings.set(withCap(2));
 		fx.cop(11, CopState.PURSUING);
 		fx.cop(12, CopState.PURSUING);
-		fx.convert();
+		Entity freed = fx.convert();
 		fx.units.onDriverDeath(fx.rider());
+		fx.carTo(freed, -30);
 		fx.tick();
 		fx.carTo(fx.car(), 2);
 		fx.tick();
 		verify(fx.cars, times(3)).spawn(anyString(), any(Location.class), any(UUID.class));
 		assertEquals(1, fx.log.state("freed").size());
+		fx.carTo(fx.car(), -30);
 		fx.tick();
 		verify(fx.cars, times(3)).spawn(anyString(), any(Location.class), any(UUID.class));
 	}
