@@ -642,6 +642,7 @@ class PoliceCarUnitsWaitTest {
 		fx.convert();
 		fx.units.onDriverDeath(fx.rider());
 		fx.tick();
+		fx.carTo(fx.car(), 10);
 		fx.tick();
 		verify(fx.cars, times(3)).spawn(anyString(), any(Location.class), any(UUID.class));
 		assertEquals(1, fx.log.state("freed").size());
