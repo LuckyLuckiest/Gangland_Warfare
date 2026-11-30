@@ -47,9 +47,9 @@ public class VehicleMovementTask extends BukkitRunnable {
 	public static final double STOP_MARGIN = 1.5;
 
 	/**
-	 * Extra blocks the corner lookahead brakes ahead of {@link #STOP_MARGIN}. The latch is decided on a tick boundary, so it
-	 * can fall up to one tick (0.8 blocks) after the exact point; the cap must still hold when the car comes within
-	 * {@link #PATH_ARRIVE} of the vertex and turns in, which the plain margin only managed when the tick landed early.
+	 * Extra blocks the corner lookahead brakes ahead of {@link #STOP_MARGIN}. The lookahead aims to be down at the cap
+	 * {@link #STOP_MARGIN} (1.5) before the vertex, while the path drops the vertex at {@link #PATH_ARRIVE} (3.0) and the
+	 * car turns in from there; this lead closes part of that gap, so the cap holds when the car turns in.
 	 * ponytail: a fixed lead, scale it with the tick travel if a faster car turns in over the cap.
 	 */
 	private static final double CORNER_LEAD = 0.6;
@@ -74,13 +74,11 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private int      movingTicks;
 	private Location lastEventLocation;
 
-	// the NPC corner cap, held from the first governing tick until the heading has turned Npc_Corner_Angle
+	// the NPC corner cap, latched at the first governing tick and released once the heading has turned Npc_Corner_Angle and lines up with the road
 	private boolean cornerLatched;
 	private float   cornerLatchYaw;
-	// the heading while the road ahead was last straight on: the corner is measured against it, not the turning heading
+	// the heading the next bend is measured from: the approach heading, reset to the current one when the latch is released
 	private float   approachYaw;
-	private double  cornerLatchBearing = Double.NaN;
-	private double  sharpLegBearing    = Double.NaN;
 	private Location sharpLegVertex;
 	private Location cornerLatchPoint;
 
@@ -190,7 +188,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	/**
-	 * Handles the burnout state — W+S held simultaneously. Brakes the car to a stop, lets A/D spin the heading, and
+	 * Handles the burnout state ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â W+S held simultaneously. Brakes the car to a stop, lets A/D spin the heading, and
 	 * emits tire-smoke particles.
 	 */
 	private void tickBurnout(VehicleEntity entity, Car car, boolean left, boolean right) {
@@ -287,7 +285,9 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * The speed cap the NPC car must hold this tick for a sharp bend ahead, or {@code NaN} when none applies. The knobs are
 	 * read live on every call. A cap of 0 or less, or one at or above the car's top speed, never applies. Inside the
 	 * bend's hold zone the cap applies outright; before it, only once one more tick of travel plus the braking distance
-	 * down to the cap would no longer fit in the distance left.
+	 * down to the cap would no longer fit in the distance left. The cap latches at that point, measured from the approach
+	 * heading, and is released once the heading has turned the corner angle and lines up with the road ahead; the next bend
+	 * is then measured from the heading at release.
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
@@ -299,34 +299,24 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 		// a rounded trail has no single sharp leg: hold the cap until the heading has really turned
 		if (cornerLatched) {
-			// a steer window that lacks the bend keeps the cap while the latched corner point is still ahead on the path
+			boolean turned = Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) >= physicsConfig.getNpcCornerAngle();
 			if (Double.isNaN(cornerDistance(at, cornerLatchYaw))) {
-				if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()
-				    && cornerPointStillAhead(at)) {
-					return configured;
-				}
+				// a steer window that lacks the bend keeps the cap while the latched corner point is still ahead on the path
+				if (!turned && cornerPointStillAhead(at)) return configured;
 				unlatchCorner();
-				return Double.NaN;
-			}
-			// released only once turned the full angle AND lined up with the road ahead
-			if (Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) < physicsConfig.getNpcCornerAngle()
-			    || !legsStraight(at, currentYaw)) {
+				if (!turned) return Double.NaN;
+			} else if (!turned || !legsStraight(at, currentYaw)) {
+				// released only once turned the full angle AND lined up with the road ahead
 				return configured;
+			} else {
+				unlatchCorner();
 			}
-			unlatchCorner();
+			// the next bend is measured from the heading the car has now, not the one it approached the last bend with
 			approachYaw = currentYaw;
 		}
 
 		double distance = cornerDistance(at, approachYaw);
-		if (Double.isNaN(distance)) {
-			cornerLatchBearing = Double.NaN;
-			return Double.NaN;
-		}
-		// the leftover of a bend already turned is not a new corner
-		if (!Double.isNaN(cornerLatchBearing)
-		    && Math.abs(wrapDegrees(sharpLegBearing - cornerLatchBearing)) <= physicsConfig.getNpcCornerAngle()) {
-			return Double.NaN;
-		}
+		if (Double.isNaN(distance)) return Double.NaN;
 		if (distance <= PATH_ARRIVE + STOP_MARGIN) return latchCorner(configured);
 
 		double next = Math.min(car.getMaxSpeed(), currentSpeed + car.getAcceleration());
@@ -339,17 +329,15 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	private double latchCorner(double configured) {
-		cornerLatched      = true;
-		cornerLatchYaw     = approachYaw;
-		cornerLatchBearing = sharpLegBearing;
-		cornerLatchPoint   = sharpLegVertex;
+		cornerLatched    = true;
+		cornerLatchYaw   = approachYaw;
+		cornerLatchPoint = sharpLegVertex;
 		return configured;
 	}
 
 	private void unlatchCorner() {
-		cornerLatched      = false;
-		cornerLatchBearing = Double.NaN;
-		cornerLatchPoint   = null;
+		cornerLatched    = false;
+		cornerLatchPoint = null;
 	}
 
 	/**
@@ -403,8 +391,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	/**
-	 * Horizontal distance along the path from {@code at} to the first leg whose bearing differs from the current heading by
-	 * more than the corner angle knob.
+	 * Horizontal distance along the path from {@code at} to the first leg whose bearing differs from the reference heading
+	 * {@code referenceYaw} by more than the corner angle knob. Records that leg's start as {@code sharpLegVertex}.
 	 *
 	 * @return that distance, or {@code NaN} when the path has fewer than two points or no leg is that sharp
 	 */
@@ -421,7 +409,6 @@ public class VehicleMovementTask extends BukkitRunnable {
 			if (Math.hypot(dx, dz) > 1e-6) {
 				double bearing = Math.toDegrees(Math.atan2(-dx, dz));
 				if (Math.abs(wrapDegrees(bearing - referenceYaw)) > angle) {
-					sharpLegBearing = bearing;
 					sharpLegVertex  = from.clone();
 					return distance;
 				}

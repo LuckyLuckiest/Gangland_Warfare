@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
  *
  * <p>Pinned reading of the brief (R0/R3/R4): the slow-down is the stop lane's one-tick lookahead, so a tick brakes
  * for the corner when, after this tick's own move at the speed it would reach, the car could no longer be at the corner
- * speed with {@link VehicleMovementTask#STOP_MARGIN} to spare; the corner speed is never exceeded by a pedal tick.
+ * speed with {@link VehicleMovementTask#STOP_MARGIN} (1.5) plus the corner lead 0.6 (2.1 blocks in all) to spare; the corner speed is never exceeded by a pedal tick.
  */
 @DisplayName("VehicleMovementTask - NPC corner speed cap")
 class VehicleMovementTaskCornerTest {
@@ -443,7 +443,7 @@ class VehicleMovementTaskCornerTest {
 	}
 
 	@Test
-	@DisplayName("brakeNotEarlierThanNeeded: the first braking tick is the first where distance <= slowDistance(next) + 1.5")
+	@DisplayName("brakeNotEarlierThanNeeded: the first braking tick is the first where distance <= slowDistance(next) + 1.5 + CORNER_LEAD 0.6")
 	void brakeNotEarlierThanNeeded() {
 		for (double scale : new double[] {1.0, 2.0}) {
 			start(MAX, scale);
@@ -1004,7 +1004,7 @@ class VehicleMovementTaskCornerTest {
 	}
 
 	@Test
-	@DisplayName("T-1136 latch_forgetsTheBend_laterSharpCornerIsCapped: right turn to east, a gentle left curve back, then a sharp right is capped")
+	@DisplayName("T-1136 latch_forgetsTheBend_laterSharpCornerIsCapped: right turn to east, a gentle left curve back, then a sharp right is capped (measured from approachYaw plus CORNER_LEAD)")
 	void latch_forgetsTheBend_laterSharpCornerIsCapped() {
 		// bearings: north (0), east (-90), curve left to -70 then -50 (20 degrees each: never sharp), then -100 (50 off the
 		// heading -50, so sharp, yet within 45 degrees of the first bend's bearing -90)
