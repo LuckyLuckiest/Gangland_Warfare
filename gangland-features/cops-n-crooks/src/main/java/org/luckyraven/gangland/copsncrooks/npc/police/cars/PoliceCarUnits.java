@@ -67,7 +67,7 @@ public class PoliceCarUnits {
 	private static final long   STALL_MS             = 5000L;
 	/** A walking-back cop this close (blocks) to his standing car gets back in. */
 	private static final double SEAT_REACH           = 3.0;
-	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it, and no car is spawned this close to a live one (T-1127). */
+	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it or to a freed car (cop got out) of any chase, and no car is spawned this close to a live one (T-1127). */
 	private static final double FOLLOW_GAP           = 6.0;
 	/** No car is spawned on a spot ahead of a DRIVEN car of its chase (spot time at or past that car's cursor) closer than this (blocks) to it (T-1127). */
 	private static final double SPAWN_CLEAR          = 24.0;
@@ -235,7 +235,7 @@ public class PoliceCarUnits {
 		u.cop.pauseNavigation();
 	}
 
-	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world); the whole path when none. */
+	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (cop got out) of any chase; the whole path when none. */
 	private List<Location> behindOtherCars(Unit u, List<Location> path) {
 		int cut = path.size();
 		for (Unit o : unitsOf(u.targetId)) {
@@ -391,13 +391,19 @@ public class PoliceCarUnits {
 		}
 		// A freed car blocks the spawn: near the spot or on the stretch of trail ahead of it (T-1135). Not counted in the cap.
 		List<Location> blockers = freedBlockers();
-		if (!blockers.isEmpty()) {
-			List<Location> stretch = trail.path(p.time() - 1, Long.MAX_VALUE, CarTrail.SIZE);
-			for (Location f : blockers) {
-				if (f.getWorld().equals(spot.getWorld()) && (gap(f, spot) < FOLLOW_GAP || stretch.stream()
-				                                                                                  .anyMatch(l -> f.getWorld().equals(l.getWorld()) && gap(l, f) < FOLLOW_GAP))) {
-					return;
-				}
+		List<Location> stretch = null;
+		for (Location f : blockers) {
+			if (!f.getWorld().equals(spot.getWorld())) {
+				continue;
+			}
+			if (gap(f, spot) < FOLLOW_GAP) {
+				return;
+			}
+			if (stretch == null) {
+				stretch = trail.path(p.time() - 1, Long.MAX_VALUE, CarTrail.SIZE);
+			}
+			if (stretch.stream().anyMatch(l -> f.getWorld().equals(l.getWorld()) && gap(l, f) < FOLLOW_GAP)) {
+				return;
 			}
 		}
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
