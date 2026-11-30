@@ -10,7 +10,8 @@
 
 | Version                                 | Status  | Changelog                                                      |
 |-----------------------------------------|---------|----------------------------------------------------------------|
-| [v0.23.0](./v0.23.0/CHANGELOG.md)       | Current | Heavy units: K9 dogs with a handler, a police chopper over the chase, mounted police on horses, horse theft and chopper crimes (needs Keystone 1.17.0, gangland-api 3.0) |
+| [v0.23.1](./v0.23.1/CHANGELOG.md)       | Current | Police cars: cops chase drivers in cars from 2 stars, cars now move at their Max_Speed, the prisoner escort walks to the prisoner first (needs Keystone 1.17.0, gangland-api 3.1) |
+| [v0.23.0](./v0.23.0/CHANGELOG.md)       | Previous | Heavy units: K9 dogs with a handler, a police chopper over the chase, mounted police on horses, horse theft and chopper crimes (needs Keystone 1.17.0, gangland-api 3.0) |
 | [v0.22.0](./v0.22.0/CHANGELOG.md)       | Previous | Record, jail and the road: criminal record and Dead or Alive, wanted posters, NPC bounty hunters and licences, playable jail with quarry and commissary, prisoner transport on foot, gang heat and raids, precinct payroll, phone bounty board, friend bail, roadblocks and spike strips, pursuit breakers, temporary block restore, signs on keystone-sign (needs Keystone 1.17.0, gangland-api 3.0; replace Keystone, the core and every module jar together) |
 | [v0.21.7](./v0.21.7/CHANGELOG.md)       | Previous | Turf garrison: bought guards stand on the turf while its area is loaded, guards answer cops at all times unless on Hold, three guard powerups (Guard Toughness, Bigger Guard Waves, Faster Reinforcements; copy them into turf_powerups.yml), Quartermaster panels get the border, fill and readable lore (needs Keystone 1.15.5, gangland-api 2.7) |
 | [v0.21.6](./v0.21.6/CHANGELOG.md)       | Previous | Disguise difficulty: the cops remember you for 3, 5, 10 or 20 seconds by your stars and the pieces you must change grow with it, a swap in front of a cop no longer works, glass no longer hides you from a cop at the window, cops hold fire on a player they do not recognise, the cops tell you when they lose you, role cops see in the dark again at 4-5 stars (needs Keystone 1.15.5, gangland-api 2.7) |
@@ -83,6 +84,7 @@ In-depth technical documentation for developers working on the codebase.
 | 12 | [Configuration Reference](./developer/configuration.md)     | All YAML files, settings, formulas, defaults                 |
 
 Bartizan integration (what the core gets from the weapons plugin, and what degrades without it) is documented in
+Upgrading to 0.23.1 (police cars and cars at their real `Max_Speed`; gangland-api 3.1, Keystone 1.17.0 unchanged; replace the core jar and every module jar together) is in [`migration-0.23.1.md`](./migration-0.23.1.md).
 Upgrading to 0.23.0 (K9 dogs, the police chopper and mounted police; Keystone 1.17.0 and gangland-api 3.0 are unchanged from 0.22.0) is in [`migration-0.23.0.md`](./migration-0.23.0.md).
 Upgrading to 0.22.0 (replace Keystone 1.17.0, the core jar and every module jar together) is in [`migration-0.22.0.md`](./migration-0.22.0.md).
 [`bartizan-integration.md`](./bartizan-integration.md); server-owner migration notes are in

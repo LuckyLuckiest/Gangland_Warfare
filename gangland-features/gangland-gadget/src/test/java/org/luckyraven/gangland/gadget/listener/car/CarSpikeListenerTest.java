@@ -7,6 +7,7 @@ import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -254,5 +256,37 @@ class CarSpikeListenerTest {
 		AutowireTarget target = CarSpikeListener.class.getAnnotation(AutowireTarget.class);
 		assertNotNull(target);
 		assertEquals(Set.of(CarService.class, TyreMessages.class), Set.of(target.value()));
+	}
+
+	// ------------------------------------------------------------------ NPC driver (lane gadget-npc-drive, R13)
+
+	@Test
+	@DisplayName("npcSpiked_noActionBarNoNpe: a third-party spike on an NPC session limps the car and tells nobody")
+	void npcSpiked_noActionBarNoNpe() {
+		UUID          uuid   = UUID.randomUUID();
+		LivingEntity  body   = mock(LivingEntity.class);
+		when(body.getUniqueId()).thenReturn(UUID.randomUUID());
+		VehicleEntity entity = mock(VehicleEntity.class);
+		when(entity.getEntityUUID()).thenReturn(uuid);
+		Car car = Car.builder()
+		             .carId("police_sports_car")
+		             .displayName("Police Car")
+		             .itemMaterial(Material.MINECART)
+		             .lore(List.of())
+		             .maxSpeed(0.8)
+		             .maxHealth(100.0)
+		             .fuelEnabled(false)
+		             .maxDurability(500)
+		             .build();
+		VehicleSession session = VehicleSession.npcDriven(entity, car, body, UUID.randomUUID(), 500, 0, 0,
+		                                                  ExhaustSide.LEFT);
+		registry.register(session);
+
+		assertDoesNotThrow(() -> listener.onCarSpiked(spike(driver(), vehicle(uuid), 0.5, 50)));
+
+		assertEquals(0.5, session.getSpeedMultiplier(), 1e-9, "the car still limps");
+		assertEquals(450, session.getCurrentDurability());
+		assertTrue(session.isFlat());
+		bar.verifyNoInteractions();
 	}
 }

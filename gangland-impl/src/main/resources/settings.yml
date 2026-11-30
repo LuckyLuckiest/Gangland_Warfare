@@ -37,8 +37,9 @@ Debug:
    # Master toggle. When false the Modules list is ignored.
    Enabled: false
    # Module names to flip to DEBUG level. Exact match (including spaces). Valid values:
-   #   Gangland, Gangland Core, Cops N Crooks,
-   #   Lootchest API, Sign API, Plugin Persistence
+   #   Gangland, Gangland Core, Gangland Item, Cops N Crooks, Gangland Civilians, Gangland Gadgets, Gangland Gangs,
+   #   Gangland Gang Fights, Gangland Health Bars, Gangland Loot Chests, Gangland Mail, Gangland NPC Shops,
+   #   Gangland Turf
    # Leave the list empty to automatically flip every module discovered on the classpath.
    Modules: []
 

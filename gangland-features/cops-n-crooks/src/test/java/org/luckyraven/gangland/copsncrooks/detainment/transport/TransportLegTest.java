@@ -139,4 +139,45 @@ class TransportLegTest {
 
 		assertSame(escortA, late.copOf(dying));
 	}
+
+	// ── 0.23.1 P-TRN-1: the pickup flag ─────────────────────────────────
+
+	@Test
+	@DisplayName("pickup flag: a new leg is not picking up; beginPickup turns it on, endPickup off")
+	void pickupFlag_defaultOff() {
+		assertFalse(leg.isPickingUp());
+
+		leg.beginPickup();
+		assertTrue(leg.isPickingUp());
+
+		leg.endPickup();
+		assertFalse(leg.isPickingUp());
+	}
+
+	@Test
+	@DisplayName("pickup flag: it lives on the leg, so a second leg stays off and the cops are untouched")
+	void pickupFlag_perLeg() {
+		TransportLeg other = new TransportLeg(UUID.randomUUID(), driver, List.of(escortA), mock(Station.class), 9L);
+
+		leg.beginPickup();
+
+		assertTrue(leg.isPickingUp());
+		assertFalse(other.isPickingUp());
+		assertEquals(List.of(driver, escortA, escortB), leg.cops());
+		assertSame(driver, leg.lead());
+	}
+
+	@Test
+	@DisplayName("pickup flag: endPickup without beginPickup is harmless and begin can be repeated")
+	void pickupFlag_idempotent() {
+		leg.endPickup();
+		assertFalse(leg.isPickingUp());
+
+		leg.beginPickup();
+		leg.beginPickup();
+		assertTrue(leg.isPickingUp());
+
+		leg.endPickup();
+		assertFalse(leg.isPickingUp(), "one endPickup closes the phase");
+	}
 }

@@ -302,9 +302,7 @@ public class K9Controller {
 		dog.navigateTo(goal);
 		// the fire count survives the recall, so the RETURN path teleports 2 ticks later; never from TRACK itself
 		if (fired && unit.stuckFires() >= STUCK_FIRES_TELEPORT) {
-			if (unit.stuckLogDue(now)) {
-				log.debug("K9 {} stuck-teleport recall from TRACK fires={}", dog.getNpc().getId(), unit.stuckFires());
-			}
+			log.debug("K9 {} stuck-teleport recall from TRACK fires={}", dog.getNpc().getId(), unit.stuckFires());
 			recall(target, unit, now, dogAt);
 		}
 	}
@@ -328,10 +326,8 @@ public class K9Controller {
 		if (unit.stuckFires() < STUCK_FIRES_TELEPORT || spawns.watched(dogAt) || spawns.watched(handlerAt)) return;
 		LivingEntity body = unit.dog().getEntity();
 		if (body == null) return;
-		if (unit.stuckLogDue(now)) {
-			log.debug("K9 {} stuck-teleport to handler state={} fires={}", unit.dog().getNpc().getId(),
-			          unit.state().name().toLowerCase(Locale.ROOT), unit.stuckFires());
-		}
+		log.debug("K9 {} stuck-teleport to handler state={} fires={}", unit.dog().getNpc().getId(),
+		          unit.state().name().toLowerCase(Locale.ROOT), unit.stuckFires());
 		body.teleport(handlerAt);
 		unit.resetStuckFires();
 	}

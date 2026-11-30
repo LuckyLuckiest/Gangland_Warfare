@@ -1,0 +1,82 @@
+[SIZE=7][B]0.23.1 Changelog - Police cars[/B][/SIZE]
+━━━━━━━━━━━━━━━━━━━━━━━━
+Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/migration-0.23.1.md'][B]migration-0.23.1.md[/B][/URL] before you start the server. It lists the block to paste, the database change (none) and the behaviour that changed. Upgrade from 0.23.0. Police cars are on by default; a server that does not paste the new block gets the built-in defaults. Cars now drive twice as fast as before, so read section 2 of the migration note first.
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Requires[/B][/SIZE]
+[LIST]
+[*][B]Keystone 1.17.0[/B], unchanged from 0.23.0.
+[*][B]gangland-api 3.1[/B] and [ICODE]Host_Api: 3.1[/ICODE] in the gadget and cops-n-crooks modules. A 0.23.0 host refuses those two modules; the other modules stay on [ICODE]Host_Api: 3.0[/ICODE]. Update all the jars together.
+[*][B]The gadget module[/B] is needed for police cars. Without it the cops chase on foot and the log says so once.
+[*][B]Citizens[/B] and [B]Bartizan[/B] as before.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]New[/B][/SIZE]
+[SIZE=5][B]Police cars[/B][/SIZE]
+[LIST]
+[*][B]A police car joins the chase[/B] from wanted level 2, while you drive a gadget car and a cop has just seen you. One cop gets into a car about 32 blocks behind you and follows the road you drove, not a straight line. At most 2 cars run in one chase.
+[*][B]Getting out.[/B] When you stop and get out, the cop stops and gets out within 10 blocks of you or at the end of your trail, and comes at you on foot. His car stays where he left it.
+[*][B]Getting back in.[/B] If you drive off in his sight and his car is within 24 blocks, he walks back, gets in and drives after you in the same car. A cop who is heading home does not walk back.
+[*][B]Sent home.[/B] Clear your wanted level and every police car of that chase vanishes; the cop walks home. A car stuck for 5 seconds with its cop driving is removed, and that cop gets no other car. A wrecked car or one lost with its chunk is removed too.
+[*][B]A dead cop's car[/B] stays, locked. A lockpick hotwires it ([ICODE]Car_Theft[/ICODE], as for any car) and you can drive it off. If nobody takes it within 120 seconds, it is removed.
+[*][B]Cornering.[/B] A police car slows to 6 blocks per second for a bend sharper than 45 degrees. The knobs are [ICODE]Gadgets.Car.Npc_Corner_Speed[/ICODE] and [ICODE]Gadgets.Car.Npc_Corner_Angle[/ICODE] in [ICODE]gadget/gadget_settings.yml[/ICODE].
+[*][B]Never saved.[/B] Police cars are gone after a restart and cannot be picked up.
+[/LIST]
+[SIZE=5][B]Prisoner transport pickup[/B][/SIZE]
+[LIST]
+[*][B]The escort walks to you first.[/B] When you are cuffed and a transport is called, the lead escort walks up to the prisoner instead of the prisoner being brought to an escort up to 48 blocks away. Once he is within the leash distance, the walk to the station goes on exactly as in 0.23.0.
+[*][B]Thirty seconds at most.[/B] If he cannot reach you in 30 seconds, you are brought to him as in 0.23.0. Your gang still gets the alert and can still rescue you while he is on his way.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Changed[/B][/SIZE]
+[LIST]
+[*][B]Cars drive at their [ICODE]Max_Speed[/ICODE].[/B] A car used to move at about half its [ICODE]Max_Speed[/ICODE]. Now it moves at [ICODE]Max_Speed[/ICODE] (times 20 = blocks per second: [ICODE]sports_car[/ICODE] 16, [ICODE]pickup_truck[/ICODE] 10). Every car is about twice as fast as in 0.23.0, accelerates and brakes over twice the distance, and turns on a circle twice as wide.
+[*][B]Keep the old feel.[/B] On an existing server, halve [ICODE]Max_Speed[/ICODE], [ICODE]Acceleration[/ICODE] and [ICODE]Deceleration[/ICODE] of each car in [ICODE]items/cars.yml[/ICODE] ([ICODE]Turn_Speed[/ICODE] stays).
+[*][B]Speeds cops see.[/B] The pull-over [ICODE]Speed_Limit[/ICODE] (12 blocks per second) and roadblocks (over 6) now compare with the real speed.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Config[/B][/SIZE]
+[LIST]
+[*][B][ICODE]Cops.Police_Cars[/ICODE][/B] (new, in [ICODE]copsncrooks/cops.yml[/ICODE]): [ICODE]Enabled[/ICODE], [ICODE]Min_Level[/ICODE], [ICODE]Car_Type[/ICODE], [ICODE]Max_Per_Chase[/ICODE], [ICODE]Bail_Distance[/ICODE], [ICODE]Remount_Radius[/ICODE], [ICODE]Free_Car_Seconds[/ICODE]. Defaults are built in, so pasting is optional.
+[*][B][ICODE]Gadgets.Car.Npc_Corner_Speed[/ICODE][/B] (0.3) and [B][ICODE]Gadgets.Car.Npc_Corner_Angle[/ICODE][/B] (45) in [ICODE]gadget/gadget_settings.yml[/ICODE]. They affect police cars only.
+[*][B][ICODE]items/cars.yml[/ICODE][/B] comments now state the real speeds ([ICODE]Max_Speed[/ICODE] 0.8 = 16 blocks per second). No value changed.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]For module authors[/B][/SIZE]
+[LIST]
+[*][B][ICODE]gangland-api[/ICODE] 3.1[/B] adds [ICODE]org.luckyraven.gangland.vehicle.NpcCars[/ICODE]: [ICODE]spawn[/ICODE], [ICODE]seat[/ICODE], [ICODE]steer[/ICODE], [ICODE]park[/ICODE] and [ICODE]remove[/ICODE]. The gadget module provides it; resolve it per call with [ICODE]container.getAllInstances(NpcCars.class)[/ICODE]. None means no NPC cars. Additive only: nothing in 3.0 changed.
+[*][B][ICODE]VehicleEntity.release[/ICODE][/B] hands a car back to vanilla drag when an NPC stops driving it, so a parked or removed police car does not keep the driven speed.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Debug lines[/B][/SIZE]
+[LIST]
+[*][B][ICODE]POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<state> at=<x>,<y>,<z>[/ICODE][/B], once per change. States: [ICODE]spawned[/ICODE], [ICODE]parked[/ICODE], [ICODE]remounted[/ICODE], [ICODE]stalled[/ICODE], [ICODE]wrecked[/ICODE], [ICODE]abandoned[/ICODE], [ICODE]freed[/ICODE], [ICODE]stolen[/ICODE], [ICODE]expired[/ICODE].
+[*][B][ICODE]TRANSPORT pickup <name> result=<reached|timeout> after=<ms>[/ICODE][/B], once per transport whose escort had to walk to the prisoner.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Fixed[/B][/SIZE]
+[LIST]
+[*][B]T-1033[/B] the prisoner was teleported to a far-away escort on the first tick of a transport. The escort now walks to the prisoner first (30 seconds at most).
+[*][B]T-1059[/B] cars moved at half their [ICODE]Max_Speed[/ICODE] because the server's ground drag halved a minecart's speed off its rails. Cars now move at [ICODE]Max_Speed[/ICODE].
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Known limits[/B][/SIZE]
+[LIST]
+[*][B]A stolen police car comes back.[/B] A police car that a player took and parked is no longer tracked, so it returns with its chunk until the server restarts.
+[*][B]A hotwire stays valid.[/B] A player who hotwired a police car keeps that access until the car is gone.
+[*][B]Nothing persists.[/B] A restart mid-chase leaves no police car.
+[*][B]A wide, gently rounded turn:[/B] a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
+[*][B]A parked police car at the end of your trail:[/B] a second police car that follows your trail to its end can stop against the first car where its cop got out and push it about half a block.
+[*][B]A police car that stopped behind you close to a corner:[/B] when it pulls away it is already pointed into the bend and can take the rest of it faster than the corner speed. It stays on the road.
+[*][B]A bend of almost exactly the corner angle:[/B] after a bend within a fraction of a degree of [ICODE]Npc_Corner_Angle[/ICODE] a police car can stay at the corner speed for 20 to 50 blocks of straight road before it speeds up again.
+[*][B]Stopping just past a very sharp corner:[/B] if you stop 10 to 14 blocks past a corner of about 105 degrees or more, the police car behind you can take the rest of that corner at 10 to 11 blocks per second and run up to 2 blocks off the road before it reaches you.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Docket[/B][/SIZE]
+[LIST]
+[*][B]T-1033[/B] and [B]T-1059[/B] are fixed (see Fixed). Bugs found while building 0.23.1 are in the bug docket with their status.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]API[/B][/SIZE]
+[LIST]
+[*][B][ICODE]gangland-api[/ICODE] 3.1[/B], additive ([ICODE]NpcCars[/ICODE]). Replaces 3.0 as the [ICODE]Host_Api[/ICODE] line of the gadget and cops-n-crooks modules. No command, no permission and no database change.
+[/LIST]

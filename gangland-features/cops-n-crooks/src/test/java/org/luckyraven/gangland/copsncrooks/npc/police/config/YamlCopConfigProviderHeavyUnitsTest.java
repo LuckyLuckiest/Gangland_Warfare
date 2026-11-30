@@ -529,7 +529,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		int radius  = -1;
 		for (int i = 0; i < lines.size(); i++) {
 			if (lines.get(i).startsWith("   Mounted:")) mounted = i;
-			if (lines.get(i).strip().startsWith("Remount_Radius:")) radius = i;
+			if (radius < 0 && lines.get(i).strip().startsWith("Remount_Radius:")) radius = i;
 		}
 		assertTrue(mounted > 0, "cops.yml has a Mounted block");
 		assertTrue(radius > mounted, "Remount_Radius sits inside the Mounted block");

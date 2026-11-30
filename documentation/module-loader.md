@@ -232,7 +232,8 @@ already publishes — `DependencyContainer.registerInstance` walks the type hier
 seam shapes:
 
 - **Contributions** — many providers, core registers no bean of the type, the consumer pulls
-  `container.getAllInstances(<Type>.class)` (`CommandContribution`, `SignTypeContribution`, `SignViewProvider`).
+  `container.getAllInstances(<Type>.class)` (`CommandContribution`, `SignTypeContribution`, `SignViewProvider`,
+  `NpcCars` — offered by the gadget module's `npcCars` bean since api 3.1; its cars are never saved).
 - **Holders** — exactly one core bean with a safe (inert/no-op) default; the module installs one delegate from a
   single `@PostConstruct` via an `install(...)` method (`GanglandMoneyDropClassifier`/`NpcMoneyDropSource`,
   `BankTiers`/`BankTierView`, `WantedKillTrackers`/`WantedKillTracker`).

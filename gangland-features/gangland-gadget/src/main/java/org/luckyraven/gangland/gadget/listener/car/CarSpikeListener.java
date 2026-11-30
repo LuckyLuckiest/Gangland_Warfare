@@ -47,7 +47,9 @@ public class CarSpikeListener implements Listener {
 			session.setFlat(true);
 			CarDamageMath.applyDamage(session.getEntity().getEntityUUID(), session, null, event.getDurabilityCost(),
 			                          carService);
-			ActionBarManager.send(session.getDriver(), messages.tyresShredded());
+			if (session.getDriver() != null) {
+				ActionBarManager.send(session.getDriver(), messages.tyresShredded());
+			}
 			return;
 		}
 

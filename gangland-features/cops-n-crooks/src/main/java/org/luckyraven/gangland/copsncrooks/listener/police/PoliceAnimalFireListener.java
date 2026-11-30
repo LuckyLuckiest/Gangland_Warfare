@@ -35,19 +35,19 @@ public class PoliceAnimalFireListener implements Listener {
 		Entity source  = damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter
 		                 ? shooter
 		                 : damager;
-		if (isCopFireOnPoliceAnimal(event.getEntity(), source)) {
+		if (isNpcFireOnPoliceAnimal(event.getEntity(), source)) {
 			event.setCancelled(true);
 		}
 	}
 
 	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onWeaponImpact(WeaponRaytraceImpactEvent event) {
-		if (isCopFireOnPoliceAnimal(event.getHitEntity(), event.getShooter())) {
+		if (isNpcFireOnPoliceAnimal(event.getHitEntity(), event.getShooter())) {
 			event.setCancelled(true);
 		}
 	}
 
-	private boolean isCopFireOnPoliceAnimal(Entity victim, Entity shooter) {
+	private boolean isNpcFireOnPoliceAnimal(Entity victim, Entity shooter) {
 		if (victim == null || shooter == null) {
 			return false;
 		}

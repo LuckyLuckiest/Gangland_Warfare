@@ -24,6 +24,16 @@ public interface VehicleEntity {
 	void mount(Player player);
 
 	/**
+	 * Adds any entity (an NPC body) as a passenger. The default forwards a {@code Player} to {@link #mount(Player)} and
+	 * ignores anything else; {@code MinecartVehicle} overrides it with the real {@code addPassenger}.
+	 */
+	default void mount(Entity passenger) {
+		if (passenger instanceof Player player) {
+			mount(player);
+		}
+	}
+
+	/**
 	 * Removes the vehicle entity from the world.
 	 */
 	void despawn();
@@ -71,5 +81,11 @@ public interface VehicleEntity {
 	 * @param plugin the plugin instance used to schedule the animation task
 	 */
 	default void wobble(JavaPlugin plugin) {
+	}
+
+	/**
+	 * Called when nobody drives this vehicle any more: the entity gets its own physics back so it comes to rest.
+	 */
+	default void release() {
 	}
 }

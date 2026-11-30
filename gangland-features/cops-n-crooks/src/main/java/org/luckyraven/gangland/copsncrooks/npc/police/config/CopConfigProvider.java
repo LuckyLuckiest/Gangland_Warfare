@@ -466,4 +466,9 @@ public interface CopConfigProvider extends NpcNavigationConfig, SpawnConfigProvi
 	default MountedSettings getMountedSettings() {
 		return MountedSettings.DEFAULT;
 	}
+
+	/** 0.23.1 block: the default when cops.yml omits it. */
+	default PoliceCarSettings getPoliceCarSettings() {
+		return PoliceCarSettings.DEFAULT;
+	}
 }

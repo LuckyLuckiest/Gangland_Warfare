@@ -3,5 +3,5 @@ Id: gadget
 Name: Gangland Gadgets
 Version: ${project.version}
 Main: org.luckyraven.gangland.gadget.GadgetModule
-Host_Api: 3.0
+Host_Api: 3.1
 Artifact: org.luckyraven:gangland-gadget

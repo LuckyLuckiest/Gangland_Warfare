@@ -189,7 +189,7 @@ class FreedHorsesTest {
 	}
 
 	@Test
-	@DisplayName("C-90 T-1060: an unloaded freed horse the server no longer knows expires without an exception, once")
+	@DisplayName("C-90 T-1060: an unloaded freed horse that no longer exists expires without an exception, once")
 	void unloadedFreedHorse_gone_expiresQuietly() {
 		Horse free = fx.knockOffByDeath();
 		when(free.isValid()).thenReturn(false);

@@ -87,7 +87,7 @@ Immutable `@Builder` value object holding a car type's configuration. Built by `
 | `customModelData` | int      | Custom model data for resource packs                |
 | `lore`            | List     | Item lore lines                                     |
 | `permission`      | String   | Required permission node (nullable)                 |
-| `maxSpeed`        | double   | Maximum forward speed (blocks/tick)                 |
+| `maxSpeed`        | double   | Maximum forward speed (blocks/tick; x 20 = blocks per second) |
 | `acceleration`    | double   | Speed gain per tick when W is held                  |
 | `deceleration`    | double   | Speed loss per tick when coasting                   |
 | `turnSpeed`       | double   | Yaw degrees per tick when A/D is held               |
@@ -147,7 +147,7 @@ sports_car:
    Lore:
       - "&7A fast sports car"
    Vehicle:
-      Max_Speed: 0.8          # blocks/tick
+      Max_Speed: 0.8          # blocks/tick (16 blocks per second)
       Acceleration: 0.04      # blocks/tick^2
       Deceleration: 0.02      # blocks/tick^2
       Turn_Speed: 4.0          # degrees/tick
@@ -255,7 +255,9 @@ Implements `VehicleEntity` using a `Minecart` as the host entity. Key behaviors:
 - **Spawn:** `world.spawn(location, Minecart.class)` with `maxSpeed=10.0` (high ceiling so manually
   applied velocity is never internally capped) and `slowWhenEmpty=false`.
 - **Movement:** Converts speed + yaw to a direction vector and calls `minecart.setVelocity()` every
-  tick. Overrides Minecart's built-in physics drag.
+  tick. While driven, the cart's derailed velocity modifier is set to 1 on X and Z (the Y factor is kept),
+  so the server's ground drag does not halve the speed. `release()` restores the saved modifier on every
+  session end, so a parked or ejected car comes to rest.
 - **Wobble:** Plays a brief side-to-side shake animation on damage using alternating perpendicular
   velocity impulses over 12 ticks with decaying amplitude.
 - **Two constructors:** one for spawning fresh, one for wrapping an existing Minecart (used when
@@ -514,6 +516,10 @@ The implementation, `GadgetSettings`, lives in the gadget module and parses the 
 | `getCarReverseSpeedRatio()`   | Fraction of max speed when reversing              | `0.5`         |
 | `getCarHardBrakeMultiplier()` | Multiplier on deceleration for hard brake / S key | `3.0`         |
 | `getCarFuelConsumePerTick()`  | Fuel units consumed per tick while moving         | `1`           |
+| `getNpcCornerSpeed()`         | Police-car bend speed, blocks/tick (0 = off)      | `0.3`         |
+| `getNpcCornerAngle()`         | Bend angle in degrees for sharp bends (10..90)    | `45.0`        |
+
+Police cars (NPC-driven cars) slow down for sharp bends. `Npc_Corner_Speed` (default `0.3`, which is 6 blocks per second; `0` or less turns it off) is the speed they take a bend at. `Npc_Corner_Angle` (default `45`, clamped to 10 to 90 degrees) is the bend angle that counts as sharp. Player-driven cars are not affected.
 
 #### Jetpack Constants
 
@@ -571,6 +577,23 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
 
 Migration notes: the keys are optional and have no legacy fallback; existing configs keep working without edits.
+
+### NPC-driven cars and NpcCars (0.23.1)
+
+`gangland-api` 3.1 `NpcCars` (`org.luckyraven.gangland.vehicle`) lets another module drive a car with no dependency on
+this one. The gadget module offers it through the `npcCars` bean in `GadgetModuleConfig`, a `GadgetNpcCars` adapter over
+`CarService`. The cops-n-crooks police cars are the first user.
+
+- **Transient cars.** `spawn` makes a parked car that is never saved and is gone after a restart. `remove` deletes a car
+  from `spawn` that is parked or NPC-driven, and does nothing while a player sits in it (a dead or invalid passenger does
+  not count). A non-null owner refuses a player; a player reaches the car only through the owner rule (a lockpick hotwire).
+- **NPC-driven sessions.** `seat` puts the driver in a parked car from `spawn` and starts the drive. `steer(car, forward,
+  path)` holds until the next call: the car drops path points it reaches within 3 blocks, accelerates while `forward`,
+  coasts through sharp turns, and brakes when the path is empty or `forward` is false. It never reverses. A bend sharper
+  than `Gadgets.Car.Npc_Corner_Angle` (45) slows the car to `Gadgets.Car.Npc_Corner_Speed` (0.3) until it is through; both
+  are in `gadget/gadget_settings.yml` and affect NPC drives only.
+- **Ending a drive.** `park` ejects the driver and leaves the car parked. `VehicleEntity.release` hands the car back to
+  vanilla drag, so a parked car does not keep the driven speed.
 
 ## Jetpack System (5 classes)
 

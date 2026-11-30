@@ -177,4 +177,39 @@ class CarEnterListenerTest {
 		assertEquals(EventPriority.MONITOR, handler.priority());
 		assertTrue(handler.ignoreCancelled());
 	}
+
+	// ------------------------------------------------------------------ NPC driver (lane gadget-npc-drive, R12)
+
+	@Test
+	@DisplayName("npcEnter_noCarEnterEvent: an NPC body added to a registered NPC session fires no CarEnterEvent")
+	void npcEnter_noCarEnterEvent() {
+		UUID           uuid    = UUID.randomUUID();
+		VehicleSession session = mock(VehicleSession.class);
+		Car sessionCar = car("police_sports_car");
+		when(session.getCar()).thenReturn(sessionCar);
+		when(session.isNpcDriven()).thenReturn(true);
+		when(registry.getByEntity(uuid)).thenReturn(session);
+
+		// A Citizens PLAYER body is a Player, so only the session mark keeps it out of the event.
+		Minecart cart = minecart(uuid);
+		listener.onEnter(enter(mock(Player.class), cart));
+
+		assertTrue(fired.isEmpty(), "registered before addPassenger fires: the NPC session is seen and skipped");
+	}
+
+	@Test
+	@DisplayName("playerEnter_parkedTransientCar_stillFires: a player boarding a parked police car is a normal CarEnterEvent")
+	void playerEnter_parkedTransientCar_stillFires() {
+		UUID          uuid   = UUID.randomUUID();
+		Player        player = mock(Player.class);
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		Car           policeCar = car("police_sports_car");
+		when(parked.getCar()).thenReturn(policeCar);
+		when(carService.getParkedVehicle(uuid)).thenReturn(parked);
+
+		listener.onEnter(enter(player, minecart(uuid)));
+
+		assertEquals(1, fired.size());
+		assertEquals("police_sports_car", ((CarEnterEvent) fired.get(0)).getCarType());
+	}
 }

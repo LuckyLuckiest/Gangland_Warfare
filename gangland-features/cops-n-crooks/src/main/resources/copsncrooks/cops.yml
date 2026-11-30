@@ -1069,3 +1069,19 @@ Cops:
       Free_Horse_Seconds: 120
       # How far (blocks) a dismounted cop walks back to his waiting horse; 0 = never remount (max 64).
       Remount_Radius: 24
+   # Police cars: cops chase drivers in cars, sent from wanted level Min_Level and up. Sharp bends slow them to Gadgets.Car.Npc_Corner_Speed (0.3) in the gadget module's gadget_settings.yml; Gadgets.Car.Npc_Corner_Angle (45) sets what counts as sharp.
+   Police_Cars:
+      # true = cops chase drivers in police cars (needs the gadget module); false = never.
+      Enabled: true
+      # Lowest wanted level (1..5) that sends police cars.
+      Min_Level: 2
+      # The car type cops drive: an id from the gadget module's items/cars.yml (unknown id = no police cars).
+      Car_Type: sports_car
+      # Most police cars in one chase at a time, driven or waiting (0..6; 0 = none).
+      Max_Per_Chase: 2
+      # A driving cop stops and gets out when a suspect who is not driving is this many blocks away (4..32). The margin relies on the early brake; a Car_Type faster than 0.8 blocks per tick needs a larger distance.
+      Bail_Distance: 10.0
+      # A cop walks back to his waiting car when it is within this many blocks (0..64; 0 = never gets back in).
+      Remount_Radius: 24.0
+      # A police car whose cop died is removed after this many seconds unless a player sits in it (>= 10).
+      Free_Car_Seconds: 120

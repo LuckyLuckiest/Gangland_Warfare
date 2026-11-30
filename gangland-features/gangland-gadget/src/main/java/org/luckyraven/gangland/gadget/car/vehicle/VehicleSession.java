@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +21,7 @@ import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.gangland.item.fuel.FuelService;
 import org.luckyraven.gangland.item.fuel.FuelKey;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.luckyraven.gangland.gadget.car.ExhaustSide.random;
@@ -34,7 +36,14 @@ import static org.luckyraven.gangland.gadget.car.ExhaustSide.random;
 public class VehicleSession {
 
 	private final VehicleEntity       entity;
+	/**
+	 * The driving player, or {@code null} when an NPC drives ({@link #isNpcDriven()}).
+	 */
 	private final Player              driver;
+	/**
+	 * The seated entity: the driving player itself, or the NPC body. Never {@code null}.
+	 */
+	private final LivingEntity        body;
 	private final UUID                driverUUID;
 	/**
 	 * UUID of the player who originally placed the car (from {@code ParkedVehicle.getPlacerUUID()}), carried over
@@ -69,6 +78,10 @@ public class VehicleSession {
 	 */
 	@Setter
 	private       boolean             flat;
+	/**
+	 * NPC steering path, replaced whole by {@link #setSteerPath(List)}. Empty for a player session.
+	 */
+	private volatile List<Location>   steerPath = List.of();
 
 	// WASD input state — written by VehicleInputInterceptor (Netty IO thread), read by VehicleMovementTask (main thread)
 	private volatile boolean inputForward;
@@ -85,10 +98,18 @@ public class VehicleSession {
 	 */
 	public VehicleSession(VehicleEntity entity, Car car, Player driver, UUID placerUUID, int initialDurability,
 	                      int initialFuel, int maxFuel, @Nullable ExhaustSide exhaustSide) {
+		this(entity, car, driver, driver, driver.getUniqueId(), placerUUID, initialDurability, initialFuel, maxFuel,
+				exhaustSide);
+	}
+
+	private VehicleSession(VehicleEntity entity, Car car, @Nullable Player driver, LivingEntity body, UUID driverUUID,
+	                       UUID placerUUID, int initialDurability, int initialFuel, int maxFuel,
+	                       @Nullable ExhaustSide exhaustSide) {
 		this.entity            = entity;
 		this.car               = car;
 		this.driver            = driver;
-		this.driverUUID        = driver.getUniqueId();
+		this.body              = body;
+		this.driverUUID        = driverUUID;
 		this.placerUUID        = placerUUID;
 		this.currentDurability = initialDurability;
 		this.currentFuel       = initialFuel;
@@ -97,7 +118,53 @@ public class VehicleSession {
 
 		this.healthBar = Bukkit.createBossBar(buildHealthTitle(), BarColor.RED, BarStyle.SOLID);
 		this.healthBar.setProgress(durabilityProgress());
-		this.healthBar.addPlayer(driver);
+		if (driver != null) {
+			this.healthBar.addPlayer(driver);
+		}
+	}
+
+	/**
+	 * A session whose driver is {@code null} and whose body is a seated NPC. Its registry key ({@code driverUUID})
+	 * is the body's UUID, and it has no boss bar viewer.
+	 */
+	public static VehicleSession npcDriven(VehicleEntity entity, Car car, LivingEntity body, UUID placerUUID,
+	                                       int initialDurability, int initialFuel, int maxFuel,
+	                                       @Nullable ExhaustSide exhaustSide) {
+		return new VehicleSession(entity, car, null, body, body.getUniqueId(), placerUUID, initialDurability,
+				initialFuel, maxFuel, exhaustSide);
+	}
+
+	/**
+	 * True when an NPC, not a player, drives.
+	 */
+	public boolean isNpcDriven() {
+		return driver == null;
+	}
+
+	/**
+	 * True while the seated entity can still drive: a player that is online, or an NPC body that is valid and alive.
+	 */
+	public boolean isDriverPresent() {
+		if (driver != null) {
+			return driver.isOnline();
+		}
+		return body.isValid() && !body.isDead();
+	}
+
+	/**
+	 * Replaces the whole NPC steering path. The list is copied, so later changes by the caller have no effect.
+	 */
+	public void setSteerPath(List<Location> path) {
+		steerPath = List.copyOf(path);
+	}
+
+	/**
+	 * The first point of the steering path, or {@code null} when there is none.
+	 */
+	@Nullable
+	public Location steerGoal() {
+		List<Location> path = steerPath;
+		return path.isEmpty() ? null : path.get(0);
 	}
 
 	public void damage(int amount) {
@@ -148,7 +215,7 @@ public class VehicleSession {
 		healthBar.setProgress(durabilityProgress());
 		healthBar.setTitle(buildHealthTitle());
 
-		if (fuelDisplay != null) {
+		if (driver != null && fuelDisplay != null) {
 			ActionBarManager.sendBackground(driver, fuelDisplay, 10);
 		}
 	}

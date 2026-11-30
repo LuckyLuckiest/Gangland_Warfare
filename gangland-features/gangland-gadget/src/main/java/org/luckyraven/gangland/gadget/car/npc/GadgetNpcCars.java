@@ -1,0 +1,84 @@
+package org.luckyraven.gangland.gadget.car.npc;
+
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.luckyraven.gangland.gadget.car.CarService;
+import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.vehicle.NpcCars;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The gadget module's {@link NpcCars}: a thin adapter over {@link CarService}.
+ */
+public class GadgetNpcCars implements NpcCars {
+
+	private final CarService carService;
+
+	public GadgetNpcCars(CarService carService) {
+		this.carService = carService;
+	}
+
+	@Override
+	public Optional<Entity> spawn(String carId, Location at, UUID owner) {
+		UUID id = carService.placeTransient(carId, at, owner);
+		if (id == null) {
+			return Optional.empty();
+		}
+
+		ParkedVehicle parked = carService.getParkedVehicle(id);
+		if (parked == null) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable(parked.getEntity().getBukkitEntity());
+	}
+
+	@Override
+	public boolean seat(Entity car, LivingEntity driver) {
+		if (!carService.isTransient(car.getUniqueId())) {
+			return false;
+		}
+		return carService.mountNpc(driver, car.getUniqueId());
+	}
+
+	@Override
+	public void steer(Entity car, boolean forward, List<Location> path) {
+		Objects.requireNonNull(path, "path");
+
+		VehicleSession session = carService.sessionOf(car.getUniqueId());
+		if (session == null || !session.isNpcDriven()) {
+			return;
+		}
+		session.setInput(forward, false, false, false);
+		session.setSteerPath(new ArrayList<>(path));
+	}
+
+	@Override
+	public void park(Entity car) {
+		VehicleSession session = carService.sessionOf(car.getUniqueId());
+		if (session != null && session.isNpcDriven()) {
+			carService.parkCar(car.getUniqueId());
+		}
+	}
+
+	@Override
+	public void remove(Entity car) {
+		UUID id = car.getUniqueId();
+		if (!carService.isTransient(id)) {
+			return;
+		}
+		for (Entity passenger : car.getPassengers()) {
+			if (passenger instanceof Player player && player.isValid() && !player.isDead() && !player.hasMetadata("NPC")) {
+				return;
+			}
+		}
+		carService.destroyCar(id, false);
+	}
+}

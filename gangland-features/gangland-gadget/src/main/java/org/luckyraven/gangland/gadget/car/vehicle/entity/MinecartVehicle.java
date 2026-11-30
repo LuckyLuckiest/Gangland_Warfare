@@ -28,6 +28,11 @@ public class MinecartVehicle implements VehicleEntity {
 
 	private Minecart minecart;
 
+	/**
+	 * The cart's own derailed velocity modifier, read once before the first drive and put back on release.
+	 */
+	private Vector savedDerailedMod;
+
 	public MinecartVehicle(Car car) {
 		this.car = car;
 	}
@@ -38,6 +43,9 @@ public class MinecartVehicle implements VehicleEntity {
 	public MinecartVehicle(Car car, Minecart existingMinecart) {
 		this.car      = car;
 		this.minecart = existingMinecart;
+		// Bukkit keeps maxSpeed and slowWhenEmpty in transient fields the NBT does not restore (T-1113).
+		existingMinecart.setMaxSpeed(10.0);
+		existingMinecart.setSlowWhenEmpty(false);
 	}
 
 	@Override
@@ -57,8 +65,13 @@ public class MinecartVehicle implements VehicleEntity {
 
 	@Override
 	public void mount(Player player) {
+		mount((Entity) player);
+	}
+
+	@Override
+	public void mount(Entity passenger) {
 		if (minecart != null && !minecart.isDead()) {
-			minecart.addPassenger(player);
+			minecart.addPassenger(passenger);
 		}
 	}
 
@@ -74,6 +87,15 @@ public class MinecartVehicle implements VehicleEntity {
 	public void updateMovement(double speed, float yaw) {
 		if (minecart == null || minecart.isDead()) return;
 
+		// Drag fix (T-1059): the server multiplies a derailed cart's velocity by its modifier (vanilla 0.5 per axis).
+		// Drive with X/Z at 1.0 and keep Y as the cart has it; the original modifier is saved only once, before the
+		// first drive, so re-reading the cart while driven never saves the driven value.
+		Vector current = minecart.getDerailedVelocityMod();
+		if (savedDerailedMod == null) {
+			savedDerailedMod = current.clone();
+		}
+		minecart.setDerailedVelocityMod(new Vector(1.0, current.getY(), 1.0));
+
 		double radians = Math.toRadians(yaw);
 		double dx      = -Math.sin(radians) * speed;
 		double dz      = Math.cos(radians) * speed;
@@ -86,6 +108,14 @@ public class MinecartVehicle implements VehicleEntity {
 		// Always set velocity to override minecart physics drag each tick.
 		// Negative speed naturally produces reverse movement along the same yaw axis.
 		minecart.setVelocity(new Vector(dx, y, dz));
+	}
+
+	@Override
+	public void release() {
+		if (minecart == null || minecart.isDead() || savedDerailedMod == null) return;
+
+		minecart.setDerailedVelocityMod(savedDerailedMod);
+		savedDerailedMod = null;
 	}
 
 	@Override

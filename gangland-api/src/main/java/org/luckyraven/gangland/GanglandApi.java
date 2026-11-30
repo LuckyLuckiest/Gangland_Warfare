@@ -42,8 +42,9 @@ public interface GanglandApi {
 	 * {@code keystone-sign} (DESIGN-sign D1), a breaking change for any module that compiled against the old sign
 	 * types. A {@code Host_Api: 2.x} module is refused by a 3.0 host ({@code module.host.incompatible}); every
 	 * official module re-declares {@code Host_Api: 3.0} in the same release.
+	 * <p>3.1 (0.23.1) adds vehicle.NpcCars (police cars, documentation/gangland-api.md section Api 3.1).
 	 */
-	String VERSION = "3.0";
+	String VERSION = "3.1";
 
 	/**
 	 * The permission namespace and long command alias ({@code /gangland}).

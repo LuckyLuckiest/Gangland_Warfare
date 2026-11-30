@@ -6,6 +6,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
+import org.luckyraven.gangland.gadget.car.npc.GadgetNpcCars;
 import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.access.GanglandCarGangs;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
@@ -32,6 +33,7 @@ import org.luckyraven.gangland.gadget.jetpack.config.JetpackAddon;
 import org.luckyraven.gangland.gadget.listener.car.CarDamageState;
 import org.luckyraven.gangland.gadget.sign.CarSignContribution;
 import org.luckyraven.gangland.gadget.sign.CarSignViewProvider;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.gangland.data.gang.GangMembership;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.item.ItemKind;
@@ -111,6 +113,16 @@ public class GadgetModuleConfig {
 		                                       fuelService, gadgetPhysicsConfig);
 		carService.reloadParkedVehicles();
 		return carService;
+	}
+
+	/**
+	 * The gadget module's {@link NpcCars} offer: a {@link GadgetNpcCars} adapter over {@link CarService}, so NPC
+	 * cars spawn, seat, steer and park through the gadget's own car code. The adapter also offers remove, which
+	 * removes a transient car and never one a player rides.
+	 */
+	@Bean
+	public NpcCars npcCars(CarService carService) {
+		return new GadgetNpcCars(carService);
 	}
 
 	/**

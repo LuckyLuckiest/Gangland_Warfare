@@ -1256,8 +1256,8 @@ which can be stolen (Horse_Theft) and expires as a free horse does. Any other en
 offline, rider gone, or shutdown or reload) removes a waiting horse with no free horse. Hitting a cop who is off his
 horse never rolls `Cops.Mounted.Knock_Off_Chance`.
 
-A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft). Cops do not
-hurt police horses, ridden or waiting.
+A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft). No NPC (cop,
+bounty hunter, civilian) hurts police horses, ridden or waiting; a player's hit still lands.
 
 Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
 logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
@@ -1350,7 +1350,8 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 
 ### Prisoner transport (`copsncrooks/transport.yml`)
 - After a cuff, a driver cop and `Escort_Size` escorts (state `TRANSPORTING`) walk the prisoner to the nearest station with
-  a jail. When a leg starts, the prisoner is brought to the escort (by default from up to 48 blocks away) and is then walked to the
+  a jail. When the escort spawns beyond `Leash_Distance` from the prisoner, the escort walks to him first, with no leash teleport.
+  The prisoner is brought to the escort only when that pickup ends (they meet, or 30 s pass), and is then walked to the
   station. The leg is memory only and ends at the station (intake as before), on RESCUED, or by falling back to the timer.
 - Gang mates and allies get the `Alert` line every `Alert.Interval_Seconds`.
 
@@ -1411,7 +1412,7 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   moved beside its handler, but only when no player can see either spot.
 - **Hurt or killed.** A player who hurts or kills the dog is assaulting its handler: escalation and every copAttacked
   hook (heat included). No `Kill_Cop` is booked. The radio says `K9_Down` when it goes down.
-- **Police animals.** Cops do not hurt the police dog or police horses.
+- **Police animals.** No NPC (cop, bounty hunter, civilian) hurts the police dog or police horses; a player's hit still lands.
 - **Handler down.** A dead, removed or returning handler hands the dog to the nearest fighting cop. With none left the dog
   leaves.
 - **Config.** `Health` (20.0), `Speed` (1.35), `Bite_Damage` (4.0), `Attack_Range` (24.0), `Bark_Radius` (6.0),
@@ -1457,13 +1458,110 @@ unchanged except for the new units. The full text to paste is in
 | `wanted.yml` `Wanted.Heat.Crimes` | `Horse_Theft` (60), `Chopper_Down` (250) |
 
 ### Debug lines
-The house shape is `TAG <player> key=value`, written to the module debug log when `Debug` is on.
+The house shape is `TAG <player> key=value`, written to the module debug log when the module is in `Debug.Modules` in `settings.yml` with `Debug.Enabled: true` (restart after changing it).
 - `K9 <player> state=<HEEL|ATTACK|TRACK|RETURN> handler=<id> dog=<id> at=<x>,<y>,<z>`; also `K9 <player> bite`,
   `K9 <player> heel dist=<n>`, `K9 <player> check out=<ms> silent=<bool> result=<r>`,
-  `K9 <player> fanout spot=<x,y,z> mode=<m>`, `K9 <player> state=closed ...`, `K9 <player> handover handler=<id>`.
+  `K9 <player> fanout spot=<x,y,z> mode=<m>`, `K9 <player> state=closed ...`, `K9 <player> handover handler=<id>`,
+  `K9 <dog> stuck state=<s> moved=<n> fires=<n> navStuck=<bool> hopeless=<bool> unreachableMs=<ms> goal=<x,y,z>` (the dog's stuck check), `K9 <dog> stuck-teleport to handler state=<s> fires=<n>` (a frozen unwatched dog is put back beside its handler), and
+  `K9 <dog> stuck-teleport recall from TRACK fires=<n>` (a frozen dog on a far goal is recalled to RETURN).
 - `CHOPPER <player> lit=<true|false>`, `CHOPPER <player> slot=<n> state=<s> at=<x,y,z>`,
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
   `CHOPPER <player> hit by=<name> hp=<n>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
   (see the mounted section above).
+- `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `parked`, `remounted`,
+  `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
+  [Police cars (0.23.1)](#police-cars-0231) below).
+- `NPC_CAR_TICK car=<id> applied=<n> stepSinceLastTick=<n> stepAvgPerTick=<n> onGround=<bool>`, logged by the gadget car task when `Gangland Gadgets` is in `Debug.Modules`.
+- `TRANSPORT pickup <player> result=<reached|timeout> after=<ms>`, logged once when the escort's walk to the prisoner ends
+  (see [Prisoner transport](#prisoner-transport-copsncrookstransportyml)).
+
+## Police cars (0.23.1)
+
+Cops chase drivers in police cars. The cars are gadget cars built and driven through the gadget module, so police cars
+need the gadget module; without it the cops chase on foot and the log says so once. The block is `Cops.Police_Cars` in
+`copsncrooks/cops.yml`. Police cars add no command, no permission and no database table.
+
+### When a police car is sent
+- You are at wanted level `Min_Level` (2) or higher, you are driving a gadget car, and a cop has just seen you.
+- One cop who is pursuing or in combat, is not on a horse, is not a K9 handler and is not in sight of a player gets into a
+  new police car about 32 blocks behind you on your trail. A cop gets one try: if it fails he is never tried again. At
+  most `Max_Per_Chase` (2) police cars run in one chase, driven or waiting.
+- `Car_Type` (`sports_car`) is the car the cops drive, an id from the gadget module's `items/cars.yml`. An unknown id means
+  no police cars. `Enabled: false` or `Max_Per_Chase: 0` turns them off.
+
+### Trail
+The police car follows the road you drove, not a straight line: while cops hunt you, each move of your car is recorded as a
+point, and the police car steers along those points. It brakes early when your trail has gone quiet, so it stops short of a parked car instead of ramming
+it. A car faster than 0.8 blocks per tick (16 blocks per second) needs a larger `Bail_Distance`. A police car keeps about 6 blocks behind a driving police car ahead of it in its chase. A second car is not sent while the first is still close behind the spawn point. A police car whose cop was killed is an obstacle: no police car is sent while it stands within 6 blocks of your trail between the spawn point and you, and a police car following your trail stops about 6 blocks short of it. Police cars cannot drive around it, so a car held there for 5 seconds is stalled (removed, its cop goes on foot).
+
+Cars use their real `Max_Speed` from 0.23.1 (see [migration-0.23.1.md](../migration-0.23.1.md#2-cars-reach-their-max_speed)).
+
+### Sharp bends
+A police car slows for a sharp bend. Two keys in the gadget module's `gadget/gadget_settings.yml`, under `Gadgets.Car`,
+decide how, and they apply to police cars (NPC-driven cars) only, never to player cars:
+
+- `Npc_Corner_Speed` (0.3 blocks per tick, 6 blocks per second): the speed the car slows to for a sharp bend. 0 turns the
+  slowdown off.
+- `Npc_Corner_Angle` (45 degrees, 10 to 90): the bend angle that counts as sharp.
+
+A car that slowed for a bend speeds up again once it has turned at least `Npc_Corner_Angle` from the way it came in and the road ahead runs straight again, or once the bend is behind it or no longer on its trail.
+
+This only slows the car for a bend in the trail it follows. It does not see walls and does not steer around them.
+
+### Get out and get in
+- **Get out.** If you stop and get out, the cop stops and gets out when you are within `Bail_Distance` (10, range 4 to 32) of
+  him or he is at the end of your trail, and he comes at you on foot. His car stays where he left it, parked, with the
+  cop waiting for it. He also gets out when he leaves PURSUING or COMBAT.
+- **Get in.** If you drive off in his sight and the car is within `Remount_Radius` (24, 0 = never) of him, he walks back,
+  gets in and drives after you in the same car. A cop who is a K9 handler never gets back in.
+- A cop who is heading home (RETURNING or IDLE) does not walk back to his car.
+
+### Sent home
+When the chase ends (your wanted level is cleared, you go offline, the cop leaves the group, or the cop heads home), his
+police car is parked and removed, and the cop walks home. A waiting car is removed the same way.
+
+### Stalled
+A police car with its cop driving that cannot move for 5 seconds while it has somewhere to go is stalled. It is removed and
+the cop is not given another car.
+
+### Death, theft and clean-up
+- **A wrecked car** (destroyed, or lost with its chunk) is removed. The cop is not given another car.
+- **A dead cop's car** stays where it is, locked. A lockpick hotwires it (`Car_Theft`, as for any car) and a player can then
+  drive it off. If nobody takes it within `Free_Car_Seconds` (120, at least 10) it is removed.
+- **A waiting car** (the cop got out) is taken the same way: a player who sits in it takes it, and it is no longer a
+  police car of the chase.
+- **No car survives a restart or a reload.** Police cars are never saved; a shutdown or a reload removes every one of
+  them, driven, waiting or freed.
+
+### Config
+Block `Cops.Police_Cars` in `copsncrooks/cops.yml`. A missing block reads the defaults, so an existing server is unchanged
+except for the new units. The text to paste is in
+[migration-0.23.1.md](../migration-0.23.1.md#3-new-block-to-paste-optional-a-missing-block-uses-the-defaults).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | true | Cops chase drivers in police cars. |
+| `Min_Level` | 2 | Lowest wanted level (1 to 5) that sends police cars. |
+| `Car_Type` | `sports_car` | The car the cops drive. |
+| `Max_Per_Chase` | 2 | Most police cars in one chase (0 to 6; 0 = none). |
+| `Bail_Distance` | 10.0 | Blocks from a non-driving suspect at which the cop gets out (4 to 32). |
+| `Remount_Radius` | 24.0 | Blocks within which a cop walks back to his car (0 to 64; 0 = never). |
+| `Free_Car_Seconds` | 120 | Seconds a dead cop's car waits before it is removed (at least 10). |
+
+The gadget module's `Gadgets.Car.Npc_Corner_Speed` (0.3) and `Gadgets.Car.Npc_Corner_Angle` (45.0) are in
+`gadget/gadget_settings.yml`.
+
+### Debug
+With `Debug.Enabled` on and `Cops N Crooks` in `Debug.Modules`, `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>` is logged once per change. `s`
+is `spawned` (car built), `parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
+`wrecked` (car lost), `stalled` (could not move), `freed` (cop died, car left locked), `stolen` (a player sat in a waiting
+or freed car) or `expired` (freed car timed out).
+
+### Known limits
+- **A wide, gently rounded turn:** a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
+- **A parked police car at the end of your trail:** a second police car that follows your trail to its end can stop against the first car where its cop got out and push it about half a block.
+- **A police car that stopped behind you close to a corner:** when it pulls away it is already pointed into the bend and can take the rest of it faster than the corner speed. It stays on the road.
+- **A bend of almost exactly the corner angle:** after a bend within a fraction of a degree of `Npc_Corner_Angle` a police car can stay at the corner speed for 20 to 50 blocks of straight road before it speeds up again.
+- **Stopping just past a very sharp corner:** if you stop 10 to 14 blocks past a corner of about 105 degrees or more, the police car behind you can take the rest of that corner at 10 to 11 blocks per second and run up to 2 blocks off the road before it reaches you.

@@ -236,4 +236,22 @@ class CarEntityInteractListenerHotwireTest {
 		verify(carService, never()).mountCar(any(Player.class), any(UUID.class));
 		verify(thief, never()).sendMessage(anyString());
 	}
+
+	// ------------------------------------------------------------------ NPC driven car (lane gadget-npc-drive)
+
+	@Test
+	@DisplayName("npcDrivenCar_rightClickNothing: a car an NPC drives is a session, not parked -> no mount, no hotwire (pinning, green at skeleton)")
+	void npcDrivenCar_rightClickNothing() {
+		when(carService.isParkedVehicle(carUuid)).thenReturn(false);
+		when(carService.getParkedVehicle(carUuid)).thenReturn(null);
+		Player thief = player(UUID.randomUUID(), true);
+
+		PlayerInteractEntityEvent event = click(thief);
+		listener.onInteractEntity(event);
+
+		verify(carService, never()).mountCar(any(Player.class), any(UUID.class));
+		verify(hotwire, never()).start(any(Player.class), any(Entity.class), any(), anyString());
+		verify(thief, never()).sendMessage(anyString());
+		verify(event, never()).setCancelled(true);
+	}
 }
