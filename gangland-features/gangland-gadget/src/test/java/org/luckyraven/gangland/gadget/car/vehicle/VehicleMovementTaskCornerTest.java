@@ -1057,4 +1057,86 @@ class VehicleMovementTaskCornerTest {
 
 		verify(bukkitEntity, org.mockito.Mockito.never()).isOnGround();
 	}
+
+	// ------------------------------------------------------------------ T-1148: the second corner of an S-bend
+
+	@Test
+	@DisplayName("T-1148 sBend_secondCornerCapped: +Z 40, sharp right for M blocks, sharp left back to +Z (M 8, 9, 10): on the road, capped at the second vertex")
+	void sBend_secondCornerCapped() {
+		List<String> failures = new ArrayList<>();
+		for (double between : new double[] {8.0, 9.0, 10.0}) {
+			start(MAX, 1.0);
+			List<Location> path = new ArrayList<>(leg(0, 0, 0, 40, 3.0));
+			path.addAll(leg(0, 40, between, 40, 3.0));
+			path.addAll(leg(between, 40, between, 100, 3.0));
+
+			double worstOff   = 0.0;
+			double fastestAtB = 0.0;
+			for (Tick tick : drive(path)) {
+				double off = Math.min(segmentDistance(tick.x, tick.z, 0, 0, 0, 40),
+				                      Math.min(segmentDistance(tick.x, tick.z, 0, 40, between, 40),
+				                               segmentDistance(tick.x, tick.z, between, 40, between, 100)));
+				worstOff = Math.max(worstOff, off);
+				if (Math.hypot(tick.xBefore - between, tick.zBefore - 40) <= 3.0) {
+					fastestAtB = Math.max(fastestAtB, tick.storedAfter);
+				}
+			}
+			if (worstOff > ROAD_HALF) {
+				failures.add("M " + between + " left the road by " + worstOff);
+			}
+			if (fastestAtB > CORNER + BRAKE + 1e-6) {
+				failures.add("M " + between + " took the second corner at " + fastestAtB);
+			}
+		}
+		assertTrue(failures.isEmpty(), "the S-bend's second corner was taken uncapped: " + failures);
+	}
+
+	@Test
+	@DisplayName("T-1148 m2 gentleBendAfterSharpCorner_runsFlatOut: a 35 degree bend 40 blocks after a sharp corner runs at 0.8")
+	void gentleBendAfterSharpCorner_runsFlatOut() {
+		start(MAX, 1.0);
+		double         radians = Math.toRadians(35.0);
+		List<Location> path    = new ArrayList<>(leg(0, 0, 0, 40, 3.0));
+		path.addAll(leg(0, 40, 40, 40, 3.0));
+		path.addAll(leg(40, 40, 40 + 60 * Math.cos(radians), 40 + 60 * Math.sin(radians), 3.0));
+
+		int seen = 0;
+		for (Tick tick : drive(path)) {
+			if (tick.xBefore >= 28.0 && tick.xBefore <= 62.0) {
+				seen++;
+				assertTrue(tick.storedAfter >= MAX - 1e-6,
+				           "the gentle bend was capped: stored " + tick.storedAfter + " at x " + tick.xBefore);
+			}
+		}
+		assertTrue(seen > 10, "the car drove the stretch, ticks " + seen);
+	}
+
+	@Test
+	@DisplayName("T-1148 m3 brakeLookahead_marginIsOnePointFivePlusTheLead: first braking tick pinned against 1.5 + 0.6 over shifted vertices")
+	void brakeLookahead_marginIsOnePointFivePlusTheLead() {
+		double margin = MARGIN + 0.6;
+		for (double first = 40.0; first < 41.9; first += 0.1) {
+			start(MAX, 1.0);
+			List<Tick> ticks = drive(bendPath(first, 90.0, 30.0));
+
+			int firstBrake = -1;
+			for (int i = 0; i < ticks.size(); i++) {
+				if (ticks.get(i).braked()) {
+					firstBrake = i;
+					break;
+				}
+			}
+			assertTrue(firstBrake >= 0, "first " + first + ": the car braked for the corner");
+
+			for (int i = 0; i <= firstBrake; i++) {
+				Tick   tick     = ticks.get(i);
+				double distance = first - tick.zBefore;
+				double next     = Math.min(MAX, tick.storedBefore + ACCEL);
+				boolean brakes  = tick.storedBefore > CORNER
+				                  && distance - next - slowSum(next, CORNER, 1.0) < margin;
+				assertEquals(i == firstBrake, brakes,
+				             "first " + first + " tick " + i + " distance " + distance + " speed " + tick.storedBefore);
+			}
+		}
+	}
 }
