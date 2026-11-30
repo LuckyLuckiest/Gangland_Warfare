@@ -1,0 +1,29 @@
+#   +------------------------------------------------------+   #
+# |                   File: gang_heat.yml                    | #
+#   +------------------------------------------------------+   #
+#
+# Gang heat on own turf and police raids (0.22.0). Crimes committed on a gang's own turf add heat to that turf, and
+# heat cools down over time. Heat reaching Raid_At starts a police raid on the turf. Heat and raids live in memory
+# only and are cleared on restart.
+# Gang_Heat: every key below is read at startup and on reload.
+Gang_Heat:
+   # false = no turf heat and no raids; the rest of the plugin works as before.
+   Enabled: true
+   # Turf heat added per point of a crime's heat weight.
+   Per_Heat: 1.0
+   # Turf heat that starts a police raid on the turf.
+   Raid_At: 1500
+   # Turf heat lost per minute.
+   Cool_Per_Minute: 10
+   # Share of Raid_At (0 to 1) at which the owning gang is warned once.
+   Warn_Share: 0.75
+   # The police raid that starts when Raid_At is reached.
+   Raid:
+      # Stars a gang member inside the raided turf gets when the raid starts (at least 1).
+      Stars: 2
+      # How long an active raid lasts, in seconds.
+      Duration_Seconds: 180
+      # How long a raid waits for a gang member to be on the turf, in minutes, before it lapses.
+      Pending_Minutes: 10
+      # How long a lost raid stops the turf's income, in minutes.
+      Income_Loss_Minutes: 60

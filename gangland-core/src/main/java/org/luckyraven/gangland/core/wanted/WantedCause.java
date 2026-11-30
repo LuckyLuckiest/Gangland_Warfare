@@ -26,5 +26,10 @@ public enum WantedCause {
 	/** Legacy no-cause calls. */
 	UNKNOWN,
 	/** Crooked contact: the phone desk ({@code /glw contact}) and bribe-star pickups. */
-	CONTACT
+	CONTACT,
+	// 0.22.0 fnd
+	/** Record recognition: a cop in a district where the player's record bounty is over Record.Recognized (cops-n-crooks 0.22.0). */
+	RECOGNIZED,
+	/** Police raid on the player's gang turf (cops-n-crooks 0.22.0). */
+	RAID
 }

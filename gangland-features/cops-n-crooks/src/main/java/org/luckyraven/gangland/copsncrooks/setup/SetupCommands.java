@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -48,6 +49,9 @@ public final class SetupCommands {
 	public static final String STATION = "station";
 	public static final String REGION  = "region";
 	public static final String POINT   = "point";
+
+	/** How far (blocks) the breaker mode ray-traces for the block the admin is looking at. */
+	private static final int BREAKER_TRIGGER_REACH = 6;
 
 	private final StationRegistry             stations;
 	private final AdminRegionRegistry         regions;
@@ -172,10 +176,21 @@ public final class SetupCommands {
 			return;
 		}
 
+		Block trigger = null;
+		if (mode == SetupMode.BREAKER) {
+			trigger = admin.getTargetBlockExact(BREAKER_TRIGGER_REACH);
+			if (trigger == null) {
+				admin.sendMessage(messages.format(Key.INCOMPLETE,
+				                                  Map.of("needed", "a trigger block in view",
+				                                         "mode", mode.id())));
+				return;
+			}
+		}
+
 		switch (mode) {
 			case STATION -> saveStation(admin, label, pos1);
 			case PICKUP -> savePoint(admin, SetupPoint.PICKUP, label, pos1);
-			default -> saveRegion(admin, label, selection, mode);
+			default -> saveRegion(admin, label, selection, mode, trigger);
 		}
 	}
 
@@ -195,7 +210,8 @@ public final class SetupCommands {
 		                                                            "spawners", String.valueOf(joined))));
 	}
 
-	private void saveRegion(Player admin, String label, SetupSelection selection, SetupMode mode) {
+	private void saveRegion(Player admin, String label, SetupSelection selection, SetupMode mode,
+	                        @Nullable Block trigger) {
 		String tag = Objects.requireNonNull(mode.getTag());
 		AdminRegion region;
 		try {
@@ -210,7 +226,7 @@ public final class SetupCommands {
 		                                                           "id", String.valueOf(region.getId()),
 		                                                           "tag", tag)));
 
-		if (mode == SetupMode.BREAKER) savePoint(admin, SetupPoint.BREAKER_TRIGGER, label, admin.getLocation());
+		if (trigger != null) savePoint(admin, SetupPoint.BREAKER_TRIGGER, label, trigger.getLocation());
 	}
 
 	private void savePoint(Player admin, String kind, String label, Location at) {

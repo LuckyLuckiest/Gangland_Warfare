@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.sign.aspect;
 
+import org.luckyraven.keystone.sign.aspect.AspectResult;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -7,7 +8,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.luckyraven.gangland.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

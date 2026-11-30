@@ -33,4 +33,15 @@ class ShippedInventoryConfigVersionTest {
 					menu + ".yml must declare a top-level Config_Version");
 		}
 	}
+
+	@Test
+	@DisplayName("the two phone bounty board pages ship with a top-level Config_Version")
+	void boardPages_haveConfigVersion() throws IOException {
+		for (String menu : List.of("phone_bounty_list", "phone_wanted_list")) {
+			Path file = RESOURCES.resolve(menu + ".yml");
+			assertTrue(Files.exists(file), menu + ".yml must ship");
+			assertTrue(Files.readAllLines(file).stream().anyMatch(line -> line.startsWith("Config_Version:")),
+					menu + ".yml must declare a top-level Config_Version");
+		}
+	}
 }

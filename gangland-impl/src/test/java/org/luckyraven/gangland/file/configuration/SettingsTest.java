@@ -416,4 +416,48 @@ class SettingsTest {
 		assertTrue(Settings.isHospitalEnabled());
 		assertEquals(5, Settings.getHospitalShieldSeconds());
 	}
+
+	@Test
+	@DisplayName("0.22.0 Bounty.Poster.Minimum: a missing key reads 1000")
+	void posterMinimum_missingReadsDefault() throws IOException {
+		SettingsFixture.write(tempDir, "Money_Symbol: '$'\n");
+
+		SettingsFixture.initialize(tempDir);
+
+		assertEquals(0, new BigDecimal("1000").compareTo(Settings.getBountyPosterMinimum()));
+	}
+
+	@Test
+	@DisplayName("0.22.0 Bounty.Poster.Minimum: a written value is read, and 0 stays 0 (everyone with a bounty)")
+	void posterMinimum_parsesWrittenValueAndZero() throws IOException {
+		SettingsFixture.write(tempDir, "Money_Symbol: '$'\nBounty:\n  Poster:\n    Minimum: 250\n");
+		SettingsFixture.initialize(tempDir);
+		assertEquals(0, new BigDecimal("250").compareTo(Settings.getBountyPosterMinimum()));
+
+		SettingsFixture.write(tempDir, "Money_Symbol: '$'\nBounty:\n  Poster:\n    Minimum: 0\n");
+		SettingsFixture.initialize(tempDir);
+		assertEquals(0, BigDecimal.ZERO.compareTo(Settings.getBountyPosterMinimum()));
+	}
+
+	@Test
+	@DisplayName("0.22.0: the bundled settings.yml ships Bounty.Poster.Minimum at 1000, block-style")
+	void bundledSettings_shipsPosterMinimum() throws IOException {
+		byte[] bytes;
+		try (java.io.InputStream in = SettingsTest.class.getResourceAsStream("/settings.yml")) {
+			bytes = in.readAllBytes();
+		}
+		java.nio.file.Files.write(tempDir.resolve("settings.yml"), bytes);
+
+		SettingsFixture.initialize(tempDir);
+
+		assertEquals(0, new BigDecimal("1000").compareTo(Settings.getBountyPosterMinimum()));
+		String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+		assertTrue(text.matches("(?s).*\\R[ \\t]+Poster:[ \\t]*\\R(?:[ \\t]*#[^\\r\\n]*\\R)*[ \\t]+Minimum: 1000.*"),
+		           "block-style Poster / Minimum written out (comment lines allowed between)");
+
+		org.bukkit.configuration.file.YamlConfiguration yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+				new java.io.StringReader(text));
+		assertTrue(yaml.isSet("Bounty.Poster.Minimum"), "Bounty.Poster.Minimum is shipped in settings.yml");
+		assertEquals(1000, yaml.getInt("Bounty.Poster.Minimum"));
+	}
 }

@@ -47,6 +47,8 @@ public record PowerupDefinition(String id,
 			case GUARD_TOUGHNESS -> Material.IRON_BLOCK;
 			case BIGGER_GUARD_WAVES -> Material.BELL;
 			case FASTER_REINFORCEMENTS -> Material.CLOCK;
+			case DISPATCH_DELAY -> Material.CLOCK;
+			case SEARCH_ZONE_SCALE -> Material.ENDER_EYE;
 		};
 	}
 }

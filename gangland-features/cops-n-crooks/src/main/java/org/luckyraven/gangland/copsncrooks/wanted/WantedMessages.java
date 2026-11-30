@@ -78,6 +78,8 @@ public class WantedMessages extends LocalizedModuleYaml {
 		REPORT_COPS_DOWN("Pursuit_Report.Cops_Down", "&7Cops down: &f%count%"),
 		REPORT_BUSTS("Pursuit_Report.Busts", "&7Times cuffed: &f%count%"),
 		REPORT_COST("Pursuit_Report.Cost", "&7Cost to the city: &c%money_symbol%%amount%"),
+		// 0.22.0 breakers
+		REPORT_BREAKERS("Pursuit_Report.Breakers", "&7Breakers: &f%count%"),
 		ENDING_ESCAPED("Pursuit_Report.Endings.Escaped", "Escaped"),
 		ENDING_SURRENDERED("Pursuit_Report.Endings.Surrendered", "Surrendered"),
 		ENDING_BUSTED("Pursuit_Report.Endings.Busted", "Busted"),

@@ -34,5 +34,16 @@ public enum EffectType {
 	 * Multiplies the wait before replacement guards arrive, in a contest and outside one. Magnitude is in (0, 1]: 0.5
 	 * halves the wait. Clamped by {@code Limits.Min_Reinforcement_Wait}.
 	 */
-	FASTER_REINFORCEMENTS
+	FASTER_REINFORCEMENTS,
+	/**
+	 * 0.22.0 precinct payroll: multiplies the arrival time of police dispatched for a member or ally standing in the
+	 * turf. Magnitude is the multiplier, at least 1 (1.5 = half again as long). Clamped by
+	 * {@code Limits.Max_Dispatch_Delay}.
+	 */
+	DISPATCH_DELAY,
+	/**
+	 * 0.22.0 precinct payroll: multiplies the radius of the police search zone around a member or ally last seen in the
+	 * turf. Magnitude is in (0, 1] (0.75 = a quarter smaller). Clamped by {@code Limits.Min_Search_Zone_Scale}.
+	 */
+	SEARCH_ZONE_SCALE
 }

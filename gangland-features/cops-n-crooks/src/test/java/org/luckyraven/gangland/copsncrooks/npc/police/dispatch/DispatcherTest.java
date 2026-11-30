@@ -147,4 +147,65 @@ class DispatcherTest {
 		when(provider.getDispatchSettings()).thenReturn(null);
 		assertEquals(10_000L, dispatcher.plan(target, 0L, null).etaMs(), "a null getter reads DEFAULT (enabled)");
 	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a scale of 1.5 for the target makes the ETA half again as long, the station unchanged")
+	void etaScaledByPayroll() {
+		Station near = station(1, "Northside", "world", 100, 0);
+		dispatcher.setEtaScale(player -> player == target ? 1.5 : 1.0);
+
+		Dispatcher.Plan plan = dispatcher.plan(target, 0L, null);
+
+		assertSame(near, plan.station());
+		assertEquals(15_000L, plan.etaMs());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: with the default scale, or one reset with null, the ETA is the unscaled 10 s")
+	void defaultScale_isUnchanged() {
+		station(1, "Northside", "world", 100, 0);
+		assertEquals(10_000L, dispatcher.plan(target, 0L, null).etaMs());
+
+		dispatcher.setEtaScale(player -> 2.0);
+		assertEquals(20_000L, dispatcher.plan(target, 0L, null).etaMs());
+		dispatcher.setEtaScale(null);
+		assertEquals(10_000L, dispatcher.plan(target, 0L, null).etaMs());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a scale that is zero, negative, NaN or infinite counts as 1.0")
+	void badScale_countsAsOne() {
+		station(1, "Northside", "world", 100, 0);
+		for (double bad : new double[]{0.0, -2.0, Double.NaN, Double.POSITIVE_INFINITY}) {
+			dispatcher.setEtaScale(player -> bad);
+			assertEquals(10_000L, dispatcher.plan(target, 0L, null).etaMs(), "scale " + bad);
+		}
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the scale applies to the ETA of the station picked, not to which station wins")
+	void scale_doesNotChangeTheStationChoice() {
+		station(1, "Behind", "world", -50, 0);                 // 5 s
+		Station ahead = station(2, "Ahead", "world", 120, 0);  // 12 s <= 5 + 10, so it wins unscaled
+		dispatcher.setEtaScale(player -> 2.0);
+
+		Dispatcher.Plan plan = dispatcher.plan(target, 0L, eastBias());
+
+		assertSame(ahead, plan.station());
+		assertEquals(24_000L, plan.etaMs());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the ring at once (no station, other world, dispatch off) stays 0 whatever the scale")
+	void ring_staysZero() {
+		dispatcher.setEtaScale(player -> 3.0);
+		assertEquals(new Dispatcher.Plan(null, 0L), dispatcher.plan(target, 0L, null));
+
+		station(1, "Nether Post", "world_nether", 10, 0);
+		assertEquals(new Dispatcher.Plan(null, 0L), dispatcher.plan(target, 0L, null));
+
+		station(2, "Northside", "world", 100, 0);
+		when(provider.getDispatchSettings()).thenReturn(DispatchSettings.DISABLED);
+		assertEquals(new Dispatcher.Plan(null, 0L), dispatcher.plan(target, 0L, null));
+	}
 }

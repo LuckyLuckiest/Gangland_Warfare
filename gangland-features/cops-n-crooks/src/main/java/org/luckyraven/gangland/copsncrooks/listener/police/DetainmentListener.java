@@ -1,8 +1,10 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
 import lombok.RequiredArgsConstructor;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -202,6 +204,31 @@ public class DetainmentListener implements Listener {
 			}
 		}
 
+		// Left click on a block of the jailed player's own quarry starts the dig; cancelling it stops CraftBukkit
+		// from ever firing BlockBreakEvent.
+		if (detainmentService.isJailed(player) && action == Action.LEFT_CLICK_BLOCK &&
+		    event.getClickedBlock() != null && detainmentService.canDigQuarry(player, event.getClickedBlock())) {
+			return;
+		}
+
+		// 0.22.0 jailbreak: a jailed player's right click on the loose wall is not cancelled, so the restraint never ticks.
+		if (detainmentService.isJailed(player) && action == Action.RIGHT_CLICK_BLOCK &&
+		    event.getClickedBlock() != null && detainmentService.canJailbreakWall(player, event.getClickedBlock())) {
+			return;
+		}
+
+		// T-1048: a jailed player may eat (chorus fruit teleports, so it stays denied). Right click on a block also
+		// denies the block use, so the food is not placed or interacted with.
+		if (detainmentService.isJailed(player) && (action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK)) {
+			ItemStack held = event.getItem();
+			if (held != null && held.getType().isEdible() && held.getType() != Material.CHORUS_FRUIT) {
+				if (action == Action.RIGHT_CLICK_BLOCK) {
+					event.setUseInteractedBlock(Event.Result.DENY);
+				}
+				return;
+			}
+		}
+
 		event.setCancelled(true);
 		detainmentService.tickVisuals(player);
 	}
@@ -229,6 +256,8 @@ public class DetainmentListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onPickup(EntityPickupItemEvent event) {
 		if (!(event.getEntity() instanceof Player player)) return;
+		// 0.22.0 jailbreak: a jailed player may pick up a smuggled item (a thrown-in lockpick). Handcuffed players never reach canSmuggle.
+		if (detainmentService.isJailed(player) && detainmentService.canSmuggle(player, event.getItem().getItemStack())) return;
 		blockWhileRestrained(player, event);
 	}
 

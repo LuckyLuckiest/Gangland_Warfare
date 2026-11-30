@@ -17,6 +17,11 @@ public final class Lockpicks {
 	private Lockpicks() {
 	}
 
+	/** The stack is a lockpick unique item; false for null. @since 0.22.0 */
+	public static boolean isLockpick(ItemStack stack) {
+		return stack != null && ITEM_KEY.equalsIgnoreCase(UniqueItemUtil.getUniqueItemKey(stack));
+	}
+
 	public static boolean has(Player player) {
 		PlayerInventory inventory = inventoryOf(player);
 		return inventory != null && pickSlot(inventory.getContents()) >= 0;
@@ -48,9 +53,7 @@ public final class Lockpicks {
 		if (contents == null) return -1;
 
 		for (int i = 0; i < contents.length; i++) {
-			ItemStack stack = contents[i];
-			if (stack == null) continue;
-			if (ITEM_KEY.equalsIgnoreCase(UniqueItemUtil.getUniqueItemKey(stack))) return i;
+			if (isLockpick(contents[i])) return i;
 		}
 		return -1;
 	}

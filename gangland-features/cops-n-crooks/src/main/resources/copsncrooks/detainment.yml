@@ -47,6 +47,16 @@ Detainment:
       Base_Cost: 2_500.0
       # Added per wanted level.
       Per_Wanted_Level: 1_000.0
+      # 0.22.0: another player can pay a jailed player's bail with /glw bail <player>.
+      Friend:
+         # Players can pay a jailed player's bail with /glw bail <player>.
+         Enabled: true
+         # How long a payer waits between friend bails.
+         Cooldown_Seconds: 300
+         # Most friend bails one player can receive per Target_Cap_Hours.
+         Target_Cap: 2
+         # Window for Target_Cap (memory; a restart resets it).
+         Target_Cap_Hours: 24
    # "Bribe Officer" on the Jail Paperwork item is cheaper than bail but rolls
    # a chance. On failure the money is still consumed and the sentence timer is
    # extended by Fail_Penalty_Seconds.

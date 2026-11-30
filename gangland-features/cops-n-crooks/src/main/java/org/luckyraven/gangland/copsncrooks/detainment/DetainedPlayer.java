@@ -36,6 +36,9 @@ public class DetainedPlayer {
 	private       Integer         fineExtraSeconds;
 	/** How the arrest happened; null on rows written before 0.21.0 (read as CUFFED). */
 	private       ArrestOrigin    origin;
+	/** 0.22.0: the licensed bounty hunter who captured the player (paid at intake); null for every other arrest. */
+	@Nullable
+	private       UUID            captor;
 
 	public DetainedPlayer(UUID playerId, Integer jailId, DetainmentState state) {
 		this(playerId, jailId, state, null, null, null);

@@ -42,6 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Line-of-sight evasion: while cops hunt a player the safety-net timer is switched off and this clock lowers his stars
@@ -114,6 +115,7 @@ public final class EvasionClock implements WantedDecayPolicy {
 	/** Players told this episode that no cop is on them ({@link #setNoCopSearch}); forgotten in {@link #clear}. */
 	private final Set<UUID>           noCopTold  = ConcurrentHashMap.newKeySet();
 	private volatile Consumer<Player> noCopSearch = player -> { };
+	private volatile ToDoubleFunction<Player> radiusScale = player -> 1.0;
 
 	public EvasionClock(ChaseConfigLoader config, CopManager copManager, DetainmentService detainment,
 	                    WantedStars stars, UserManager<Player> users, HeatLedger ledger, ChaseArcs arcs,
@@ -182,6 +184,23 @@ public final class EvasionClock implements WantedDecayPolicy {
 	 */
 	public void setNoCopSearch(Consumer<Player> noCopSearch) {
 		this.noCopSearch = noCopSearch;
+	}
+
+	/**
+	 * Multiplier on the search radius for a player (precinct payroll, 0.22.0). Non-finite or non-positive results count
+	 * as 1.0; {@code null} restores the default (always 1.0).
+	 */
+	public void setRadiusScale(@Nullable ToDoubleFunction<Player> radiusScale) {
+		this.radiusScale = radiusScale == null ? player -> 1.0 : radiusScale;
+	}
+
+	private double scale(Player player) {
+		double scale = radiusScale.applyAsDouble(player);
+		return Double.isFinite(scale) && scale > 0 ? scale : 1.0;
+	}
+
+	private double radius(Player player, EvasionSettings cfg, int level) {
+		return cfg.radiusFor(level) * scale(player);
 	}
 
 	/** A long jump by command, plugin or portal: this spell can no longer be a clean break. */
@@ -281,7 +300,7 @@ public final class EvasionClock implements WantedDecayPolicy {
 		boolean levelChanged = level != track.level;
 		track.lastTick = now;
 		track.level    = level;
-		track.radius   = cfg.radiusFor(level);
+		track.radius   = radius(player, cfg, level);
 		boolean inside = inside(player, track);
 		Speed   speed  = speed(player, track, cfg, now, inside, standing);
 		if (inside) {
@@ -308,7 +327,7 @@ public final class EvasionClock implements WantedDecayPolicy {
 			track.steps++;
 			track.state       = EvasionState.EVADED;
 			track.level       = wanted.getLevel();
-			track.radius      = cfg.radiusFor(track.level);
+			track.radius      = radius(player, cfg, track.level);
 			track.secondsLeft = 0;
 			callEvent.accept(new WantedEvasionStateEvent(player, EvasionState.EVADED, track.level, 0, track.centre,
 			                                             track.radius));
@@ -320,10 +339,12 @@ public final class EvasionClock implements WantedDecayPolicy {
 
 	private void startSearch(Player player, Track track, Location centre, int level, EvasionSettings cfg, long now,
 	                         boolean standing) {
+		double scale = scale(player);
+		if (scale != 1.0) log.debug("PAYROLL search {} x{}", player.getName(), scale);
 		track.state       = EvasionState.SEARCHING;
 		track.level       = level;
 		track.centre      = centre;
-		track.radius      = cfg.radiusFor(level);
+		track.radius      = cfg.radiusFor(level) * scale;
 		track.progress    = 0;
 		track.lastTick    = now;
 		track.secondsLeft = -1;

@@ -12,7 +12,7 @@ module remains under `gangland-ui/`:
 
 | Module           | Package                              | Classes | Purpose                                    |
 |------------------|--------------------------------------|---------|--------------------------------------------|
-| `sign-api`       | `org.luckyraven.gangland.sign`       | ~25     | Interactive sign placement and interaction |
+| `sign-api` (now `keystone-sign`) | `org.luckyraven.gangland.sign`       | ~25     | Interactive sign placement and interaction |
 
 All modules are event-driven using Bukkit listeners. Listeners are annotated with `@ListenerHandler` for
 auto-registration via the `DependencyContainer` scan.
@@ -949,7 +949,7 @@ Sign interactions that open a menu go through `MenuOpener` (see above) rather th
 gangland-core (Placeholder, ItemBuilder, ChatUtil, TriConsumer)
     ^
     |
-sign-api ──────────────────────> (standalone, depends on gangland-core)
+sign-api ──────────────────────> (pre-0.22.0 in-repo copy; now keystone-sign)
 
 keystone-hologram (Keystone) ──> (standalone, depends on keystone-common/keystone-bean; not gangland-core)
     ^
@@ -958,7 +958,7 @@ gangland-features/gangland-lootchest ─> (depends on keystone-hologram, keyston
                                           no inventory-api dependency any more)
 ```
 
-`sign-api` depends on `gangland-core` for shared utilities (`Placeholder`, `ItemBuilder`, `ChatUtil`, `ColorUtil`,
+The pre-0.22.0 `sign-api` depended on `gangland-core` for shared utilities (`Placeholder`, `ItemBuilder`, `ChatUtil`, `ColorUtil`,
 `TriConsumer`). `gangland-features/gangland-lootchest` additionally depends on Keystone's `keystone-hologram` (for
 hologram labels, WS3 G1) and declares `keystone-inventory` directly for its admin wand-preview screen
 (`LootChestWand`/`LootChestWandEditCommand`, now inside the same module) — its chest-opening view is still a raw

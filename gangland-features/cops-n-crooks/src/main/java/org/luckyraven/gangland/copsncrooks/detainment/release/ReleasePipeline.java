@@ -21,7 +21,8 @@ import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
  *   <li>Restore the seized inventory (no-op if none was taken).</li>
  *   <li>Strip any leftover Jail Paperwork items.</li>
  *   <li>Call {@link DetainmentService#release(Player)} to clear visuals and set state to NORMAL.</li>
- *   <li>Teleport to the jail's exit location, falling back to the configured waypoint.</li>
+ *   <li>Teleport to the jail's exit location, falling back to the configured waypoint. An {@link ReleaseReason#ESCAPED}
+ *       release skips this: the escapee is released where he stands.</li>
  * </ol>
  * All admin and gameplay release paths should go through this rather than calling {@code DetainmentService.release}
  * directly, so none forget a step.
@@ -72,7 +73,10 @@ public class ReleasePipeline {
 		// Clear any lingering kill-combo tracking so a freshly released player starts with a clean slate.
 		killCombo.resetCombo(player.getUniqueId());
 
-		teleportToExit(player, jailId);
+		// An escapee is released where he stands; only a normal release goes back to the jail exit.
+		if (reason != ReleaseReason.ESCAPED) {
+			teleportToExit(player, jailId);
+		}
 
 		log.debug("Released {} via {}", player.getName(), reason);
 	}

@@ -1,0 +1,46 @@
+# File: jail_messages_es.yml
+# Los textos jugador de la cárcel jugable en español. Se usa cuando Settings.Language es "es". Cada clave debe existir
+# aquí con los mismos %marcadores% que en jail_messages.yml. Los códigos de color & funcionan. Los marcadores
+# %entre signos de porcentaje% los rellena el plugin.
+
+Jail:
+   # El uso de un argumento que falta (el plugin añade el prefijo del comando)
+   Arguments_Missing: "&4Faltan argumentos&7: "
+   # Un comando solo para jugadores, ejecutado desde la consola
+   Not_Player: "&cSolo un jugador puede hacer eso."
+   # Un id que no es un número entero
+   Bad_Id: "&c%value% no es un número."
+   # No hay ninguna cárcel con ese id
+   Unknown_Jail: "&cNo hay ninguna cárcel con el id %id%."
+   # La parte de un volumen no es celdas, cantera ni patio
+   Unknown_Part: "&cLa parte debe ser celdas, cantera o patio."
+   # La varita de configuración no ha seleccionado las dos esquinas
+   Incomplete_Selection: "&cPrimero selecciona las dos esquinas con la varita de configuración."
+   # Se guardó un volumen para una cárcel
+   Volume_Saved: "&aSe guardó el %part% de la cárcel %id%."
+   # Los volúmenes que tiene una cárcel, listados en /glw jail info
+   Info_Volumes: "&7Volúmenes: &f%volumes%"
+   # La cárcel todavía no tiene volúmenes
+   Info_No_Volumes: "&7Volúmenes: &fninguno"
+   # Se muestra cuando la cantera abona tiempo de condena por un bloque roto
+   Quarry_Credit: "&6-%seconds%s &7| &f%remaining%s restantes"
+   # El título del menú del economato
+   Commissary_Title: "&8Economato"
+   # El nombre del botón del economato
+   Commissary_Button_Name: "&6Economato"
+   # La descripción del botón del economato
+   Commissary_Button_Lore: "&7Compra golosinas con el dinero de tu billetera."
+   # La línea de precio de un artículo del economato
+   Commissary_Item_Lore: "&7Precio: &f%price%"
+   # Se compró un artículo del economato
+   Commissary_Bought: "&aCompraste %item% por %price%."
+   # La billetera no alcanza para pagar el artículo
+   Commissary_Insufficient: "&cNo te alcanza para eso."
+   # La economía no está disponible, así que no se puede comprar nada
+   Commissary_No_Economy: "&cEl economato está cerrado."
+   # Action bar while a jailbreak attempt is held
+   Jailbreak_Progress: "&6Trabajando el muro suelto... &f%seconds%s"
+   # The jailbreak worked
+   Jailbreak_Done: "&aEstas fuera. Corre."
+   # The jailbreak attempt was abandoned
+   Jailbreak_Cancelled: "&cPerdiste el agarre del muro."

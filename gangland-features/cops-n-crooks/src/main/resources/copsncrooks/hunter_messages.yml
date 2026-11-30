@@ -1,0 +1,75 @@
+# 0.22.0 bounty hunters: the text of the posse's chat lines, the captured title and the admin send command.
+# & colour codes work. %player% is filled in by the plugin with the player's name.
+Hunters:
+   # The lines and titles of the bounty hunter posse
+   Messages:
+      # Said in chat when the posse rides out after you
+      Posse_Out: "&c&lBOUNTY HUNTERS &7are riding out after you"
+      # Said in chat when the posse gives up and leaves after losing your trail
+      Posse_Gave_Up: "&7The bounty hunters lost your trail and rode off"
+      # Said in chat when the posse stands down because the chase ended
+      Posse_Stood_Down: "&7The bounty hunters stood down"
+      # The title shown when a bounty hunter captures you alive
+      Captured_Title: "&c&lCAPTURED"
+      # The subtitle shown under the captured title
+      Captured_Subtitle: "&7A bounty hunter brought you in alive"
+      # Said to an admin who runs /glw hunter send without the permission
+      Send_No_Permission: "&cYou do not have permission to send bounty hunters."
+      # Said to an admin when /glw hunter send dispatched a posse; %player% is the target
+      Send_Sent: "&aBounty hunters are riding out after %player%."
+      # Said to an admin when /glw hunter send could not dispatch a posse; %player% is the target
+      Send_Failed: "&cNo bounty hunters could ride out after %player%."
+      # Said to an admin when /glw hunter send names a player who is not online; %player% is the name typed
+      Send_Player_Not_Found: "&cNo player named %player% is online."
+      # Said to an admin who runs /glw hunter send with no player named
+      Send_Usage: "&cUsage: /glw hunter send <player>"
+      # Said when the player buys a bounty hunter licence; %date% is the day the licence runs until
+      License_Bought: "&a&lLICENSE &7You are a licensed bounty hunter until &f%date%&7."
+      # Said when the player runs the licence command while already licensed; %date% is the day it runs until
+      License_Active: "&7You are already licensed until &f%date%&7."
+      # Said when the player cannot pay for a licence
+      License_No_Funds: "&cYou cannot afford a bounty hunter licence."
+      # Said when the licence is switched off on this server
+      License_Disabled: "&cBounty hunter licences are not sold on this server."
+      # Said when a licence is needed for the action and the player has none
+      License_Required: "&cYou need a bounty hunter licence to do that. Buy one with /glw hunter license."
+      # Said when a console or non-player sender runs a player-only licence action
+      License_Players_Only: "&cOnly players can do that."
+      # The title of the contracts list GUI
+      Contract_Title: "&6&lBOUNTY CONTRACTS"
+      # Said in the contracts list when no target can be contracted right now
+      Contract_None_Available: "&7No targets are open for a contract right now."
+      # The item name of one target in the contracts list; %player% is the target's name
+      Contract_Entry_Name: "&e%player%"
+      # The lore line of one target in the contracts list; %money_symbol% is the currency symbol and %amount% is the escrow on the target, excluding yours
+      Contract_Entry_Lore: "&7Escrow: &6%money_symbol%%amount% &7(excluding yours)"
+      # Said when the player takes a contract; %player% is the target's name
+      Contract_Taken: "&aYou took the contract on %player%. Follow your compass."
+      # Said when the player tries a second contract while one is still open
+      Contract_Already_Have_One: "&cYou already have a contract. Finish it first."
+      # Said when the player picks a target that cannot be contracted
+      Contract_Not_Eligible: "&cYou cannot take a contract on that target."
+      # Said when the target was contracted too recently
+      Contract_On_Cooldown: "&cThat target was contracted too recently. Try again later."
+      # Said when a contract runs out of time; %player% is the target's name
+      Contract_Expired: "&7Your contract on %player% expired."
+      # Said when a contract ends for another reason (captured, killed, released or quit); %player% is the target's name
+      Contract_Ended: "&7Your contract on %player% ended."
+      # The name of the tracking compass held for a contract
+      Contract_Compass_Name: "&6Contract compass"
+      # The action bar shown while holding a target for capture; %seconds% is the seconds left on the hold
+      Capture_Progress: "&7Capturing %player%... %seconds% seconds left"
+      # Said when the capture finishes and the target is in custody; %player% is the target's name
+      Capture_Done: "&a&lCAPTURED &7%player% is in custody."
+      # Said when the capture is broken off before it finishes; %player% is the target's name
+      Capture_Failed: "&cThe capture of %player% failed."
+      # Said when the payout is paid at intake; %amount% is the amount paid and %player% the captured player
+      Capture_Payout: "&a+%amount% &7for bringing in %player%."
+      # Said to the hunter when the capture window on a downed target opens; %player% is the target's name and %seconds% the seconds the window lasts
+      Window_Opened_Hunter: "&e%player% is down. Hold right-click on him within %seconds% seconds to capture him."
+      # Said to the downed target when a hunter's capture window opens; %player% is the hunter's name and %seconds% the seconds the window lasts
+      Window_Opened_Target: "&c%player% has you down. You have %seconds% seconds."
+      # Said to the hunter when the capture window closes; %player% is the target's name
+      Window_Ended_Hunter: "&7The capture window on %player% closed."
+      # Said to the target when the capture window closes
+      Window_Ended_Target: "&7The capture window closed."

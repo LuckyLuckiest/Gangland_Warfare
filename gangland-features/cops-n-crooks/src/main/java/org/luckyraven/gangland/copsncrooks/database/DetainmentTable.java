@@ -21,6 +21,7 @@ public class DetainmentTable extends Table<DetainedPlayer> {
 		Attribute<Double>  finePaid          = new Attribute<>("fine_paid", false, Double.class);
 		Attribute<Integer> fineExtraSeconds  = new Attribute<>("fine_extra_seconds", false, Integer.class);
 		Attribute<String>  originType        = new Attribute<>("origin_type", false, String.class);
+		Attribute<String>  captorId          = new Attribute<>("captor_id", false, String.class);
 
 		// jail_id is deliberately NOT unique: a cell holds up to Jail.Max_Capacity inmates, so several detainment
 		// rows legitimately share one jail_id. Uniqueness belongs to player_uuid (the primary key).
@@ -33,6 +34,7 @@ public class DetainmentTable extends Table<DetainedPlayer> {
 		finePaid.setCanBeNull(true);
 		fineExtraSeconds.setCanBeNull(true);
 		originType.setCanBeNull(true);
+		captorId.setCanBeNull(true);
 
 		this.addAttribute(playerUuid);
 		this.addAttribute(jailId);
@@ -43,6 +45,7 @@ public class DetainmentTable extends Table<DetainedPlayer> {
 		this.addAttribute(finePaid);
 		this.addAttribute(fineExtraSeconds);
 		this.addAttribute(originType);
+		this.addAttribute(captorId);
 	}
 
 	@Override
@@ -50,7 +53,8 @@ public class DetainmentTable extends Table<DetainedPlayer> {
 		return new Object[]{data.getPlayerId().toString(), data.getJailId(), data.getState().name(),
 		                    data.getTransitExpiresAt(), data.getSentenceExpiresAt(), data.getWantedAtArrest(),
 		                    data.getFinePaid(), data.getFineExtraSeconds(),
-		                    data.getOrigin() == null ? null : data.getOrigin().name()};
+		                    data.getOrigin() == null ? null : data.getOrigin().name(),
+		                    data.getCaptor() == null ? null : data.getCaptor().toString()};
 	}
 
 	@Override

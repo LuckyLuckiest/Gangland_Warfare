@@ -362,6 +362,26 @@ class InventoryParserRoundTripTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 P-BAIL-3: phone.yml has a 'Bail a friend' button whose anvil asks for a Name and runs /glw bail")
+	void phone_bailAFriendButton() throws IOException {
+		java.util.concurrent.atomic.AtomicReference<org.luckyraven.gangland.menu.condition.ConditionalSlotData.AnvilAction> opened =
+				new java.util.concurrent.atomic.AtomicReference<>();
+		InventoryBuilder.setAnvilLauncher((pl, ph, p, action) -> opened.set(action));
+
+		registerAndBuild("phone", menu -> {
+			assertNotNull(menu.bukkitInventory().getItem(29), "slot 29 (Bail a friend) must hold an item");
+			assertEquals(Material.IRON_BARS, menu.bukkitInventory().getItem(29).getType());
+
+			menu.dispatchClick(clickEvent(menu, 29), player);
+
+			assertNotNull(opened.get(), "clicking Bail a friend must open the anvil");
+			assertEquals("Bail a friend", opened.get().title());
+			assertEquals("Name", opened.get().text());
+			assertEquals("/glw bail %gangland_anvil_output%", opened.get().successCommand());
+		});
+	}
+
+	@Test
 	@DisplayName("openInventoryForPlayer tells the player when Permission denies the open, not just the server log")
 	void openInventoryForPlayer_permissionDenied_notifiesPlayer() throws IOException {
 		// phone.yml declares Permission: gangland.inventory.phone (unrelated to the other tests' default
@@ -640,6 +660,224 @@ class InventoryParserRoundTripTest {
 			            "home button (size-5) must render on page > 0");
 			assertEquals(Material.PLAYER_HEAD, page1.bukkitInventory().getItem(45).getType(),
 			            "prev button (size-9) must render on page > 0");
+		}
+	}
+
+	// ---- 0.22.0 phone bounty board (lane board, P-BOARD-1..5) ----
+
+	private static final String BOARD_ROW_YAML_HEAD = """
+			Config_Version: '${project.version}'
+
+			Information:
+			   Display_Name: "Test Board"
+			   Size: 54
+			   Type: multi-inventory
+			   Open:
+			      Type: OTHER_INVENTORY
+			   Configuration:
+			      Fill: true
+			      Border: false
+			   Multi:
+			      Item_Source: "bounties"
+			   Item_Template:
+			      Item: PAPER
+			      Name: "&e%player%"
+			      Lore:
+			         - "&7Posted&8: &a%posted%"
+			""";
+
+	private static final String BOARD_ROW_ANVIL = """
+			      OnClick:
+			         Inventory:
+			            Type: anvil
+			            Title: "Place Bounty"
+			            Text: "%player% "
+			            Success:
+			               Command: "/glw bounty set %gangland_anvil_output%"
+			""";
+
+	private static final String BOARD_ROW_COMMAND = """
+			      OnClick:
+			         Command: "/glw gang info %player%"
+			""";
+
+	private static final String BOARD_BACK = """
+
+			Static_Items:
+			   49:
+			      Item: ARROW
+			      Name: "&c&lBack"
+			      OnClick:
+			         Inventory: phone_bounty
+			""";
+
+	@AfterEach
+	void resetAnvilLauncher() {
+		InventoryBuilder.setAnvilLauncher(null);
+	}
+
+	/** Registers a test multi-inventory (PAPER rows: PLAYER_HEAD cannot render without authlib) and builds page 0. */
+	private ChestMenu buildBoardRows(String yaml, java.util.function.Consumer<ChestMenu> withinBukkitScope)
+			throws IOException {
+		Path file = tempDir.resolve("board_test.yml");
+		Files.writeString(file, yaml.replace("${project.version}", plugin.getDescription().getVersion()));
+		context.registerInventory(new FileHandler(plugin, file.toFile()));
+		InventoryBuilder builder = definitionStore.getInventory("board_test");
+		assertNotNull(builder, "board_test must register");
+
+		ItemSourceProvider provider = (p, source) -> java.util.List.of(
+				new ItemSourceEntry(Map.of("player", "Steve", "posted", "$5,000", "stars", "***")));
+		var buttonTags = new org.luckyraven.gangland.menu.part.ButtonTags("", "", "");
+
+		try (BukkitStatics ignored = installBukkit()) {
+			ChestMenu menu = builder.createPagedMenu(inventoryService, plugin, placeholderOf(), player,
+			                                         conditionEvaluatorOf(), InventoryBuilder.DEFAULT_FILL_ITEM,
+			                                         InventoryBuilder.DEFAULT_FILL_NAME, buttonTags, provider, opener, 0);
+			open(menu, player);
+			withinBukkitScope.accept(menu);
+			return menu;
+		}
+	}
+
+	private static int firstSlotOf(ChestMenu menu, Material material) {
+		for (int i = 0; i < menu.bukkitInventory().getSize(); i++) {
+			ItemStack item = menu.bukkitInventory().getItem(i);
+			if (item != null && item.getType() == material) return i;
+		}
+		return -1;
+	}
+
+	@Test
+	@DisplayName("P-BOARD-3: a row's Item_Template anvil click opens the Place Bounty anvil pre-filled with the row's name")
+	void phoneBountyList_rowClickOpensPrefilledAnvil() throws IOException {
+		java.util.concurrent.atomic.AtomicReference<org.luckyraven.gangland.menu.condition.ConditionalSlotData.AnvilAction> opened =
+				new java.util.concurrent.atomic.AtomicReference<>();
+		InventoryBuilder.setAnvilLauncher((pl, ph, p, action) -> opened.set(action));
+
+		buildBoardRows(BOARD_ROW_YAML_HEAD + BOARD_ROW_ANVIL + BOARD_BACK, menu -> {
+			int row = firstSlotOf(menu, Material.PAPER);
+			assertTrue(row >= 0, "the entry must render as a PAPER row");
+
+			menu.dispatchClick(clickEvent(menu, row), player);
+
+			assertNotNull(opened.get(), "clicking the row must open the anvil");
+			assertTrue(opened.get().text().startsWith("Steve"), "text starts with the row's player name: " + opened.get().text());
+			assertEquals("Place Bounty", opened.get().title());
+			assertEquals("/glw bounty set %gangland_anvil_output%", opened.get().successCommand());
+		});
+	}
+
+	@Test
+	@DisplayName("a Command-only Item_Template still runs its command and opens no anvil")
+	void commandOnlyTemplateUnchanged() throws IOException {
+		java.util.concurrent.atomic.AtomicReference<Object> opened = new java.util.concurrent.atomic.AtomicReference<>();
+		InventoryBuilder.setAnvilLauncher((pl, ph, p, action) -> opened.set(action));
+
+		buildBoardRows(BOARD_ROW_YAML_HEAD + BOARD_ROW_COMMAND + BOARD_BACK, menu -> {
+			int row = firstSlotOf(menu, Material.PAPER);
+			assertTrue(row >= 0, "the entry must render as a PAPER row");
+
+			menu.dispatchClick(clickEvent(menu, row), player);
+
+			verify(player).performCommand("glw gang info Steve");
+			assertEquals(null, opened.get(), "a command template must not open an anvil");
+		});
+		assertEquals(null, definitionStore.getInventory("board_test").inventoryData().getItemTemplateAnvil());
+	}
+
+	@Test
+	@DisplayName("the shipped board pages parse as multi-inventories with an anvil row template (bounties / wanted)")
+	void shippedBoardPages_parseWithAnvilTemplate() throws IOException {
+		for (String page : List.of("phone_bounty_list", "phone_wanted_list")) {
+			assertTrue(Files.exists(RESOURCES.resolve(page + ".yml")), page + ".yml must ship");
+			context.registerInventory(load(page));
+
+			var data = definitionStore.getInventory(page).inventoryData();
+			assertTrue(data.isMultiInventory(), page + " is a multi-inventory");
+			assertEquals(page.equals("phone_bounty_list") ? "bounties" : "wanted", data.getItemSource());
+			assertNotNull(data.getItemTemplateAnvil(), page + " rows open the pre-filled anvil");
+			assertTrue(data.getItemTemplateAnvil().text().startsWith("%player%"), page + " anvil text pre-fills the name");
+			assertTrue(data.getItemTemplateAnvil().successCommand().contains("/glw bounty set"),
+			           page + " anvil finishes with /glw bounty set");
+		}
+	}
+
+	@Test
+	@DisplayName("the shipped board rows render a player head and carry %posted% (bounties) / %stars% (wanted)")
+	void shippedBoardPages_rowTemplateContent() {
+		for (String page : List.of("phone_bounty_list", "phone_wanted_list")) {
+			Path file = RESOURCES.resolve(page + ".yml");
+			assertTrue(Files.exists(file), page + ".yml must ship");
+			org.bukkit.configuration.file.YamlConfiguration yaml =
+					org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file.toFile());
+			String base = "Information.Item_Template.";
+			assertEquals("PLAYER_HEAD", yaml.getString(base + "Item.Type"), page + " row shows a player head");
+			assertEquals("%player%", yaml.getString(base + "Item.Data"), page + " head belongs to the row's player");
+			String text = yaml.getString(base + "Name", "") + " " + String.join(" ", yaml.getStringList(base + "Lore"));
+			assertTrue(text.contains("%player%") || yaml.getString(base + "Name", "").contains("%player%"),
+			           page + " names the player");
+			String field = page.equals("phone_bounty_list") ? "%posted%" : "%stars%";
+			assertTrue(text.contains(field), page + " row Name/Lore must show " + field + ": " + text);
+			assertEquals("%player% ", yaml.getString(base + "OnClick.Inventory.Text"),
+			             page + " anvil text is the name plus one trailing space");
+		}
+	}
+
+	@Test
+	@DisplayName("the shipped board pages keep a clickable Back arrow that returns to phone_bounty")
+	void shippedBoardPages_backReturnsToPhoneBounty() throws IOException {
+		registerNavigationTarget("phone_bounty");
+		for (String page : List.of("phone_bounty_list", "phone_wanted_list")) {
+			assertTrue(Files.exists(RESOURCES.resolve(page + ".yml")), page + ".yml must ship");
+			context.registerInventory(load(page));
+			InventoryBuilder builder = definitionStore.getInventory(page);
+
+			int back = builder.inventoryData().getStaticItems().entrySet().stream()
+			                  .filter(e -> e.getValue().getItem() != null && e.getValue().getItem().getType() == Material.ARROW)
+			                  .map(Map.Entry::getKey).findFirst().orElse(-1);
+			assertTrue(back >= 0, page + " needs a Back arrow static item");
+
+			try (BukkitStatics ignored = installBukkit()) {
+				ChestMenu menu = builder.createPagedMenu(inventoryService, plugin, placeholderOf(), player,
+				                                         conditionEvaluatorOf(), InventoryBuilder.DEFAULT_FILL_ITEM,
+				                                         InventoryBuilder.DEFAULT_FILL_NAME,
+				                                         new org.luckyraven.gangland.menu.part.ButtonTags("", "", ""),
+				                                         (p, source) -> java.util.List.of(), opener, 0);
+				open(menu, player);
+				menu.dispatchClick(clickEvent(menu, back), player);
+			}
+		}
+		// two pages, each: one open of the page itself + one open from its Back click
+		verify(player, times(4)).openInventory(any(Inventory.class));
+	}
+
+	@Test
+	@DisplayName("P-BOARD-1/2/5: phone_bounty slot 21 opens phone_bounty_list, 23 opens phone_wanted_list; 40 and 49 unchanged")
+	void phoneBounty_slots21and23_openLists() throws IOException {
+		assertTrue(Files.exists(RESOURCES.resolve("phone_bounty_list.yml")), "phone_bounty_list.yml must ship");
+		assertTrue(Files.exists(RESOURCES.resolve("phone_wanted_list.yml")), "phone_wanted_list.yml must ship");
+
+		// Only the expected destination is registered at each step, so a click that opens anything else opens nothing.
+		registerNavigationTarget("phone_bounty_list");
+
+		registerAndBuild("phone_bounty", menu -> {
+			menu.dispatchClick(clickEvent(menu, 21), player);
+			verify(player, times(2)).openInventory(any(Inventory.class));
+
+			// Unregister the first target so only phone_wanted_list can answer the slot 23 click.
+			definitionStore.inventories().remove("phone_bounty_list");
+			try {
+				registerNavigationTarget("phone_wanted_list");
+			} catch (IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+			menu.dispatchClick(clickEvent(menu, 23), player);
+			verify(player, times(3)).openInventory(any(Inventory.class));
+		});
+
+		var slots = definitionStore.getInventory("phone_bounty").inventoryData().getSlots();
+		for (int slot : new int[]{21, 23, 40, 49}) {
+			assertTrue(slots.stream().anyMatch(s -> s.getSlot() == slot && s.isClickable()), "slot " + slot + " clickable");
 		}
 	}
 

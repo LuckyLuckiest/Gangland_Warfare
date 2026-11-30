@@ -442,6 +442,37 @@ Types:
                Reposition_Ticks: 70
                Moving_Aim_Error: 0.12
 
+   # Hunters: a posse that tracks a bounty's last-known position and captures it alive. Types only, never a Group or a
+   # street spawn; no Alert_Range/Search_Seconds here, so the loader's 16/20 defaults apply.
+   bounty_hunter:
+      Display_Name: "&c&lBounty Hunter"
+      Entity_Type: PLAYER
+      Health: 25.0
+      Hostile: true
+      Faction: bounty_hunter
+      Wearables:
+         Helmet: ""
+         Chestplate: "LEATHER_CHESTPLATE"
+         Leggings: "LEATHER_LEGGINGS"
+         Boots: ""
+      Weapon_Pool:
+         - "weapon:pistol"
+      Drops:
+         Experience: 0
+      AI:
+         Wander:
+            Enabled: false
+            Range: 10
+         Flee_On_Damage:
+            Enabled: false
+            Flee_Range: 0
+         Combat:
+            Enabled: true
+            Attack_Damage: 4.0
+            Attack_Range: 12.0
+            Attack_Interval_Ticks: 20
+            Difficulty: NORMAL
+
 # +--------+ #
 # | Groups | #
 # +--------+ #

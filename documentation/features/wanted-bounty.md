@@ -406,6 +406,17 @@ A bounty is a monetary reward placed on a player or gang. Any player who kills t
   `.pay` blocks the command only: a placed `[BOUNTY]` `pay` (or legacy `clear`) sign still pays off, since sign use has no
   permission check, so remove or avoid those signs to turn pay-off fully off for a group.
 
+### The wanted poster (0.22.0)
+
+A `[BOUNTY]` sign with `glw-bounty` on line 1 and `poster` on line 2 opens the wanted-poster board. It lists every
+player whose bounty heat (notoriety plus posted money) is at least `Bounty.Poster.Minimum` in `settings.yml` (default
+`1000`; `0` lists everyone with a bounty), richest first. Online and offline players both appear. The board title is
+`Signs.Poster.Title`, and `Signs.Poster.Opened` is the chat line after it opens.
+
+- **The face price** is what a killer collects. With `Bounty.Pay_Notoriety` on it is the full heat; with it off it is
+  only the posted money.
+- `view` on line 2 still opens the bounty view, which keeps the whole amount for every player with a bounty.
+
 ### Multiplier
 
 The kill bounty multiplier doubles every **300 seconds** of consecutive activity, up to a configurable cap (default 2×
@@ -519,3 +530,19 @@ clearBounty(user);
 ---
 
 [← Weapons](./weapons.md) | [Back to Index](../README.md) | [Next: Trade Signs →](./trade-signs.md)
+
+## Wanted posters, the phone board and licences (0.22.0)
+- **Wanted posters:** a `[glw-bounty]` sign whose second line is `poster` opens the wanted board: players whose bounty heat
+  (notoriety plus posted money) is at least `Bounty.Poster.Minimum` (`settings.yml`, default 1000), highest first. Heads
+  show the payable price. `view`, `pay` and `clear` are unchanged. The title comes from `Signs.Poster.Title`.
+- **Phone board** (`phone_bounty.yml` slots 21 and 23): Active Bounties lists online players with posted money; Wanted List
+  lists online players at one star or more. Clicking a row opens the Place Bounty anvil. You never appear in your own lists.
+- **Bounty hunter licence** (`/glw hunter license`, `/glw hunter contracts`, `Hunters.License` in `hunters.yml`): 5000 for
+  7 real days. A contract takes one target at a time. His posted money, excluding yours, must be at least
+  `Bounty.Takedown_Minimum` (100). A contract ends on capture, kill, release, quit or after 30 minutes. The compass points at the target's last
+  reported spot, never his live position. Capture holds right-click for 3 seconds on a downed target. The capture window
+  (`Hunters.License.Capture_Window_Seconds`, 15 s) holds the target downed when a hit would otherwise kill; see
+  [cops-n-crooks.md](cops-n-crooks.md). The payout is posted money (excluding yours) plus a quarter of the fine,
+  capped at 2500. Gang mates and allies are never paid.
+- **Bounty hunter posse:** heat-triggered NPC hunters, documented in [cops-n-crooks.md](cops-n-crooks.md).
+- **Recognized and Dead or Alive** (criminal record, `record.yml`): documented in [cops-n-crooks.md](cops-n-crooks.md).

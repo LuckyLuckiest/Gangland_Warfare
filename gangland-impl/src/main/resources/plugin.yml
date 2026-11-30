@@ -109,6 +109,9 @@ permissions:
       default: true
    gangland.command.bounty.pay:
       default: true
+   # Friend bail (0.22.0): post bail for a jailed friend; the detainment.yml Friend block gates it.
+   gangland.command.bail:
+      default: true
    # Player verbs missing from CM-37 (T-307, 0.17.1); staff children (wanted add/remove/clear, car give, bank resetcap) stay op.
    gangland.command.gang.delete:
       default: true
@@ -173,6 +176,20 @@ permissions:
       default: true
    gangland.command.jetpack:
       default: true
+   # Bounty hunter (/glw hunter): the root and the license/contracts verbs are player verbs; send stays staff-only (HunterSendCommand checks gangland.hunter.send).
+   gangland.command.hunter:
+      default: true
+   gangland.command.hunter.license:
+      default: true
+   gangland.command.hunter.contracts:
+      default: true
+   # 0.22.0 record: /glw record and /glw record pay are player verbs; reading another player's sheet is staff-only.
+   gangland.command.record:
+      default: true
+   gangland.command.record.pay:
+      default: true
+   gangland.command.record.others:
+      default: op
    # Gang menus (W1-G): gang_stat / alliance_stat check these before opening. gang_info defaults to true (T-226) so
    # members open it again from /glw gang; its Open.Condition hands gangless players to the onboarding screen.
    gangland.inventory.gang_info:
@@ -293,6 +310,7 @@ permissions:
          gangland.command.gang.bounty: true
          gangland.command.bounty: true
          gangland.command.bounty.pay: true
+         gangland.command.bail: true
          gangland.inventory.gang_stat: true
          gangland.inventory.gang_info: true
          gangland.inventory.alliance_stat: true
@@ -360,6 +378,11 @@ permissions:
          gangland.command.car.info: true
          gangland.command.grapple: true
          gangland.command.jetpack: true
+         gangland.command.record: true
+         gangland.command.record.pay: true
+         gangland.command.hunter: true
+         gangland.command.hunter.license: true
+         gangland.command.hunter.contracts: true
    # Gang staff tools; never default true (a default-true gangland.gang.* node would bypass every rank gate).
    gangland.admin.gang:
       default: op

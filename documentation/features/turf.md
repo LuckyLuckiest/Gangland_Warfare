@@ -601,3 +601,14 @@ not `gangland.turf.admin`.
 ---
 
 [← Back to Index](../README.md)
+
+## Precinct payroll (0.22.0)
+Two Quartermaster powerups, paid from the gang bank, in `turf/turf_powerups.yml` (add them by hand on an existing server,
+see the migration note):
+- `precinct_delay` (`DISPATCH_DELAY`, magnitude 1.5, cost 2500, 3600 s): while active on a turf, the dispatch time for a
+  chased member or ally of the owner gang standing in it is multiplied by the magnitude, at most `Limits.Max_Dispatch_Delay` (3.0).
+- `precinct_blind_eye` (`SEARCH_ZONE_SCALE`, magnitude 0.75, cost 2500, 3600 s): the evasion search radius of a chased
+  member or ally of the owner gang standing on the turf is multiplied by the magnitude, at least
+  `Limits.Min_Search_Zone_Scale` (0.25). Other players and places off the turf
+  see no change.
+- Log lines: `PAYROLL dispatch <p> x<m>`, `PAYROLL search <p> x<m>`.

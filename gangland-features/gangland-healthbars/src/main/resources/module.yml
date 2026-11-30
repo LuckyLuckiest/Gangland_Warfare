@@ -3,7 +3,7 @@ Id: healthbars
 Name: Gangland Health Bars
 Version: ${project.version}
 Main: org.luckyraven.gangland.healthbars.HealthBarsModule
-Host_Api: 2.0
+Host_Api: 3.0
 Plugins:
   - Citizens
 Artifact: org.luckyraven:gangland-healthbars

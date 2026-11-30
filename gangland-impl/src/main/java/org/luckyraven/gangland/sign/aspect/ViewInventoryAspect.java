@@ -7,13 +7,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.menu.InventoryBuilder;
 import org.luckyraven.gangland.sign.extension.SignContributions;
-import org.luckyraven.gangland.sign.model.ParsedSign;
 import org.luckyraven.keystone.inventory.InventoryService;
 import org.luckyraven.keystone.inventory.chest.ChestMenu;
 import org.luckyraven.keystone.inventory.chest.ChestMenuBuilder;
 import org.luckyraven.keystone.inventory.component.FillComponent;
 import org.luckyraven.keystone.inventory.component.ItemComponent;
 import org.luckyraven.keystone.item.ItemBuilder;
+import org.luckyraven.keystone.sign.aspect.AspectResult;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 
 import java.util.ArrayList;
 import java.util.List;

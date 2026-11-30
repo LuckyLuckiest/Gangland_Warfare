@@ -391,6 +391,7 @@ Errors:
       User_Set_Bounty: "No estableciste una recompensa para este jugador."
       No_Bounty_Self: "No tienes una recompensa que pagar."
       Pay_No_Money: "Necesitas &c%money_symbol%%amount%&7 para pagar tu recompensa."
+      Self_Target: "No puedes poner una recompensa sobre ti mismo."
    Bank:
       Must_Create: "Debes crear un banco para continuar."
       Cannot_Create: "Fondos insuficientes para crear una &ccuenta bancaria&7."
@@ -560,6 +561,14 @@ Signs:
    Created: '¡Señal creada con éxito!'
    Creation_Failed: 'Señal inválida: %reason%'
    Invalid: '¡Señal inválida!'
+   Poster:
+      # Título del tablón de carteles de se busca (el menú de la señal de cartel).
+      Title: '&4Se busca'
+      Opened: '&a¡Cartel de recompensa abierto!'
+   Bounty:
+      # Título del tablón de vista de recompensas.
+      View_Title: '&c&lRecompensas'
+      View_Opened: '&a¡Vista de recompensas abierta!'
    Bulk:
       Confirm_Expired: 'La confirmación masiva ha expirado - inténtalo de nuevo.'
       Confirm_Request: 'Acción masiva: &f%quantity%x %content% &7por &a%money_symbol%%price% &7- Shift-click la señal de nuevo en &f%time%s &7para confirmar.'

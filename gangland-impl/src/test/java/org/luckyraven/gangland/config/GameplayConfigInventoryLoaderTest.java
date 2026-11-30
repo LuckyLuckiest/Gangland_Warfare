@@ -23,7 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Characterises the default inventory files {@code GameplayConfig.inventoryLoader} registers: twelve distinct
+ * Characterises the default inventory files {@code GameplayConfig.inventoryLoader} registers: fourteen distinct
  * {@code inventory/<name>.yml} handlers, in this order (the order they are recreated in when absent).
  */
 @DisplayName("GameplayConfig.inventoryLoader - expected default files")
@@ -31,7 +31,8 @@ class GameplayConfigInventoryLoaderTest {
 
 	private static final List<String> NAMES = List.of(
 			"alliance_stat", "gang_info", "gang_stat", "gang_ranking", "player_profile", "phone", "phone_banking",
-			"phone_bounty", "phone_contacts", "phone_gang", "phone_gang_search", "user_stat");
+			"phone_bounty", "phone_contacts", "phone_gang", "phone_gang_search", "user_stat",
+			"phone_bounty_list", "phone_wanted_list");
 
 	@TempDir
 	Path tempDir;
@@ -44,8 +45,8 @@ class GameplayConfigInventoryLoaderTest {
 	}
 
 	@Test
-	@DisplayName("registers the twelve inventory defaults in order, each a fresh handler")
-	void registersTwelveDefaultsInOrder() throws Exception {
+	@DisplayName("registers the fourteen inventory defaults in order, each a fresh handler")
+	void registersFourteenDefaultsInOrder() throws Exception {
 		Gangland gangland = mock(Gangland.class);
 		PluginDescriptionFile description = mock(PluginDescriptionFile.class);
 		when(description.getVersion()).thenReturn("0.21.8");
@@ -63,7 +64,7 @@ class GameplayConfigInventoryLoaderTest {
 		List<FileHandler> actual = expectedFiles(loader);
 
 		assertEquals(expected, actual);
-		assertEquals(12, actual.size());
+		assertEquals(14, actual.size());
 		for (int index = 0; index < actual.size(); index++) {
 			assertNotSame(actual.get(index), actual.get((index + 1) % actual.size()));
 		}

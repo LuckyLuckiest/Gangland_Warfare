@@ -10,6 +10,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsContract;
+import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportService;
 
 import java.util.Map;
 import java.util.UUID;
@@ -38,6 +39,14 @@ public class TransitService {
 	@Setter
 	private Consumer<Player> onCommit;
 
+	/**
+	 * The escorted walk asked first by {@link #schedule} (0.22.0 lane transport); {@code null} until the transport
+	 * configuration wires it (setter injection: the transit bean is built before the transport service exists), and
+	 * then the shipped timer runs alone.
+	 */
+	@Setter
+	private TransportService transport;
+
 	public TransitService(JavaPlugin plugin, DetainmentService detainmentService,
 	                      DetainmentRegistry detainmentRegistry, DetainmentCostsContract costs) {
 		this.plugin             = plugin;
@@ -54,7 +63,22 @@ public class TransitService {
 		long expiresAtMs = System.currentTimeMillis() + delayTicks * 50L;
 
 		persistExpiry(playerId, expiresAtMs);
+		if (transport != null && startedTransport(player)) return;
 		scheduleTask(playerId, delayTicks);
+	}
+
+	/**
+	 * A throwing transport must not swallow the shipped timer: treat it as not started so {@link #schedule} falls
+	 * back to the timer. A player who already has a live leg counts as handled: the leg ends the transit itself.
+	 */
+	private boolean startedTransport(Player player) {
+		try {
+			TransportService.Outcome outcome = transport.start(player);
+			return outcome.isStarted() || TransportService.FALLBACK_ALREADY.equals(outcome.fallbackReason());
+		} catch (RuntimeException e) {
+			log.warn("Transport start threw; running the shipped transit timer instead", e);
+			return false;
+		}
 	}
 
 	public void cancel(Player player) {
@@ -107,6 +131,7 @@ public class TransitService {
 	private void cancelInternal(UUID playerId) {
 		if (playerId == null) return;
 		cancelTask(playerId);
+		if (transport != null) transport.end(playerId, TransportService.End.CANCEL);
 
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
 		if (detained != null && detained.getTransitExpiresAt() != null) {

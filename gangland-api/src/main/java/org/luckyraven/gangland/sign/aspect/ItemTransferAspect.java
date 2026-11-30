@@ -5,7 +5,9 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.luckyraven.gangland.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.aspect.AspectResult;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 
 import java.util.Map;
 

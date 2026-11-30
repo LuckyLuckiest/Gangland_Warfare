@@ -2,8 +2,8 @@ package org.luckyraven.gangland.gadget.sign;
 
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.gadget.car.CarManager;
-import org.luckyraven.gangland.sign.SignType;
-import org.luckyraven.gangland.sign.validation.AbstractSignValidator;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.validation.AbstractSignValidator;
 
 public class CarSignValidator extends AbstractSignValidator {
 

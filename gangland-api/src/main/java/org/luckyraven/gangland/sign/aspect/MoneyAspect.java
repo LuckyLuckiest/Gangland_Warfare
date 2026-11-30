@@ -5,11 +5,13 @@ import org.bukkit.entity.Player;
 import org.luckyraven.keystone.economy.Currency;
 import org.luckyraven.keystone.economy.EconomyHandler;
 import org.luckyraven.keystone.economy.exception.EconomyException;
+import org.luckyraven.keystone.sign.aspect.AspectResult;
+import org.luckyraven.keystone.sign.aspect.SignAspect;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
-import org.luckyraven.gangland.sign.model.ParsedSign;
 
 import java.math.BigDecimal;
 

@@ -226,14 +226,131 @@ class PowerupRegistryLoaderTest {
 		assertEquals(new PowerupRegistry.GuardLimits(3.0, 2.0, 0.25), PowerupRegistry.GuardLimits.DEFAULT);
 	}
 
-	@Test
-	void shippedYaml_hasAllSixWithIcons() throws Exception {
-		String yaml;
+	private static String shippedYaml() throws Exception {
 		try (java.io.InputStream in = PowerupRegistryLoaderTest.class.getResourceAsStream("/turf/turf_powerups.yml")) {
-			yaml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+			return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
 		}
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the shipped file offers Precinct Delay and Blind Eye, 2500 each for an hour")
+	void payrollEntriesParse() throws Exception {
+		PowerupRegistry registry = load(shippedYaml());
+		assertTrue(registry.exists("precinct_delay") && registry.exists("precinct_blind_eye"), "both entries shipped");
+
+		PowerupDefinition delay = registry.get("precinct_delay");
+		assertEquals(EffectType.DISPATCH_DELAY, delay.effectType());
+		assertEquals(1.5, delay.magnitude());
+		assertEquals(0, BigDecimal.valueOf(2500).compareTo(delay.cost()));
+		assertEquals(3600, delay.durationSeconds());
+		assertEquals("&9Precinct Delay", delay.displayName());
+		assertEquals(org.bukkit.Material.CLOCK, delay.iconMaterial());
+
+		PowerupDefinition blind = registry.get("precinct_blind_eye");
+		assertEquals(EffectType.SEARCH_ZONE_SCALE, blind.effectType());
+		assertEquals(0.75, blind.magnitude());
+		assertEquals(0, BigDecimal.valueOf(2500).compareTo(blind.cost()));
+		assertEquals(3600, blind.durationSeconds());
+		assertEquals("&9Blind Eye", blind.displayName());
+		assertEquals(org.bukkit.Material.ENDER_EYE, blind.iconMaterial());
+		assertTrue(!delay.description().isEmpty() && !blind.description().isEmpty());
+		assertEquals(0, warnings.size(), warnings.toString());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the shipped Limits hold Max_Dispatch_Delay 3.0 and Min_Search_Zone_Scale 0.25")
+	void shippedYaml_payrollLimits() throws Exception {
+		PowerupRegistry registry = load(shippedYaml());
+
+		assertEquals(new PowerupRegistry.PayrollLimits(3.0, 0.25), registry.payrollLimits());
+		assertEquals(PowerupRegistry.GuardLimits.DEFAULT, registry.guardLimits(), "the guard limits are untouched");
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the code defaults are 3.0 and 0.25 when Limits has no payroll key")
+	void payrollLimits_defaultWhenMissing() throws Exception {
+		assertEquals(new PowerupRegistry.PayrollLimits(3.0, 0.25), PowerupRegistry.PayrollLimits.DEFAULT);
+		assertEquals(PowerupRegistry.PayrollLimits.DEFAULT, load(BOOST).payrollLimits());
+		assertEquals(PowerupRegistry.PayrollLimits.DEFAULT,
+		             load(BOOST + "Limits:\n   Max_Guard_Waves: 4\n").payrollLimits());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: both payroll limits are read as written")
+	void payrollLimits_read() throws Exception {
+		PowerupRegistry registry = load(BOOST + "Limits:\n   Max_Dispatch_Delay: 2.5\n   Min_Search_Zone_Scale: 0.5\n");
+
+		assertEquals(new PowerupRegistry.PayrollLimits(2.5, 0.5), registry.payrollLimits());
+		assertEquals(0, warnings.size(), warnings.toString());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a payroll limit out of range warns once per key and keeps the code default")
+	void payrollLimits_badKey_warnsAndDefaults() throws Exception {
+		PowerupRegistry registry = load(BOOST + "Limits:\n   Max_Dispatch_Delay: 0.5\n   Min_Search_Zone_Scale: 2\n");
+
+		assertEquals(new PowerupRegistry.PayrollLimits(3.0, 0.25), registry.payrollLimits());
+		assertEquals(2, warnings.size(), warnings.toString());
+		assertTrue(warnings.stream().anyMatch(w -> w.contains("Max_Dispatch_Delay")), warnings.toString());
+		assertTrue(warnings.stream().anyMatch(w -> w.contains("Min_Search_Zone_Scale")), warnings.toString());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a DISPATCH_DELAY below 1 or non-finite, or a SEARCH_ZONE_SCALE outside (0, 1], is skipped with one warning")
+	void payrollMagnitudes_outOfRange_skippedWithWarning() throws Exception {
+		for (String bad : new String[] {"0.9", "-3", ".nan", ".inf"}) {
+			warnings.clear();
+			assertTrue(!loadWith(entry("x", "DISPATCH_DELAY", bad, "")).exists("x"), "DISPATCH_DELAY " + bad);
+			assertEquals(1, warnings.size(), "DISPATCH_DELAY " + bad + " " + warnings);
+		}
+		for (String bad : new String[] {"0", "-1", "1.5", ".nan", ".inf"}) {
+			warnings.clear();
+			assertTrue(!loadWith(entry("x", "SEARCH_ZONE_SCALE", bad, "")).exists("x"), "SEARCH_ZONE_SCALE " + bad);
+			assertEquals(1, warnings.size(), "SEARCH_ZONE_SCALE " + bad + " " + warnings);
+		}
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: in-range magnitudes load without a warning; past the limit they load with one")
+	void payrollMagnitudes_inRangeLoad_pastLimitWarns() throws Exception {
+		PowerupRegistry registry = loadWith(entry("d", "DISPATCH_DELAY", "1.5", "") + entry("s", "SEARCH_ZONE_SCALE", "0.75", ""));
+		assertTrue(registry.exists("d") && registry.exists("s"));
+		assertEquals(0, warnings.size(), warnings.toString());
+
+		warnings.clear();
+		registry = loadWith(entry("d", "DISPATCH_DELAY", "3.5", ""));
+		assertTrue(registry.exists("d"));
+		assertEquals(1, warnings.size(), warnings.toString());
+
+		warnings.clear();
+		registry = loadWith(entry("s", "SEARCH_ZONE_SCALE", "0.1", ""));
+		assertTrue(registry.exists("s"));
+		assertEquals(1, warnings.size(), warnings.toString());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: with no Icon the payroll buffs default to a clock and an ender eye")
+	void payrollIcons_defaults() throws Exception {
+		PowerupRegistry registry = loadWith(entry("d", "DISPATCH_DELAY", "1.5", "") + entry("s", "SEARCH_ZONE_SCALE", "0.75", ""));
+
+		assertEquals(org.bukkit.Material.CLOCK, registry.get("d").iconMaterial());
+		assertEquals(org.bukkit.Material.ENDER_EYE, registry.get("s").iconMaterial());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: an unknown Effect_Type still warns once and is skipped (shipped behaviour)")
+	void unknownTypeStillWarnsAndSkips() throws Exception {
+		PowerupRegistry registry = loadWith(entry("x", "PRECINCT_BRIBE", "1.5", ""));
+
+		assertTrue(!registry.exists("x"));
+		assertEquals(1, warnings.size(), warnings.toString());
+	}
+
+	@Test
+	void shippedYaml_hasAllEightWithIcons() throws Exception {
+		String yaml = shippedYaml();
 		PowerupRegistry registry = load(yaml);
-		assertEquals(6, registry.all().size());
+		assertEquals(8, registry.all().size());
 		for (PowerupDefinition def : registry.all()) {
 			assertTrue(def.icon() != null, def.id());
 			assertTrue(!def.description().isEmpty(), def.id());

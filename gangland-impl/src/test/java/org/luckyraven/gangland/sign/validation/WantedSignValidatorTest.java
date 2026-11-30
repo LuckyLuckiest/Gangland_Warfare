@@ -1,11 +1,12 @@
 package org.luckyraven.gangland.sign.validation;
 
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.gangland.support.SettingsFixture;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 
@@ -37,7 +38,7 @@ class WantedSignValidatorTest {
 		bukkit = BukkitStatics.install();
 		SettingsFixture.initializeMinimal(dir);
 
-		validator = new WantedSignValidator(new SignType("[Wanted]", "glw-wanted"));
+		validator = new WantedSignValidator(new SignType("glw-wanted", "WANTED"));
 	}
 
 	@AfterEach

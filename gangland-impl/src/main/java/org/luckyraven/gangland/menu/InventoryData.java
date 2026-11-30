@@ -36,6 +36,8 @@ public class InventoryData {
 	 */
 	private Slot   itemTemplate;
 	private String itemTemplateCommand;
+	/** Optional per-row anvil ({@code Item_Template.OnClick.Inventory: Type: anvil}); text/title carry row placeholders. */
+	private org.luckyraven.gangland.menu.condition.ConditionalSlotData.AnvilAction itemTemplateAnvil;
 
 	public void addOpenInventory(OpenInventory openInventory) {
 		openInventories.add(openInventory);

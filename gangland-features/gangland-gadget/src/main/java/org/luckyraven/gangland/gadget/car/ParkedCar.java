@@ -30,6 +30,11 @@ public class ParkedCar {
 	private       int         fuel;
 	@Setter
 	private       int         durability;
+	/**
+	 * Flat-tyre speed multiplier persisted with the record (1.0 = fresh tyres).
+	 */
+	@Setter
+	private       double      tyreMultiplier = 1.0;
 
 	public ParkedCar(String dbId, String carId, String world, double x, double y, double z, float yaw, int fuel,
 	                 int maxFuel, int durability, @Nullable UUID placerUUID, @Nullable ExhaustSide exhaustSide) {

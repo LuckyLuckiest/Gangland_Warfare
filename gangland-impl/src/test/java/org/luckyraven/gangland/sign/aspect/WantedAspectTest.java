@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.sign.aspect;
 
+import org.luckyraven.keystone.sign.aspect.AspectResult;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -21,7 +22,7 @@ import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.data.wanted.ContactDesk;
 import org.luckyraven.gangland.events.wanted.EvasionState;
 import org.luckyraven.gangland.file.configuration.Messages;
-import org.luckyraven.gangland.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 import org.luckyraven.gangland.support.FakeMessageProvider;
 import org.luckyraven.gangland.support.SettingsFixture;
 import org.luckyraven.keystone.testkit.BukkitStatics;

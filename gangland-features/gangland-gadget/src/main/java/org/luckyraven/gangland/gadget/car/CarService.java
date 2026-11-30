@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.gadget.car;
 
 import io.netty.channel.Channel;
+import lombok.CustomLog;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -53,6 +54,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * via {@link IRepository}. On plugin enable, {@link #reloadParkedVehicles} loads all records and
  * re-spawns the Minecart entities so the cars appear in the world exactly where they were left.
  */
+@CustomLog
 @Getter
 public class CarService implements BeanLifecycle {
 
@@ -82,6 +84,7 @@ public class CarService implements BeanLifecycle {
 	private final NamespacedKey pdcPlacer;
 	private final NamespacedKey pdcExhaustSide;
 	private final NamespacedKey pdcDbId;
+	private final NamespacedKey pdcFlat;
 
 	public CarService(CarManager carManager, VehicleRegistry vehicleRegistry, JavaPlugin plugin,
 	                  IRepository<ParkedCar> parkedCarRepository, FuelService fuelService,
@@ -100,6 +103,7 @@ public class CarService implements BeanLifecycle {
 		this.pdcPlacer      = new NamespacedKey(plugin, "car_placer");
 		this.pdcExhaustSide = new NamespacedKey(plugin, "car_exhaust_side");
 		this.pdcDbId        = new NamespacedKey(plugin, "car_db_id");
+		this.pdcFlat        = new NamespacedKey(plugin, "car_flat");
 
 		parkedCarRepository.setDataSupplier(() -> new ArrayList<>(parkedCarRecords.values()));
 	}
@@ -195,6 +199,9 @@ public class CarService implements BeanLifecycle {
 			storePdc(entity, record.getCarId(), record.getFuel(), parked.getMaxFuel(), record.getDurability(),
 			         record.getPlacerUUID());
 			storePdcDbId(entity, record.getDbId());
+			if (record.getTyreMultiplier() < 1.0) {
+				markFlat(entity.getBukkitEntity(), record.getTyreMultiplier());
+			}
 
 			UUID newEntityUUID = entity.getEntityUUID();
 			if (newEntityUUID == null || !entity.isAlive()) {
@@ -210,6 +217,7 @@ public class CarService implements BeanLifecycle {
 		VehicleSession session = new VehicleSession(entity, car, player, parked.getPlacerUUID(),
 		                                            parked.getDurability(), parked.getFuel(), maxFuel,
 		                                            parked.getExhaustSide());
+		applyStoredTyres(session);
 		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
 		session.setTask(task);
 
@@ -258,6 +266,7 @@ public class CarService implements BeanLifecycle {
 
 		storePdc(session.getEntity(), session.getCar().getCarId(), currentFuel, maxFuel, durability, placerUUID);
 		storePdcExhaustSide(session.getEntity(), session.getExhaustSide());
+		syncFlatPdc(session);
 
 		ParkedVehicle pv = new ParkedVehicle(session.getEntity(), session.getCar(), placerUUID, currentFuel, maxFuel,
 		                                     durability, session.getExhaustSide());
@@ -279,6 +288,7 @@ public class CarService implements BeanLifecycle {
 			ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), loc.getWorld().getName(), loc.getX(),
 			                                 loc.getY(), loc.getZ(), loc.getYaw(), currentFuel, maxFuel, durability,
 			                                 placerUUID, session.getExhaustSide());
+			record.setTyreMultiplier(tyreMultiplierOf(session));
 			parkedCarRecords.put(entityUUID, record);
 			parkedCarRepository.save(record);
 		}
@@ -358,6 +368,8 @@ public class CarService implements BeanLifecycle {
 
 		ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), world, x, y, z, yaw, currentFuel, maxFuel,
 		                                 durability, placerUUID, session.getExhaustSide());
+		record.setTyreMultiplier(tyreMultiplierOf(session));
+		syncFlatPdc(session);
 		parkedCarRecords.put(entityUUID, record);
 		parkedCarRepository.save(record);
 
@@ -379,6 +391,7 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked == null) return;
 
+		clearFlat(parked.getEntity().getBukkitEntity());
 		parked.getEntity().despawn();
 
 		ParkedCar record = parkedCarRecords.remove(entityUUID);
@@ -492,6 +505,7 @@ public class CarService implements BeanLifecycle {
 			ParkedVehicle pv = new ParkedVehicle(session.getEntity(), session.getCar(), placerUUID, currentFuel,
 			                                     session.getMaxFuel(), durability, session.getExhaustSide());
 			parkedVehicles.put(entityUUID, pv);
+			syncFlatPdc(session);
 
 			Location loc     = null;
 			Location tracked = session.getLastKnownLocation();
@@ -510,6 +524,7 @@ public class CarService implements BeanLifecycle {
 				                                 loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), currentFuel,
 				                                 session.getMaxFuel(), durability, placerUUID,
 				                                 session.getExhaustSide());
+				record.setTyreMultiplier(tyreMultiplierOf(session));
 				parkedCarRecords.put(entityUUID, record);
 				// Persist the driven-location record immediately. Relying on PeriodicalUpdates.forceUpdate() is
 				// unreliable here: whichever order the bean shutdown visits us in, parkedCarRecords.clear() below
@@ -613,6 +628,9 @@ public class CarService implements BeanLifecycle {
 			storePdc(entity, record.getCarId(), record.getFuel(), maxFuel, record.getDurability(),
 			         record.getPlacerUUID());
 			storePdcDbId(entity, record.getDbId());
+			if (record.getTyreMultiplier() < 1.0) {
+				markFlat(entity.getBukkitEntity(), record.getTyreMultiplier());
+			}
 
 			ParkedVehicle parkedVehicle = new ParkedVehicle(entity, car, record.getPlacerUUID(), record.getFuel(),
 			                                                maxFuel, record.getDurability(), record.getExhaustSide());
@@ -674,6 +692,54 @@ public class CarService implements BeanLifecycle {
 				parkedCarRepository.save(record);
 			}
 		}
+	}
+
+	/**
+	 * Writes the flat-tyre multiplier (PDC {@code car_flat}) onto a car entity.
+	 */
+	public void markFlat(@Nullable Entity entity, double multiplier) {
+		if (entity == null) return;
+		entity.getPersistentDataContainer().set(pdcFlat, PersistentDataType.DOUBLE, multiplier);
+
+		UUID uuid = entity.getUniqueId();
+		ParkedCar record = uuid == null ? null : parkedCarRecords.get(uuid);
+		if (record != null) {
+			record.setTyreMultiplier(multiplier);
+		}
+	}
+
+	private void clearFlat(@Nullable Entity entity) {
+		if (entity == null) return;
+		entity.getPersistentDataContainer().remove(pdcFlat);
+	}
+
+	private double tyreMultiplierOf(VehicleSession session) {
+		return session.isFlat() ? session.getSpeedMultiplier() : 1.0;
+	}
+
+	/**
+	 * Mirrors the session's flat state onto the entity PDC: flat writes {@code car_flat}, healthy removes a stale one.
+	 */
+	private void syncFlatPdc(VehicleSession session) {
+		Entity entity = session.getEntity().getBukkitEntity();
+		if (session.isFlat()) {
+			markFlat(entity, session.getSpeedMultiplier());
+		} else {
+			clearFlat(entity);
+		}
+	}
+
+	/**
+	 * Re-applies the flat-tyre multiplier stored on the session's entity PDC (no flag = fresh tyres).
+	 */
+	public void applyStoredTyres(VehicleSession session) {
+		Entity entity = session.getEntity().getBukkitEntity();
+		if (entity == null) return;
+		Double stored = entity.getPersistentDataContainer().get(pdcFlat, PersistentDataType.DOUBLE);
+		if (stored == null || stored < 0.0) return;
+		session.setSpeedMultiplier(stored);
+		session.setFlat(true);
+		log.info("CAR flat restored {} mult={}", session.getDriver().getName(), stored);
 	}
 
 	/**
@@ -745,9 +811,11 @@ public class CarService implements BeanLifecycle {
 		if (loc.getWorld() == null) return null;
 		ParkedCar existing = parkedCarRecords.get(entityUUID);
 		String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
-		return new ParkedCar(dbId, pv.getCar().getCarId(), loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(),
-		                     loc.getYaw(), pv.getFuel(), pv.getMaxFuel(), pv.getDurability(), pv.getPlacerUUID(),
-		                     pv.getExhaustSide());
+		ParkedCar record = new ParkedCar(dbId, pv.getCar().getCarId(), loc.getWorld().getName(), loc.getX(), loc.getY(),
+		                                 loc.getZ(), loc.getYaw(), pv.getFuel(), pv.getMaxFuel(), pv.getDurability(),
+		                                 pv.getPlacerUUID(), pv.getExhaustSide());
+		if (existing != null) record.setTyreMultiplier(existing.getTyreMultiplier());
+		return record;
 	}
 
 	private void storePdc(VehicleEntity vehicleEntity, String carId, int fuel, int maxFuel, int durability,

@@ -18,6 +18,8 @@ import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageC
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
 import org.luckyraven.gangland.copsncrooks.events.police.CuffedEvent;
+import org.luckyraven.gangland.civilians.npc.npc.CivilianNpc;
+import org.luckyraven.gangland.copsncrooks.hunter.HunterCapture;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.DetainmentSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
@@ -83,6 +85,7 @@ class BustedListenerTest {
 	private WantedMessages           messages;
 	private Player                   player;
 	private List<Entity>             nearby;
+	private HunterCapture            capture;
 	private BustedListener           listener;
 	private boolean                  savedRespawn;
 
@@ -118,7 +121,8 @@ class BustedListenerTest {
 		savedRespawn = Settings.isRespawnEnabled();
 		respawn(true);
 
-		listener = new BustedListener(copManager, copLoader, detainment, settings, locks, wanted, messages);
+		capture  = mock(HunterCapture.class);
+		listener = new BustedListener(copManager, copLoader, detainment, settings, locks, wanted, messages, capture);
 	}
 
 	@AfterEach
@@ -596,5 +600,141 @@ class BustedListenerTest {
 
 		assertEquals(0, cuffedEvents());
 		assertTrue(firedEvents().stream().noneMatch(PlayerDownedEvent.class::isInstance));
+	}
+
+	// ---- 0.22.0 hunters lane: P-HUNT-4 alive capture by an NPC bounty hunter posse (new branch after the cop branch) ----
+
+	/** A posse member of the victim's own posse inside Capture_Radius, as {@link HunterCapture#captorOf} would answer. */
+	private CivilianNpc captor() {
+		CivilianNpc captor = mock(CivilianNpc.class);
+		when(capture.captorOf(player)).thenReturn(captor);
+		return captor;
+	}
+
+	@Test
+	@DisplayName("0.22.0 P-HUNT-4: a cop bust beats a hunter capture when both are in range; with no cop the hunter captures")
+	void copBustBeatsHunterCapture() {
+		CivilianNpc captor = captor();
+		CopNpc      cop    = hunter(2.0);
+		EntityDamageEvent bustHit = hit(9.0, DamageCause.ENTITY_ATTACK);
+
+		listener.onDamage(bustHit);
+
+		verify(bustHit).setCancelled(true);
+		assertEquals(ArrestOrigin.BUSTED_DOWNED, firedCuffedEvent().getOrigin());
+		verify(capture, never()).capture(any(), any());
+
+		// control: the same hit with the cop gone is the hunter's capture (red until the branch exists)
+		nearby.clear();
+		EntityDamageEvent captureHit = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(captureHit);
+
+		verify(captureHit).setCancelled(true);
+		verify(capture).capture(player, captor);
+	}
+
+	@Test
+	@DisplayName("0.22.0 P-HUNT-4: at 0 stars a lethal hit with a posse member in radius is a capture: cancelled, no CuffedEvent")
+	void hunterCaptureIgnoresStars() {
+		when(wanted.getWantedLevel(victimId)).thenReturn(0);
+		CivilianNpc       captor = captor();
+		EntityDamageEvent event  = hit(9.0, DamageCause.ENTITY_ATTACK);
+
+		listener.onDamage(event);
+
+		verify(event).setCancelled(true);
+		verify(capture).capture(player, captor);
+		assertEquals(0, cuffedEvents());
+	}
+
+	@Test
+	@DisplayName("0.22.0 P-HUNT-4: with stars but no cop in range, a posse member in radius still captures (level gates the cop branch only)")
+	void hunterCaptureWithStarsAndNoCop() {
+		when(wanted.getWantedLevel(victimId)).thenReturn(3);
+		CivilianNpc       captor = captor();
+		EntityDamageEvent event  = hit(9.0, DamageCause.ENTITY_ATTACK);
+
+		listener.onDamage(event);
+
+		verify(event).setCancelled(true);
+		verify(capture).capture(player, captor);
+	}
+
+	@Test
+	@DisplayName("0.22.0 P-HUNT-4: no posse member in radius (a hunter 6 blocks away): the hit is not cancelled, the downed flow continues")
+	void noHunterInRadiusDies() {
+		when(wanted.getWantedLevel(victimId)).thenReturn(0);
+		EntityDamageEvent event = hit(9.0, DamageCause.ENTITY_ATTACK);
+
+		listener.onDamage(event);
+
+		verify(capture).captorOf(player);
+		verify(event, never()).setCancelled(true);
+		verify(capture, never()).capture(any(), any());
+	}
+
+	@Test
+	@DisplayName("0.22.0 P-HUNT-4: the capture keeps the cop branch's guards: non-lethal, downed, restrained, respawn off, VOID/SUICIDE/KILL, NPC player")
+	void hunterCaptureKeepsGuards() throws ReflectiveOperationException {
+		when(wanted.getWantedLevel(victimId)).thenReturn(0);
+		CivilianNpc captor = captor();
+
+		// control: every guard satisfied captures
+		EntityDamageEvent ok = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(ok);
+		verify(ok).setCancelled(true);
+
+		EntityDamageEvent nonLethal = hit(1.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(nonLethal);
+		verify(nonLethal, never()).setCancelled(true);
+
+		for (DamageCause cause : List.of(DamageCause.VOID, DamageCause.SUICIDE)) {
+			EntityDamageEvent skipped = hit(9.0, cause);
+			listener.onDamage(skipped);
+			verify(skipped, never()).setCancelled(true);
+		}
+
+		when(detainment.isRestrained(player)).thenReturn(true);
+		EntityDamageEvent restrained = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(restrained);
+		verify(restrained, never()).setCancelled(true);
+		when(detainment.isRestrained(player)).thenReturn(false);
+
+		DownedPlayerRegistry.add(victimId);
+		EntityDamageEvent downed = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(downed);
+		verify(downed, never()).setCancelled(true);
+		DownedPlayerRegistry.remove(victimId);
+
+		respawn(false);
+		EntityDamageEvent noRespawn = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(noRespawn);
+		verify(noRespawn, never()).setCancelled(true);
+		respawn(true);
+
+		npcSupport.when(() -> NpcSupport.isNpc(player)).thenReturn(true);
+		EntityDamageEvent npcPlayer = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(npcPlayer);
+		verify(npcPlayer, never()).setCancelled(true);
+
+		verify(capture, org.mockito.Mockito.times(1)).capture(player, captor);
+	}
+
+	@Test
+	@DisplayName("0.22.0 D-H2: Busted.Enabled false switches the hunter capture off too: a lethal hit with a posse member in radius is not cancelled")
+	void hunterCaptureBehindBustedGate() {
+		when(wanted.getWantedLevel(victimId)).thenReturn(0);
+		CivilianNpc captor = captor();
+
+		EntityDamageEvent control = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(control);
+		verify(control).setCancelled(true);
+
+		when(settings.isBustedEnabled()).thenReturn(false);
+		EntityDamageEvent off = hit(9.0, DamageCause.ENTITY_ATTACK);
+		listener.onDamage(off);
+
+		verify(off, never()).setCancelled(true);
+		verify(capture, org.mockito.Mockito.times(1)).capture(player, captor);
 	}
 }

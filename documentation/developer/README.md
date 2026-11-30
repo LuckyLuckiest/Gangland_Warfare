@@ -64,7 +64,7 @@ gangland_warfare/
 │   ╰── gangland-gadget/        Cars, jetpacks, fuel
 ├── gangland-ui/                (lootchest-api -> gangland-features/gangland-lootchest, hologram-api -> Keystone's
 │                                 keystone-hologram, both at 0.10.0 WS3)
-│   ╰── sign-api/               Sign interaction system
+│   ╰── sign-api/               Sign interaction system (now Keystone's keystone-sign)
 ├── gangland-compatibility/
 │   ├── version-impl/           Adapter interfaces
 │   ╰── version-1_16_R1..1_21_R7/  20 NMS adapter modules (MC 1.16+)

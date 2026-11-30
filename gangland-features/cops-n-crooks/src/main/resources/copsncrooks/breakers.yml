@@ -1,0 +1,26 @@
+#   +------------------------------------------------------+   #
+# |                    File: breakers.yml                    | #
+#   +------------------------------------------------------+   #
+#
+# Breaker rules: a trigger hit drops part of a structure, stuns and hurts the cops near it, then it rebuilds.
+Breakers:
+   # Pursuit breakers: shoot a trigger, the structure falls (0.22.0).
+   # Master switch: false turns every breaker off.
+   Enabled: true
+   # Seconds until a fallen structure rebuilds, also after a restart (at least 1).
+   Restore_Seconds: 90
+   # Radius in blocks around a structure in which cops are stunned.
+   Stun_Radius: 6.0
+   # Slowness level given to stunned cops (2 = Slowness II, at least 1).
+   Slowness_Level: 2
+   # Seconds the Slowness lasts (at least 1).
+   Slowness_Seconds: 5
+   # Damage dealt to stunned cops (0 = no damage).
+   Damage: 4.0
+   # Most blocks of one structure that fall (at least 1).
+   # At most 100 of them are shown as falling blocks; the rest just vanish.
+   Max_Blocks: 400
+   # An arrow hitting the trigger fires it.
+   Arrow_Trigger: true
+   # A Bartizan bullet hitting the trigger fires it.
+   Bullet_Trigger: true

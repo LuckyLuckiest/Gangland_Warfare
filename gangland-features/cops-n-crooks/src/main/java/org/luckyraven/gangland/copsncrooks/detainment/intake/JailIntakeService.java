@@ -34,6 +34,7 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -119,7 +120,10 @@ public class JailIntakeService {
 		}
 
 		// A searched player is at zero stars, so the clear above fires no wanted end: this event ends the chase (T-187)
-		Bukkit.getPluginManager().callEvent(new ArrestedEvent(player));
+		ArrestOrigin eventOrigin = detained == null ? ArrestOrigin.CUFFED : detained.originOrDefault();
+		UUID eventCaptor = detained == null ? null : detained.getCaptor();
+		double eventFine = detained == null || detained.getFinePaid() == null ? 0 : detained.getFinePaid();
+		Bukkit.getPluginManager().callEvent(new ArrestedEvent(player, eventOrigin, eventCaptor, eventFine));
 		sounds.playTransitCommit(player);
 
 		return true;

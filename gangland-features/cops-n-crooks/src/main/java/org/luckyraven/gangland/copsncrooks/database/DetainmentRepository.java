@@ -76,6 +76,7 @@ public class DetainmentRepository extends AbstractRepository<DetainedPlayer> {
 			                                                                   "fine_paid REAL, " +
 			                                                                   "fine_extra_seconds INTEGER, " +
 			                                                                   "origin_type VARCHAR(255), " +
+				                                                                   "captor_id VARCHAR(36), " +
 			                                                                   "PRIMARY KEY (player_uuid), " +
 			                                                                   "FOREIGN KEY (jail_id) REFERENCES jail(id))",
 			                                                                   sqliteCopyColumns(conn));
@@ -118,7 +119,8 @@ public class DetainmentRepository extends AbstractRepository<DetainedPlayer> {
 			Object  rawWanted   = v < result.length ? result[v++] : null;
 			Object  rawFine     = v < result.length ? result[v++] : null;
 			Object  rawExtra    = v < result.length ? result[v++] : null;
-			Object  rawOrigin   = v < result.length ? result[v] : null;
+			Object  rawOrigin   = v < result.length ? result[v++] : null;
+			Object  rawCaptor   = v < result.length ? result[v] : null;
 			Long    transitAt   = rawTransit == null ? null : ((Number) rawTransit).longValue();
 			Long    sentenceAt  = rawSentence == null ? null : ((Number) rawSentence).longValue();
 			Integer wantedLevel = rawWanted == null ? null : ((Number) rawWanted).intValue();
@@ -130,6 +132,13 @@ public class DetainmentRepository extends AbstractRepository<DetainedPlayer> {
 			if (rawOrigin != null) {
 				try {
 					row.setOrigin(ArrestOrigin.valueOf(String.valueOf(rawOrigin)));
+				} catch (IllegalArgumentException ignored) {
+				}
+			}
+
+			if (rawCaptor != null) {
+				try {
+					row.setCaptor(UUID.fromString(String.valueOf(rawCaptor)));
 				} catch (IllegalArgumentException ignored) {
 				}
 			}
@@ -155,7 +164,7 @@ public class DetainmentRepository extends AbstractRepository<DetainedPlayer> {
 		tableBackend().delete("player_uuid = ?", data.getPlayerId().toString());
 	}
 
-	/** Columns the SQLite rebuild copies; origin_type only when the old table already has it (0.21.0, T-357). */
+	/** Columns the SQLite rebuild copies; origin_type / captor_id only when the old table has them (T-357, 0.22.0). */
 	private String[] sqliteCopyColumns(Connection conn) throws SQLException {
 		List<String> columns = new ArrayList<>(List.of("player_uuid", "jail_id", "state", "transit_expires_at",
 		                                               "sentence_expires_at", "wanted_at_arrest", "fine_paid",
@@ -164,7 +173,9 @@ public class DetainmentRepository extends AbstractRepository<DetainedPlayer> {
 		try (Statement stmt = conn.createStatement();
 		     java.sql.ResultSet rs = stmt.executeQuery("PRAGMA table_info('" + detainmentTable.getName() + "')")) {
 			while (rs.next()) {
-				if ("origin_type".equalsIgnoreCase(rs.getString("name"))) columns.add("origin_type");
+				String name = rs.getString("name");
+				if ("origin_type".equalsIgnoreCase(name)) columns.add("origin_type");
+				if ("captor_id".equalsIgnoreCase(name)) columns.add("captor_id");
 			}
 		}
 

@@ -59,6 +59,30 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	private static final String HEAD_TAG  = "head";
 	private static final String DATA_TAG  = "data";
 
+	/** Opens an anvil for a click; swapped in tests because {@code AnvilGUI} needs a live server. */
+	@FunctionalInterface
+	public interface AnvilLauncher {
+
+		void open(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
+	}
+
+	/** {@code null} = the real AnvilGUI path. */
+	private static volatile AnvilLauncher anvilLauncher;
+
+	public static void setAnvilLauncher(@Nullable AnvilLauncher launcher) {
+		anvilLauncher = launcher;
+	}
+
+	/** Opens the anvil for {@code action}; a {@code null} placeholder means no placeholder conversion. */
+	public static void openAnvil(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player,
+	                             ConditionalSlotData.AnvilAction action) {
+		launch(plugin, placeholder, player, action);
+	}
+
+	private static String convert(@Nullable Placeholder placeholder, Player player, String text) {
+		return placeholder == null ? text : placeholder.convert(player, text);
+	}
+
 	/**
 	 * Replaces the deleted {@code settings.yml} {@code Inventory:} block (CUT gate — the block and its
 	 * {@code Settings} getters were deleted outright, per the plan, rather than migrated). These are the exact
@@ -143,7 +167,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 		boolean             hasStatic  = staticItems != null && !staticItems.isEmpty();
 
 		List<ItemSourceEntry> sourceEntries = itemSourceProvider.getEntries(player, inventoryData.getItemSource());
-		List<PagedRegion.Entry> entries = renderTemplateEntries(sourceEntries, placeholder, player);
+		List<PagedRegion.Entry> entries = renderTemplateEntries(sourceEntries, plugin, placeholder, player);
 
 		int        rows       = computeRows(entries.size(), hasStatic ? staticItems.size() : 0, hasStatic);
 		int        firstCol   = hasStatic ? 2 : 1;
@@ -267,8 +291,17 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	public static ItemStack headItem(String name, String base64Texture, String... lore) {
 		ItemBuilder item = new ItemBuilder(Material.PLAYER_HEAD).setDisplayName(name);
 		if (lore.length > 0) item.setLore(lore);
-		item.customHead(base64Texture);
+		safeHead(item, base64Texture);
 		return item.build();
+	}
+
+	/** A failed head profile lookup must not abort the menu: the item stays a plain player head. */
+	private static void safeHead(ItemBuilder item, String profile) {
+		try {
+			item.customHead(profile);
+		} catch (RuntimeException e) {
+			log.warn("Head profile lookup failed, using the plain head: " + e.getMessage());
+		}
 	}
 
 	/**
@@ -290,20 +323,20 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 		return Math.max(3, Math.min(rows, 6));
 	}
 
-	private List<PagedRegion.Entry> renderTemplateEntries(List<ItemSourceEntry> sourceEntries, Placeholder placeholder,
-	                                                      Player player) {
+	private List<PagedRegion.Entry> renderTemplateEntries(List<ItemSourceEntry> sourceEntries, JavaPlugin plugin,
+	                                                      Placeholder placeholder, Player player) {
 		Slot   template        = inventoryData.getItemTemplate();
 		String commandTemplate = inventoryData.getItemTemplateCommand();
 		if (template == null || template.getItem() == null) return List.of();
 
 		return sourceEntries.stream()
-		                    .map(entry -> renderTemplateEntry(template, commandTemplate, entry.placeholders(),
+		                    .map(entry -> renderTemplateEntry(template, commandTemplate, entry.placeholders(), plugin,
 		                                                      placeholder, player))
 		                    .toList();
 	}
 
 	private PagedRegion.Entry renderTemplateEntry(Slot template, String commandTemplate, Map<String, String> entry,
-	                                              Placeholder placeholder, Player player) {
+	                                              JavaPlugin plugin, Placeholder placeholder, Player player) {
 		ItemBuilder source = template.getItem();
 		Material    type   = source.getType();
 
@@ -317,7 +350,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 
 		if (source.hasNBTTag(HEAD_TAG) || source.hasNBTTag(DATA_TAG)) {
 			String raw = source.hasNBTTag(HEAD_TAG) ? source.getStringTagData(HEAD_TAG) : source.getStringTagData(DATA_TAG);
-			fresh.customHead(placeholder.convert(player, substituteEntry(raw, entry)));
+			safeHead(fresh, placeholder.convert(player, substituteEntry(raw, entry)));
 		}
 
 		fresh.setDisplayName(placeholder.convert(player, substituteEntry(source.getDisplayName(), entry)));
@@ -331,6 +364,13 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 			String substituted = placeholder.convert(player, substituteEntry(commandTemplate, entry));
 			String cleaned     = substituted.startsWith("/") ? substituted.substring(1) : substituted;
 			onClick = ctx -> ctx.player().performCommand(cleaned);
+		} else if (inventoryData.getItemTemplateAnvil() != null) {
+			// successCommand keeps %gangland_anvil_output% untouched: it is filled when the anvil is confirmed.
+			var anvil = inventoryData.getItemTemplateAnvil();
+			var rowAnvil = new ConditionalSlotData.AnvilAction(substituteEntry(anvil.title(), entry),
+			                                                   substituteEntry(anvil.text(), entry),
+			                                                   anvil.successCommand());
+			onClick = ctx -> launch(plugin, placeholder, ctx.player(), rowAnvil);
 		}
 
 		return new PagedRegion.Entry(stack, onClick);
@@ -376,7 +416,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	                                         @Nullable ConditionalSlotData.ClickAction raw,
 	                                         JavaPlugin plugin, Placeholder placeholder, MenuOpener opener) {
 		if (raw instanceof ConditionalSlotData.AnvilAction anvilAction) {
-			return ctx -> openAnvilInventory(plugin, placeholder, ctx.player(), anvilAction);
+			return ctx -> launch(plugin, placeholder, ctx.player(), anvilAction);
 		}
 		if (raw != null) {
 			return ctx -> raw.execute(ctx, opener);
@@ -388,7 +428,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	private ClickHandler resolveRightClickHandler(Slot slot, ConditionalSlotResult result,
 	                                              JavaPlugin plugin, Placeholder placeholder, MenuOpener opener) {
 		if (result.rawRightClickAction() instanceof ConditionalSlotData.AnvilAction anvilAction) {
-			return ctx -> openAnvilInventory(plugin, placeholder, ctx.player(), anvilAction);
+			return ctx -> launch(plugin, placeholder, ctx.player(), anvilAction);
 		}
 		if (result.rawRightClickAction() != null) {
 			var rawRight = result.rawRightClickAction();
@@ -397,10 +437,20 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 		return slot.getRightClickSlot();
 	}
 
-	private void openAnvilInventory(JavaPlugin plugin, Placeholder placeholder, Player player,
+	private static void launch(JavaPlugin plugin, Placeholder placeholder, Player player,
+	                           ConditionalSlotData.AnvilAction action) {
+		AnvilLauncher launcher = anvilLauncher;
+		if (launcher != null) {
+			launcher.open(plugin, placeholder, player, action);
+		} else {
+			openAnvilInventory(plugin, placeholder, player, action);
+		}
+	}
+
+	private static void openAnvilInventory(JavaPlugin plugin, Placeholder placeholder, Player player,
 	                                ConditionalSlotData.AnvilAction anvilAction) {
-		String title          = placeholder.convert(player, anvilAction.title());
-		String text           = placeholder.convert(player, anvilAction.text());
+		String title          = convert(placeholder, player, anvilAction.title());
+		String text           = convert(placeholder, player, anvilAction.text());
 		String successCommand = anvilAction.successCommand();
 
 		new AnvilGUI.Builder().onClick((slot, stateSnapshot) -> {
@@ -412,7 +462,7 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 
 			if (successCommand != null) {
 				String command = successCommand.replace("%gangland_anvil_output%", output);
-				command = placeholder.convert(player, command);
+				command = convert(placeholder, player, command);
 
 				if (command.startsWith("/")) command = command.substring(1);
 				stateSnapshot.getPlayer().performCommand(command);
@@ -446,9 +496,9 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 		ItemBuilder newItem = new ItemBuilder(type);
 
 		if (item.hasNBTTag(HEAD_TAG)) {
-			newItem.customHead(placeholder.convert(player, item.getStringTagData(HEAD_TAG)));
+			safeHead(newItem, placeholder.convert(player, item.getStringTagData(HEAD_TAG)));
 		} else if (honorDataTag && item.hasNBTTag(DATA_TAG)) {
-			newItem.customHead(placeholder.convert(player, item.getStringTagData(DATA_TAG)));
+			safeHead(newItem, placeholder.convert(player, item.getStringTagData(DATA_TAG)));
 		}
 
 		newItem.setDisplayName(placeholder.convert(player, item.getDisplayName()));

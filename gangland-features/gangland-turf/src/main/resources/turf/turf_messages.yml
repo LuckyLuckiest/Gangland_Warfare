@@ -361,6 +361,10 @@ Quartermaster:
    Effect_Toughness: "&a+%percent%% &fhealth on your guards while it runs"
    Effect_Waves: "&a+%percent%% &fguards fighting at once in a contest"
    Effect_Reinforcements: "&fReplacements arrive &a%percent%% &fsooner"
+   # Effect_Dispatch_Delay: the precinct payroll delay buff. %percent% = how much longer police take to arrive.
+   Effect_Dispatch_Delay: "&fPolice take &a%percent%% &flonger to arrive"
+   # Effect_Search_Zone: the precinct blind-eye buff. %percent% = how much smaller the police search zone gets.
+   Effect_Search_Zone: "&fPolice search zone &a%percent%% &fsmaller"
    # Catalogue item lore: the duration. %time% = the length in words (3m 20s); %seconds% = Duration_Seconds, still passed for old files.
    Buffs_Duration: "&7Duration: &b%time%"
    # Catalogue item lore while the powerup runs on this turf. %time% = the longest time left among its running copies.

@@ -1,0 +1,58 @@
+# 0.22.0 roadblocks: when cops are on a fast suspect's road and he is wanted enough, they block the road ahead with a barrier.
+# Roadblock.Enabled: false switches the whole roadblock system off; the cops and the wanted level are unaffected.
+Roadblock:
+   # Whether cops block the road ahead of a fast suspect at all.
+   Enabled: true
+   # Wanted stars needed before a roadblock is laid.
+   Min_Stars: 3
+   # Blocks per second; only a suspect driving faster than this triggers a roadblock.
+   Min_Speed: 6.0
+   # The nearest distance tried, in blocks ahead of the suspect.
+   Distance_Ahead: 40
+   # The farthest distance tried, in blocks ahead of the suspect; a lower value is lifted to Distance_Ahead.
+   Max_Distance_Ahead: 160
+   # Blocks between the distances tried, from Distance_Ahead out to Max_Distance_Ahead.
+   Search_Step: 8
+   # Width of the barrier line, in blocks; a wider road can be driven around.
+   Width: 5
+   # The XMaterial name of the barrier block.
+   Barrier_Material: SPRUCE_FENCE
+   # Seconds the barrier stays up after the driver could have reached it (the travel time to it, at most 30 s, is added).
+   # Then the barrier is taken down and the road restored, also across a restart.
+   Restore_Seconds: 60
+   # Cops waiting at the barrier (their own cap; not counted in Max_Per_Player).
+   Staff_Cops: 2
+   # At most one roadblock or spike strip per suspect this often, in seconds.
+   Cooldown_Seconds: 45
+   # The XMaterial names of the road blocks a roadblock may be laid on. Empty means any solid block.
+   Road_Materials:
+      - BLACK_CONCRETE
+      - GRAY_CONCRETE
+      - STONE
+      - ANDESITE
+      - POLISHED_ANDESITE
+      - COBBLESTONE
+      - STONE_BRICKS
+      - GRAVEL
+      - DIRT_PATH
+   # The spike strip that replaces the barrier once the wanted level reaches Spike.Min_Stars.
+   Spike:
+      # Wanted stars needed before a spike strip replaces the barrier.
+      Min_Stars: 4
+      # The nearest distance tried, in blocks ahead of the suspect.
+      Distance_Ahead: 30
+      # The farthest distance tried, in blocks ahead of the suspect; a lower value is lifted to Distance_Ahead.
+      Max_Distance_Ahead: 160
+      # Blocks between the distances tried, from Distance_Ahead out to Max_Distance_Ahead.
+      Search_Step: 8
+      # Width of the spike strip, in blocks.
+      Width: 5
+      # The XMaterial name of the spike strip block.
+      Material: TRIPWIRE
+      # Speed multiplier applied to a car that drives over the spike strip.
+      Speed_Multiplier: 0.5
+      # Durability lost by a car that drives over the spike strip.
+      Durability_Cost: 50
+      # Seconds the strip stays in place after the driver could have reached it (the travel time to it, at most 30 s, is added).
+      # Then the strip is taken up and the road restored, also across a restart.
+      Restore_Seconds: 60

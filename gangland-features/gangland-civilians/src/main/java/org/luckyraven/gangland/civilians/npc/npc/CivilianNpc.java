@@ -36,6 +36,12 @@ import java.util.concurrent.ThreadLocalRandom;
 @CustomLog
 public class CivilianNpc extends AbstractNpc {
 
+	/**
+	 * Faction of the bounty-hunter posse ({@code Types.bounty_hunter}). A hunter fights the mark, so entering COMBAT
+	 * must not flag it wanted-by-police: {@code CopManager:1672} hunts every flagged hostile civilian.
+	 */
+	public static final String POLICE_NEUTRAL_FACTION = "bounty_hunter";
+
 	@Getter
 	private final           CivilianTypeConfig                   typeConfig;
 	@Getter
@@ -210,9 +216,9 @@ public class CivilianNpc extends AbstractNpc {
 		          newState);
 		if (currentState == newState) return;
 
-		// Update wanted-by-police flag: hostile civilians become wanted when entering combat
+		// Hostile civilians become wanted when entering combat, except the police-neutral posse
 		if (isHostile()) {
-			wantedByPolice = (newState == CivilianState.COMBAT);
+			wantedByPolice = (newState == CivilianState.COMBAT) && !POLICE_NEUTRAL_FACTION.equals(typeConfig.faction());
 		}
 
 		CivilianBehavior oldBehavior = behaviors.get(currentState);

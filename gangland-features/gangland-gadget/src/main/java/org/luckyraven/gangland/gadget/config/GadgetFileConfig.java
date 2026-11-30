@@ -8,6 +8,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.util.Placeholder;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.message.TyreMessages;
 import org.luckyraven.gangland.gadget.car.theft.HotwireMessages;
 import org.luckyraven.gangland.gadget.grapple.config.GrappleAddon;
 import org.luckyraven.gangland.gadget.grapple.message.GrappleMessages;
@@ -133,5 +134,13 @@ public class GadgetFileConfig {
 	@Bean
 	public HotwireMessages hotwireMessages(FileManager fileManager, JetpackMessages jetpackMessages) {
 		return new HotwireMessages(fileManager.getFile("gadget_messages"));
+	}
+
+	/**
+	 * Flat-tyre strings from the same {@code gadget_messages.yml}; {@code jetpackMessages} is unused, kept for bean order.
+	 */
+	@Bean
+	public TyreMessages tyreMessages(FileManager fileManager, JetpackMessages jetpackMessages) {
+		return new TyreMessages(fileManager.getFile("gadget_messages"));
 	}
 }

@@ -153,6 +153,35 @@ class QuartermasterYamlTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 payroll: the two payroll Effect_* lines are shipped in turf_messages.yml")
+	void payrollEffectKeys() throws IOException {
+		YamlConfiguration yaml = load("/turf/turf_messages.yml");
+
+		assertEquals("&fPolice take &a%percent%% &flonger to arrive", yaml.getString("Quartermaster.Effect_Dispatch_Delay"));
+		assertEquals("&fPolice search zone &a%percent%% &fsmaller", yaml.getString("Quartermaster.Effect_Search_Zone"));
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: turf_powerups.yml has the two buffs and the two payroll limits, in block style")
+	void payrollPowerupKeys() throws IOException {
+		YamlConfiguration yaml = load("/turf/turf_powerups.yml");
+
+		assertEquals("DISPATCH_DELAY", yaml.getString("Powerups.precinct_delay.Effect_Type"));
+		assertEquals(1.5, yaml.getDouble("Powerups.precinct_delay.Magnitude"));
+		assertEquals(2500, yaml.getInt("Powerups.precinct_delay.Cost"));
+		assertEquals(3600, yaml.getInt("Powerups.precinct_delay.Duration_Seconds"));
+		assertEquals("CLOCK", yaml.getString("Powerups.precinct_delay.Icon"));
+		assertEquals("SEARCH_ZONE_SCALE", yaml.getString("Powerups.precinct_blind_eye.Effect_Type"));
+		assertEquals(0.75, yaml.getDouble("Powerups.precinct_blind_eye.Magnitude"));
+		assertEquals(2500, yaml.getInt("Powerups.precinct_blind_eye.Cost"));
+		assertEquals(3600, yaml.getInt("Powerups.precinct_blind_eye.Duration_Seconds"));
+		assertEquals("ENDER_EYE", yaml.getString("Powerups.precinct_blind_eye.Icon"));
+		assertEquals(3.0, yaml.getDouble("Limits.Max_Dispatch_Delay"));
+		assertEquals(0.25, yaml.getDouble("Limits.Min_Search_Zone_Scale"));
+		assertEquals(3.0, yaml.getDouble("Limits.Max_Guard_Toughness"), "the existing limits are untouched");
+	}
+
+	@Test
 	@DisplayName("turf_npcs.yml names the Quartermaster (TF-38)")
 	void powerupNameKeyPresent() throws IOException {
 		assertTrue(load("/turf/turf_npcs.yml").isSet("Powerup_Npc.Display_Name"));

@@ -1,8 +1,10 @@
 package org.luckyraven.gangland.copsncrooks.setup;
 
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,9 +13,11 @@ import org.junit.jupiter.api.io.TempDir;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.DispatchSettings;
 import org.luckyraven.gangland.copsncrooks.place.SetupPoint;
+import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
 import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.gangland.data.region.PlaceRegion;
+import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -26,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -43,6 +48,12 @@ class SetupSaveCommandTest {
 	private SetupFixture fx;
 	private Player       admin;
 	private SetupSelection selection;
+
+	/** The setup replies go through the core chat util, which needs the message statics: never depend on test order. */
+	@BeforeAll
+	static void primeMessageStatics() throws ReflectiveOperationException {
+		RecordFixture.primeMessageStatics();
+	}
 
 	@BeforeEach
 	void setUp() throws IOException {
@@ -152,19 +163,61 @@ class SetupSaveCommandTest {
 		assertTrue(fx.regions.all().isEmpty());
 	}
 
+	private Block lookAt(int x, int y, int z) {
+		Block block = mock(Block.class);
+		when(block.getWorld()).thenReturn(fx.world);
+		when(block.getX()).thenReturn(x);
+		when(block.getY()).thenReturn(y);
+		when(block.getZ()).thenReturn(z);
+		when(block.getLocation()).thenReturn(fx.at(x, y, z));
+		when(admin.getTargetBlockExact(6)).thenReturn(block);
+		return block;
+	}
+
 	@Test
-	@DisplayName("a breaker save stores the tagged region and a trigger point at the admin")
-	void breakerSave_storesRegionAndTrigger() {
+	@DisplayName("a breaker save stores the tagged region and, as trigger, the block the admin looks at (6 blocks), not his feet")
+	void breakerSave_storesTargetBlockAsTrigger() {
 		corners(SetupMode.BREAKER);
+		lookAt(10, 65, 10);
 
 		fx.commands.save(admin, "Bank Wall");
 
 		assertEquals(java.util.Set.of("breaker"), fx.regions.get(1).getTags());
 		SetupPoint trigger = fx.points.get(1);
+		assertNotNull(trigger);
 		assertEquals(SetupPoint.BREAKER_TRIGGER, trigger.getKind());
-		assertEquals(5.0, trigger.getX());
-		assertEquals(64.0, trigger.getY());
-		assertEquals(5.0, trigger.getZ());
+		assertEquals("Bank Wall", trigger.getName());
+		assertEquals(10.0, trigger.getX());
+		assertEquals(65.0, trigger.getY());
+		assertEquals(10.0, trigger.getZ());
+		assertEquals("world", trigger.getWorld());
+	}
+
+	@Test
+	@DisplayName("a breaker save with no block in view refuses, says what is needed and stores neither region nor point")
+	void breakerSave_noTargetBlockRefused() {
+		corners(SetupMode.BREAKER);
+		when(admin.getTargetBlockExact(6)).thenReturn(null);
+
+		fx.commands.save(admin, "Bank Wall");
+
+		assertTrue(fx.regions.all().isEmpty(), "no region when the trigger cannot be stored");
+		assertTrue(fx.points.all().isEmpty());
+		ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
+		verify(admin).sendMessage(sent.capture());
+		assertTrue(sent.getValue().contains("trigger") && sent.getValue().contains("breaker"), sent.getValue());
+	}
+
+	@Test
+	@DisplayName("a district save needs no block in view: only the breaker mode ray-traces")
+	void districtSave_doesNotRayTrace() {
+		corners(SetupMode.DISTRICT);
+
+		fx.commands.save(admin, "Docks");
+
+		assertEquals(java.util.Set.of("district"), fx.regions.get(1).getTags());
+		verify(admin, never()).getTargetBlockExact(anyInt());
+		assertTrue(fx.points.all().isEmpty());
 	}
 
 	@Test

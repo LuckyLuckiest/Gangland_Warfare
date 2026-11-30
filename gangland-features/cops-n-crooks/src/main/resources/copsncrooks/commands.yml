@@ -104,3 +104,26 @@ Item:
    Needs_Player: "&cThe console must name a player."
    # No placeholders.
    No_Permission: "&cYou don't have permission to give cop items."
+
+# 0.22.0 /glw bail
+Bail:
+   # Placeholders: %target% (the jailed player), %cost% (the bail), %money_symbol% (the currency symbol).
+   Paid: "&aYou paid &f%target%&a's bail: &f%money_symbol%%cost%&a."
+   # Placeholders: %payer% (the player who posted the bail).
+   Received: "&aYou are free! &f%payer%&a posted your bail."
+   # No placeholders.
+   Self: "&cYou can't post your own bail."
+   # Placeholders: %target% (the player who is not jailed).
+   Target_Not_Jailed: "&cPlayer &f%target%&c is not jailed, so there is no bail to post."
+   # No placeholders.
+   Payer_Restrained: "&cYou can't pay bail while you are restrained."
+   # No placeholders.
+   Cooldown: "&cYou have posted bail too recently. Try again later."
+   # Placeholders: %target% (the player who has had too much bail posted).
+   Target_Cap: "&cPlayer &f%target%&c has been bailed out too many times for now."
+   # Placeholders: %cost% (the bail), %money_symbol% (the currency symbol).
+   Insufficient_Funds: "&cYou need &f%money_symbol%%cost%&c to post this bail."
+   # No placeholders.
+   Economy_Error: "&cThe bail could not be paid. Nothing was taken."
+   # No placeholders.
+   Disabled: "&cBail is turned off on this server."

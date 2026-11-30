@@ -141,7 +141,8 @@ public final class PowerupRegistryLoader implements BeanLifecycle {
 			log.warn("turf_powerups.yml {}: GARRISON_DISCOUNT Magnitude {} is outside (0, 1]; guard prices are clamped to 10-100% of Cost_Per_Guard", id, magnitude);
 		}
 
-		PowerupRegistry.GuardLimits limits = registry.guardLimits();
+		PowerupRegistry.GuardLimits   limits = registry.guardLimits();
+		PowerupRegistry.PayrollLimits payroll = registry.payrollLimits();
 		switch (effectType) {
 			case GUARD_TOUGHNESS, BIGGER_GUARD_WAVES -> {
 				if (!Double.isFinite(magnitude) || magnitude < 1.0) {
@@ -164,6 +165,27 @@ public final class PowerupRegistryLoader implements BeanLifecycle {
 				if (magnitude < limits.minWait()) {
 					log.warn("turf_powerups.yml {}: FASTER_REINFORCEMENTS Magnitude {} is below the limit {}; it is clamped there",
 					         id, magnitude, limits.minWait());
+				}
+			}
+			case DISPATCH_DELAY -> {
+				if (!Double.isFinite(magnitude) || magnitude < 1.0) {
+					log.warn("turf_powerups.yml {}: DISPATCH_DELAY Magnitude {} must be at least 1 and finite - skipping", id,
+					         magnitude);
+					return null;
+				}
+				if (magnitude > payroll.maxDispatchDelay()) {
+					log.warn("turf_powerups.yml {}: DISPATCH_DELAY Magnitude {} is above the limit {}; it is clamped there", id,
+					         magnitude, payroll.maxDispatchDelay());
+				}
+			}
+			case SEARCH_ZONE_SCALE -> {
+				if (!Double.isFinite(magnitude) || magnitude <= 0.0 || magnitude > 1.0) {
+					log.warn("turf_powerups.yml {}: SEARCH_ZONE_SCALE Magnitude {} must be in (0, 1] - skipping", id, magnitude);
+					return null;
+				}
+				if (magnitude < payroll.minSearchZoneScale()) {
+					log.warn("turf_powerups.yml {}: SEARCH_ZONE_SCALE Magnitude {} is below the limit {}; it is clamped there", id,
+					         magnitude, payroll.minSearchZoneScale());
 				}
 			}
 			default -> {
@@ -216,10 +238,12 @@ public final class PowerupRegistryLoader implements BeanLifecycle {
 
 	/** {@code Limits}: each key out of range or non-finite warns and keeps the code default. */
 	private void readLimits(NodeReader root, ConfigReport report) {
-		PowerupRegistry.GuardLimits defaults = PowerupRegistry.GuardLimits.DEFAULT;
-		MappingNode                 node     = root.get("Limits").asMapping().orNull();
+		PowerupRegistry.GuardLimits   defaults        = PowerupRegistry.GuardLimits.DEFAULT;
+		PowerupRegistry.PayrollLimits payrollDefaults = PowerupRegistry.PayrollLimits.DEFAULT;
+		MappingNode                   node            = root.get("Limits").asMapping().orNull();
 		if (node == null) {
 			registry.setGuardLimits(defaults);
+			registry.setPayrollLimits(payrollDefaults);
 			return;
 		}
 		NodeReader r = NodeReader.of(node, report);
@@ -227,6 +251,9 @@ public final class PowerupRegistryLoader implements BeanLifecycle {
 				limit(r, "Max_Guard_Toughness", defaults.maxToughness(), 1.0, Double.MAX_VALUE),
 				limit(r, "Max_Guard_Waves", defaults.maxWaves(), 1.0, Double.MAX_VALUE),
 				limit(r, "Min_Reinforcement_Wait", defaults.minWait(), Math.nextUp(0.0), 1.0)));
+		registry.setPayrollLimits(new PowerupRegistry.PayrollLimits(
+				limit(r, "Max_Dispatch_Delay", payrollDefaults.maxDispatchDelay(), 1.0, Double.MAX_VALUE),
+				limit(r, "Min_Search_Zone_Scale", payrollDefaults.minSearchZoneScale(), Math.nextUp(0.0), 1.0)));
 	}
 
 	private static double limit(NodeReader r, String key, double fallback, double min, double max) {

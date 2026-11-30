@@ -1,0 +1,28 @@
+#   +------------------------------------------------------+   #
+# |                     File: record.yml                     | #
+#   +------------------------------------------------------+   #
+Record:
+   # Criminal record and district bounties (0.22.0). Off = no record is written or read.
+   Enabled: true
+   # Record bounty of a crime = its heat weight x this (Kill_Cop 150 -> 1,500).
+   Bounty_Per_Heat: 10.0
+   # District bounty at which a cop there starts you at one star on sight. 0 = off.
+   Recognized: 1000
+   # District bounty at which cops there shoot first. 0 = off.
+   Dead_Or_Alive: 10000
+   # Share of each open crime's bounty that cools off per full real day.
+   Cool_Share_Per_Day: 0.25
+   # District name used for crimes outside every district.
+   No_District: City
+   # Police station reach for /glw record pay.
+   Payoff:
+      # How close to a police station you must stand for /glw record pay.
+      Station_Radius: 8.0
+      # Pay-off price = district bounty x this. The money goes to the city.
+      Multiplier: 1.0
+   # Cop recognition of a record holder.
+   Recognize:
+      # How far a cop recognizes a record holder (line of sight needed).
+      Sight_Range: 24.0
+      # After a recognition, no new one for this long.
+      Cooldown_Seconds: 120

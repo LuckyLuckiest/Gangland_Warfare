@@ -1,0 +1,37 @@
+# File: record_messages_es.yml
+# Texto en espanol para el registro criminal (copia de record_messages.yml).
+# Los marcadores %nombre% se conservan tal cual; los rellena el codigo que envia la linea.
+Sheet:
+   # Marcadores: %player% (dueno del registro).
+   Header: "&7Registro criminal de &f%player%&7:"
+   # Marcadores: %district%, %crimes% (ids de delito, con xN si se repite), %heat%, %bounty%.
+   Row: " &b- &f%district% &7(%crimes%) &7calor &c%heat%&7, recompensa &a%bounty%"
+   # Marcadores: %player%.
+   Empty: "&7No hay registro criminal de &f%player%&7."
+   # Marcadores: %district%.
+   Recognized: " &e&lReconocido &r&7en &f%district%&7: los polis te reconocen aqui."
+   # Marcadores: %district%, %bounty%.
+   Dead_Or_Alive: " &4&lSE BUSCA VIVO O MUERTO &r&7en &f%district%&7: &c%bounty% &7por tu cabeza."
+   # Marcadores: %station% (la comisaria donde se pagan las multas).
+   Pay_At: "&7Paga tus multas en &f%station%&7 con &f/glw record pay&7."
+Pay:
+   # Marcadores: %district%, %amount% (la suma pagada).
+   Done: "&aPagaste &f%amount%&a a la ciudad por tu registro en &f%district%&a."
+   # Marcadores: %district%, %amount% (la suma debida).
+   Insufficient: "&cNo puedes pagar los &f%amount%&c que debes en &f%district%&c."
+   # Marcadores: %radius% (el radio de la comisaria en bloques).
+   Not_At_Station: "&cDebes estar a menos de &f%radius% &cbloques de una comisaria para pagar."
+   # Sin marcadores.
+   Nothing: "&7No tienes nada que pagar."
+   # Sin marcadores.
+   Economy_Error: "&cNo se pudo cobrar el pago. No se cobro nada."
+# Marcadores: %district%.
+Recognized_Title: "&eReconocido en &f%district%"
+# Marcadores: %district%.
+Dead_Or_Alive_Message: "&4Vivo o muerto &7en &f%district%"
+# Marcadores: %player%.
+Player_Not_Found: "&c%player% &7no se encuentra!"
+# Sin marcadores.
+No_Permission_Others: "&cNo tienes permiso para ver los registros de otros jugadores."
+# Sin marcadores.
+Needs_Player: "&cLa consola debe indicar un jugador."

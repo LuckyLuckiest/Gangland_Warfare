@@ -1,7 +1,8 @@
 package org.luckyraven.gangland.sign.model;
 
 import org.bukkit.Location;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.model.BaseParsedSign;
 
 public class ViewParsedSign extends BaseParsedSign {
 

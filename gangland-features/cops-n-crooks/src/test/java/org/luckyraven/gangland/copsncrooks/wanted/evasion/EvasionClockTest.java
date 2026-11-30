@@ -287,6 +287,29 @@ class EvasionClockTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 payroll: the shrunk zone decides inside/outside on every tick: 50 blocks out is outside a 45 zone, so the 2-star drop takes 10 s")
+	void searchZoneScaled_decidesInsideOnEveryTick() {
+		clock.setRadiusScale(p -> 0.75);
+		unseenMs = 10_000;
+		playerAt = new Location(world, 50, 64, 0);
+
+		tickSeconds(11);
+
+		verify(stars).drop(any(), eq(1), eq(WantedCause.EVASION));
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: unscaled, 50 blocks out is inside the 60 zone, no drop by 11 s")
+	void unscaledZone_fiftyOut_isInside() {
+		unseenMs = 10_000;
+		playerAt = new Location(world, 50, 64, 0);
+
+		tickSeconds(11);
+
+		verify(stars, never()).drop(any(), anyInt(), any());
+	}
+
+	@Test
 	@DisplayName("being spotted again resets the countdown and turns SEEN")
 	void spottedAgain_resetsTheCountdown_andTurnsSeen() {
 		unseenMs = 10_000;
@@ -1318,5 +1341,55 @@ class EvasionClockTest {
 		when(copManager.silentRoles(group)).thenReturn(List.of());
 		tickSeconds(1);
 		assertEquals(EvasionState.SEARCHING, clock.snapshot(id).state());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a radius scale of 0.75 for the player shrinks the search zone from 60 to 45")
+	void searchRadiusScaledByPayroll() {
+		clock.setRadiusScale(p -> p == player ? 0.75 : 1.0);
+		unseenMs = 3_000;
+
+		tickSeconds(1);
+
+		WantedEvasionStateEvent e = states().get(0);
+		assertEquals(EvasionState.SEARCHING, e.getState());
+		assertEquals(45.0, e.getZoneRadius());
+		assertEquals(centre, e.getZoneCentre());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: the shrunk radius also shows on the EVADED event (40 -> 30)")
+	void searchRadiusScaled_onTheEvadedEvent() {
+		clock.setRadiusScale(p -> 0.75);
+		unseenMs = 10_000;
+
+		tickSeconds(21);
+
+		WantedEvasionStateEvent last = states().get(states().size() - 1);
+		assertEquals(EvasionState.EVADED, last.getState());
+		assertEquals(30.0, last.getZoneRadius());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a bad scale (zero) counts as 1.0, the radius stays the unscaled 60")
+	void badRadiusScale_countsAsOne() {
+		clock.setRadiusScale(p -> 0.0);
+		unseenMs = 3_000;
+
+		tickSeconds(1);
+
+		assertEquals(60.0, states().get(0).getZoneRadius());
+	}
+
+	@Test
+	@DisplayName("0.22.0 payroll: a scale reset with null leaves the radius the unscaled 60")
+	void radiusScaleResetWithNull_isUnchanged() {
+		clock.setRadiusScale(p -> 0.5);
+		clock.setRadiusScale(null);
+		unseenMs = 3_000;
+
+		tickSeconds(1);
+
+		assertEquals(60.0, states().get(0).getZoneRadius());
 	}
 }

@@ -2,7 +2,9 @@ package org.luckyraven.gangland.sign.validation;
 
 import org.luckyraven.keystone.util.ChatUtil;
 import org.luckyraven.gangland.file.configuration.Settings;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
+import org.luckyraven.keystone.sign.validation.AbstractSignValidator;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 import org.luckyraven.gangland.sign.type.WantedSign;
 
 import java.util.Locale;

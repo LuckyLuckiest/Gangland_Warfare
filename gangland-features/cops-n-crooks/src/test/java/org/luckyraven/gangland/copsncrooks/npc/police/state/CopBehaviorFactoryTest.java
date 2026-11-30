@@ -74,9 +74,10 @@ class CopBehaviorFactoryTest {
 	void newStatesAreAppendedInOrder() {
 		List<CopState> all = List.of(CopState.values());
 
-		assertEquals(CopState.POSTED, all.get(all.size() - 4));
-		assertEquals(List.of(CopState.PATROL, CopState.WARNING, CopState.OVERWATCH),
-		             all.subList(all.size() - 3, all.size()));
+		// anchored on POSTED, not on the end of the enum: 0.22.0 (transport) and 0.23.0 append states after OVERWATCH
+		int posted = all.indexOf(CopState.POSTED);
+		assertEquals(List.of(CopState.POSTED, CopState.PATROL, CopState.WARNING, CopState.OVERWATCH),
+		             all.subList(posted, posted + 4));
 	}
 
 	@Test

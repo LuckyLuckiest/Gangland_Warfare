@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.civilians.events.CivilianDeathEvent;
 import org.luckyraven.gangland.civilians.npc.CivilianState;
+import org.luckyraven.gangland.civilians.npc.config.CivilianTypeConfig;
 import org.luckyraven.gangland.civilians.npc.npc.CivilianNpc;
 import org.luckyraven.gangland.core.user.Level;
 import org.luckyraven.gangland.core.user.User;
@@ -93,5 +94,20 @@ class CivilianDeathRewardListenerTest {
 		listener.onCivilianDeath(new CivilianDeathEvent(npc, killer, 12.5));
 
 		verify(level).addExperience(anyDouble(), any());
+	}
+
+	@Test
+	@DisplayName("0.22.0 P-HUNT-7 pin: killingCombatHunterIsNoCrime - a bounty_hunter (hostile, Faction bounty_hunter) killed in COMBAT commits no crime and awards 0 XP")
+	void killingCombatHunterIsNoCrime() {
+		CivilianTypeConfig type = mock(CivilianTypeConfig.class);
+		when(type.faction()).thenReturn("bounty_hunter");
+		when(npc.getTypeConfig()).thenReturn(type);
+		when(npc.isHostile()).thenReturn(true);
+		when(npc.getCurrentState()).thenReturn(CivilianState.COMBAT);
+
+		listener.onCivilianDeath(new CivilianDeathEvent(npc, killer, 0));
+
+		verifyNoInteractions(crimes);
+		verify(level, org.mockito.Mockito.never()).addExperience(anyDouble(), any());
 	}
 }

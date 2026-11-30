@@ -83,7 +83,7 @@ players by default.
 
 ## API
 
-The sign system is built on the `sign-api` module. Trade signs are a specialized implementation of `SignInteraction`.
+The sign system is built on Keystone's `keystone-sign` module (formerly `sign-api`). Trade signs are a specialized implementation of `SignInteraction`.
 
 ```java
 // Listen for sign creation
@@ -105,3 +105,12 @@ public void onSignUse(SignInteractionUseEvent event) {
 ---
 
 [← Wanted & Bounty](./wanted-bounty.md) | [Back to Index](../README.md) | [Next: Ranks →](./ranks.md)
+
+## 0.22.0: signs run on keystone-sign
+- The sign framework now comes from Keystone's `keystone-sign` (Keystone 1.17.0). Sign types, parsing, registry and
+  permission checks moved there. Placed signs and their messages are unchanged.
+- Every registered header is permission-gated. A hand-typed `[BUY]`, `BUY` or `[glw-buy]` header needs
+  `gangland.sign.create` to place a working trade sign.
+- Permissions `gangland.sign.create` and `gangland.sign.break` are registered at runtime through Keystone's
+  `PermissionManager`; `plugin.yml` needs no edit.
+- Migration for module authors (imports and `Host_Api: 3.0`): [migration-0.22.0.md](../migration-0.22.0.md).

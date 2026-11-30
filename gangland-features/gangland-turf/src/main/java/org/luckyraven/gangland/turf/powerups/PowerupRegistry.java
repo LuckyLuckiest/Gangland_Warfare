@@ -43,6 +43,26 @@ public final class PowerupRegistry {
 		this.guardLimits = limits;
 	}
 
+	/**
+	 * The most a precinct-payroll buff can do, from {@code Limits} in {@code turf_powerups.yml} (0.22.0).
+	 *
+	 * @param maxDispatchDelay most multiplier on police arrival time, at least 1
+	 * @param minSearchZoneScale smallest multiplier on the police search radius, in (0, 1]
+	 */
+	public record PayrollLimits(double maxDispatchDelay, double minSearchZoneScale) {
+		public static final PayrollLimits DEFAULT = new PayrollLimits(3.0, 0.25);
+	}
+
+	private volatile PayrollLimits payrollLimits = PayrollLimits.DEFAULT;
+
+	public PayrollLimits payrollLimits() {
+		return payrollLimits;
+	}
+
+	public void setPayrollLimits(PayrollLimits limits) {
+		this.payrollLimits = limits;
+	}
+
 	public BigDecimal garrisonCost() {
 		return garrisonCost;
 	}

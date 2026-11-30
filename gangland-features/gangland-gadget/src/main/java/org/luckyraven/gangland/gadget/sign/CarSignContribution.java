@@ -3,9 +3,9 @@ package org.luckyraven.gangland.gadget.sign;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.gadget.car.CarManager;
 import org.luckyraven.gangland.core.user.UserManager;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.gangland.sign.extension.SignTypeContribution;
-import org.luckyraven.gangland.sign.type.Sign;
+import org.luckyraven.keystone.sign.type.Sign;
 
 import java.util.List;
 

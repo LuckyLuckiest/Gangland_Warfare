@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.sign;
 
+import org.luckyraven.keystone.sign.SignType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.Gangland;
@@ -7,17 +8,17 @@ import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.WantedStars;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
 import org.luckyraven.gangland.sign.extension.SignTypeContribution;
-import org.luckyraven.gangland.sign.handler.SignHandler;
-import org.luckyraven.gangland.sign.model.SignFormat;
-import org.luckyraven.gangland.sign.parser.SignParser;
-import org.luckyraven.gangland.sign.registry.SignFormatRegistry;
-import org.luckyraven.gangland.sign.registry.SignTypeDefinition;
-import org.luckyraven.gangland.sign.registry.SignTypeRegistry;
-import org.luckyraven.gangland.sign.service.SignFormatterService;
-import org.luckyraven.gangland.sign.service.SignInformation;
-import org.luckyraven.gangland.sign.service.SignInteraction;
-import org.luckyraven.gangland.sign.type.Sign;
-import org.luckyraven.gangland.sign.validation.SignValidator;
+import org.luckyraven.keystone.sign.handler.SignHandler;
+import org.luckyraven.keystone.sign.model.SignFormat;
+import org.luckyraven.keystone.sign.parser.SignParser;
+import org.luckyraven.keystone.sign.registry.SignFormatRegistry;
+import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
+import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
+import org.luckyraven.keystone.sign.service.SignFormatterService;
+import org.luckyraven.keystone.sign.service.SignInformation;
+import org.luckyraven.keystone.sign.service.SignInteraction;
+import org.luckyraven.keystone.sign.type.Sign;
+import org.luckyraven.keystone.sign.validation.SignValidator;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
@@ -66,7 +67,7 @@ class SignManagerContributionTest {
 		container.registerInstance(SignTypeContribution.class, stubContribution);
 
 		SignFormatRegistry formatRegistry = new SignFormatRegistry();
-		SignInteraction    signInteraction = new SignInteraction("glw", new SignTypeRegistry(),
+		SignInteraction    signInteraction = new SignInteraction("glw", "gangland.sign.create", "gangland.sign.break", new SignTypeRegistry("Gangland_Warfare"),
 		                                                         new SignFormatterService(formatRegistry),
 		                                                         mock(SignInformation.class));
 
@@ -79,7 +80,7 @@ class SignManagerContributionTest {
 		                                                               "item-buy:ammo", "item-sell:ammo",
 		                                                               "item-buy:wearable", "item-sell:wearable");
 
-		SignManager manager = new SignManager(mock(Gangland.class), "glw", new SignTypeRegistry(), signInteraction,
+		SignManager manager = new SignManager(mock(Gangland.class), "glw", new SignTypeRegistry("Gangland_Warfare"), signInteraction,
 		                                      mock(UniqueItemAddon.class), mock(ItemSerializerRegistry.class),
 		                                      mock(ItemParser.class), onlineUsers, offlineUsers, container,
 		                                      legacySignRewriter, mock(WantedStars.class),

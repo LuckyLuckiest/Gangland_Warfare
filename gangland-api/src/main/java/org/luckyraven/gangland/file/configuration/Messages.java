@@ -245,6 +245,7 @@ public enum Messages {
 	CANNOT_TAKE_MORE_THAN_BALANCE("Errors.Economy.Cannot_Take_More_Than_Balance", Type.ERROR),
 	CANNOT_TAKE_LESS_THAN_ZERO("Errors.Economy.Cannot_Take_Less_Than_Zero", Type.ERROR),
 	BOUNTY_BELOW_MINIMUM("Errors.Bounty.Below_Minimum", Type.ERROR),
+	BOUNTY_SELF_TARGET("Errors.Bounty.Self_Target", Type.ERROR),
 
 	// errors - bank
 	MUST_CREATE_BANK("Errors.Bank.Must_Create", Type.ERROR),
@@ -335,10 +336,14 @@ public enum Messages {
 	SIGN_CREATED("Signs.Created", Type.COMMAND),
 	SIGN_CREATION_FAILED("Signs.Creation_Failed", Type.ERROR),
 	SIGN_INVALID("Signs.Invalid", Type.ERROR),
+	SIGN_POSTER_TITLE("Signs.Poster.Title", Type.NO_CHANGE),
+	SIGN_BOUNTY_VIEW_TITLE("Signs.Bounty.View_Title", Type.NO_CHANGE),
 	SIGN_BULK_CONFIRM_EXPIRED("Signs.Bulk.Confirm_Expired", Type.ERROR),
 	SIGN_BULK_CONFIRM_REQUEST("Signs.Bulk.Confirm_Request", Type.COMMAND),
 	SIGN_BULK_EXPIRED("Signs.Bulk.Expired", Type.ERROR),
 	SIGN_BULK_CANCELLED("Signs.Bulk.Cancelled", Type.ERROR),
+	SIGN_BOUNTY_VIEW_OPENED("Signs.Bounty.View_Opened", Type.NO_CHANGE),
+	SIGN_POSTER_OPENED("Signs.Poster.Opened", Type.NO_CHANGE),
 
 	// shop framework (reusable across any shop integration)
 	SHOP_PURCHASE_SUCCESS("Commands.Shop.Purchase.Success", Type.COMMAND),

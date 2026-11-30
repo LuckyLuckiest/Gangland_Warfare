@@ -264,3 +264,28 @@ Every release path — bail, bribe, break-free, sentence-served, admin — funne
 ---
 
 [← Bank & Banker](./bank.md) | [Back to Index](../README.md) | [Next: Wearables →](./wearables.md)
+
+## Playable jail (0.22.0)
+Config: `copsncrooks/jail.yml`; messages `jail_messages.yml` + `_es`. Player detail: [changelog](../v0.22.0/CHANGELOG.md).
+
+- **Volumes:** `/glw jail volume <jailId> <cells|quarry|yard>` stores the setup wand selection as that jail's part. Admin
+  regions are named `jail-<id>-<part>`. The cell block is also tagged `restricted`, so storming it is `Trespass_Restricted`.
+  `/glw jail info <id>` lists them. A jail without volumes behaves as before, apart from the visuals below.
+- **Visuals:** Slowness and Blindness apply only while handcuffed (cuffed or in transit). They are removed once jailed and
+  never re-applied. `Jail.Visuals.Blind_In_Jail: true` keeps the 0.21.8 behaviour.
+- **Quarry** (`Quarry.Enabled`, `Seconds_Per_Block` 5, `Max_Share` 0.5, `Pace_Millis` 1000, `Materials`): breaking a listed
+  block in the jail's quarry cuts that many seconds from the sentence and the break is cancelled. The base is the time
+  left at the first credit; it resets on sentence growth, reload or restart.
+- **Commissary** (`Commissary.Enabled`, `Items.*`): a Commissary button in the paperwork menu buys food from the wallet.
+  Known issue: food cannot be eaten while jailed until the fix lands (T-1048).
+- **Yard** (`Yard.Enabled`): a crime committed in the jail's yard while jailed is dropped (no heat, no stars, no sentence change).
+- **Jailbreak** (`Jailbreak.*`, lane jailbreak): a lockpick thrown over the wall can be picked up. Holding right-click on
+  `Wall_Material` inside the cell block for `Hold_Seconds` consumes one lockpick, releases the player where he stands
+  (`ReleaseReason.ESCAPED`, last in the enum) and commits `Jailbreak` (weight 450). Moving or letting go cancels.
+  The wall is not opened: the escapee leaves the cell block by the way the jail build allows (T-1039, owner list).
+
+### Friend bail (`copsncrooks/detainment.yml`, `Detainment.Bail.Friend`)
+- `/glw bail <player>` (tab-completes jailed players): the payer pays the target's exact bail price from the wallet; the
+  target is released with `BAIL`. Money goes to the city.
+- `Cooldown_Seconds` 300 per payer; `Target_Cap` 2 friend bails per `Target_Cap_Hours` 24 per target (memory).
+- The phone's Bail a Friend button (slot 29 of `phone.yml`) opens an anvil that runs `/glw bail <name>`.

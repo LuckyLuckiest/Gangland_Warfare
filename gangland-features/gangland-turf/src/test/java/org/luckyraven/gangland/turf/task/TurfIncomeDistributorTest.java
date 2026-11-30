@@ -300,6 +300,139 @@ class TurfIncomeDistributorTest {
 		assertEquals(0, new BigDecimal("500").compareTo(buffer.incomeSince(1, 0L)));
 	}
 
+	@Test
+	@DisplayName("pausedTurfPaysNothing: a turf paused until t+60min pays no income and earns no XP while another gang's turf is paid")
+	void pausedTurfPaysNothing() {
+		EconomyHandler paused = economy();
+		EconomyHandler other  = economy();
+		gang(1, NOW - HOUR_MS, 0, paused);
+		gang(2, NOW - HOUR_MS, 0, other);
+		turfs.create(turf(1, 1, 0L));
+		turfs.create(turf(2, 2, 0L));
+		TurfIncomeDistributor distributor = distributor();
+
+		distributor.pauseIncome(1, NOW + HOUR_MS);
+		distributor.distribute();
+
+		assertBank("0", paused);
+		assertBank("250", other);
+		assertEquals(List.of(new FakeGangLookup.XpCall(2, 1.0)), gangs.experienceCalls());
+	}
+
+	@Test
+	@DisplayName("pausedTurfKeepsItsCapSlot: at level 0 (cap 2) pausing the oldest in-cap turf frees no slot for the over-cap 1000 turf; only the other in-cap turf pays")
+	void pausedTurfKeepsItsCapSlot() {
+		EconomyHandler economy = economy();
+		gang(1, NOW - HOUR_MS, 0, economy);
+		turfs.create(turf(1, 1, 300L, "1000"));
+		turfs.create(turf(2, 1, 100L));
+		turfs.create(turf(3, 1, 200L));
+		TurfIncomeDistributor distributor = distributor();
+
+		distributor.pauseIncome(2, NOW + HOUR_MS);
+		distributor.distribute();
+
+		assertBank("250", economy);
+		assertEquals(1, gangs.experienceCalls().size());
+	}
+
+	@Test
+	@DisplayName("a paused turf does not stop the same gang's other turf from paying")
+	void pausedTurfDoesNotStopTheGangsOtherTurf() {
+		EconomyHandler economy = economy();
+		gang(1, NOW - HOUR_MS, 0, economy);
+		turfs.create(turf(1, 1, 0L));
+		turfs.create(turf(3, 1, 0L));
+		TurfIncomeDistributor distributor = distributor();
+
+		distributor.pauseIncome(1, NOW + HOUR_MS);
+		distributor.distribute();
+
+		assertBank("250", economy);
+		assertEquals(1, gangs.experienceCalls().size());
+	}
+
+	@Test
+	@DisplayName("the pause holds across payouts and ends with the clock: paid again once the clock reaches the until time")
+	void pauseEndsWithTheClock() {
+		java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(NOW);
+		EconomyHandler economy = economy();
+		gang(1, NOW - HOUR_MS, 0, economy);
+		turfs.create(turf(1, 1, 0L));
+		TurfIncomeDistributor distributor = new TurfIncomeDistributor(plugin, turfs, gangs, users, buffs,
+		                                                              new TurfOwnership(turfs), INTERVAL, rules, buffer,
+		                                                              text, (player, line, priority) -> sent.add(line),
+		                                                              () -> List.of(), clock::get);
+
+		distributor.pauseIncome(1, NOW + HOUR_MS);
+		distributor.distribute();
+		clock.addAndGet(HOUR_MS - 1);
+		distributor.distribute();
+		assertBank("0", economy);
+
+		clock.addAndGet(1);
+		distributor.distribute();
+		assertBank("250", economy);
+	}
+
+	@Test
+	@DisplayName("a pause whose until time is already past pays normally")
+	void expiredPauseStillPays() {
+		EconomyHandler economy = economy();
+		gang(1, NOW - HOUR_MS, 0, economy);
+		turfs.create(turf(1, 1, 0L));
+		TurfIncomeDistributor distributor = distributor();
+
+		distributor.pauseIncome(1, NOW - 1);
+		distributor.distribute();
+
+		assertBank("250", economy);
+	}
+
+	@Test
+	@DisplayName("a pause that has run out is forgotten by the next distribution, even for a turf that no longer exists")
+	void expiredPausesArePruned() throws ReflectiveOperationException {
+		TurfIncomeDistributor distributor = distributor();
+		distributor.pauseIncome(99, NOW - 1);
+		distributor.pauseIncome(98, NOW + HOUR_MS);
+
+		distributor.distribute();
+
+		java.lang.reflect.Field field = TurfIncomeDistributor.class.getDeclaredField("pausedUntil");
+		field.setAccessible(true);
+		java.util.Map<?, ?> map = (java.util.Map<?, ?>) field.get(distributor);
+		org.junit.jupiter.api.Assertions.assertFalse(map.containsKey(99), "the expired pause is pruned");
+		org.junit.jupiter.api.Assertions.assertTrue(map.containsKey(98), "a live pause stays");
+	}
+
+	@Test
+	@DisplayName("a second pause never shortens the first, and a longer one extends it")
+	void laterPauseNeverShortens() {
+		java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong(NOW);
+		EconomyHandler economy = economy();
+		gang(1, NOW - HOUR_MS, 0, economy);
+		turfs.create(turf(1, 1, 0L));
+		TurfIncomeDistributor distributor = new TurfIncomeDistributor(plugin, turfs, gangs, users, buffs,
+		                                                              new TurfOwnership(turfs), INTERVAL, rules, buffer,
+		                                                              text, (player, line, priority) -> sent.add(line),
+		                                                              () -> List.of(), clock::get);
+
+		distributor.pauseIncome(1, NOW + 2 * HOUR_MS);
+		distributor.pauseIncome(1, NOW + 1);
+		clock.addAndGet(HOUR_MS);
+		distributor.distribute();
+		assertBank("0", economy);
+
+		distributor.pauseIncome(1, NOW + 3 * HOUR_MS);
+		clock.addAndGet(HOUR_MS + 1);
+		distributor.distribute();
+		assertBank("0", economy);
+
+		clock.addAndGet(HOUR_MS);
+		distributor.distribute();
+		assertBank("250", economy);
+	}
+
 	private static User<Player> memberOf(int gangId) {
 		@SuppressWarnings("unchecked")
 		User<Player> user = mock(User.class);

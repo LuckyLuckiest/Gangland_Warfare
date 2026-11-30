@@ -30,6 +30,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -62,6 +63,9 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 	private final LongSupplier                           clock;
 
 	private BukkitTask task;
+
+	/** Gang heat: turf id to the clock millis its income pause lasts until. Memory only. */
+	private final Map<Integer, Long> pausedUntil = new ConcurrentHashMap<>();
 
 	public TurfIncomeDistributor(JavaPlugin plugin,
 	                             TurfManager turfs,
@@ -148,6 +152,7 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 			owned.computeIfAbsent(gang.getId(), id -> new ArrayList<>()).add(turf);
 		}
 		long now = clock.getAsLong();
+		pausedUntil.values().removeIf(until -> until <= now);
 		for (Map.Entry<Integer, List<Turf>> entry : owned.entrySet()) {
 			payGang(owners.get(entry.getKey()), entry.getValue(), now);
 		}
@@ -163,6 +168,9 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 		BigDecimal sum   = BigDecimal.ZERO;
 		int        paid  = 0;
 		for (Turf turf : owned.subList(0, Math.min(cap, owned.size()))) {
+			if (pausedUntil.getOrDefault(turf.getId(), 0L) > now) {
+				continue;
+			}
 			double     boost      = buffs.effectiveMultiplier(turf.getId(), EffectType.INCOME_MULTIPLIER);
 			BigDecimal multiplier = BigDecimal.valueOf(Math.min(boost, rules.getMaxIncomeMultiplier()));
 			BigDecimal payout     = turf.getIncomeAmount().multiply(multiplier).setScale(2, RoundingMode.HALF_UP);
@@ -190,5 +198,13 @@ public final class TurfIncomeDistributor implements BeanLifecycle {
 				sender.send(player, line, PRIORITY);
 			}
 		}
+	}
+
+	/**
+	 * Gang heat (0.22.0, P-HEAT-5): the turf pays no income until {@code untilMillis} (this task's clock); a later call
+	 * never shortens a pause. Memory only.
+	 */
+	public void pauseIncome(int turfId, long untilMillis) {
+		pausedUntil.merge(turfId, untilMillis, Math::max);
 	}
 }

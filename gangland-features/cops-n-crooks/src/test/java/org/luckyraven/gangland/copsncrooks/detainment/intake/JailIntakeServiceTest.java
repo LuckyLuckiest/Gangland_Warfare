@@ -86,6 +86,7 @@ class JailIntakeServiceTest {
 	private       JailIntakeService   intake;
 	private       int                 level   = 2;
 	private       ArrestOrigin        rowOrigin;
+	private       UUID                rowCaptor;
 	private       DetainmentCostsContract costs;
 
 	/** Colouring a line reads {@code Settings.moneySymbol}, which only a loaded settings.yml sets. */
@@ -122,6 +123,7 @@ class JailIntakeServiceTest {
 		doAnswer(inv -> {
 			DetainedPlayer jailed = new DetainedPlayer(ID, 1, DetainmentState.JAILED);
 			jailed.setOrigin(rowOrigin);
+			jailed.setCaptor(rowCaptor);
 			return registry.getDetainedPlayers().put(ID, jailed);
 		}).when(service).jail(eq(player), eq(1));
 
@@ -461,5 +463,73 @@ class JailIntakeServiceTest {
 
 		assertEquals(0, sentenceSeconds());
 		assertNull(row().getFinePaid(), "a zero fine charges nothing");
+	}
+
+	// ---- 0.22.0 licence: the event carries the origin, the captor and the fine actually paid ----
+
+	private ArrestedEvent firedEvent() {
+		ArgumentCaptor<ArrestedEvent> event = ArgumentCaptor.forClass(ArrestedEvent.class);
+		verify(bukkit.pluginManager()).callEvent(event.capture());
+		return event.getValue();
+	}
+
+	@Test
+	@DisplayName("intake of a DEAD_OR_ALIVE row with a captor: the ArrestedEvent carries both and the fine actually paid")
+	void firesArrestedEventWithOriginCaptorAndFine() {
+		UUID hunter = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+		rowOrigin = ArrestOrigin.DEAD_OR_ALIVE;
+		rowCaptor = hunter;
+		economy.balance = 5000;
+		crime("car_theft");
+
+		intake.admit(player);
+
+		ArrestedEvent event = firedEvent();
+		assertEquals(player, event.getPlayer());
+		assertEquals(ArrestOrigin.DEAD_OR_ALIVE, event.getOrigin());
+		assertEquals(hunter, event.getCaptor());
+		assertEquals(700.0, event.getFinePaid());
+	}
+
+	@Test
+	@DisplayName("the event carries what the wallet could pay, not the whole fine: $300 of $700")
+	void eventCarriesThePaidPartOfTheFine() {
+		economy.balance = 300;
+		crime("car_theft");
+
+		intake.admit(player);
+
+		assertEquals(300.0, firedEvent().getFinePaid());
+	}
+
+	@Test
+	@DisplayName("a cuff or legacy row (no origin, no captor): CUFFED, no captor, and the fine it paid")
+	void legacyRowEventIsCuffedWithNoCaptor() {
+		rowOrigin = null;
+		economy.balance = 5000;
+		crime("car_theft");
+
+		intake.admit(player);
+
+		ArrestedEvent event = firedEvent();
+		assertEquals(ArrestOrigin.CUFFED, event.getOrigin());
+		assertNull(event.getCaptor());
+		assertEquals(700.0, event.getFinePaid());
+	}
+
+	@Test
+	@DisplayName("a death-commit charges no sheet: the event says finePaid 0 and still names the captor")
+	void deathCommitEventHasNoFine() {
+		UUID hunter = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+		rowOrigin = ArrestOrigin.DEAD_OR_ALIVE;
+		rowCaptor = hunter;
+		economy.balance = 5000;
+		crime("car_theft");
+
+		intake.admit(player, true);
+
+		ArrestedEvent event = firedEvent();
+		assertEquals(0.0, event.getFinePaid());
+		assertEquals(hunter, event.getCaptor());
 	}
 }

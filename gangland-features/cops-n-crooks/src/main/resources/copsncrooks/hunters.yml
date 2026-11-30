@@ -1,0 +1,62 @@
+# 0.22.0 bounty hunters: when a wanted criminal's heat gets high enough, a posse of NPC bounty hunters rides out after him.
+# Hunters.Enabled: false switches the whole posse system off; the cops and the wanted level are unaffected.
+Hunters:
+   # Whether bounty hunters ride out at all.
+   Enabled: true
+   # The npc/civilians.yml type the posse is made of.
+   Type: bounty_hunter
+   # Posse size by bounty heat. Heat of at least Bounty sends Size hunters; the highest tier reached wins.
+   Tiers:
+      1:
+         # Heat needed to send this tier's posse.
+         Bounty: 1000
+         # Hunters sent at this tier.
+         Size: 2
+      2:
+         # Heat needed to send this tier's posse.
+         Bounty: 4000
+         # Hunters sent at this tier.
+         Size: 3
+      3:
+         # Heat needed to send this tier's posse.
+         Bounty: 12000
+         # Hunters sent at this tier.
+         Size: 4
+   # The spawn ring around the target, in blocks.
+   Spawn:
+      # Nearest a hunter may spawn to the target.
+      Min_Distance: 60.0
+      # Farthest a hunter may spawn from the target.
+      Max_Distance: 90.0
+      # Phase 1 spawns sit at least this far out.
+      Phase1_Min_Distance: 70.0
+   # Fixed gap, in seconds, after any ending before a new posse can ride out.
+   Cooldown_Seconds: 600
+   # Silence, in seconds, after which the posse gives up and leaves.
+   Give_Up_Seconds: 180
+   # A lethal hit with a hunter this close captures the criminal instead of killing him, like a cop bust; needs User.Death.Respawn.Enable true (T-1017).
+   Capture_Radius: 4.0
+   # The bounty hunter licence: players buy it from the wallet and take contracts on wanted criminals.
+   License:
+      # Whether players can buy a licence and take contracts. False switches the licence off.
+      Enabled: true
+      # Licence price, taken from the wallet.
+      Price: 5000
+      # Real days a licence lasts.
+      Days: 7
+      # Seconds before a target can be contracted again after a contract.
+      Contract_Cooldown_Seconds: 1800
+      # Minutes a contract stays open before it ends.
+      Contract_Minutes: 30
+      # Seconds between compass moves to the last reported spot.
+      Compass_Update_Seconds: 5
+      # Seconds to hold right-click on a downed target to capture him.
+      Capture_Hold_Seconds: 3
+      # Capture window, in seconds: the window opens on the killing hit (the lethal hit) on your own contract target when
+      # the core would not leave him capturable, and he is held downed this long.
+      # The hunter and the target are both told when the window opens and when it closes.
+      Capture_Window_Seconds: 15
+      # Share of the target's fine paid on an alive delivery, 0 to 1.
+      Fine_Share: 0.25
+      # The most the fine share may pay.
+      Fine_Share_Cap: 2500

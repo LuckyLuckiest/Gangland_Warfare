@@ -19,6 +19,12 @@ class CrimesTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0: Jailbreak id matches the heat table key")
+	void jailbreakIdMatchesHeatTable() {
+		assertEquals("Jailbreak", Crimes.JAILBREAK);
+	}
+
+	@Test
 	@DisplayName("the six 0.15 ids are unchanged")
 	void shippedIdsUnchanged() {
 		assertEquals("Kill_Player", Crimes.KILL_PLAYER);

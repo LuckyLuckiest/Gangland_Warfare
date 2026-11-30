@@ -81,7 +81,9 @@
         </dependency>
         <dependency>
             <groupId>org.luckyraven</groupId>
-            <artifactId>sign-api</artifactId>
+            <artifactId>keystone-sign</artifactId>
+            <version>${keystone.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.luckyraven</groupId>

@@ -3,10 +3,10 @@ package org.luckyraven.gangland.sign.parser;
 import org.bukkit.Location;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.luckyraven.gangland.sign.SignType;
+import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.gangland.sign.model.BountyParsedSign;
-import org.luckyraven.gangland.sign.model.ParsedSign;
-import org.luckyraven.gangland.sign.validation.SignValidationException;
+import org.luckyraven.keystone.sign.model.ParsedSign;
+import org.luckyraven.keystone.sign.validation.SignValidationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -48,5 +48,15 @@ class BountyParserTest {
 		assertSame(signType, parsed.getSignType());
 		assertSame(location, parsed.getLocation());
 		assertSame(lines, parsed.getRawLines());
+	}
+
+	@Test
+	@DisplayName("0.22.0: a poster line parses to the cleaned content with zero price and amount")
+	void parse_posterContent() throws SignValidationException {
+		ParsedSign parsed = parser.parse(new String[] {"[Bounty]", " &cposter ", "", ""}, mock(Location.class));
+
+		assertEquals("poster", parsed.getContent());
+		assertEquals(0D, parsed.getPrice(), 0D);
+		assertEquals(0, parsed.getAmount());
 	}
 }

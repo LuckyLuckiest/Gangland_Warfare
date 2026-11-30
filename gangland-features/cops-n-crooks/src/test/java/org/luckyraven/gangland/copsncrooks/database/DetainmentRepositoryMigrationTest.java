@@ -301,4 +301,55 @@ class DetainmentRepositoryMigrationTest {
 
 		assertEquals(ArrestOrigin.SURRENDERED, repository.loadAll().iterator().next().getOrigin());
 	}
+
+	// ---- 0.22.0 licence: the SQLite rebuild keeps captor_id (T-357 precedent) ----
+
+	private static final UUID HUNTER = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+
+	private static final String LEGACY_WITH_CAPTOR_DDL = LEGACY_WITH_ORIGIN_DDL.replace(
+			"origin_type VARCHAR(255), ", "origin_type VARCHAR(255), captor_id VARCHAR(36), ");
+
+	@Test
+	@DisplayName("0.22.0: the SQLite rebuild keeps a value held in captor_id and still drops UNIQUE(jail_id)")
+	void sqliteRebuildKeepsCaptor() throws SQLException {
+		try (Statement stmt = legacyConnection.createStatement()) {
+			stmt.execute(LEGACY_WITH_CAPTOR_DDL);
+			stmt.execute("INSERT INTO detainment (player_uuid, jail_id, state, sentence_expires_at, origin_type, " +
+			             "captor_id) VALUES ('" + ALICE + "', 1, 'JAILED', 5000, 'DEAD_OR_ALIVE', '" + HUNTER + "')");
+		}
+
+		repository.migrateSchema();
+
+		assertFalse(jailIdStillUnique(), "jail_id must no longer be unique");
+		assertTrue(tableHasColumn("captor_id"));
+		DetainedPlayer loaded = repository.loadAll().iterator().next();
+		assertEquals(HUNTER, loaded.getCaptor());
+		assertEquals(ArrestOrigin.DEAD_OR_ALIVE, loaded.getOrigin());
+		assertEquals(5_000L, loaded.getSentenceExpiresAt());
+	}
+
+	@Test
+	@DisplayName("0.22.0: a legacy table that never had captor_id migrates without data loss and gains the column")
+	void sqliteRebuild_legacyWithoutCaptor_gainsTheColumn() throws SQLException {
+		try (Statement stmt = legacyConnection.createStatement()) {
+			stmt.execute(LEGACY_WITH_ORIGIN_DDL);
+			stmt.execute("INSERT INTO detainment (player_uuid, jail_id, state, sentence_expires_at, wanted_at_arrest, " +
+			             "origin_type) VALUES ('" + ALICE + "', 1, 'JAILED', 5000, 3, 'SURRENDERED')");
+		}
+
+		assertDoesNotThrow(() -> repository.migrateSchema());
+
+		assertTrue(tableHasColumn("captor_id"), "the rebuilt table must carry captor_id for later saves");
+		DetainedPlayer old = repository.loadAll().iterator().next();
+		assertNull(old.getCaptor(), "an old row has no captor");
+		assertEquals(ArrestOrigin.SURRENDERED, old.getOrigin());
+		assertEquals(3, old.getWantedAtArrest());
+
+		DetainedPlayer fresh = new DetainedPlayer(BOB, 1, DetainmentState.HANDCUFFED);
+		fresh.setCaptor(HUNTER);
+		repository.save(fresh);
+		DetainedPlayer bob = repository.loadAll().stream().filter(row -> BOB.equals(row.getPlayerId())).findFirst()
+		                               .orElseThrow();
+		assertEquals(HUNTER, bob.getCaptor());
+	}
 }

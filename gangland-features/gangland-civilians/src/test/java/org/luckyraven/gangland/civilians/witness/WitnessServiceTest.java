@@ -206,6 +206,25 @@ class WitnessServiceTest {
 	}
 
 	@Test
+	@DisplayName("0.22.0 P-HUNT-3 pin: hunterNeverCalls911 - a bounty_hunter witness (hostile, Faction bounty_hunter) produces no 911 report; a pedestrian still does")
+	void hunterNeverCalls911() {
+		CivilianNpc hunter = kit.civilian(5, true);
+		when(hunter.isHostile()).thenReturn(true);
+		when(hunter.getTypeConfig().faction()).thenReturn("bounty_hunter");
+
+		assertEquals(0, kit.witness("Car_Theft"), "a hunter alone is no caller");
+		assertEquals(CivilianState.IDLE, hunter.getCurrentState());
+		assertNull(hunter.getWitnessCall());
+		assertEquals(0, kit.countEvents(CivilianCalledInEvent.class));
+
+		CivilianNpc pedestrian = kit.civilian(10, true);
+
+		assertEquals(1, kit.witness("Car_Theft"), "control: a pedestrian in view still calls");
+		assertEquals(CivilianState.CALLING, pedestrian.getCurrentState());
+		assertEquals(CivilianState.IDLE, hunter.getCurrentState());
+	}
+
+	@Test
 	@DisplayName("T-549: a lone hostile civilian who sees the crime starts no call")
 	void hostileFaction_aloneStartsNothing() {
 		CivilianNpc hostile = kit.civilian(5, true);

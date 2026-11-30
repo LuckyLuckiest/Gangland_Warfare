@@ -185,7 +185,13 @@ public final class TurfPowerupBuffCatalogueView implements Panel<TurfPowerupFlow
 			case FASTER_REINFORCEMENTS -> messages.text("Quartermaster.Effect_Reinforcements",
 			                                            "&fReplacements arrive &a%percent%% &fsooner",
 			                                            "percent", less);
-			case CAPTURE_DEFENSE_BONUS -> null;
+			case DISPATCH_DELAY -> messages.text("Quartermaster.Effect_Dispatch_Delay",
+			                                     "&fPolice take &a%percent%% &flonger to arrive",
+			                                     "percent", more);
+			case SEARCH_ZONE_SCALE -> messages.text("Quartermaster.Effect_Search_Zone",
+			                                        "&fPolice search zone &a%percent%% &fsmaller",
+			                                        "percent", less);
+			case CAPTURE_DEFENSE_BONUS -> null; // retired capture bonus, never sold
 		};
 	}
 

@@ -17,5 +17,7 @@ public enum CopState {
 	/** Warning a suspect before acting (0.20.0 lane patrol). */
 	WARNING,
 	/** Watching from a vantage point (0.20.0 lane overwatch); counts as engaged for the hand-off. */
-	OVERWATCH
+	OVERWATCH,
+	/** Escorting a prisoner (0.22.0 lane transport); the driver and escorts are walked by {@code TransportService}. */
+	TRANSPORTING
 }

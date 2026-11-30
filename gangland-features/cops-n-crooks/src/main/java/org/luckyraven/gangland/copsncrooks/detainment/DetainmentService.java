@@ -5,7 +5,9 @@ import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageContract;
@@ -17,6 +19,8 @@ import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
 
 public class DetainmentService {
 
@@ -37,6 +41,62 @@ public class DetainmentService {
 		this.jailRegistry            = jailRegistry;
 		this.messages                = messages;
 		this.commandBypassPermission = prefix + ".detainment.bypass.command";
+	}
+
+	/** 0.22.0 jail: {@code Jail.Visuals.Blind_In_Jail}, read live; installed by JailModuleConfig. Default false. */
+	private BooleanSupplier blindInJail = () -> false;
+
+	/** @since 0.22.0 */
+	public void setBlindInJail(BooleanSupplier blindInJail) {
+		this.blindInJail = blindInJail;
+	}
+
+	/** 0.22.0 jail: whether a jailed player may start digging this block (own-jail quarry); installed by JailModuleConfig. Default false. */
+	private BiPredicate<Player, Block> quarryDig = (player, block) -> false;
+
+	/** @since 0.22.0 */
+	public void setQuarryDig(BiPredicate<Player, Block> quarryDig) {
+		this.quarryDig = quarryDig;
+	}
+
+	public boolean canDigQuarry(Player player, Block block) {
+		return quarryDig.test(player, block);
+	}
+
+	/** 0.22.0 jailbreak: smuggle predicate, installed by JailModuleConfig. Default false. */
+	private BiPredicate<Player, ItemStack> smuggle = (player, item) -> false;
+
+	/** 0.22.0 jailbreak: loose-wall predicate, installed by JailModuleConfig. Default false. */
+	private BiPredicate<Player, Block> jailbreakWall = (player, block) -> false;
+
+	/**
+	 * 0.22.0 jailbreak: whether a jailed player may pick up this item (a smuggled lockpick); installed by
+	 * JailModuleConfig.
+	 *
+	 * @since 0.22.0
+	 */
+	public void setSmuggle(BiPredicate<Player, ItemStack> smuggle) {
+		this.smuggle = smuggle;
+	}
+
+	/** @since 0.22.0 */
+	public boolean canSmuggle(Player player, ItemStack item) {
+		return smuggle.test(player, item);
+	}
+
+	/**
+	 * 0.22.0 jailbreak: whether a jailed player right-clicking this block works the loose wall; installed by
+	 * JailModuleConfig.
+	 *
+	 * @since 0.22.0
+	 */
+	public void setJailbreakWall(BiPredicate<Player, Block> jailbreakWall) {
+		this.jailbreakWall = jailbreakWall;
+	}
+
+	/** @since 0.22.0 */
+	public boolean canJailbreakWall(Player player, Block block) {
+		return jailbreakWall.test(player, block);
 	}
 
 	public DetainmentState getState(Player player) {
@@ -175,6 +235,11 @@ public class DetainmentService {
 
 	private void applyVisuals(Player player, boolean forceInventoryClose) {
 		if (forceInventoryClose) player.closeInventory();
+
+		if (getState(player) != DetainmentState.HANDCUFFED && !blindInJail.getAsBoolean()) {
+			clearVisuals(player);
+			return;
+		}
 
 		applyEffect(player, XPotion.SLOWNESS, 4);
 		applyEffect(player, XPotion.BLINDNESS, 1);

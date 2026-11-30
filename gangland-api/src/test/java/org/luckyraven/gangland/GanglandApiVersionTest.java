@@ -9,14 +9,13 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GanglandApiVersionTest {
 
 	@Test
-	@DisplayName("GanglandApi.VERSION is 2.7")
-	void versionIs27() {
-		assertEquals("2.7", GanglandApi.VERSION);
+	@DisplayName("GanglandApi.VERSION is 3.0 (the sign switch takes the major, DESIGN-sign D1)")
+	void versionIs3_0() {
+		assertEquals("3.0", GanglandApi.VERSION);
 	}
 
 	private static String hostApi(String module) throws IOException {
@@ -27,12 +26,12 @@ class GanglandApiVersionTest {
 	}
 
 	@Test
-	@DisplayName("modules that do not use the new surface keep their Host_Api (civilians stays 2.6)")
-	void otherModulesUnchanged() throws IOException {
-		assertEquals("2.6", hostApi("gangland-civilians"));
-		for (String module : List.of("gangland-turf", "gangland-gang", "gangland-gang-fights", "gangland-mail",
-		                             "gangland-healthbars")) {
-			assertTrue(Double.parseDouble(hostApi(module)) < 2.7, module);
+	@DisplayName("a major bump re-declares every module: nothing stays on a 2.x Host_Api line")
+	void everyModuleDeclaresHost3_0() throws IOException {
+		for (String module : List.of("gangland-civilians", "gangland-turf", "gangland-gang", "gangland-gang-fights",
+		                             "gangland-mail", "gangland-healthbars", "cops-n-crooks", "gangland-gadget",
+		                             "gangland-lootchest", "gangland-npc-shops")) {
+			assertEquals("3.0", hostApi(module), module);
 		}
 	}
 }
