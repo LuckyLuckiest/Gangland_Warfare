@@ -129,7 +129,7 @@ class SignApiSurfaceTest {
 		Path root = Path.of(System.getProperty("user.dir")).resolve("..").normalize();
 		assertTrue(Files.exists(root.resolve("gangland-api/pom.xml")), "run from the gangland-api module, not " + root);
 		Set<String> skipDirs = Set.of("target", "graphify-out", "brainstorming", "floorplan", ".git", "docs",
-		                              "documentation", "node_modules");
+		                              "documentation", "node_modules", ".claude");
 		Pattern removed = Pattern.compile(
 				"org\\.luckyraven\\.gangland\\.sign\\.(" + REMOVED.stream().map(n -> n.substring(G.length()))
 				                                                   .map(Pattern::quote).reduce((a, b) -> a + "|" + b)
