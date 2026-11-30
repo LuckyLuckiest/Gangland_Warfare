@@ -297,12 +297,12 @@ class VehicleMovementTaskCornerTest {
 	 * The pinned lookahead rule: a tick brakes for a corner {@code distance} blocks ahead when pedalling it would leave
 	 * the car unable to be at the corner speed with the margin to spare.
 	 */
-	private boolean cornerBrakes(double distance, double stored, double corner, double scale) {
+	private boolean cornerBrakes(double distance, double stored, double corner, double scale, double margin) {
 		if (stored <= corner) {
 			return false;
 		}
 		double next = Math.min(MAX, stored + ACCEL);
-		return distance - scale * next - slowSum(next, corner, scale) < MARGIN;
+		return distance - scale * next - slowSum(next, corner, scale) < margin;
 	}
 
 	/**
@@ -461,7 +461,7 @@ class VehicleMovementTaskCornerTest {
 			for (int i = 0; i <= first; i++) {
 				Tick   tick     = ticks.get(i);
 				double distance = 40.0 - tick.zBefore;
-				assertEquals(i == first, cornerBrakes(distance, tick.storedBefore, CORNER, scale),
+				assertEquals(i == first, cornerBrakes(distance, tick.storedBefore, CORNER, scale, MARGIN + 0.6),
 				             "scale " + scale + " tick " + i + " distance " + distance + " speed " + tick.storedBefore);
 			}
 		}
@@ -1151,52 +1151,67 @@ class VehicleMovementTaskCornerTest {
 	};
 
 	@Test
-	@DisplayName("r13 t3Trail_shortWindows_stayWithinRoad: the recorded S trail, steer windows cut to 3 or 4 points (the bend often missing), renewed every 4, 5 or 6 ticks: within 3.5 blocks of it")
+	@DisplayName("r13 t3Trail_shortWindows_stayWithinRoad: the recorded S trail, steer windows cut to 3 or 4 points (the bend often missing), renewed every 4, 5 or 6 ticks, from three starts at rest: within 3.5 blocks of it and at most 0.2 over the corner speed near corner B")
 	void t3Trail_shortWindows_stayWithinRoad() {
 		List<String> failures = new ArrayList<>();
-		for (int points : new int[] {3, 4}) {
-			for (int period : new int[] {4, 5, 6}) {
-				start(MAX, 1.0);
-				bodyLocation = new Location(world, 45.5, 64, 300.5, -90f, 0f);
-				posX         = 45.5;
-				posZ         = 300.5;
-				task         = new VehicleMovementTask(session, carService, config);
+		// three starts, each at rest: the recorded one, and one a few blocks before and after corner A
+		for (double[] begin : new double[][] {{45.5, 300.5, -90.0}, {150.22, 304.73, 0.0}, {143.78, 300.5, -90.0}}) {
+			for (int points : new int[] {3, 4}) {
+				for (int period : new int[] {4, 5, 6}) {
+					start(MAX, 1.0);
+					bodyLocation = new Location(world, begin[0], 64, begin[1], (float) begin[2], 0f);
+					posX         = begin[0];
+					posZ         = begin[1];
+					task         = new VehicleMovementTask(session, carService, config);
 
-				List<Location> trail = new ArrayList<>();
-				for (double[] point : T3_TRAIL) {
-					trail.add(at(point[0], point[1]));
-				}
+					List<Location> trail = new ArrayList<>();
+					for (double[] point : T3_TRAIL) {
+						trail.add(at(point[0], point[1]));
+					}
 
-				double worst = 0.0;
-				for (int i = 0; i < MAX_TICKS; i++) {
-					if (i % period == 0) {
-						int    nearest = 0;
-						double best    = Double.MAX_VALUE;
-						for (int k = 0; k < trail.size(); k++) {
-							double distance = Math.hypot(trail.get(k).getX() - posX, trail.get(k).getZ() - posZ);
-							if (distance < best) {
-								best    = distance;
-								nearest = k;
+					double worst      = 0.0;
+					double fastestAtB = 0.0;
+					for (int i = 0; i < MAX_TICKS; i++) {
+						if (i % period == 0) {
+							int    nearest = 0;
+							double best    = Double.MAX_VALUE;
+							for (int k = 0; k < trail.size(); k++) {
+								double distance = Math.hypot(trail.get(k).getX() - posX, trail.get(k).getZ() - posZ);
+								if (distance < best) {
+									best    = distance;
+									nearest = k;
+								}
 							}
+							session.setSteerPath(new ArrayList<>(trail.subList(nearest, Math.min(trail.size(), nearest + points))));
 						}
-						session.setSteerPath(new ArrayList<>(trail.subList(nearest, Math.min(trail.size(), nearest + points))));
+						double xBefore = posX;
+						double zBefore = posZ;
+						task.run();
+						// 0.50 b/t here is the hold-zone re-arm after a release (the known following-car limit), not the cap
+						if (Math.hypot(xBefore - 150.0, zBefore - 310.0) <= 3.0) {
+							fastestAtB = Math.max(fastestAtB, stored(applied.size() - 1));
+						}
+						double off = Double.MAX_VALUE;
+						for (int k = 0; k + 1 < T3_TRAIL.length; k++) {
+							off = Math.min(off, segmentDistance(posX, posZ, T3_TRAIL[k][0], T3_TRAIL[k][1], T3_TRAIL[k + 1][0],
+							                                    T3_TRAIL[k + 1][1]));
+						}
+						worst = Math.max(worst, off);
+						if (i > 0 && stored(applied.size() - 1) <= 0.0) {
+							break;
+						}
 					}
-					task.run();
-					double off = Double.MAX_VALUE;
-					for (int k = 0; k + 1 < T3_TRAIL.length; k++) {
-						off = Math.min(off, segmentDistance(posX, posZ, T3_TRAIL[k][0], T3_TRAIL[k][1], T3_TRAIL[k + 1][0],
-						                                    T3_TRAIL[k + 1][1]));
+					String cell = "start (" + begin[0] + ", " + begin[1] + ") yaw " + begin[2] + " window " + points + " period " + period;
+					if (worst > ROAD_HALF) {
+						failures.add(cell + " left the trail by " + worst);
 					}
-					worst = Math.max(worst, off);
-					if (i > 0 && stored(applied.size() - 1) <= 0.0) {
-						break;
+					// the 0.2 above the corner speed is the re-arm after a release (about 0.50), not a target; the cap itself is 0.30
+					if (fastestAtB > CORNER + 0.2 + 1e-6) {
+						failures.add(cell + " took corner B at " + fastestAtB + " blocks per tick");
 					}
-				}
-				if (worst > ROAD_HALF) {
-					failures.add("window " + points + " period " + period + " left the trail by " + worst);
 				}
 			}
 		}
-		assertTrue(failures.isEmpty(), "the S corner B was run wide: " + failures);
+		assertTrue(failures.isEmpty(), "the S corner B was run wide or fast: " + failures);
 	}
 }

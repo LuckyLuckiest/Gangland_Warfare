@@ -51,6 +51,9 @@ Read [migration-0.23.1.md](../migration-0.23.1.md) before you start the server. 
 - **Nothing persists.** A restart mid-chase leaves no police car.
 - **A wide, gently rounded turn:** a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
 - **A parked police car at the end of your trail:** a second police car that follows your trail to its end can stop against the first car where its cop got out and push it about half a block.
+- **A police car that stopped behind you close to a corner:** when it pulls away it is already pointed into the bend and can take the rest of it faster than the corner speed. It stays on the road.
+- **A bend of almost exactly the corner angle:** after a bend within a fraction of a degree of `Npc_Corner_Angle` a police car can stay at the corner speed for 20 to 50 blocks of straight road before it speeds up again.
+- **Stopping just past a very sharp corner:** if you stop 10 to 14 blocks past a corner of about 105 degrees or more, the police car behind you can take the rest of that corner at 10 to 11 blocks per second and run up to 2 blocks off the road before it reaches you.
 
 ## Docket
 - **T-1033** and **T-1059** are fixed (see Fixed). Bugs found while building 0.23.1 are in the bug docket with their status.

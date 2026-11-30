@@ -67,7 +67,7 @@ public class PoliceCarUnits {
 	private static final long   STALL_MS             = 5000L;
 	/** A walking-back cop this close (blocks) to his standing car gets back in. */
 	private static final double SEAT_REACH           = 3.0;
-	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it or to a freed car (cop got out) of any chase, and no car is spawned this close to a live one (T-1127). */
+	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it or to a freed car (its cop died) of any chase, and no car is spawned this close to a live one (T-1127). */
 	private static final double FOLLOW_GAP           = 6.0;
 	/** No car is spawned on a spot ahead of a DRIVEN car of its chase (spot time at or past that car's cursor) closer than this (blocks) to it (T-1127). */
 	private static final double SPAWN_CLEAR          = 24.0;
@@ -235,7 +235,7 @@ public class PoliceCarUnits {
 		u.cop.pauseNavigation();
 	}
 
-	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (cop got out) of any chase; the whole path when none. */
+	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (its cop died) of any chase; the whole path when none. */
 	private List<Location> behindOtherCars(Unit u, List<Location> path) {
 		int cut = path.size();
 		for (Unit o : unitsOf(u.targetId)) {

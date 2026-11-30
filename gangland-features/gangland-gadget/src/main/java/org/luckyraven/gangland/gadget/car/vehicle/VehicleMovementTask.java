@@ -77,7 +77,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	// the NPC corner cap, latched at the first governing tick and released once the heading has turned Npc_Corner_Angle and lines up with the road
 	private boolean cornerLatched;
 	private float   cornerLatchYaw;
-	// the heading the next bend is measured from: the approach heading, reset to the current one when the latch is released
+	// the heading the next bend is measured from: the approach heading, reset to the current one when the latch is released at a bend
 	private float   approachYaw;
 	private Location sharpLegVertex;
 	private Location cornerLatchPoint;
@@ -188,7 +188,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	}
 
 	/**
-	 * Handles the burnout state ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â W+S held simultaneously. Brakes the car to a stop, lets A/D spin the heading, and
+	 * Handles the burnout state — W+S held simultaneously. Brakes the car to a stop, lets A/D spin the heading, and
 	 * emits tire-smoke particles.
 	 */
 	private void tickBurnout(VehicleEntity entity, Car car, boolean left, boolean right) {
@@ -286,8 +286,18 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * read live on every call. A cap of 0 or less, or one at or above the car's top speed, never applies. Inside the
 	 * bend's hold zone the cap applies outright; before it, only once one more tick of travel plus the braking distance
 	 * down to the cap would no longer fit in the distance left. The cap latches at that point, measured from the approach
-	 * heading, and is released once the heading has turned the corner angle and lines up with the road ahead; the next bend
-	 * is then measured from the heading at release.
+	 * heading, and then has two holds and three releases.
+	 * <p>
+	 * Hold 1, the bend is still in the path: the cap is held until the heading has turned the corner angle AND lines up
+	 * with the road ahead. Hold 2, a refreshed steer window lacks the bend (no leg of it is sharp any more): the cap is held
+	 * while the heading has not turned the corner angle and the latched corner point is still ahead on the path.
+	 * <p>
+	 * Release 1, the bend is in the path and the heading has turned the corner angle and lines up with the road ahead.
+	 * Release 2, the window lacks the bend and the heading has turned the corner angle. Release 3, the window lacks the
+	 * bend, the heading has not turned the corner angle, and the corner point is behind the car or off its path. After a
+	 * turned release (1 or 2) the approach heading is set to the current heading and the next bend is measured from it in
+	 * the same tick, so it may latch again at once. After an unturned drop (3) the approach heading is also set to the
+	 * current heading, but the next bend is measured one tick later: that tick has no cap.
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
@@ -305,7 +315,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 				if (!turned && cornerPointStillAhead(at)) return configured;
 				unlatchCorner();
 				if (!turned) {
-					// dropped unturned: keep the approach heading live so the next bend is measured from it
+					// dropped unturned: the approach heading follows the car and the next bend is measured one tick later,
+					// hence this early return (kept as accepted in round 14, dropping it is a candidate for 0.23.2)
 					approachYaw = currentYaw;
 					return Double.NaN;
 				}
