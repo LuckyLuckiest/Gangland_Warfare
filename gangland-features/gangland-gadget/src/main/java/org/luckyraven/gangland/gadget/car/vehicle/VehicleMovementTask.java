@@ -304,7 +304,11 @@ public class VehicleMovementTask extends BukkitRunnable {
 				// a steer window that lacks the bend keeps the cap while the latched corner point is still ahead on the path
 				if (!turned && cornerPointStillAhead(at)) return configured;
 				unlatchCorner();
-				if (!turned) return Double.NaN;
+				if (!turned) {
+					// dropped unturned: keep the approach heading live so the next bend is measured from it
+					approachYaw = currentYaw;
+					return Double.NaN;
+				}
 			} else if (!turned || !legsStraight(at, currentYaw)) {
 				// released only once turned the full angle AND lined up with the road ahead
 				return configured;
