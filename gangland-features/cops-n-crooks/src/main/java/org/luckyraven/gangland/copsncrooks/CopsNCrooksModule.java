@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import org.luckyraven.gangland.copsncrooks.config.BreachModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.BagModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ChaseModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.ChopperModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksFileConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
@@ -17,6 +18,8 @@ import org.luckyraven.gangland.copsncrooks.config.SightModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.OverwatchModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
@@ -101,6 +104,9 @@ public final class CopsNCrooksModule implements KeystoneModule {
 		         .configuration(HunterModuleConfig.class)
 		         .configuration(TempBlocksModuleConfig.class) // 0.22.0 tempblocks
 		         .configuration(RoadblockModuleConfig.class) // 0.22.0 roadblocks
+		         .configuration(ChopperModuleConfig.class) // 0.23.0 chopper
+		         .configuration(K9ModuleConfig.class)
+		         .configuration(MountedModuleConfig.class) // 0.23.0 mounted
 		         .listenerPackage(LISTENER_PACKAGE)
 		         .commandPackage(COMMAND_PACKAGE)
 		         .repositoryPackage(REPOSITORY_PACKAGE);

@@ -56,7 +56,12 @@ public interface CopConfigProvider extends NpcNavigationConfig, SpawnConfigProvi
 					Map.entry("Overwatch_Spotted", 10000L), Map.entry("Patrol_Sighting", 20000L),
 					// 0.21.2: each silence and scene line is one announcement
 					Map.entry("Officer_Report", 5000L), Map.entry("Radio_Check", 0L), Map.entry("Officer_Missing", 0L),
-					Map.entry("Scene_Found", 0L), Map.entry("Scene_Suspect", 0L), Map.entry("Scene_Clear", 0L)),
+					Map.entry("Scene_Found", 0L), Map.entry("Scene_Suspect", 0L), Map.entry("Scene_Clear", 0L),
+					// 0.23.0 K9 and chopper lines (milliseconds; cops.yml Cooldown_Ticks x50)
+					Map.entry("K9_Attack", 10000L), Map.entry("K9_Track", 10000L), Map.entry("K9_Found", 5000L),
+					Map.entry("K9_Recall", 10000L), Map.entry("K9_Back", 0L), Map.entry("K9_Overdue", 0L),
+					Map.entry("K9_Down", 0L), Map.entry("Chopper_Up", 30000L), Map.entry("Chopper_Spotted", 10000L),
+					Map.entry("Chopper_Lost", 15000L), Map.entry("Chopper_Down", 0L)),
 			Set.of("Contact", "Man_Down", "Leader_Down", "Commander_Down", "Backup", "Resisting", "Dispatch_Wanted",
 			      "Escalate", "Stand_Down", "Fall_Back", "In_Cover", "Hit", "Patched_Up", "Marksman_Spotted",
 			      "Dispatch_En_Route", "Wipe_Refill", "Handoff", "Post_Up",
@@ -445,5 +450,20 @@ public interface CopConfigProvider extends NpcNavigationConfig, SpawnConfigProvi
 	/** 0.20.0 block: the default when cops.yml omits it; the shipped cops.yml sets the values. */
 	default DisguiseSettings getDisguiseSettings() {
 		return DisguiseSettings.DEFAULT;
+	}
+
+	/** 0.23.0 block: the default when cops.yml omits it. */
+	default K9Settings getK9Settings() {
+		return K9Settings.DEFAULT;
+	}
+
+	/** 0.23.0 block: the default when cops.yml omits it. */
+	default ChopperSettings getChopperSettings() {
+		return ChopperSettings.DEFAULT;
+	}
+
+	/** 0.23.0 block: the default when cops.yml omits it. */
+	default MountedSettings getMountedSettings() {
+		return MountedSettings.DEFAULT;
 	}
 }

@@ -17,7 +17,9 @@ public class WantedMessages extends LocalizedModuleYaml {
 
 	/** Shipped {@code Crimes} lines whose id does not read as a name, so a file that predates them shows the same text. */
 	private static final Map<String, String> SHIPPED_CRIMES = Map.of("Spotted", "Spotted by the cops",
-	                                                                 "Unknown_Crime", "Reported crime");
+	                                                                 "Unknown_Crime", "Reported crime",
+	                                                                 "Horse_Theft", "Horse theft",
+	                                                                 "Chopper_Down", "Shooting down a police chopper");
 
 	/** One line of {@code wanted_messages.yml}: its path in the file and the text used when the file lacks it. */
 	public enum Key {
@@ -29,6 +31,8 @@ public class WantedMessages extends LocalizedModuleYaml {
 		BAR_BOUNTY("Hud.Bar.Bounty", "&6&lBOUNTY &e%money_symbol%%amount% &7· &cCops still looking"),
 		BAR_BOUNTY_NONE("Hud.Bar.Bounty_None", "&7Cops still looking"),
 		HUD_NO_COP_SEARCH("Hud.No_Cop_Search", "&7No units on you - leave the area"),
+		// 0.23.0 P-CH-5: the overhead warning while a police chopper is circling; ⚠ is the warning sign
+		HUD_CHOPPER_OVERHEAD("Hud.Chopper_Overhead", "&e⚠ Chopper overhead. Get under a roof."),
 		ANNOUNCE_BOUNTY("Hud.Announce.Bounty", "&6&lBOUNTY &e%money_symbol%%amount% &7is on you, the cops are still looking"),
 		ANNOUNCE_NO_BOUNTY("Hud.Announce.No_Bounty", "&7The cops are still looking for you"),
 		ANNOUNCE_GAVE_UP("Hud.Announce.Gave_Up", "&7The cops gave up the search"),
@@ -76,6 +80,8 @@ public class WantedMessages extends LocalizedModuleYaml {
 		REPORT_DURATION("Pursuit_Report.Duration", "&7Duration: &f%time%"),
 		REPORT_PEAK("Pursuit_Report.Peak", "&7Peak: %stars%"),
 		REPORT_COPS_DOWN("Pursuit_Report.Cops_Down", "&7Cops down: &f%count%"),
+		// 0.23.0 P-CH-9: choppers shot down in the chase
+		REPORT_CHOPPERS_DOWN("Pursuit_Report.Choppers_Down", "&7Choppers downed: &f%count%"),
 		REPORT_BUSTS("Pursuit_Report.Busts", "&7Times cuffed: &f%count%"),
 		REPORT_COST("Pursuit_Report.Cost", "&7Cost to the city: &c%money_symbol%%amount%"),
 		// 0.22.0 breakers

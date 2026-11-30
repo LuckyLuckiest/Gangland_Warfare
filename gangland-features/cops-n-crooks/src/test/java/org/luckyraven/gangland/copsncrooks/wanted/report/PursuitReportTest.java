@@ -167,6 +167,28 @@ class PursuitReportTest {
 	}
 
 	@Test
+	@DisplayName("0.23.0 the Choppers line shows only when one went down, after Cops down and before Cuffed; cost unchanged (D-23-22)")
+	void choppersLine_onlyWhenPositive() {
+		ChaseArc arc = startChase(4);
+		arcs.copDown(id);
+		arcs.bust(id);
+
+		List<String> without = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                           messages, arcs.now());
+		arcs.chopperDown(id);
+		List<String> with = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                        messages, arcs.now());
+
+		assertEquals(7, without.size());
+		assertTrue(without.stream().noneMatch(l -> plain(l).contains("Choppers")), without.toString());
+		assertEquals(8, with.size());
+		assertTrue(plain(with.get(4)).contains("Cops down"), with.get(4));
+		assertEquals("Choppers downed: 1", plain(with.get(5)));
+		assertTrue(plain(with.get(6)).contains("cuffed"), with.get(6));
+		assertEquals(without.get(6), with.get(7), "no per-chopper cost: the Cost line is the same");
+	}
+
+	@Test
 	@DisplayName("0.22.0 breakers: the Breakers line is appended LAST (after Cost) only when n > 0; with 0 the seven default lines are unchanged")
 	void breakerLineOnlyWhenPositive() {
 		ChaseArc arc = startChase(2);
@@ -188,6 +210,26 @@ class PursuitReportTest {
 
 		assertEquals(8, two.size());
 		assertTrue(plain(two.get(7)).endsWith("2"), two.get(7));
+	}
+
+	@Test
+	@DisplayName("0.22.0 x 0.23.0 item 5 (C-80): breakers and a downed chopper together -> Cops down, Choppers, Cuffed, Cost, Breakers last (9 lines)")
+	void breakersAndChoppers_councilOrder() {
+		ChaseArc arc = startChase(4);
+		arcs.copDown(id);
+		arcs.chopperDown(id);
+		arcs.bust(id);
+		arcs.breaker(id);
+
+		List<String> lines = PursuitReport.lines(arc, WantedCause.ARREST, ArrestOrigin.BUSTED_DOWNED, 20, settings,
+		                                         messages, arcs.now());
+
+		assertEquals(9, lines.size(), lines.toString());
+		assertTrue(plain(lines.get(4)).contains("Cops down"), lines.get(4));
+		assertEquals("Choppers downed: 1", plain(lines.get(5)));
+		assertTrue(plain(lines.get(6)).contains("cuffed"), lines.get(6));
+		assertTrue(plain(lines.get(7)).startsWith("Cost"), lines.get(7));
+		assertTrue(plain(lines.get(8)).contains("Breakers") && plain(lines.get(8)).endsWith("1"), lines.get(8));
 	}
 
 	@Test

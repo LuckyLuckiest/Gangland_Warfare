@@ -69,7 +69,11 @@ class ScannerMapRendererTest {
 	}
 
 	private MapSnapshot snapshot(List<Location> cops, SearchZoneCache.Zone zone, List<Location> hideouts, int bpp) {
-		return ScannerMapRenderer.build(centre, cops, zone, hideouts, bpp);
+		return ScannerMapRenderer.build(centre, cops, zone, hideouts, List.of(), bpp);
+	}
+
+	private MapSnapshot snapshotWithChoppers(List<Location> cops, List<Location> choppers, int bpp) {
+		return ScannerMapRenderer.build(centre, cops, null, List.of(), choppers, bpp);
 	}
 
 	// ----------------------------------------------------------------------------------------------- projection
@@ -268,9 +272,41 @@ class ScannerMapRendererTest {
 	}
 
 	@Test
-	@DisplayName("debugLine is 'SCANNER_MAP <player> cops=<n> circle=<bool> hideouts=<n>'")
+	@DisplayName("debugLine is 'SCANNER_MAP <player> cops=<n> circle=<bool> hideouts=<n> choppers=<n>' (0.23.0, D-23-26)")
 	void debugLineFormat() {
-		assertEquals("SCANNER_MAP Lucky cops=2 circle=true hideouts=1", ScannerMapRenderer.debugLine("Lucky", 2, true, 1));
+		assertEquals("SCANNER_MAP Lucky cops=2 circle=true hideouts=1 choppers=3",
+		             ScannerMapRenderer.debugLine("Lucky", 2, true, 1, 3));
+	}
+
+	@Test
+	@DisplayName("0.23.0 P-CH-8: a chopper 32 blocks east is a CHOPPER pointer at cursor x 64 carrying its yaw")
+	void chopperIsPointer() {
+		MapSnapshot snap = snapshotWithChoppers(List.of(), List.of(new Location(world, 32, 90, 0, 180f, 0f)), 1);
+
+		assertEquals(1, snap.pointers().size());
+		Pointer pointer = snap.pointers().get(0);
+		assertEquals(Kind.CHOPPER, pointer.kind());
+		assertEquals(64, pointer.x());
+		assertEquals(0, pointer.y());
+		assertEquals(8, pointer.direction());
+	}
+
+	@Test
+	@DisplayName("0.23.0 P-CH-8: a chopper off the map, in another world or in no world is dropped; cops stay")
+	void chopperOffMapOrOtherWorldDropped() {
+		MapSnapshot snap = snapshotWithChoppers(List.of(at(8, 0)), List.of(at(100, 0), new Location(otherWorld, 5, 64, 5),
+		                                                                   new Location(null, 5, 64, 5), at(-8, 0)), 1);
+
+		assertEquals(List.of(Kind.COP, Kind.CHOPPER), snap.pointers().stream().map(Pointer::kind).toList());
+	}
+
+	@Test
+	@DisplayName("0.23.0 P-CH-8: cops, hideouts and choppers each keep their own kind in one snapshot")
+	void copsHideoutsAndChoppersTogether() {
+		MapSnapshot snap = ScannerMapRenderer.build(centre, List.of(at(8, 0)), null, List.of(at(0, 8)),
+		                                            List.of(at(-8, 0)), 1);
+
+		assertEquals(List.of(Kind.COP, Kind.HIDEOUT, Kind.CHOPPER), snap.pointers().stream().map(Pointer::kind).toList());
 	}
 
 	// -------------------------------------------------------------------------------------------------- render
@@ -464,6 +500,35 @@ class ScannerMapRendererTest {
 	}
 
 	@Test
+	@DisplayName("0.23.0 P-CH-8: render draws a white pointer per air unit of the holder's chase, read from CopManager.airUnitsOf")
+	void renderDrawsWhiteChoppers() {
+		renderFixture();
+		List<CopNpc> squad = List.of(copAt(10, 0));
+		when(copManager.getCopsForPlayer(playerId)).thenReturn(squad);
+		when(copManager.airUnitsOf(playerId)).thenReturn(List.of(new Location(world, -12, 90, 0, 0f, 0f)));
+
+		renderer.render(mock(MapView.class), canvas, player);
+
+		MapCursorCollection cursors = cursors();
+		assertEquals(2, cursors.size());
+		assertEquals(MapCursor.Type.BLUE_POINTER, cursors.getCursor(0).getType());
+		assertEquals(MapCursor.Type.WHITE_POINTER, cursors.getCursor(1).getType());
+	}
+
+	@Test
+	@DisplayName("0.23.0 D-23-26: the throttled debug line counts the choppers drawn")
+	void debugLineCountsChoppers() {
+		renderFixture();
+		List<CopNpc> squad = List.of(copAt(5, 5));
+		when(copManager.getCopsForPlayer(playerId)).thenReturn(squad);
+		when(copManager.airUnitsOf(playerId)).thenReturn(List.of(at(3, 3), at(-3, -3)));
+
+		renderer.render(mock(MapView.class), canvas, player);
+
+		assertEquals(List.of("SCANNER_MAP Lucky cops=1 circle=false hideouts=0 choppers=2"), debug);
+	}
+
+	@Test
 	@DisplayName("the SCANNER_MAP debug line is throttled to one per player per 5 seconds (100 ticks)")
 	void debugThrottled() {
 		renderFixture();
@@ -473,7 +538,7 @@ class ScannerMapRendererTest {
 		renderer.render(mock(MapView.class), canvas, player);
 		ticks.set(20);
 		renderer.render(mock(MapView.class), canvas, player);
-		assertEquals(List.of("SCANNER_MAP Lucky cops=1 circle=false hideouts=0"), debug);
+		assertEquals(List.of("SCANNER_MAP Lucky cops=1 circle=false hideouts=0 choppers=0"), debug);
 
 		ticks.set(100);
 		renderer.render(mock(MapView.class), canvas, player);

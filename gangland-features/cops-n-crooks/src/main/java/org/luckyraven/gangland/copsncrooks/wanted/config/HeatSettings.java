@@ -32,6 +32,8 @@ public record HeatSettings(boolean enabled, List<Integer> starThresholds, double
 		crimes.put("Brandish_Near_Cop", 67);
 		crimes.put("Assault_Civilian", 30);
 		crimes.put("Car_Theft", 60);
+		crimes.put("Horse_Theft", 60);
+		crimes.put("Chopper_Down", 250);
 		crimes.put("Kill_Player", 80);
 		crimes.put("Kill_Civilian", 100);
 		crimes.put("Assault_Cop", 100);

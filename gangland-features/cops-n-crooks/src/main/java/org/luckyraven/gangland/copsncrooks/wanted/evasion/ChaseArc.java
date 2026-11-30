@@ -31,6 +31,8 @@ public final class ChaseArc {
 	boolean                     boughtDown;
 	/** Cops this player killed on the chase (0.21.0 pursuit report). */
 	int                         copsDown;
+	/** Police choppers this player shot down on the chase (0.23.0). */
+	int                         choppersDown;
 	/** Times a cop cuffed him on the chase (0.21.0). */
 	int                         busts;
 	/** The live breaking-news headline went out for this chase (0.21.0). */
@@ -85,6 +87,11 @@ public final class ChaseArc {
 	// 0.21.0
 	public int copsDown() {
 		return copsDown;
+	}
+
+	// 0.23.0
+	public int choppersDown() {
+		return choppersDown;
 	}
 
 	// 0.21.0

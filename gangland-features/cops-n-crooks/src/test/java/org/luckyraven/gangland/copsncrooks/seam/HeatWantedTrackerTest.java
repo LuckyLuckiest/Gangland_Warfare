@@ -3,13 +3,24 @@ package org.luckyraven.gangland.copsncrooks.seam;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.combo.KillCombo;
 import org.luckyraven.gangland.copsncrooks.combo.KillComboTracker;
+import org.luckyraven.gangland.civilians.npc.CivilianNpcRegistry;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.events.combo.KillComboEvent;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
+import org.luckyraven.gangland.copsncrooks.npc.police.dispatch.Dispatcher;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.targeting.TargetingManager;
+import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.gangland.copsncrooks.wanted.config.ChaseConfig;
 import org.luckyraven.gangland.copsncrooks.wanted.config.ChaseConfigLoader;
 import org.luckyraven.gangland.copsncrooks.wanted.config.HeatSettings;
@@ -22,6 +33,9 @@ import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -252,6 +267,48 @@ class HeatWantedTrackerTest {
 		tracker.recordKill(killer, wanted, marked("POLICE"), 0);
 
 		verify(crimes).commit(killer, Crimes.KILL_COP, at);
+	}
+
+	@Test
+	@DisplayName("0.23.0 D-23-05 (T-1050): wired to CopManager::isManagedCop, a registered police unit (the K9 dog) never books Kill_Cop; a vanilla POLICE mob still does")
+	void managedCopPredicate_coversPoliceUnits() {
+		CopManager manager = realManager();
+		Entity     dog     = marked("POLICE");
+		manager.addPoliceUnit(entity -> entity == dog);
+		HeatWantedTracker wired = new HeatWantedTracker(config, ledger, crimes, killCombo, markManager,
+		                                                (p, l) -> defending, victim -> managedCivilian,
+		                                                manager::isManagedCop);
+
+		wired.recordKill(killer, wanted, dog, 0);
+
+		verify(crimes, never()).commit(any(), eq(Crimes.KILL_COP), any());
+		assertTrue(manager.isManagedCop(dog));
+		assertFalse(manager.isCopNpc(dog), "the dog is a police unit, not a CopNpc: isCopNpc is unchanged");
+
+		Entity pillager = marked("POLICE");
+		wired.recordKill(killer, wanted, pillager, 0);
+
+		verify(crimes).commit(killer, Crimes.KILL_COP, at);
+	}
+
+	@Test
+	@DisplayName("0.23.0 D-23-05: CopsNCrooksModuleConfig passes CopManager::isManagedCop (not isCopNpc) as the managedCop predicate")
+	void moduleConfig_passesIsManagedCop() throws IOException {
+		Path source = Path.of("src/main/java/org/luckyraven/gangland/copsncrooks/config/CopsNCrooksModuleConfig.java");
+		String text = Files.readString(source);
+
+		assertTrue(text.contains("CopManager.class)::isManagedCop"), "managedCop predicate must be CopManager::isManagedCop");
+		assertFalse(text.contains("CopManager.class)::isCopNpc"), "the old isCopNpc predicate must be gone");
+	}
+
+	/** A real manager over mocks (its constructor only wires the spawner's leash anchor). */
+	private static CopManager realManager() {
+		CopConfigProvider provider = mock(CopConfigProvider.class);
+		CopLoader         loader   = mock(CopLoader.class);
+		when(loader.getLoadedProvider()).thenReturn(provider);
+		return new CopManager(mock(JavaPlugin.class), mock(CopSpawnManager.class), mock(TargetingManager.class), loader,
+		                      mock(NpcMarkManager.class), mock(DetainmentService.class), mock(CivilianNpcRegistry.class),
+		                      mock(CopRadio.class), new Dispatcher(mock(StationRegistry.class), () -> provider));
 	}
 
 	@Test

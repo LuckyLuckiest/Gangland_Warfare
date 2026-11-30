@@ -599,6 +599,6 @@ public class CopsNCrooksModuleConfig {
 		                                      container.getInstance(KillCombo.class),
 			                                      container.getInstance(NpcMarkManager.class), new DefendingOwnTurf(turfs, gangs),
 			                                      victim -> civilians.getNpc(victim.getUniqueId()) != null,
-			                                      container.getInstance(CopManager.class)::isCopNpc));
+			                                      container.getInstance(CopManager.class)::isManagedCop));
 	}
 }

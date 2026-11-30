@@ -100,6 +100,11 @@ public class CopManager implements BeanLifecycle {
 	private final List<BiConsumer<CopNpc, Player>>             copAttackedHooks = new CopyOnWriteArrayList<>();
 	/** Beat-cop resolvers, asked in order after the group scan; see {@link #addCopResolver}. */
 	private final List<Function<Entity, @Nullable CopNpc>>     copResolvers     = new CopyOnWriteArrayList<>();
+	/** Police units that are no cop NPC (the K9 dog); see {@link #addPoliceUnit}. Never cleared on reload. */
+	private final List<Predicate<Entity>>                      policeUnits      = new CopyOnWriteArrayList<>();
+	private final Set<Predicate<Entity>>                       warnedPoliceUnits = ConcurrentHashMap.newKeySet();
+	/** Live air-unit locations per chased player (the chopper); see {@link #addAirUnitSource}. Never cleared on reload. */
+	private final List<Function<UUID, List<Location>>>         airUnitSources   = new CopyOnWriteArrayList<>();
 	/** Told when the cops stop hunting a player; see {@link #addCopAttackerReleaseHook}. */
 	private final List<Consumer<UUID>>                         attackerReleaseHooks = new CopyOnWriteArrayList<>();
 	/** The crime spot of the late report landing for a player right now, else null (0.21.2, T-543); see setter. */
@@ -753,6 +758,92 @@ public class CopManager implements BeanLifecycle {
 		copResolvers.add(Objects.requireNonNull(resolver, "resolver"));
 	}
 
+	/** What {@link #fanOutToAttack} did: the party fights, or it only learned the spot. @since 0.23.0 */
+	public enum FanOut {
+		FIGHT, TIP
+	}
+
+	/**
+	 * A unit the group sent out went silent: the squad learns the spot (unless it has a fresh sighting) and, unless the
+	 * suspect is being searched for, the group is in cease-fire or a standoff runs, the party fans out and fights.
+	 *
+	 * @since 0.23.0
+	 */
+	public FanOut fanOutToAttack(CopGroup group, Location spot) {
+		if (spot != null && !group.getSquad().hasFreshSighting()) group.getSquad().reportTip(spot);
+
+		UUID target = group.getTargetPlayerId();
+		if (targetingManager.isSearching(target) || group.isCeaseFire() || group.isStandoff(copRadio.now())) {
+			return FanOut.TIP;
+		}
+
+		Player player = Bukkit.getPlayer(target);
+		if (player != null && detainmentService.isRestrained(player)) return FanOut.TIP;
+
+		activeCombatAlerts.add(target);
+		forceCombat(group, true);
+		return FanOut.FIGHT;
+	}
+
+	/**
+	 * Registers a predicate naming police units that are not {@link CopNpc cops} (the K9 dog): {@link #isPoliceUnit}
+	 * and {@link #isManagedCop} answer for them, {@link #isCopNpc} never does.
+	 *
+	 * @since 0.23.0
+	 */
+	public void addPoliceUnit(Predicate<Entity> unit) {
+		policeUnits.add(Objects.requireNonNull(unit, "unit"));
+	}
+
+	/**
+	 * Whether a registered police-unit predicate names {@code entity}; a throwing one is logged once and skipped.
+	 *
+	 * @since 0.23.0
+	 */
+	public boolean isPoliceUnit(Entity entity) {
+		for (Predicate<Entity> unit : policeUnits) {
+			try {
+				if (unit.test(entity)) return true;
+			} catch (RuntimeException exception) {
+				if (warnedPoliceUnits.add(unit)) log.warn("police unit predicate failed: " + exception);
+			}
+		}
+		return false;
+	}
+
+	/** A cop NPC or a registered police unit: the kills that must never book Kill_Cop. @since 0.23.0 */
+	public boolean isManagedCop(Entity entity) {
+		return isCopNpc(entity) || isPoliceUnit(entity);
+	}
+
+	/**
+	 * Registers a source of live air-unit locations per chased player (the police chopper).
+	 *
+	 * @since 0.23.0
+	 */
+	public void addAirUnitSource(Function<UUID, List<Location>> source) {
+		airUnitSources.add(Objects.requireNonNull(source, "source"));
+	}
+
+	/**
+	 * The air units of the chase of {@code playerId}: every source concatenated in registration order, never null; a
+	 * throwing source is logged and skipped.
+	 *
+	 * @since 0.23.0
+	 */
+	public List<Location> airUnitsOf(UUID playerId) {
+		List<Location> units = new ArrayList<>();
+		for (Function<UUID, List<Location>> source : airUnitSources) {
+			try {
+				List<Location> found = source.apply(playerId);
+				if (found != null) units.addAll(found);
+			} catch (RuntimeException exception) {
+				log.debug("air unit source failed: " + exception);
+			}
+		}
+		return units;
+	}
+
 	private @Nullable CopNpc resolveCop(Entity entity) {
 		for (Function<Entity, @Nullable CopNpc> resolver : copResolvers) {
 			try {
@@ -1395,10 +1486,19 @@ public class CopManager implements BeanLifecycle {
 
 	/** The suspect resisted: every cop still after him turns from cuffing to fighting. */
 	private void fightResisting(CopGroup group) {
+		forceCombat(group, false);
+	}
+
+	/**
+	 * Every cop of the group still after its target (not guarding or walking home) turns to combat. With
+	 * {@code skipCuffing}, a cop mid-cuff stays on the cuffs.
+	 */
+	private void forceCombat(CopGroup group, boolean skipCuffing) {
 		for (CopNpc cop : new ArrayList<>(group.getCops())) {
 			if (!cop.isValid() || !group.getTargetPlayerId().equals(cop.getTargetPlayerId())) continue;
 			CopState state = cop.getCurrentState();
-			if (state == CopState.GUARDING || state == CopState.RETURNING) continue;
+			if (state == CopState.GUARDING || state == CopState.RETURNING || state == CopState.TRANSPORTING) continue;
+			if (skipCuffing && state == CopState.CUFFING) continue;
 
 			cop.setCombatForced(true);
 			cop.transitionTo(CopState.COMBAT);

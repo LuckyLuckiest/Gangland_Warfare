@@ -554,4 +554,17 @@ class HeatLedgerTest {
 		                                              ChaseConfig.DEFAULT.chargeSheet()));
 		assertEquals(225, ledger.record(new CrimeCommittedEvent(player, Crimes.KILL_COP, location, false, 4)));
 	}
+
+	@Test
+	@DisplayName("0.23.0 Chopper_Down seen by a cop is 250 x the Seen_By_Cop_Multiplier under the shipped heat (D-23-10)")
+	void chopperDown_seenByCop_multiplier() {
+		assertEquals(375, ledger.record(new CrimeCommittedEvent(player, "Chopper_Down", location, true, 1)));
+		assertEquals(375, ledger.heatOf(playerId));
+	}
+
+	@Test
+	@DisplayName("0.23.0 Horse_Theft unseen is its plain weight 60")
+	void horseTheft_unseen_plainWeight() {
+		assertEquals(60, ledger.record(new CrimeCommittedEvent(player, "Horse_Theft", location, false, 0)));
+	}
 }

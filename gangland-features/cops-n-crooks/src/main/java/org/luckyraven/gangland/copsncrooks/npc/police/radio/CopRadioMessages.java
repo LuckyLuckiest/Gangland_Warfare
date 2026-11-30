@@ -111,7 +111,19 @@ public class CopRadioMessages extends LocalizedModuleYaml implements RadioLines 
 			          List.of("Unit %unit% is not answering. Units, check his last position near %place%.")),
 			Map.entry("Scene_Found", List.of("On scene near %place%. Officer down, no sign of the shooter.")),
 			Map.entry("Scene_Suspect", List.of("Suspect spotted near the scene, moving in!")),
-			Map.entry("Scene_Clear", List.of("Scene near %place% is clear. Suspect is gone.")));
+			Map.entry("Scene_Clear", List.of("Scene near %place% is clear. Suspect is gone.")),
+			// 0.23.0
+			Map.entry("K9_Attack", List.of("Release the dog! Get him, boy!", "K9 going in!")),
+			Map.entry("K9_Track", List.of("Dog's got the scent. Find him, boy!")),
+			Map.entry("K9_Found", List.of("Dog's barking, %distance% blocks %direction%! He's there!")),
+			Map.entry("K9_Recall", List.of("Here, boy! Come back!")),
+			Map.entry("K9_Back", List.of("Dog's back with me.")),
+			Map.entry("K9_Overdue", List.of("My dog's not answering! Fan out, find him!")),
+			Map.entry("K9_Down", List.of("They got the dog! K9 down!")),
+			Map.entry("Chopper_Up", List.of("Air One on station over %place%.")),
+			Map.entry("Chopper_Spotted", List.of("Air One: spotlight on the suspect near %place%!")),
+			Map.entry("Chopper_Lost", List.of("Air One: lost him under cover.")),
+			Map.entry("Chopper_Down", List.of("Air One is going down! Air One is down!")));
 
 	public CopRadioMessages(FileManager fileManager) {
 		super(fileManager, BASE_NAME);

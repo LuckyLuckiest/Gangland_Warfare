@@ -33,8 +33,17 @@ Disguise:
    # Se dice una vez cuando ningún policía te ha visto durante la memoria; %suspect% es lo que buscan, %changes% cuántas
    # piezas deben ser distintas con tus estrellas
    Lost: "&eLa policía te ha perdido. Busca a: &7%suspect%&e. Deben ser distintos %changes% de: cabeza, pecho, piernas, botas, a pie / en auto."
-
-# 0.22.0 breakers: derrumbes provocados durante una persecución
+# Helicópteros: el aviso sobre la cabeza, los dos delitos y la línea del reporte
+Hud:
+   # Un helicóptero policial te ve desde arriba: ponte bajo un techo
+   Chopper_Overhead: "&e⚠ Helicóptero sobre ti. Ponte bajo un techo."
+Crimes:
+   # Robo de un caballo
+   Horse_Theft: "Robo de caballo"
+   # Derribar a un helicóptero policial
+   Chopper_Down: "Derribar un helicóptero policial"
 Pursuit_Report:
+   # Cuántos helicópteros policiales cayeron; %count% es cuántos
+   Choppers_Down: "&7Helicópteros derribados: &f%count%"
    # Derrumbes que provocaste en la persecución; %count% es cuántos
    Breakers: "&7Derrumbes: &f%count%"

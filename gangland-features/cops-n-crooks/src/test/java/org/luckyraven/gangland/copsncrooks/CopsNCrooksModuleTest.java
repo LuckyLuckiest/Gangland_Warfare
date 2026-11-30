@@ -6,6 +6,7 @@ import org.luckyraven.gangland.copsncrooks.command.cops.CopCommand;
 import org.luckyraven.gangland.copsncrooks.config.BreachModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.BagModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ChaseModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.ChopperModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksFileConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.CopsNCrooksYamlConfig;
@@ -23,6 +24,8 @@ import org.luckyraven.gangland.copsncrooks.config.StandoffModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.SurrenderModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.ScannerMapModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.LookoutModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.K9ModuleConfig;
+import org.luckyraven.gangland.copsncrooks.config.MountedModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.RecordModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.JailModuleConfig;
 import org.luckyraven.gangland.copsncrooks.config.TransportModuleConfig;
@@ -61,7 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CopsNCrooksModuleTest {
 
 	@Test
-	@DisplayName("configure registers the thirty-three configuration classes (0.20.0 eleven seams, 0.21.0 seven shells) and the three packages")
+	@DisplayName("configure registers the thirty-seven configuration classes (0.20.0 eleven seams, 0.21.0 seven shells, 0.22.0 record to roadblocks, 0.23.0 chopper, k9 and mounted) and the three packages")
 	void configure_declaresConfigsAndPackages() {
 		ModuleRegistrations registrations = new ModuleRegistrations();
 
@@ -79,10 +82,36 @@ class CopsNCrooksModuleTest {
 				BagModuleConfig.class, LookoutModuleConfig.class, RecordModuleConfig.class,
 				JailModuleConfig.class, TransportModuleConfig.class, GangHeatModuleConfig.class,
 				PayrollModuleConfig.class, BreakerModuleConfig.class,
-				HunterModuleConfig.class, TempBlocksModuleConfig.class, RoadblockModuleConfig.class), registrations.configurations());
+				HunterModuleConfig.class, TempBlocksModuleConfig.class, RoadblockModuleConfig.class,
+				ChopperModuleConfig.class, K9ModuleConfig.class, MountedModuleConfig.class),
+					registrations.configurations());
 		assertEquals(List.of(CopsNCrooksModule.LISTENER_PACKAGE), registrations.listenerPackages());
 		assertEquals(List.of(CopsNCrooksModule.COMMAND_PACKAGE), registrations.commandPackages());
 		assertEquals(List.of(CopsNCrooksModule.REPOSITORY_PACKAGE), registrations.repositoryPackages());
+	}
+
+	@Test
+	@DisplayName("configure_declaresK9ModuleConfig: K9ModuleConfig is registered once, after the 0.22.0/0.21.0 entries (0.23.0 k9)")
+	void configure_declaresK9ModuleConfig() {
+		ModuleRegistrations registrations = new ModuleRegistrations();
+
+		new CopsNCrooksModule().configure(registrations);
+
+		List<Class<?>> configurations = registrations.configurations();
+		assertEquals(1, configurations.stream().filter(K9ModuleConfig.class::equals).count());
+		assertTrue(configurations.indexOf(K9ModuleConfig.class) > configurations.indexOf(LookoutModuleConfig.class));
+	}
+
+	@Test
+	@DisplayName("configure_declaresMountedModuleConfig: MountedModuleConfig is registered once, last (0.23.0 mounted)")
+	void configure_declaresMountedModuleConfig() {
+		ModuleRegistrations registrations = new ModuleRegistrations();
+
+		new CopsNCrooksModule().configure(registrations);
+
+		List<Class<?>> configurations = registrations.configurations();
+		assertEquals(1, configurations.stream().filter(MountedModuleConfig.class::equals).count());
+		assertEquals(MountedModuleConfig.class, configurations.get(configurations.size() - 1));
 	}
 
 	@Test

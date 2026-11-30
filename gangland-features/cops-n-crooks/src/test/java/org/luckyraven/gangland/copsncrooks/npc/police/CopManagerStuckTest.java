@@ -103,6 +103,19 @@ class CopManagerStuckTest {
 	}
 
 	@Test
+	@DisplayName("mountedRider_notRecycled: a rider seated on a police horse is never recycled although his own navigator reads 60 s unreachable (D-23-25)")
+	void mountedRider_notRecycled() {
+		CopNpc rider = stranded(CopState.PURSUING, 10, 64, 0, 60_000);
+		// the real CopNpc flag and override run on this mock: seated, millisUnreachable() answers 0
+		org.mockito.Mockito.doCallRealMethod().when(rider).setMounted(org.mockito.ArgumentMatchers.anyBoolean());
+		org.mockito.Mockito.doCallRealMethod().when(rider).millisUnreachable();
+		rider.setMounted(true);
+		manager.spawnTick(playerId, wanted);
+		assertTrue(group.getCops().contains(rider));
+		verify(rider, never()).destroy(any());
+	}
+
+	@Test
 	@DisplayName("a recycle keeps the squad's lead: his unseen live spot never leaks in (R4)")
 	void recycle_keepsTheSquadsLead() {
 		// he left an unreachable pillar top unseen: nobody saw where he went, so the replacements search around it

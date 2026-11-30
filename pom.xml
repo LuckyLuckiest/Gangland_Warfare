@@ -53,7 +53,7 @@
     </modules>
 
     <properties>
-        <revision>0.22.0</revision>
+        <revision>0.23.0</revision>
         <!-- Matches Keystone's release (17): the shaded jar must load on every JVM Keystone
              loads on, or the MC 1.16+ support floor is silently broken. release (not
              source/target) also validates against the Java 17 API, so building on a newer
@@ -213,6 +213,13 @@
             <dependency>
                 <groupId>org.luckyraven</groupId>
                 <artifactId>keystone-npc</artifactId>
+                <version>${keystone.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <!-- 0.23.0 chopper: the flying body (FlightService, FlightBody, HoverPilot), inside the Keystone plugin jar. -->
+            <dependency>
+                <groupId>org.luckyraven</groupId>
+                <artifactId>keystone-flight</artifactId>
                 <version>${keystone.version}</version>
                 <scope>provided</scope>
             </dependency>

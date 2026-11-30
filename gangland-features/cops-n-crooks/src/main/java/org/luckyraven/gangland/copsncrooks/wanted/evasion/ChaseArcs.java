@@ -271,6 +271,12 @@ public final class ChaseArcs {
 		if (arc != null) arc.copsDown++;
 	}
 
+	/** A police chopper the player shot down on this chase; no-op without an arc (0.23.0). */
+	public void chopperDown(UUID id) {
+		ChaseArc arc = arcs.get(id);
+		if (arc != null) arc.choppersDown++;
+	}
+
 	/** A cop cuffed the player on this chase; no-op without an arc. */
 	public void bust(UUID id) {
 		ChaseArc arc = arcs.get(id);

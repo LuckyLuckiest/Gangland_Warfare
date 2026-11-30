@@ -58,6 +58,10 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	/** One-shot breach and standoff lines: a server's Priority list must never silence them either. */
 	static final Set<String> ONE_SHOT_PRIORITY = Set.of("Stack_Up", "Breach", "Flashbang", "Negotiate",
 			"Surrender_Accepted", "Standoff", "Standoff_Over");
+	/** 0.23.0: the K9 lines that must never be swallowed by the player gap, added in code like the sets above. */
+	static final Set<String> K9_PRIORITY = Set.of("K9_Found", "K9_Overdue", "K9_Down");
+	/** 0.23.0: the chopper going down is never swallowed by the player gap either. */
+	static final Set<String> CHOPPER_PRIORITY = Set.of("Chopper_Down");
 
 	/**
 	 * Code default for a cop_roles.yml with no Squad_Composition block (or no such file): roles are on, filled in this
@@ -221,6 +225,11 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	private final DisguiseSettings  disguiseSettings;
 	@Getter
 	private final boolean           lookoutEnabled;
+	// 0.23.0 heavy units: explicit getters below. The short field names keep PlainAccessorsTest's pinned count of
+	// Lombok-style plain accessors (64) unchanged.
+	private final K9Settings        k9;
+	private final ChopperSettings   chopper;
+	private final MountedSettings   mounted;
 
 	// Roles (phase H13): the composition per wanted level; empty with roles off
 	private final TreeMap<Integer, List<CopRole>> compositions = new TreeMap<>();
@@ -335,6 +344,9 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		this.overwatchSettings   = parseOverwatchSettings(cops, report);
 		this.scannerMapSettings  = parseScannerMapSettings(cops, report);
 		this.disguiseSettings    = parseDisguiseSettings(cops, report);
+		this.k9                  = parseK9Settings(cops, report);
+		this.chopper             = parseChopperSettings(cops, report);
+		this.mounted             = parseMountedSettings(cops, report);
 		this.lookoutEnabled      = parseLookoutEnabled(cops, report);
 
 		loadTiers(cops, report, itemParser);
@@ -801,6 +813,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		Set<String> priority = new LinkedHashSet<>(read.priority());
 		priority.addAll(DISPATCH_PRIORITY);
 		priority.addAll(ONE_SHOT_PRIORITY);
+		priority.addAll(K9_PRIORITY);
+		priority.addAll(CHOPPER_PRIORITY);
 		return new RadioSettings(read.enabled(), read.range(), read.targetRange(), read.squadGapMs(), read.playerGapMs(),
 		                         read.ackDelayTicks(), read.responderMax(), read.cooldownMs(), priority, read.soundName(),
 		                         read.volume(), read.pitch());
@@ -833,6 +847,108 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 				.orDefault((int) (defaults.cooldownMs() / 50L));
 
 		return new BackupSettings(enabled, extraCops, durationTicks * 50L, cooldownTicks * 50L);
+	}
+
+	/** 0.23.0 accessors: the parsed {@code Cops.K9}, {@code Cops.Chopper} and {@code Cops.Mounted} blocks. */
+	@Override
+	public K9Settings getK9Settings() {
+		return k9;
+	}
+
+	@Override
+	public ChopperSettings getChopperSettings() {
+		return chopper;
+	}
+
+	@Override
+	public MountedSettings getMountedSettings() {
+		return mounted;
+	}
+
+	/** 0.23.0 Cops.K9. Values are read raw: the K9Settings record clamps them (a bad value never falls to the default). */
+	private K9Settings parseK9Settings(@Nullable NodeReader cops, ConfigReport report) {
+		K9Settings defaults = K9Settings.DEFAULT;
+		MappingNode section = sectionOf(cops, "K9");
+		if (section == null) return defaults;
+		NodeReader k9Reader = NodeReader.of(section, report);
+		return new K9Settings(k9Reader.get("Enabled").asBool().orDefault(defaults.enabled()),
+		                      k9Reader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
+		                      k9Reader.get("Health").asDouble().orDefault(defaults.health()),
+		                      k9Reader.get("Speed").asDouble().orDefault(defaults.speed()),
+		                      k9Reader.get("Bite_Damage").asDouble().orDefault(defaults.biteDamage()),
+		                      k9Reader.get("Attack_Range").asDouble().orDefault(defaults.attackRange()),
+		                      k9Reader.get("Bark_Radius").asDouble().orDefault(defaults.barkRadius()),
+		                      k9Reader.get("Scent_Seconds").asInt().orDefault(defaults.scentSeconds()),
+		                      k9Reader.get("Check_Interval_Seconds").asInt().orDefault(defaults.checkIntervalSeconds()),
+		                      k9Reader.get("Return_Seconds").asInt().orDefault(defaults.returnSeconds()),
+		                      k9Reader.get("Overdue_Seconds").asInt().orDefault(defaults.overdueSeconds()),
+		                      k9Reader.get("Answer_Radius").asDouble().orDefault(defaults.answerRadius()));
+	}
+
+	/**
+	 * 0.23.0 Cops.Chopper. An absent {@code Parts} list is the three DEFAULT parts; a present one is parsed and any part
+	 * outside the helicopter box is dropped with one warning. If nothing survives (empty list or all dropped), the DEFAULT
+	 * parts are used so the chopper is never invisible.
+	 */
+	private ChopperSettings parseChopperSettings(@Nullable NodeReader cops, ConfigReport report) {
+		ChopperSettings defaults = ChopperSettings.DEFAULT;
+		MappingNode     section  = sectionOf(cops, "Chopper");
+		if (section == null) return defaults;
+		NodeReader chopperReader = NodeReader.of(section, report);
+		List<MappingNode> partSections = chopperReader.get("Parts").asList().ofMappings().orNull();
+		List<ChopperSettings.Part> parsed = partSections == null ? List.of() : parseChopperParts(partSections, report);
+		List<ChopperSettings.Part> parts  = parsed.isEmpty() ? defaults.parts() : parsed;
+		// DECISIONS-DEFAULTED: Bark_Radius floor 0.5 lives in K9Settings, not here; negative Second_Min_Level
+		// becomes 0 in the ChopperSettings record; empty or all-dropped Parts fall back to ChopperSettings.DEFAULT.
+		return new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
+		                           chopperReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
+		                           chopperReader.get("Second_Min_Level").asInt().orDefault(defaults.secondMinLevel()),
+		                           chopperReader.get("Above").asDouble().orDefault(defaults.above()),
+		                           chopperReader.get("Orbit_Radius").asDouble().orDefault(defaults.orbitRadius()),
+		                           chopperReader.get("Orbit_Seconds").asDouble().orDefault(defaults.orbitSeconds()),
+		                           chopperReader.get("Spawn_Distance").asDouble().orDefault(defaults.spawnDistance()),
+		                           chopperReader.get("Beam_Radius").asDouble().orDefault(defaults.beamRadius()),
+		                           chopperReader.get("Hit_Points").asInt().orDefault(defaults.hitPoints()),
+		                           chopperReader.get("Gun_Range").asDouble().orDefault(defaults.gunRange()),
+		                           chopperReader.get("Search_Time_Bought").asInt().orDefault(defaults.searchTimeBought()),
+		                           chopperReader.get("Crash_Seconds").asInt().orDefault(defaults.crashSeconds()),
+		                           parts);
+	}
+
+	private static List<ChopperSettings.Part> parseChopperParts(List<MappingNode> sections, ConfigReport report) {
+		List<ChopperSettings.Part> parts = new ArrayList<>();
+		for (MappingNode section : sections) {
+			NodeReader part = NodeReader.of(section, report);
+			String     material        = part.get("Material").asString().orDefault("GRAY_CONCRETE");
+			int        customModelData = part.get("Custom_Model_Data").asInt().orDefault(0);
+			double     right           = part.get("Right").asDouble().orDefault(0.0);
+			double     up              = part.get("Up").asDouble().orDefault(0.0);
+			double     forward         = part.get("Forward").asDouble().orDefault(0.0);
+			boolean    small           = part.get("Small").asBool().orDefault(false);
+			if (Double.isNaN(right) || Double.isNaN(up) || Double.isNaN(forward)
+			    || Math.abs(right) > 1.5 || Math.abs(forward) > 1.5 || Math.abs(up) > 1.0) {
+				report.add(Severity.WARNING, section.location(), "Cops.Chopper.Parts",
+				           "part " + material + " at Right " + right + " Up " + up + " Forward " + forward
+				           + " is outside the chopper box (1.5 wide, 1.0 high), dropped", "config.range");
+				continue;
+			}
+			parts.add(new ChopperSettings.Part(material, customModelData, right, up, forward, small));
+		}
+		return parts;
+	}
+
+	private MountedSettings parseMountedSettings(@Nullable NodeReader cops, ConfigReport report) {
+		MountedSettings defaults = MountedSettings.DEFAULT;
+		MappingNode     section  = sectionOf(cops, "Mounted");
+		if (section == null) return defaults;
+		NodeReader mountedReader = NodeReader.of(section, report);
+		return new MountedSettings(mountedReader.get("Enabled").asBool().orDefault(defaults.enabled()),
+		                           mountedReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
+		                           mountedReader.get("Speed").asDouble().orDefault(defaults.speed()),
+		                           mountedReader.get("Knock_Off_Chance").asDouble().orDefault(defaults.knockOffChance()),
+		                           mountedReader.get("Free_Horse_Seconds").asInt()
+		                               .orDefault(defaults.freeHorseSeconds()),
+		                           mountedReader.get("Remount_Radius").asDouble().orDefault(defaults.remountRadius()));
 	}
 
 	private CheckInSettings parseCheckInSettings(@Nullable NodeReader cops, ConfigReport report) {

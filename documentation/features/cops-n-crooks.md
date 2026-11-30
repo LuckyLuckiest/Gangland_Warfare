@@ -1232,6 +1232,37 @@ even when you are out of radio range.
 
 Debug line: `LOOKOUT <hearer> -> <hunted>`.
 
+## Mounted units (0.23.0)
+
+A mounted cop (police horse) dismounts when it leaves the chase for any state other than PURSUING, COMBAT, RETURNING or
+IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. A tier that skips cuffing never
+enters CUFFING, so it stays mounted for that reason.
+
+A dismounted horse is not destroyed. It stands still, protected (no damage, not rideable, no stall check), where the cop
+got off, and waits for him. The cop walks back to it and mounts again in two cases:
+
+- **Chase:** the cop is PURSUING or in COMBAT, you are more than 8 blocks from him (or offline or in another world), and
+  the horse is within `Cops.Mounted.Remount_Radius` (default 24) of him. He mounts once he is within 3 blocks of the
+  horse. Within 8 blocks of you he keeps fighting on foot. Outside the radius the horse keeps waiting, with no log line
+  per tick.
+- **Heading home:** the cop is RETURNING or IDLE and the horse is within the radius. He mounts and rides home on it.
+  Outside the radius the horse is given up instead: it is destroyed, no free horse is left, and the cop goes on foot.
+
+`Remount_Radius: 0` never remounts: the horse waits through the chase and is given up when the cop heads home. A cop who
+is a K9 handler never remounts.
+
+A cop who dies or is downed while his horse waits frees the horse. It becomes a loose saddled horse at the horse's spot,
+which can be stolen (Horse_Theft) and expires as a free horse does. Any other end of the chase (group changed, target
+offline, rider gone, or shutdown or reload) removes a waiting horse with no free horse. Hitting a cop who is off his
+horse never rolls `Cops.Mounted.Knock_Off_Chance`.
+
+A player cannot mount or leash a police horse, ridden or waiting; a freed horse can be taken (Horse_Theft). Cops do not
+hurt police horses, ridden or waiting.
+
+Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
+logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
+the cop dies or is downed while the horse waits.
+
 ## API
 
 The main entry point for the cops system is `CopService`, accessible from the plugin context.
@@ -1292,7 +1323,7 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - `/glw record`, `/glw record pay [district]`, `/glw record <player>` (`gangland.command.record.others`, op).
 
 ### Jail food
-- A jailed player may eat edible items, including commissary food (T-1048). Chorus fruit is excepted (C-67).
+- A jailed player may eat edible items, including commissary food (T-1048). Chorus fruit is excepted.
 
 ### Bounty hunters (`copsncrooks/hunters.yml`)
 - Heat-triggered posse (notoriety plus posted money) of civilian type `bounty_hunter` (Citizens needed). One
@@ -1355,3 +1386,84 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
 - Sign changes (`keystone-sign`), posters, the phone board, friend bail and the precinct payroll powerups are documented in
   [wanted-bounty.md](wanted-bounty.md), [jail-detainment.md](jail-detainment.md), [trade-signs.md](trade-signs.md) and
   [turf.md](turf.md).
+
+## Heavy units (0.23.0)
+Three police units join the chase: a K9 dog with its handler, a police helicopter over the chase, and mounted police on
+horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cops.K9.Enabled`, `Cops.Chopper.Enabled`,
+`Cops.Mounted.Enabled`). None adds a command, a permission or a database table. The mounted police are described in
+[Mounted units (0.23.0)](#mounted-units-0230) above; this section covers the dog, the chopper and their settings.
+
+### K9 with handler (`Cops.K9`)
+- **Who and when.** From wanted level `Min_Level` (2) on foot, one dog per chase. The dog spawns at the feet of the first
+  group cop who is pursuing or in combat, not a medic or commander, and is not watched. That cop is the handler.
+- **Heel.** The dog follows its handler. Beyond 48 blocks, and while neither is watched, it is teleported back to him.
+- **Send to attack.** From heel, when the target is within `Attack_Range` (24) of the handler with a line of sight, and
+  the squad is not in a post-escape search, a cease-fire or a standoff. The radio says `K9_Attack`.
+- **Track (fetch is track).** When the squad has had no sighting, the handler sends the dog after the scent. The trail
+  lasts `Scent_Seconds` (60). Water breaks it: a dog tracking from before the water loses the trail; a new sighting
+  starts a new trail. No item is fetched. The dog also tracks during the post-escape search; only the attack send is held
+  off there.
+- **Check and return.** While out, the handler checks every `Check_Interval_Seconds` (5). A dog still answering but out
+  for `Return_Seconds` (40) is called back (`K9_Recall`). A dog silent for `Overdue_Seconds` (20) worries the party: the
+  handler says `K9_Overdue`, the squad fans out and attacks. A dog within `Answer_Radius` (32) of its handler always
+  answers, so worry only fires for a far, stuck or dead dog.
+- **Stuck dog.** A dog stuck while tracking is called back to its handler. A dog stuck while following or returning is
+  moved beside its handler, but only when no player can see either spot.
+- **Hurt or killed.** A player who hurts or kills the dog is assaulting its handler: escalation and every copAttacked
+  hook (heat included). No `Kill_Cop` is booked. The radio says `K9_Down` when it goes down.
+- **Police animals.** Cops do not hurt the police dog or police horses.
+- **Handler down.** A dead, removed or returning handler hands the dog to the nearest fighting cop. With none left the dog
+  leaves.
+- **Config.** `Health` (20.0), `Speed` (1.35), `Bite_Damage` (4.0), `Attack_Range` (24.0), `Bark_Radius` (6.0),
+  `Scent_Seconds` (60), `Check_Interval_Seconds` (5), `Return_Seconds` (40), `Overdue_Seconds` (20), `Answer_Radius`
+  (32.0). The radio cooldowns are under `Cops.Radio.Cooldown_Ticks`.
+- **Without Citizens** (or its WOLF controller) there are no dogs. One warning is logged; nothing else changes.
+
+### Police chopper (`Cops.Chopper`)
+- **Who and when.** From wanted level `Min_Level` (3) a helicopter launches over the chase. At `Second_Min_Level` (5) a
+  second one comes. Each has its own hit points and cooldown. Level 0 for `Second_Min_Level` means never.
+- **Station.** It hovers `Above` (25) blocks over the squad's last known position and orbits it at `Orbit_Radius` (12)
+  every `Orbit_Seconds` (30). `Orbit_Radius: 0` hovers in place. It spawns `Spawn_Distance` (48) blocks behind you.
+- **Spotlight.** You are lit when you are within `Beam_Radius` (24) blocks horizontally of a live chopper and a clear ray
+  from your eye to the chopper's height reaches the sky. Leaves, glass, roofs and tunnels block the ray; fluids do not.
+  A chopper level with or below your eye never lights you. While lit you glow for everyone (`setGlowing`); the glow is
+  cleared when the light goes, on stand-down, reload and quit, and never clears a glow the chopper did not set.
+- **Shoot it down.** Each player gun hit (Bartizan `WeaponShootEvent`, one per shot) or vanilla hit on one of its parts
+  removes one of `Hit_Points` (15). Gun range is `Gun_Range` (96). A downed chopper crashes after `Crash_Seconds` (8) and
+  books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
+  `Search_Time_Bought` (30) seconds.
+- **Lost body.** A body removed without a shoot-down (chunk unload, reload) frees its slot. It is not a crime.
+- **Model.** Three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
+  (half width 1.5, half height 1.0); an invalid part is skipped with one warning. Explosives do not hurt the chopper
+  (Keystone KS-FL-12).
+- **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a
+  lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`.
+- **Scanner map.** Each live chopper is drawn as a white pointer.
+- **Rundown.** The pursuit report prints `Choppers downed: n` only when n is above zero, after `Cops_Down` and before
+  `Busts`.
+- **Without Citizens** the chopper still flies, lights and glows: its body needs no Citizens.
+
+### Config blocks
+The three blocks are in `copsncrooks/cops.yml`. A missing block reads the defaults above, so an existing server is
+unchanged except for the new units. The full text to paste is in
+[migration-0.23.0.md](../migration-0.23.0.md#2-new-blocks-to-paste-optional-missing-blocks-use-the-defaults).
+
+| Block | Keys (defaults) |
+|---|---|
+| `Cops.K9` | `Enabled` (true), `Min_Level` (2), and the timing and fight keys listed under K9 above |
+| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Hit_Points` (15), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Parts` |
+| `Cops.Mounted` | `Enabled` (true), `Min_Level` (2), `Speed` (1.6), `Knock_Off_Chance` (0.25), `Free_Horse_Seconds` (120), `Remount_Radius` (24) |
+| `Cops.Radio.Cooldown_Ticks` | `K9_*` and `Chopper_*` keys (in ticks; 20 per second) |
+| `wanted.yml` `Wanted.Heat.Crimes` | `Horse_Theft` (60), `Chopper_Down` (250) |
+
+### Debug lines
+The house shape is `TAG <player> key=value`, written to the module debug log when `Debug` is on.
+- `K9 <player> state=<HEEL|ATTACK|TRACK|RETURN> handler=<id> dog=<id> at=<x>,<y>,<z>`; also `K9 <player> bite`,
+  `K9 <player> heel dist=<n>`, `K9 <player> check out=<ms> silent=<bool> result=<r>`,
+  `K9 <player> fanout spot=<x,y,z> mode=<m>`, `K9 <player> state=closed ...`, `K9 <player> handover handler=<id>`.
+- `CHOPPER <player> lit=<true|false>`, `CHOPPER <player> slot=<n> state=<s> at=<x,y,z>`,
+  `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
+  `CHOPPER <player> hit by=<name> hp=<n>`.
+- `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
+- `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
+  (see the mounted section above).

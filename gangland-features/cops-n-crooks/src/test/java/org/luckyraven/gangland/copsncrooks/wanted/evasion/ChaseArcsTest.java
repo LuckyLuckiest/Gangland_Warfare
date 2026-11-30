@@ -595,6 +595,23 @@ class ChaseArcsTest {
 	}
 
 	@Test
+	@DisplayName("0.23.0 chopperDown counts on the open arc, starts at zero, and is a no-op without an arc")
+	void chopperDown_countsOnOpenArc() {
+		arcs.start(id, WantedCause.CRIME, 3);
+		assertEquals(0, arcs.arc(id).choppersDown());
+
+		arcs.chopperDown(id);
+		arcs.chopperDown(id);
+
+		assertEquals(2, arcs.arc(id).choppersDown());
+		assertEquals(0, arcs.arc(id).copsDown(), "a chopper is not a cop kill");
+
+		UUID stranger = UUID.randomUUID();
+		assertDoesNotThrow(() -> arcs.chopperDown(stranger));
+		assertFalse(arcs.has(stranger));
+	}
+
+	@Test
 	@DisplayName("0.22.0 breakers: breaker counts on an active arc only; with no arc it is ignored without error")
 	void breakerCountsOnActiveArcOnly() {
 		arcs.breaker(id);
