@@ -49,6 +49,8 @@ Read [migration-0.23.1.md](../migration-0.23.1.md) before you start the server. 
 - **A stolen police car comes back.** A police car that a player took and parked is no longer tracked, so it returns with its chunk until the server restarts.
 - **A hotwire stays valid.** A player who hotwired a police car keeps that access until the car is gone.
 - **Nothing persists.** A restart mid-chase leaves no police car.
+- **A wide, gently rounded turn:** a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
+- **A parked police car at the end of your trail:** a second police car that follows your trail to its end can stop against the first car where its cop got out and push it about half a block.
 
 ## Docket
 - **T-1033** and **T-1059** are fixed (see Fixed). Bugs found while building 0.23.1 are in the bug docket with their status.

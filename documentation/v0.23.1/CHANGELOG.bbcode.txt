@@ -64,6 +64,8 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]A stolen police car comes back.[/B] A police car that a player took and parked is no longer tracked, so it returns with its chunk until the server restarts.
 [*][B]A hotwire stays valid.[/B] A player who hotwired a police car keeps that access until the car is gone.
 [*][B]Nothing persists.[/B] A restart mid-chase leaves no police car.
+[*][B]A wide, gently rounded turn:[/B] a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
+[*][B]A parked police car at the end of your trail:[/B] a second police car that follows your trail to its end can stop against the first car where its cop got out and push it about half a block.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Docket[/B][/SIZE]

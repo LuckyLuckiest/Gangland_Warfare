@@ -57,6 +57,7 @@ do not change player cars:
       # Speed (blocks per tick) police cars (NPC-driven cars only) slow to for a sharp bend. 0.3 is 6 blocks per second. 0 = off.
       Npc_Corner_Speed: 0.3
       # Bend angle in degrees (10 to 90) that counts as sharp, so police cars slow down for it. Player cars are not affected.
+      # A police car that slowed for a bend speeds up again once it has turned by this angle and the road ahead is straight, or once the bend is behind it or off its trail.
       Npc_Corner_Angle: 45.0
 ```
 
