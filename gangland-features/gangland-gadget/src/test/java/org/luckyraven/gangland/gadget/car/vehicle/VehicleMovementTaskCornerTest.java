@@ -1139,4 +1139,64 @@ class VehicleMovementTaskCornerTest {
 			}
 		}
 	}
+
+	// ------------------------------------------------------------------ r13 acc-fix: the recorded t3 trail (S corner B)
+
+	/**
+	 * The runner trail the cnc231-r13 PCAR-12e t3 acceptance recorded (3-block legs, world coordinates, heading east then
+	 * the S round x 150): cars 46 and 56 took corner B at 9-10 blocks per second and ran 1.78 and 3.64 blocks off it.
+	 */
+	private static final double[][] T3_TRAIL = {
+			{45.5, 300.5}, {49.7, 300.5}, {53.2, 300.5}, {56.8, 300.5}, {59.9, 300.5}, {63.0, 300.5}, {66.5, 300.5}, {69.9, 300.5}, {73.0, 300.5}, {76.6, 300.5}, {79.8, 300.5}, {83.5, 300.5}, {87.3, 300.5}, {91.2, 300.5}, {94.4, 300.5}, {98.1, 300.5}, {102.0, 300.5}, {106.8, 300.5}, {111.0, 300.5}, {115.8, 300.5}, {120.6, 300.5}, {125.2, 300.5}, {130.0, 300.5}, {134.2, 300.5}, {138.5, 300.5}, {143.2, 300.5}, {146.6, 300.5}, {150.6, 301.2}, {152.7, 303.8}, {150.7, 306.2}, {150.4, 309.6}, {153.6, 312.0}, {157.5, 313.2}, {162.1, 312.7}, {166.3, 310.7}, {170.4, 308.2}, {174.7, 307.0}, {178.5, 307.0}, {182.0, 307.9}, {186.2, 310.0}, {190.3, 312.4}, {194.4, 313.2}, {198.6, 312.8}, {203.2, 311.3}, {207.4, 309.1}, {212.0, 307.8}, {215.8, 308.0}, {220.0, 309.7}, {224.1, 312.1}, {228.5, 313.5}, {231.9, 313.3}
+	};
+
+	@Test
+	@DisplayName("r13 t3Trail_shortWindows_stayWithinRoad: the recorded S trail, steer windows cut to 3 or 4 points (the bend often missing), renewed every 4, 5 or 6 ticks: within 3.5 blocks of it")
+	void t3Trail_shortWindows_stayWithinRoad() {
+		List<String> failures = new ArrayList<>();
+		for (int points : new int[] {3, 4}) {
+			for (int period : new int[] {4, 5, 6}) {
+				start(MAX, 1.0);
+				bodyLocation = new Location(world, 45.5, 64, 300.5, -90f, 0f);
+				posX         = 45.5;
+				posZ         = 300.5;
+				task         = new VehicleMovementTask(session, carService, config);
+
+				List<Location> trail = new ArrayList<>();
+				for (double[] point : T3_TRAIL) {
+					trail.add(at(point[0], point[1]));
+				}
+
+				double worst = 0.0;
+				for (int i = 0; i < MAX_TICKS; i++) {
+					if (i % period == 0) {
+						int    nearest = 0;
+						double best    = Double.MAX_VALUE;
+						for (int k = 0; k < trail.size(); k++) {
+							double distance = Math.hypot(trail.get(k).getX() - posX, trail.get(k).getZ() - posZ);
+							if (distance < best) {
+								best    = distance;
+								nearest = k;
+							}
+						}
+						session.setSteerPath(new ArrayList<>(trail.subList(nearest, Math.min(trail.size(), nearest + points))));
+					}
+					task.run();
+					double off = Double.MAX_VALUE;
+					for (int k = 0; k + 1 < T3_TRAIL.length; k++) {
+						off = Math.min(off, segmentDistance(posX, posZ, T3_TRAIL[k][0], T3_TRAIL[k][1], T3_TRAIL[k + 1][0],
+						                                    T3_TRAIL[k + 1][1]));
+					}
+					worst = Math.max(worst, off);
+					if (i > 0 && stored(applied.size() - 1) <= 0.0) {
+						break;
+					}
+				}
+				if (worst > ROAD_HALF) {
+					failures.add("window " + points + " period " + period + " left the trail by " + worst);
+				}
+			}
+		}
+		assertTrue(failures.isEmpty(), "the S corner B was run wide: " + failures);
+	}
 }
