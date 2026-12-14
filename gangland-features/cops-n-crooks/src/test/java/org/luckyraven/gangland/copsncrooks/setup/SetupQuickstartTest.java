@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,6 +19,7 @@ import org.luckyraven.gangland.copsncrooks.jail.Jail;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.DispatchSettings;
 import org.luckyraven.gangland.copsncrooks.record.RecordFixture;
+import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.gangland.copsncrooks.setup.SetupMessages.Key;
 import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.keystone.command.argument.Argument;
@@ -28,6 +30,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -199,6 +202,40 @@ class SetupQuickstartTest {
 		verify(admin).sendMessage(fx.text(Key.NO_PERMISSION));
 		assertTrue(fx.jails.getCells().isEmpty());
 		assertNull(fx.stations.byName("Downtown"));
+	}
+
+	@Test
+	@DisplayName("the console is refused (player only): the not-player line, nothing is created")
+	void node_consoleSender_refused() {
+		CommandSender console = mock(CommandSender.class);
+		when(console.hasPermission(SetupSelections.PERMISSION)).thenReturn(true);
+		Argument quickstart = nodeOf(new SetupCommand(mock(org.bukkit.plugin.java.JavaPlugin.class), new Tree<>(),
+		                                              mock(Argument.class), fx.commands), "quickstart");
+		assertNotNull(quickstart, "no quickstart node under cop setup");
+		Argument name = quickstart.getNode().getChildren().get(0).getData();
+
+		name.getAction().accept(name, console, new String[]{"cop", "setup", "quickstart", "Downtown"});
+
+		verify(console).sendMessage(fx.text(Key.NOT_PLAYER));
+		assertTrue(fx.jails.getCells().isEmpty());
+		assertNull(fx.stations.byName("Downtown"));
+	}
+
+	@Test
+	@DisplayName("debug line 'QUICKSTART <name> jail=<id> station=<sid>' is logged once on success, none on a refusal")
+	void quickstart_isLoggedAtDebug() {
+		try (RecordLogCapture capture = new RecordLogCapture(SetupCommands.class)) {
+			fx.commands.quickstart(admin, "   ");
+			assertTrue(capture.lines("QUICKSTART").isEmpty(), "a refusal must not log QUICKSTART");
+
+			fx.commands.quickstart(admin, "Downtown");
+
+			Jail jail = fx.jails.getCells().get(0);
+			Station station = fx.stations.byName("Downtown");
+			assertNotNull(station);
+			assertEquals(List.of("QUICKSTART Downtown jail=" + jail.getId() + " station=" + station.getId()),
+			             capture.lines("QUICKSTART"));
+		}
 	}
 
 	private static Argument nodeOf(SetupCommand setup, String word) {

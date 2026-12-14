@@ -15,6 +15,7 @@ import org.luckyraven.gangland.copsncrooks.jail.JailTestSupport;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawner;
+import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.keystone.command.argument.Argument;
@@ -223,6 +224,52 @@ class JailSetExitSpawnersTest {
 		List<Location> spots = placed(2);
 		assertEquals(List.of(-2, 2), spots.stream().map(Location::getBlockZ).sorted().toList());
 		spots.forEach(spot -> assertEquals(0, spot.getBlockX()));
+	}
+
+	@Test
+	@DisplayName("a side spot one block down (a step down, dy -1) is used at the lower level")
+	void stepDown_isUsed() {
+		linkedStation("Downtown");
+		floorTop.put(2, 62);
+
+		runWithId();
+
+		List<Location> spots = placed(2);
+		Location right = spots.stream().filter(spot -> spot.getBlockX() == 2).findFirst().orElseThrow();
+		assertEquals(63, right.getBlockY());
+		Location left = spots.stream().filter(spot -> spot.getBlockX() == -2).findFirst().orElseThrow();
+		assertEquals(64, left.getBlockY());
+	}
+
+	@Test
+	@DisplayName("the debug line 'EXIT_SPAWNERS jail=<id> station=<sid> placed=<n> at=<x,y,z;x,y,z>' is logged once (sandbox rows grep it)")
+	void placement_isLoggedAtDebug() {
+		Station station = linkedStation("Downtown");
+
+		try (RecordLogCapture capture = new RecordLogCapture(JailSetExitCommand.class)) {
+			runWithId();
+
+			List<String> lines = capture.lines("EXIT_SPAWNERS");
+			assertEquals(1, lines.size(), lines.toString());
+			String prefix = "EXIT_SPAWNERS jail=" + JAIL_ID + " station=" + station.getId() + " placed=2 at=";
+			assertTrue(lines.get(0).startsWith(prefix), lines.get(0));
+			List<String> at = new ArrayList<>(List.of(lines.get(0).substring(prefix.length()).split(";")));
+			java.util.Collections.sort(at);
+			assertEquals(List.of("-2,64,0", "2,64,0"), at, lines.get(0));
+		}
+	}
+
+	@Test
+	@DisplayName("no EXIT_SPAWNERS line when nothing was placed (station already has spawners)")
+	void noPlacement_isNotLogged() {
+		linkedStation("Downtown");
+		when(spawns.spawnersOf(anyInt())).thenReturn(List.of(mock(CopSpawner.class)));
+
+		try (RecordLogCapture capture = new RecordLogCapture(JailSetExitCommand.class)) {
+			runWithId();
+
+			assertTrue(capture.lines("EXIT_SPAWNERS").isEmpty());
+		}
 	}
 
 	@Test

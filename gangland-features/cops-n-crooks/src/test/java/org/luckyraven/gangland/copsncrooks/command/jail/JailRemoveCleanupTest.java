@@ -8,12 +8,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.command.CommandMessages;
 import org.luckyraven.gangland.copsncrooks.jail.Jail;
+import org.luckyraven.gangland.copsncrooks.jail.JailExitRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailExitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.copsncrooks.jail.JailTestSupport;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes.Part;
 import org.luckyraven.gangland.copsncrooks.place.AdminRegion;
+import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
 import org.luckyraven.gangland.copsncrooks.station.Station;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.keystone.command.argument.Argument;
@@ -149,6 +151,50 @@ class JailRemoveCleanupTest {
 
 		verify(exitService).removeExit(5);
 		verify(messages).format(CommandMessages.Key.JAIL_REMOVED_CLEANUP, Map.of("volumes", "0", "links", "0"));
+	}
+
+	/** A command wired to a real exit service (real registry, mocked repository), so {@code hasExit} reads real state. */
+	private Argument removeWithRealExits(JailExitService real) {
+		return new JailRemoveCommand(mock(JavaPlugin.class), new Tree<>(), mock(Argument.class), jailService, jails,
+		                             messages, support.volumes, real, stations);
+	}
+
+	@Test
+	@DisplayName("debug line 'JAIL removed <id> volumes=<n> exit=<bool> links=<n>' with a real exit set (sandbox rows grep it)")
+	void removeIsLogged_withExit() {
+		jail(2);
+		fullVolumes(2);
+		JailExitService real = new JailExitService(new JailExitRegistry(), mock(IRepository.class));
+		real.setExit(2, support.at(20, 64, 0));
+		Station a = stations.create("Downtown", support.at(1, 64, 1));
+		Station b = stations.create("Uptown", support.at(2, 64, 2));
+		stations.linkJail(a.getId(), 2);
+		stations.linkJail(b.getId(), 2);
+		Argument command = removeWithRealExits(real);
+
+		try (RecordLogCapture capture = new RecordLogCapture(JailRemoveCommand.class)) {
+			Argument idArg = command.getNode().getChildren().get(0).getData();
+			idArg.getAction().accept(idArg, player, new String[]{"jail", "remove", "2"});
+
+			assertEquals(List.of("JAIL removed 2 volumes=4 exit=true links=2"), capture.lines("JAIL removed"));
+		}
+		assertTrue(!real.hasExit(2), "the exit is gone after the removal");
+	}
+
+	@Test
+	@DisplayName("the same line says exit=false when the jail had no exit of its own, and nothing is logged for an unknown jail")
+	void removeIsLogged_withoutExit_andNotForUnknown() {
+		jail(5);
+		JailExitService real = new JailExitService(new JailExitRegistry(), mock(IRepository.class));
+		Argument command = removeWithRealExits(real);
+
+		try (RecordLogCapture capture = new RecordLogCapture(JailRemoveCommand.class)) {
+			Argument idArg = command.getNode().getChildren().get(0).getData();
+			idArg.getAction().accept(idArg, player, new String[]{"jail", "remove", "5"});
+			idArg.getAction().accept(idArg, player, new String[]{"jail", "remove", "77"});
+
+			assertEquals(List.of("JAIL removed 5 volumes=0 exit=false links=0"), capture.lines("JAIL removed"));
+		}
 	}
 
 	@Test
