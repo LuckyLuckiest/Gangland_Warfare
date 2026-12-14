@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.setup;
 
 import com.cryptomorin.xseries.XMaterial;
+import lombok.CustomLog;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -10,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.copsncrooks.command.jail.JailCreateCommand;
 import org.luckyraven.gangland.copsncrooks.jail.Jail;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
@@ -46,6 +48,7 @@ import java.util.function.Supplier;
  *
  * @since 0.16.0
  */
+@CustomLog
 public final class SetupCommands {
 
 	public static final String STATION = "station";
@@ -54,6 +57,8 @@ public final class SetupCommands {
 
 	/** How far (blocks) the breaker mode ray-traces for the block the admin is looking at. */
 	private static final int BREAKER_TRIGGER_REACH = 6;
+	/** A quickstart refuses a jail this close to an existing one (the rule jail create uses). */
+	private static final int QUICKSTART_JAIL_BLOCKS = 5;
 
 	private final StationRegistry             stations;
 	private final AdminRegionRegistry         regions;
@@ -207,7 +212,38 @@ public final class SetupCommands {
 	 * step; every refusal changes nothing.
 	 */
 	public void quickstart(Player admin, String name) {
-		throw new UnsupportedOperationException("TDD stub");
+		String label = name.trim();
+		if (label.isEmpty()) {
+			admin.sendMessage(messages.format(Key.QUICKSTART_NAME_MISSING, Map.of()));
+			return;
+		}
+		Location at = admin.getLocation();
+		if (at.getWorld() == null) {
+			admin.sendMessage(messages.format(Key.NO_LOCATION, Map.of()));
+			return;
+		}
+		if (JailCreateCommand.jailNearby(jails, at, QUICKSTART_JAIL_BLOCKS)) {
+			admin.sendMessage(messages.format(Key.QUICKSTART_JAIL_NEARBY,
+			                                  Map.of("blocks", String.valueOf(QUICKSTART_JAIL_BLOCKS))));
+			return;
+		}
+		if (stations.byName(label) != null) {
+			admin.sendMessage(messages.format(Key.STATION_DUPLICATE, Map.of("name", label)));
+			return;
+		}
+		Jail    jail    = jailService.setJailLocation(at, jailCapacity.getAsInt());
+		Station station = stations.create(label, at);
+		if (station == null) {
+			jailService.removeJail(jail.getId());
+			admin.sendMessage(messages.format(Key.STATION_DUPLICATE, Map.of("name", label)));
+			return;
+		}
+		stations.linkJail(station.getId(), jail.getId());
+		joinNearbySpawners(station);
+		admin.sendMessage(messages.format(Key.QUICKSTART_DONE, Map.of("jail", String.valueOf(jail.getId()),
+		                                                              "name", label,
+		                                                              "station", String.valueOf(station.getId()))));
+		log.debug("QUICKSTART {} jail={} station={}", label, jail.getId(), station.getId());
 	}
 
 	private void saveStation(Player admin, String label, Location anchor) {
@@ -217,13 +253,18 @@ public final class SetupCommands {
 			return;
 		}
 
-		CopConfigProvider loaded   = provider.get();
-		DispatchSettings  dispatch = Objects.requireNonNullElse(loaded == null ? null : loaded.getDispatchSettings(),
-		                                                        DispatchSettings.DEFAULT);
-		int joined = spawns.assignNearby(station, dispatch.stationRadius());
+		int joined = joinNearbySpawners(station);
 		admin.sendMessage(messages.format(Key.STATION_SAVED, Map.of("name", label,
 		                                                            "id", String.valueOf(station.getId()),
 		                                                            "spawners", String.valueOf(joined))));
+	}
+
+	/** The spawners within the station radius join {@code station}; returns how many joined. */
+	private int joinNearbySpawners(Station station) {
+		CopConfigProvider loaded   = provider.get();
+		DispatchSettings  dispatch = Objects.requireNonNullElse(loaded == null ? null : loaded.getDispatchSettings(),
+		                                                        DispatchSettings.DEFAULT);
+		return spawns.assignNearby(station, dispatch.stationRadius());
 	}
 
 	private void saveRegion(Player admin, String label, SetupSelection selection, SetupMode mode,
