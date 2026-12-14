@@ -41,8 +41,9 @@ import java.util.function.LongSupplier;
  *   <li><b>Half the guards down</b> - owners, once per contest, on the first defender-down event with
  *   {@code remaining * 2 <= deployed}.</li>
  *   <li><b>Last stand</b> - owners, once per contest, when progress crosses 75.</li>
- *   <li><b>Outcome</b> - owners and attackers, always sent: held/attack failed for DEFENDED and ABANDONED,
- *   stalled for STALLED, lost/taken for a completed capture. CANCELLED (an admin action) tells nobody.</li>
+ *   <li><b>Outcome</b> - always sent: held/attack failed for DEFENDED, "abandoned" to the owners and "you abandoned"
+ *   to the attackers for ABANDONED, stalled for STALLED, lost/taken for a completed capture. OVER_CAP tells only the
+ *   attackers why the capture stopped, with their turf cap. CANCELLED (an admin action) tells nobody.</li>
  * </ul>
  *
  * <p>Kinds one to three are throttled to one line per turf per player per kind per {@link #THROTTLE_MS} milliseconds. Per-contest
@@ -217,7 +218,30 @@ public final class TurfCaptureNotifier implements Listener {
 			return;
 		}
 
-		// DEFENDED or ABANDONED
+		if (reason == TurfCaptureFailedEvent.Reason.OVER_CAP) {
+			if (attackerId != null) {
+				String capped = text.text("Alerts.Over_Cap", "&c%turf%: capture stopped, your gang reached its turf cap (%cap%).",
+				                          "turf", turfName, "cap", capOf(attackerId));
+				sendToGang(attackerId, turf, capped, null);
+			}
+			return;
+		}
+
+		if (reason == TurfCaptureFailedEvent.Reason.ABANDONED) {
+			if (ownerId != null) {
+				String abandoned = text.text("Alerts.Abandoned_Owner", "&a%gang% abandoned the attack on %turf%",
+				                             "gang", gangName(attackerId), "turf", turfName);
+				sendToGang(ownerId, turf, abandoned, null);
+			}
+			if (attackerId != null) {
+				String you = text.text("Alerts.Abandoned_Attacker", "&7You abandoned the attack on %turf%: nobody stayed inside",
+				                       "turf", turfName);
+				sendToGang(attackerId, turf, you, null);
+			}
+			return;
+		}
+
+		// DEFENDED
 		if (ownerId != null) {
 			String held = text.text("Alerts.Held", "&a%turf% held &7against %gang%",
 			                        "turf", turfName, "gang", gangName(attackerId));
@@ -231,10 +255,10 @@ public final class TurfCaptureNotifier implements Listener {
 
 	/**
 	 * T-271: true when this outcome for this turf and attacker was already told and keeps repeating (sliding window).
-	 * DEFENDED and ABANDONED share the HELD bucket because they send the same lines.
+	 * Only DEFENDED shares a bucket (HELD); ABANDONED and OVER_CAP are their own buckets, so a DEFENDED does not swallow them.
 	 */
 	private boolean repeatedOutcome(int turfId, Integer attackerId, TurfCaptureFailedEvent.Reason reason) {
-		String bucket = reason == TurfCaptureFailedEvent.Reason.STALLED ? "STALLED" : "HELD";
+		String bucket = reason == TurfCaptureFailedEvent.Reason.DEFENDED ? "HELD" : reason.name();
 		long   now    = clock.getAsLong();
 		Long   last   = lastOutcome.put(turfId + "|" + attackerId + "|" + bucket, now);
 		return last != null && now - last < OUTCOME_QUIET_MS;
@@ -252,6 +276,12 @@ public final class TurfCaptureNotifier implements Listener {
 
 	private String gangName(Integer gangId) {
 		return GangDisplayNameResolver.resolve(gangId == null ? null : gangs.findById(gangId));
+	}
+
+	/** The turf cap the gang's level allows; a gang that is not found counts as level 0. */
+	private int capOf(int gangId) {
+		Gang gang = gangs.findById(gangId);
+		return rules.cap(gang == null || gang.getLevel() == null ? 0 : gang.getLevel().getLevelValue());
 	}
 
 	/**
