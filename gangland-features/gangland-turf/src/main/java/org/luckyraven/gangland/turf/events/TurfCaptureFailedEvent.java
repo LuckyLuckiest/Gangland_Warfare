@@ -51,6 +51,8 @@ public final class TurfCaptureFailedEvent extends Event {
 		/** The defenders pushed the capture bar back to zero. */
 		DEFENDED,
 		/** The contest ran Max_Contest_Minutes without finishing; the defenders keep the turf. */
-		STALLED
+		STALLED,
+		/** The attacking gang's turf cap filled while the contest ran (TDD stub value; behaviour pending). */
+		OVER_CAP
 	}
 }

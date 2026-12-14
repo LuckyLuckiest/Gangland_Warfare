@@ -12,6 +12,7 @@ import org.luckyraven.gangland.gang.Gang;
 import org.luckyraven.gangland.gang.contract.GangLookupContract;
 import org.luckyraven.gangland.turf.capture.CaptureSettings;
 import org.luckyraven.gangland.turf.config.TurfMessages;
+import org.luckyraven.gangland.turf.config.TurfRules;
 import org.luckyraven.gangland.turf.contract.TurfMessageContract;
 import org.luckyraven.gangland.turf.data.CuboidRegion;
 import org.luckyraven.gangland.turf.data.Turf;
@@ -61,6 +62,7 @@ public final class TurfCaptureNotifier implements Listener {
 	private final CaptureSettings     settings;
 	private final TurfMessages        text;
 	private final TurfManager         turfs;
+	private final TurfRules           rules;
 
 	// ponytail: lastSent keeps one entry per player per turf touched and is never pruned; add a logout prune if it grows.
 	private final Map<String, Long> lastSent           = new HashMap<>();
