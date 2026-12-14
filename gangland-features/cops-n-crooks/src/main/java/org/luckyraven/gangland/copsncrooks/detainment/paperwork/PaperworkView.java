@@ -98,11 +98,26 @@ public final class PaperworkView {
 
 	/** @since 0.23.2 */
 	public List<String> sentenceLore(UUID playerId, long remainingSec) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (jailMessages == null) {
+			return messages.paperworkSentenceLore(remainingSec);
+		}
+		List<String> lines = new ArrayList<>();
+		lines.add(jailMessages.format(JailMessages.Key.SERVE_RUNNING,
+				Map.of("time", WantedMessages.duration((int) remainingSec))));
+		lines.add(jailMessages.format(JailMessages.Key.SERVE_OFFLINE, Map.of()));
+		if (hasQuarry.test(playerId)) {
+			lines.add(jailMessages.format(JailMessages.Key.SERVE_QUARRY, Map.of()));
+		}
+		return lines;
 	}
 
+	/** Closes the menu and tells the player the time left in chat. @since 0.23.2 */
 	void confirmServe(Player player) {
-		throw new UnsupportedOperationException("TDD stub");
+		player.closeInventory();
+		if (jailMessages != null) {
+			player.sendMessage(jailMessages.format(JailMessages.Key.SERVE_CONFIRM,
+					Map.of("time", WantedMessages.duration((int) sentenceService.getRemainingSeconds(player)))));
+		}
 	}
 
 	/** @since 0.20.0 */
@@ -168,8 +183,8 @@ public final class PaperworkView {
 		ItemBuilder sentenceButton = new ItemBuilder(
 				sentenceIcon != null ? sentenceIcon : new ItemStack(Material.CLOCK));
 		sentenceButton.setDisplayName(messages.paperworkSentenceLabel())
-		              .setLore(messages.paperworkSentenceLore(remainingSec));
-		builder.slot(SLOT_SENTENCE, ItemComponent.of(sentenceButton).onAnyClick(ctx -> ctx.player().closeInventory()));
+		              .setLore(sentenceLore(player.getUniqueId(), remainingSec));
+		builder.slot(SLOT_SENTENCE, ItemComponent.of(sentenceButton).onAnyClick(ctx -> confirmServe(ctx.player())));
 
 		// Info
 		ItemStack   infoIcon = XMaterial.PAPER.parseItem();
