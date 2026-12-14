@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * {@code /glw cop setup wand|mode <mode>|save <name...>|list [kind]|remove <kind> <id>|tp <kind> <id>|link <stationId>
+ * {@code /glw cop setup wand|mode <mode>|save <name...>|quickstart <name...>|list [kind]|remove <kind> <id>|tp <kind> <id>|link <stationId>
  * <jailId|none>}. A thin argument tree over {@link SetupCommands}. Nested argument permissions only add onto the base
  * {@code cop} node, so every action gates on {@code SetupSelections.PERMISSION} itself (the turf wand's GI-35 rule).
  * A missing operand sends the full usage of that node, so its command is coloured by {@code commandDesign}.
@@ -69,6 +69,14 @@ public final class SetupCommand extends SubArgument {
 		name.setGreedy(true);
 		save.addSubArgument(name);
 
+		Argument         quickstart = node("quickstart", usage("/glw cop setup quickstart <name>"));
+		OptionalArgument qname      = free("name", List::of, (argument, sender, args) -> {
+			Player admin = commands.admin(sender);
+			if (admin != null) commands.quickstart(admin, String.join(" ", Arrays.copyOfRange(args, 3, args.length)));
+		});
+		qname.setGreedy(true);
+		quickstart.addSubArgument(qname);
+
 		Argument list = node("list", (argument, sender, args) -> {
 			if (commands.permitted(sender)) commands.list(sender, null);
 		});
@@ -92,7 +100,7 @@ public final class SetupCommand extends SubArgument {
 		}));
 		link.addSubArgument(station);
 
-		this.addAllSubArguments(List.of(wand, mode, save, list, remove, tp, link));
+		this.addAllSubArguments(List.of(wand, mode, save, quickstart, list, remove, tp, link));
 	}
 
 	/** {@code <word> <kind> <id>}: the kind suggests station/region/point, the id every id in the registries. */
