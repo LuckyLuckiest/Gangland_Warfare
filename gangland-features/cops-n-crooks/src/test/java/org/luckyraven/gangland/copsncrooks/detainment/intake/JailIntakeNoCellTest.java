@@ -125,8 +125,8 @@ class JailIntakeNoCellTest {
 		// the real ChatUtil does the colouring; only the title is recorded (so its place among the other steps shows)
 		chat = mockStatic(ChatUtil.class, call -> {
 			if (call.getMethod().getName().equals("sendTitle")) {
-				events.add("title:" + ChatColor.stripColor(String.valueOf(call.getArgument(1))) + "|" +
-				           ChatColor.stripColor(String.valueOf(call.getArgument(2))));
+				events.add("title:" + ChatColor.stripColor(String.valueOf((Object) call.getArgument(1))) + "|" +
+				           ChatColor.stripColor(String.valueOf((Object) call.getArgument(2))));
 				return null;
 			}
 			return call.callRealMethod();
