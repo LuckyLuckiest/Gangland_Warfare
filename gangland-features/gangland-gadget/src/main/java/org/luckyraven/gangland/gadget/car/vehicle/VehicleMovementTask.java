@@ -60,6 +60,12 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private static final double CORNER_SPAN = 6.0;
 
 	/**
+	 * Degrees short of Npc_Corner_Angle that the branch B release still counts as turned (T-1171). Only that release uses it;
+	 * the shared 'turned' flag and branch A keep the full angle.
+	 */
+	private static final double TURN_SLACK = 1.0;
+
+	/**
 	 * Largest bearing difference in degrees at which a leg still counts as straight on.
 	 */
 	private static final double STRAIGHT_TOLERANCE = 10.0;
@@ -320,7 +326,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 					approachYaw = currentYaw;
 					return Double.NaN;
 				}
-			} else if (!turned || !legsStraight(at, currentYaw)) {
+			} else if (!(Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) >= physicsConfig.getNpcCornerAngle() - TURN_SLACK)
+					|| !legsStraight(at, currentYaw)) {
 				// released only once turned the full angle AND lined up with the road ahead
 				return configured;
 			} else {
