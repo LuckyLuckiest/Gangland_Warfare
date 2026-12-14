@@ -123,11 +123,28 @@ public final class TurfDigestListener implements Listener {
 		Integer owner      = turf.getOwnerGangId();
 		Integer challenger = event.getChallengerGangId();
 		switch (event.getReason()) {
-			case DEFENDED, ABANDONED -> {
+			case DEFENDED -> {
 				if (owner != null && !repeated(owner, turf.getId(), "HELD", challenger, now)) {
 					record(owner, now, text.text("Digest.Held", "&aHeld %turf% &7against %gang%",
 					                             "turf", turfName,
 					                             "gang", challengerName(challenger)));
+				}
+			}
+			case ABANDONED -> {
+				String abandoned = text.text("Digest.Abandoned", "&7Attack on %turf% abandoned by %gang%",
+				                             "turf", turfName,
+				                             "gang", challengerName(challenger));
+				if (owner != null && !repeated(owner, turf.getId(), "ABANDONED", challenger, now)) {
+					record(owner, now, abandoned);
+				}
+				if (challenger != null && !repeated(challenger, turf.getId(), "ABANDONED", challenger, now)) {
+					record(challenger, now, abandoned);
+				}
+			}
+			case OVER_CAP -> {
+				if (challenger != null && !repeated(challenger, turf.getId(), "OVER_CAP", challenger, now)) {
+					record(challenger, now, text.text("Digest.Over_Cap", "&7Capture of %turf% stopped: turf cap reached",
+					                                  "turf", turfName));
 				}
 			}
 			case STALLED -> {

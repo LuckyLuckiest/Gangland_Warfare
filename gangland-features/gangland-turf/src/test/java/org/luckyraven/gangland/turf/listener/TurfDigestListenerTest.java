@@ -121,6 +121,54 @@ class TurfDigestListenerTest {
 	}
 
 	@Test
+	@DisplayName("T-1216: abandoned_recordsAbandonedForBothGangs - own digest line, not the Held line")
+	void abandoned_recordsAbandonedForBothGangs() {
+		gangs.register(named(1, "Vipers"));
+		gangs.register(named(2, "Rats"));
+
+		listener.onCaptureFailed(new TurfCaptureFailedEvent(docks(1), TurfCaptureFailedEvent.Reason.ABANDONED, 2));
+
+		assertEquals("Attack on Docks abandoned by Rats", plain(buffer.latest(1, 10).get(0).line()));
+		assertEquals("Attack on Docks abandoned by Rats", plain(buffer.latest(2, 10).get(0).line()));
+	}
+
+	@Test
+	@DisplayName("T-1216: a DEFENDED then an ABANDONED 20 s later are both recorded for the owner (own bucket)")
+	void defendedThenAbandoned_bothRecorded() {
+		gangs.register(named(1, "Vipers"));
+		gangs.register(named(2, "Rats"));
+
+		listener.onCaptureFailed(new TurfCaptureFailedEvent(docks(1), TurfCaptureFailedEvent.Reason.DEFENDED, 2));
+		clock.addAndGet(20_000L);
+		listener.onCaptureFailed(new TurfCaptureFailedEvent(docks(1), TurfCaptureFailedEvent.Reason.ABANDONED, 2));
+
+		assertEquals(2, buffer.latest(1, 10).size());
+	}
+
+	@Test
+	@DisplayName("T-1216: overCap_recordsForTheChallengerOnly - the owner gets no line")
+	void overCap_recordsForTheChallengerOnly() {
+		gangs.register(named(1, "Vipers"));
+		gangs.register(named(2, "Rats"));
+
+		listener.onCaptureFailed(new TurfCaptureFailedEvent(docks(1), TurfCaptureFailedEvent.Reason.OVER_CAP, 2));
+
+		assertEquals(1, buffer.latest(2, 10).size());
+		assertEquals("Capture of Docks stopped: turf cap reached", plain(buffer.latest(2, 10).get(0).line()));
+		assertTrue(buffer.latest(1, 10).isEmpty());
+	}
+
+	@Test
+	@DisplayName("T-1216: overCap with no challenger id records nothing and does not throw")
+	void overCap_noChallenger_recordsNothing() {
+		gangs.register(named(1, "Vipers"));
+
+		listener.onCaptureFailed(new TurfCaptureFailedEvent(docks(1), TurfCaptureFailedEvent.Reason.OVER_CAP, null));
+
+		assertTrue(buffer.latest(1, 10).isEmpty());
+	}
+
+	@Test
 	@DisplayName("defended_recordsHeldForOwner: a defended turf is recorded as Held against the attackers")
 	void defended_recordsHeldForOwner() {
 		gangs.register(named(1, "Vipers"));

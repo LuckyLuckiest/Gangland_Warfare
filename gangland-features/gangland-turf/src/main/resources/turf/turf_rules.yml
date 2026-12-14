@@ -45,7 +45,7 @@ Capture:
    Presence_Seconds: 15
    # The capture bar never fills faster than this many seconds, whatever the head-count. 0 turns it off.
    Min_Capture_Seconds: 60
-   # A capture still running after this many minutes ends as stalled; the defenders keep the turf. 0 turns it off.
+   # A capture ends this many minutes after it started, in total, whatever happens; the defenders keep the turf. 0 turns it off.
    Max_Contest_Minutes: 10
    # Each living guard of the turf holds back one attacker, up to this many guards. 0 means guards never count.
    Guard_Weight_Cap: 4
