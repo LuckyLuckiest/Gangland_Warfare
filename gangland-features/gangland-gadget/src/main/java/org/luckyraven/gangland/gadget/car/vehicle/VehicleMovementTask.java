@@ -61,7 +61,9 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 	/**
 	 * Degrees short of Npc_Corner_Angle that the branch B release still counts as turned (T-1171). Only that release uses it;
-	 * the shared 'turned' flag and branch A keep the full angle.
+	 * the shared 'turned' flag and branch A keep the full angle. A bend of exactly Npc_Corner_Angle (a pickup truck turning
+	 * 45.0 degrees) leaves the heading creeping toward the angle from inside the turn without reaching it, so a heading turned
+	 * by exactly the corner angle, or within TURN_SLACK of it, counts as turned for the branch B release (review B1).
 	 */
 	private static final double TURN_SLACK = 1.0;
 
@@ -294,8 +296,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * down to the cap would no longer fit in the distance left. The cap latches at that point, measured from the approach
 	 * heading, and then has two holds and three releases.
 	 * <p>
-	 * Hold 1, the bend is still in the path: the cap is held until the heading has turned the corner angle AND lines up
-	 * with the road ahead. Hold 2, a refreshed steer window lacks the bend (no leg of it is sharp any more): the cap is held
+	 * Hold 1, the bend is still in the path: the cap is held until the heading has turned the corner angle less TURN_SLACK
+	 * AND lines up with the road ahead. Hold 2, a refreshed steer window lacks the bend (no leg of it is sharp any more): the cap is held
 	 * while the heading has not turned the corner angle and the latched corner point is still ahead on the path.
 	 * <p>
 	 * Release 1 (branch B), the bend is in the path and the heading has turned the corner angle less TURN_SLACK (T-1171) and
@@ -319,18 +321,19 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 		// a rounded trail has no single sharp leg: hold the cap until the heading has really turned
 		if (cornerLatched) {
-			boolean turned = Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) >= physicsConfig.getNpcCornerAngle();
+			double turnedBy = Math.abs(wrapDegrees(currentYaw - cornerLatchYaw));
+			boolean turned = turnedBy >= physicsConfig.getNpcCornerAngle();
 			if (Double.isNaN(cornerDistance(at, cornerLatchYaw))) {
 				// a steer window that lacks the bend keeps the cap while the latched corner point is still ahead on the path
 				if (!turned && cornerPointStillAhead(at)) return configured;
 				unlatchCorner();
 				if (!turned) {
 					// dropped unturned: the approach heading follows the car and the next bend is measured one tick later,
-					// hence this early return (kept as accepted in round 14, dropping it is a candidate for 0.23.2)
+					// hence this early return; R1 keeps it (C-117)
 					approachYaw = currentYaw;
 					return Double.NaN;
 				}
-			} else if (!(Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) >= physicsConfig.getNpcCornerAngle() - TURN_SLACK)
+			} else if (!(turnedBy >= physicsConfig.getNpcCornerAngle() - TURN_SLACK)
 					|| !legsStraight(at, currentYaw)) {
 				// released only once turned the corner angle less TURN_SLACK (T-1171) AND lined up with the road ahead
 				return configured;
