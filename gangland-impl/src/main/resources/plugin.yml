@@ -464,3 +464,12 @@ permissions:
    gangland.gang.fight.bypass_commands:
       default: op
       description: Run gang fight commands outside a fight
+   gangland.bank.bypass_cap:
+      default: op
+      description: Bypass the bank transfer cap
+   gangland.gang.balance.others:
+      default: op
+      description: Check another gang's balance
+   gangland.gang.ranking.wealth:
+      default: op
+      description: View the gang wealth ranking
