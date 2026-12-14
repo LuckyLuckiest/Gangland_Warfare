@@ -88,7 +88,13 @@ public class TransitService {
 
 	/** Seconds until the transit timer commits: present only while its pending task exists. */
 	public OptionalLong timerSecondsLeft(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (playerId == null || !pending.containsKey(playerId)) return OptionalLong.empty();
+
+		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(playerId);
+		if (detained == null || detained.getTransitExpiresAt() == null) return OptionalLong.empty();
+
+		long remainingMs = detained.getTransitExpiresAt() - clock.getAsLong();
+		return OptionalLong.of(Math.max(1, (long) Math.ceil(remainingMs / 1000.0)));
 	}
 
 	public void cancel(Player player) {
