@@ -129,6 +129,45 @@ class VehicleMovementTaskExactAngleTest extends NpcCarCornerHarness {
 		assertEquals(PINNED_BRANCH_A_RELEASE_TICK, released, "branch A release tick on the shipped head (TURN_SLACK is not applied there)");
 	}
 
+	@Test
+	@DisplayName("branchA_heldInSlackBand: branch A (the bend left the window) still holds the cap while the heading is in the slack band 44.0-45.0 with the corner point ahead, both hands (TURN_SLACK belongs to branch B only)")
+	void branchA_heldInSlackBand() {
+		for (int sign : new int[] {1, -1}) {
+			// a fast turn speed (20 degrees per tick): the heading reaches the 44.5 jog bearing in three ticks, so the
+			// corner point (0, 40) is still ahead and the new window still runs within 3 blocks of it
+			start(20.0);
+			List<Location> approach = bendPath(40, 90.0, 60);
+			session.setSteerPath(sign == 1 ? approach : mirrored(approach));
+
+			boolean capped = false;
+			for (int i = 0; i < MAX_TICKS && !capped; i++) {
+				Tick tick = tick();
+				capped = tick.storedAfter() <= CORNER + EPS && tick.zBefore() >= 36.2 && tick.zBefore() < 38.0;
+			}
+			assertTrue(capped, "hand " + sign + ": the car reached the cap 2.0-3.8 blocks short of the corner point");
+
+			// branch A: the renewed window lacks the bend (every leg within 45 of the approach heading); its first leg
+			// bears 44.5 degrees off it, inside the slack band, and passes within 3 blocks of the corner point
+			double radians = Math.toRadians(44.5);
+			double toX     = posX + sign * Math.sin(radians) * 30.0;
+			double toZ     = posZ + Math.cos(radians) * 30.0;
+			session.setSteerPath(leg(posX, posZ, toX, toZ, 6.0));
+
+			int inBand = 0;
+			for (int i = 0; i < 12; i++) {
+				Tick   tick   = tick();
+				double turned = Math.abs(tick.yawAfter());
+				if (turned >= 44.0 && turned < 45.0) {
+					inBand++;
+					assertTrue(tick.storedAfter() <= CORNER + EPS,
+					           "hand " + sign + ": branch A let go at yaw " + tick.yawAfter() + " (inside the slack band), speed "
+					           + tick.storedAfter() + ": TURN_SLACK leaked into branch A");
+				}
+			}
+			assertTrue(inBand >= 2, "hand " + sign + ": the heading sat in the slack band for " + inBand + " ticks (the test is not vacuous)");
+		}
+	}
+
 	/**
 	 * Measured on the shipped head (6175517fc lineage, 0.23.1): ticks after the window swap until the car leaves the cap.
 	 */
