@@ -38,6 +38,11 @@ Setup:
       # %name% %id%, and %spawners%: how many cop spawners joined the station
       Station_Saved: "&aStation &f%name% &a(#%id%) saved, %spawners% spawner(s) assigned."
       Station_Duplicate: "&cA station named &f%name% &calready exists, nothing was saved."
+      # %jail%: the new jail id, %name%: the station name, %station%: the station id
+      Quickstart_Done: "&aQuickstart: jail &f%jail%&a and station &f%name%&a (#%station%) are linked. Now stand just outside the jail door and run &f/glw jail setexit %jail%&a: two cop spawners will be placed there."
+      # %blocks%: how close the nearest jail is (under 5 blocks refuses)
+      Quickstart_Jail_Nearby: "&cThere is already a jail within %blocks% blocks."
+      Quickstart_Name_Missing: "&cGive the station a name: /glw cop setup quickstart <name>"
       # %tag%: district, hideout, restricted or breaker
       Region_Saved: "&aRegion &f%name% &a(#%id%, %tag%) saved."
       # %kind%: pickup or breaker_trigger

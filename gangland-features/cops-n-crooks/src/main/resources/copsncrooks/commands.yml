@@ -64,6 +64,10 @@ Jail:
    # %id%: the jail that got the exit
    Exit_Set: "&aExit location set for jail &f%id%&a."
    Exit_Set_Global: "&aGlobal jail exit set to your current location."
+   # %count%: how many cop spawners were placed, %station%: the station that got them
+   Exit_Spawners: "&aPlaced %count% cop spawners beside the exit for station &f%station%&a."
+   # %volumes%: regions removed, %links%: stations unlinked
+   Removed_Cleanup: "&7Also removed: %volumes% volume(s), the exit, %links% station link(s)."
    # %id%: the jail that was teleported to
    Teleported: "&7Teleported to jail &f%id%&7."
    # %target%: the player that was thrown into jail

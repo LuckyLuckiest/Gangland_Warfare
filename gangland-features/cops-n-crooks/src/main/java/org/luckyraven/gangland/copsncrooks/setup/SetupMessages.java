@@ -58,6 +58,14 @@ public class SetupMessages extends LocalizedModuleYaml {
 		KIND_ALL("Kind_All", "all", Style.NONE),
 		ROW_LABEL("Row_Label", " &b- &7%kind% &f#%id% &f%name% ", Style.NONE),
 		ROW_WHERE("Row_Where", "&f%world% &7- &f%x%&7, &f%y%&7, &f%z%&8%tags%", Style.NONE),
+		QUICKSTART_DONE("Quickstart_Done",
+		                "&aQuickstart: jail &f%jail%&a and station &f%name%&a (#%station%) are linked. Now stand just "
+		                + "outside the jail door and run &f/glw jail setexit %jail%&a: two cop spawners will be placed there.",
+		                Style.COMMAND),
+		QUICKSTART_JAIL_NEARBY("Quickstart_Jail_Nearby", "&cThere is already a jail within %blocks% blocks.",
+		                       Style.ERROR),
+		QUICKSTART_NAME_MISSING("Quickstart_Name_Missing", "&cGive the station a name: /glw cop setup quickstart <name>",
+		                        Style.ERROR),
 		ROW_TP("Row_Tp", "&e(&btp&e)", Style.NONE);
 
 		public final String path;

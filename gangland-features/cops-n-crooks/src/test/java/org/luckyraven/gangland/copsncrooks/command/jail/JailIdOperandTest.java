@@ -15,6 +15,9 @@ import org.luckyraven.gangland.copsncrooks.jail.Jail;
 import org.luckyraven.gangland.copsncrooks.jail.JailExitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
+import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.datastructure.Tree;
 import org.luckyraven.keystone.testkit.BukkitStatics;
@@ -70,8 +73,11 @@ class JailIdOperandTest {
 		Argument   parent = mock(Argument.class);
 
 		return List.of(new JailInfoCommand(plugin, new Tree<>(), parent, registry, messages),
-		               new JailRemoveCommand(plugin, new Tree<>(), parent, jailService, registry, messages),
-		               new JailSetExitCommand(plugin, new Tree<>(), parent, registry, exitService, messages),
+		               new JailRemoveCommand(plugin, new Tree<>(), parent, jailService, registry, messages,
+		                                     mock(JailVolumes.class), exitService, mock(StationRegistry.class)),
+		               new JailSetExitCommand(plugin, new Tree<>(), parent, registry, exitService, messages,
+		                                      mock(StationRegistry.class), mock(CopSpawnManager.class),
+		                                      mock(JailVolumes.class)),
 		               new JailTeleportCommand(plugin, new Tree<>(), parent, registry, messages));
 	}
 

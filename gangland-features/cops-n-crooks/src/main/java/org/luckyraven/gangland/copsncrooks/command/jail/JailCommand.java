@@ -15,6 +15,8 @@ import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.gangland.copsncrooks.setup.SetupSelections;
 import org.luckyraven.keystone.bean.command.CommandHandler;
 
@@ -37,6 +39,8 @@ public final class JailCommand extends Command {
 	private final JailVolumes        jailVolumes;
 	private final SetupSelections    setupSelections;
 	private final JailMessages       jailMessages;
+	private final StationRegistry    stations;
+	private final CopSpawnManager    copSpawnManager;
 
 	public JailCommand(JavaPlugin plugin,
 	                   JailService jailService,
@@ -50,7 +54,9 @@ public final class JailCommand extends Command {
 	                   CommandMessages commandMessages,
 	                   JailVolumes jailVolumes,
 	                   SetupSelections setupSelections,
-	                   JailMessages jailMessages) {
+	                   JailMessages jailMessages,
+	                   StationRegistry stations,
+	                   CopSpawnManager copSpawnManager) {
 		super(plugin, "jail", false);
 
 		this.jailService        = jailService;
@@ -65,6 +71,8 @@ public final class JailCommand extends Command {
 		this.jailVolumes        = jailVolumes;
 		this.setupSelections    = setupSelections;
 		this.jailMessages       = jailMessages;
+		this.stations           = stations;
+		this.copSpawnManager    = copSpawnManager;
 
 		var list = getCommands().entrySet()
 				.stream()
@@ -85,7 +93,8 @@ public final class JailCommand extends Command {
 		Argument createArg = new JailCreateCommand(getPlugin(), getArgumentTree(), getArgument(), jailService,
 		                                           jailRegistry, detainmentSettings, commandMessages);
 		Argument removeArg = new JailRemoveCommand(getPlugin(), getArgumentTree(), getArgument(), jailService,
-		                                           jailRegistry, commandMessages);
+		                                           jailRegistry, commandMessages, jailVolumes, jailExitService,
+		                                           stations);
 		Argument playerArg = new JailThrowCommand(getPlugin(), getArgumentTree(), getArgument(), detainmentService,
 		                                          detainmentRegistry, jailIntakeService, commandMessages);
 		Argument releaseArg = new JailReleaseCommand(getPlugin(), getArgumentTree(), getArgument(),
@@ -97,7 +106,8 @@ public final class JailCommand extends Command {
 		Argument teleportArg = new JailTeleportCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
 		                                               commandMessages);
 		Argument setExitArg = new JailSetExitCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
-		                                             jailExitService, commandMessages);
+		                                             jailExitService, commandMessages, stations, copSpawnManager,
+		                                             jailVolumes);
 		Argument volumeArg = new JailVolumeCommand(getPlugin(), getArgumentTree(), getArgument(), jailRegistry,
 		                                           jailVolumes, setupSelections, jailMessages);
 

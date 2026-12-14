@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.place.AdminRegionRegistry;
@@ -47,6 +48,9 @@ final class SetupFixture implements AutoCloseable {
 	final CopSpawnManager           spawns     = mock(CopSpawnManager.class);
 	final JailRegistry              jails      = new JailRegistry();
 	final SetupSelections           selections = new SetupSelections();
+	/** The real service over the real {@link #jails} and a mocked repository; capacity comes from {@link #JAIL_CAPACITY}. */
+	final JailService               jailService;
+	static final int                JAIL_CAPACITY = 7;
 	final SetupOutline              outline    = mock(SetupOutline.class);
 	final SetupMessages             messages;
 	final SetupCommands             commands;
@@ -58,6 +62,7 @@ final class SetupFixture implements AutoCloseable {
 		bukkit.statics().when(() -> Bukkit.getWorld("world")).thenReturn(world);
 
 		stations = new StationRegistry(mock(IRepository.class));
+		jailService = new JailService(jails, mock(IRepository.class));
 		regions  = new AdminRegionRegistry(mock(IRepository.class));
 		points   = new SetupPointRegistry(mock(IRepository.class));
 
@@ -68,7 +73,7 @@ final class SetupFixture implements AutoCloseable {
 		messages = new SetupMessages(fileManager);
 
 		commands = new SetupCommands(stations, regions, points, spawns, jails, selections, messages, outline,
-		                             () -> provider.get());
+		                             () -> provider.get(), jailService, () -> JAIL_CAPACITY);
 	}
 
 	static World world(String name) {
