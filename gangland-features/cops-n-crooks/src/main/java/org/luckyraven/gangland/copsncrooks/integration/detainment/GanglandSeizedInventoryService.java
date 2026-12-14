@@ -2,6 +2,8 @@ package org.luckyraven.gangland.copsncrooks.integration.detainment;
 
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -9,11 +11,14 @@ import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
+import org.luckyraven.gangland.item.unique.UniqueItemUtil;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -80,11 +85,25 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 		inventory.setContents(snapshot.main());
 		inventory.setArmorContents(snapshot.armour());
 		inventory.setItemInOffHand(snapshot.offhand());
-		player.updateInventory();
+	}
+
+	private static boolean holdsSimilar(PlayerInventory inventory, ItemStack stack) {
+		for (ItemStack held : inventory.getContents()) {
+			if (held != null && held.isSimilar(stack)) return true;
+		}
+		return false;
 	}
 
 	@Override
 	public Result snapshot(Player player) {
+		UUID   id   = player.getUniqueId();
+		String name = player.getName();
+		if (cache.containsKey(id)) {
+			log.error("Seized inventory of {} is still held from an earlier arrest; a new snapshot was refused", name);
+			log.debug("SEIZE {} result=held", name);
+			return Result.HELD;
+		}
+
 		PlayerInventory inventory = player.getInventory();
 		ItemStack[]     main      = inventory.getContents();
 		ItemStack[]     armour    = inventory.getArmorContents();
@@ -95,19 +114,25 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			serialized = serialize(main, armour, offhand);
 		} catch (Exception e) {
 			log.error("Failed to serialize inventory for {}: {}", player.getName(), e.getMessage());
-			return Result.STORED; // TDD stub (0.23.2 cnc232-arrest): FAILED comes with the real body
+			log.debug("SEIZE {} result=failed", name);
+			return Result.FAILED;
 		}
 
-		SeizedInventory entry = new SeizedInventory(player.getUniqueId(), serialized, System.currentTimeMillis());
-		cache.put(player.getUniqueId(), entry);
+		SeizedInventory entry = new SeizedInventory(id, serialized, System.currentTimeMillis());
+		cache.put(id, entry);
 		repository.save(entry);
+		log.debug("SEIZE {} result=stored", name);
 		return Result.STORED;
 	}
 
 	@Override
 	public boolean restore(Player player) {
 		SeizedInventory seized = cache.get(player.getUniqueId());
-		if (seized == null) return false;
+		String          name   = player.getName();
+		if (seized == null) {
+			log.debug("RESTORE {} result=none kept=0 dropped=0", name);
+			return false;
+		}
 
 		// Decode first: a ClassNotFoundException or a serialization-version mismatch must leave the cache entry and
 		// the database row intact so the items can still be recovered on a later attempt.
@@ -116,14 +141,42 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			snapshot = deserialize(seized.getSerializedContents());
 		} catch (Exception e) {
 			log.error("Failed to restore seized inventory for {} (kept for retry): {}",
-			          player.getName(), e.getMessage());
+			          name, e.getMessage());
+			log.debug("RESTORE {} result=failed kept=0 dropped=0", name);
 			return false;
+		}
+
+		// Read before the apply: whatever the player holds now was gained in jail. getContents() already covers the
+		// armour and the offhand on a real server, so they are not read again.
+		PlayerInventory  inventory = player.getInventory();
+		List<ItemStack> kept      = new ArrayList<>();
+		for (ItemStack stack : inventory.getContents()) {
+			if (stack != null && stack.getType() != Material.AIR) kept.add(stack);
 		}
 
 		applyInventory(player, snapshot);
 
+		int keptCount    = 0;
+		int droppedCount = 0;
+		for (ItemStack stack : kept) {
+			if (UniqueItemUtil.isUniqueItem(stack) && holdsSimilar(inventory, stack)) continue;
+
+			keptCount++;
+			for (ItemStack rest : inventory.addItem(stack.clone()).values()) {
+				World world = player.getWorld();
+				if (world != null) {
+					world.dropItemNaturally(player.getLocation(), rest);
+					droppedCount++;
+				} else {
+					log.warn("{} has no world: {} x{} could not be dropped", name, rest.getType(), rest.getAmount());
+				}
+			}
+		}
+		player.updateInventory();
+
 		cache.remove(player.getUniqueId());
 		repository.delete(seized);
+		log.debug("RESTORE {} result=restored kept={} dropped={}", name, keptCount, droppedCount);
 		return true;
 	}
 
