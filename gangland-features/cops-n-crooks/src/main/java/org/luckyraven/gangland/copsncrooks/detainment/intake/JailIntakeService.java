@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.detainment.intake;
 
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -132,9 +133,11 @@ public class JailIntakeService {
 
 		int               wantedLevel = wantedClearContract.getWantedLevel(player.getUniqueId());
 		List<CrimeRecord> crimes      = ledger.chaseCrimes(player.getUniqueId());
-		seizedInventoryService.snapshot(player);
-		clearInventory(player);
-		giveItem(player, paperworkItemFactory.create());
+		// only a STORED snapshot may clear the inventory: a FAILED or HELD one keeps the player's gear
+		if (seizedInventoryService.snapshot(player) == SeizedInventoryService.Result.STORED) {
+			clearInventory(player);
+		}
+		placeOrDrop(player, paperworkItemFactory.create());
 		// 0.20.0: the bag is taken before the wanted clear, so the seizure line prints even on a death-commit
 		double seized = bagSeizure == null ? 0 : bagSeizure.applyAsDouble(player);
 		if (seized > 0) player.sendMessage(messages.format(WantedMessages.Key.BAG_SEIZED, money(seized)));
@@ -315,8 +318,22 @@ public class JailIntakeService {
 		inventory.setItemInOffHand(null);
 	}
 
-	private void giveItem(Player player, ItemStack item) {
+	/** The first free storage slot, else the player's feet; a null world (no drop possible) only logs. */
+	private void placeOrDrop(Player player, ItemStack item) {
 		if (item == null) return;
-		player.getInventory().setItem(0, item);
+
+		PlayerInventory inventory = player.getInventory();
+		int             slot      = inventory.firstEmpty();
+		if (slot >= 0) {
+			inventory.setItem(slot, item);
+			return;
+		}
+
+		World world = player.getWorld();
+		if (world == null) {
+			log.warn("No room and no world to drop the Paperwork of {}", player.getName());
+			return;
+		}
+		world.dropItemNaturally(player.getLocation(), item);
 	}
 }
