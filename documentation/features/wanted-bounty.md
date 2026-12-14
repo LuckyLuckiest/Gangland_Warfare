@@ -401,7 +401,8 @@ A bounty is a monetary reward placed on a player or gang. Any player who kills t
   `[BOUNTY]` sign with `pay` on line 2 does the same thing as the command. `view` on line 2 still opens
   the bounty view. `clear` still works on signs placed before 0.21.4 and pays the bounty off the same way. A sign with
   any other line 2 answers "Invalid sign!" instead of erroring (WB-21, LS-22).
-- **Permission.** `gangland.command.bounty.pay` is open to everyone by default. Since the `gangland.command.bounty` root
+- **Permission.** Posting a bounty (`/glw bounty set`, node `gangland.command.bounty.set`) is open to everyone by default
+  from 0.23.2; removing one stays with staff. `gangland.command.bounty.pay` is open to everyone by default. Since the `gangland.command.bounty` root
   is now a player node too, bare `/glw bounty` (view your own bounty) is open as well. `set` and `clear` stay op. Denying
   `.pay` blocks the command only: a placed `[BOUNTY]` `pay` (or legacy `clear`) sign still pays off, since sign use has no
   permission check, so remove or avoid those signs to turn pay-off fully off for a group.

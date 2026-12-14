@@ -83,17 +83,21 @@ capture fills one bar at `Capture.Duration_Seconds`. They stay so older files lo
 
 - **Who counts.** A member counts for the window and the wake-up only if they joined their gang at least 24 hours ago,
   or the gang is younger than that. Guards count up to 4 and never block a start.
+- **Players.** Only survival and adventure players count in a capture on either side. A spectator or creative player is
+  skipped like a dead one.
 - **Alerts.** When a capture starts, the owning gang is told wherever it is, in any world, with the attacker count and
   side; allies get the start line. Half the guards down, the last stand at 75%, and the outcome (held, lost, taken or
   stalled) are announced the same way. A gang that starts again on the same turf within 15 minutes of its last start is
   not announced again; the half-guards, last-stand and outcome lines still are.
+- **Abandoned.** An attack in which every attacker leaves the turf is announced as abandoned, to the owners and to the
+  attackers, and the attack ends.
 - **While you were away.** On login you get up to five lines: the income earned since you left, then the turf events
   (captured, lost, held, stalled, released).
 - **Start.** The side with the most people inside wins the start. Sides are frozen at the start: a player who joins
   later, or a new ally, is a bystander.
 - **One bar.** Owned and unclaimed turfs use the same bar at `Capture.Duration_Seconds`. A bar fills no faster than
-  60 seconds, and a capture still running after 10 minutes ends as stalled.
-- **Cap.** A gang's turf cap is `2 + 1` per gang level, never more than 6. A gang at its cap cannot start a capture. A
+  60 seconds, and a capture ends 10 minutes after it started, in total, and the defenders keep the turf.
+- **Cap.** A gang's turf cap is `2 + 1` per gang level, never more than 6. A gang at its cap cannot start a capture. A contest ends at once when the attackers' gang reaches its own cap. A
   gang over its cap keeps its turfs, but only the oldest turfs up to its cap pay.
 - **Income.** A turf pays money and gang XP only while one of its owners was online in the last 24 hours. Boosts stack
   but stop at x2. A turf over its gang's cap pays nothing.

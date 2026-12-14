@@ -191,9 +191,9 @@ public class JailIntakeService {
 		if (row != null && result.charged()) row.setFinePaid(result.paid());
 
 		wantedClearContract.clearWanted(id, WantedCause.ARREST);
-		Bukkit.getPluginManager().callEvent(new ArrestedEvent(player, origin, captor, result.paid()));
-
+		// the release first: the arrest listeners (the Paperwork hint) then see a released player, not a booked one
 		String exit = releasePipeline.releaseWithExit(player, ReleaseReason.NO_CELL);
+		Bukkit.getPluginManager().callEvent(new ArrestedEvent(player, origin, captor, result.paid()));
 		// the arrest is already settled: a failing message must not turn a released player into an error
 		try {
 			ChatUtil.sendTitle(player, messages.format(WantedMessages.Key.NO_CELL_TITLE, Map.of()),

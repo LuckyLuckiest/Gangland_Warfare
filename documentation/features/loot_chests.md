@@ -186,6 +186,9 @@ Tiers:
       Unlock_Item: "legendary_key"
 ```
 
+A tier that unlocks by `PERMISSION` registers its node `gangland.lootchest.tier.<id>` at load and at reload. The node
+defaults to true (0.23.2): a player who meets the tier's `Level` opens it. Negate the node to keep a tier for staff.
+
 Per-table item drops and per-table rarity overrides live in `lootchests/loot_chests.yml`:
 
 ```yaml
