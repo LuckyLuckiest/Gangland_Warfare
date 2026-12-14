@@ -307,7 +307,8 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
-		boolean shortPath = session.getSteerPath().size() < 2;
+		// T-1172: a one-point path is measured as the car-to-point leg, so only an empty path is "short" here
+		boolean shortPath = session.getSteerPath().isEmpty();
 		if (configured <= 0 || configured >= car.getMaxSpeed() || (shortPath && !cornerLatched)) {
 			unlatchCorner();
 			return Double.NaN;
@@ -414,13 +415,14 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 	/**
 	 * Horizontal distance along the path from {@code at} to the first leg whose bearing differs from the reference heading
-	 * {@code referenceYaw} by more than the corner angle knob. Records that leg's start as {@code sharpLegVertex}.
+	 * {@code referenceYaw} by more than the corner angle knob. Records that leg's start as {@code sharpLegVertex}. A
+	 * one-point path is one leg: the car-to-point leg (T-1172).
 	 *
-	 * @return that distance, or {@code NaN} when the path has fewer than two points or no leg is that sharp
+	 * @return that distance, or {@code NaN} when the path is empty or no leg is that sharp
 	 */
 	private double cornerDistance(Location at, double referenceYaw) {
 		List<Location> path = session.getSteerPath();
-		if (path.size() < 2) return Double.NaN;
+		if (path.isEmpty()) return Double.NaN;
 
 		double   angle    = physicsConfig.getNpcCornerAngle();
 		double   distance = 0.0;
