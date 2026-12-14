@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.intake.JailIntakeService;
+import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
@@ -57,7 +58,8 @@ class DetainmentListenerUndownedTest {
 		when(registry.getJailLocation(id)).thenReturn(cell);
 
 		listener = new DetainmentListener(detainment, jails, transit, mock(PaperworkItemFactory.class),
-		                                  mock(PaperworkView.class), intake);
+		                                  mock(PaperworkView.class), intake,
+		                                  mock(SeizedInventoryService.class));
 	}
 
 	@Test

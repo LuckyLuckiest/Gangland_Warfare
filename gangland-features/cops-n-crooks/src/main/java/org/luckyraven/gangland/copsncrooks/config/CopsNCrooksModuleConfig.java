@@ -266,9 +266,9 @@ public class CopsNCrooksModuleConfig {
 	                                       TransitService transitService,
 	                                       PaperworkItemFactory paperworkItemFactory,
 	                                       ReleaseExitContract releaseExitContract,
-	                                       KillCombo killCombo) {
+	                                       KillCombo killCombo, WantedMessages messages) {
 		return new ReleasePipeline(detainmentService, detainmentRegistry, seizedInventoryService, transitService,
-		                           paperworkItemFactory, releaseExitContract, killCombo);
+		                           paperworkItemFactory, releaseExitContract, killCombo, messages);
 	}
 
 	@Bean
@@ -282,11 +282,11 @@ public class CopsNCrooksModuleConfig {
 	                                           TransitService transitService,
 	                                           DetainmentSoundContract sounds, DetainmentEconomyContract economy,
 	                                           ChaseConfigLoader chase, HeatLedger ledger,
-	                                           WantedMessages messages) {
+	                                           WantedMessages messages, ReleasePipeline releasePipeline) {
 		JailIntakeService intake = new JailIntakeService(detainmentService, detainmentRegistry, jailService,
 		                                                 jailRegistry, seizedInventoryService, wantedClearContract,
 		                                                 paperworkItemFactory, costs, sounds, economy, chase, ledger,
-		                                                 messages);
+		                                                 messages, releasePipeline);
 		// Wire the transit→intake callback here to break the construction cycle
 		// (TransitService already exists as a bean; its onCommit is set lazily.)
 		transitService.setOnCommit(intake::admit);

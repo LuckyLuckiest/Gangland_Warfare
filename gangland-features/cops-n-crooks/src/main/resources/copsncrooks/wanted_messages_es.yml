@@ -47,3 +47,19 @@ Pursuit_Report:
    Choppers_Down: "&7Helicópteros derribados: &f%count%"
    # Derrumbes que provocaste en la persecución; %count% es cuántos
    Breakers: "&7Derrumbes: &f%count%"
+# 0.23.2 una detención que no encontró celda libre: multa y liberado
+No_Cell:
+   # El título cuando te multan y te sueltan
+   Title: "&eMultado y liberado"
+   # El subtítulo bajo el título
+   Subtitle: "&7Ninguna cárcel tenía una celda libre"
+   # La línea del chat cuando te multan; %money_symbol% y %amount% son la multa
+   Chat: "&7Ninguna cárcel tenía una celda libre, así que te multaron con &f%money_symbol%%amount%&7 y te soltaron. Tu historial queda marcado como cumplido."
+   # La línea del chat cuando no hay multa que cobrar
+   Chat_No_Fine: "&7Ninguna cárcel tenía una celda libre, así que te soltaron. Tu historial queda marcado como cumplido."
+   # El aviso al staff; %player% es el detenido
+   Staff: "&c[Policía] &7Ninguna cárcel tenía una celda libre para &f%player%&7: multado y liberado. Construye una con &f/glw cop setup quickstart <name>&7."
+# 0.23.2 los objetos incautados no pudieron restaurarse: se guardan y se devuelven al próximo ingreso
+Seized:
+   # La línea cuando los objetos incautados aún no se pueden devolver
+   Restore_Failed: "&cNo se pueden devolver tus objetos incautados por ahora. Se guardan y vuelven cuando entres de nuevo."

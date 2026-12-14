@@ -34,6 +34,11 @@ public final class GanglandReleaseExitContract implements ReleaseExitContract {
 		Location perJail = jailExitRegistry.getExit(jailId);
 		if (perJail != null) return perJail;
 
+		return resolveFallbackExit();
+	}
+
+	@Override
+	public Location resolveFallbackExit() {
 		Location global = jailExitRegistry.getGlobalExit();
 		if (global != null) return global;
 

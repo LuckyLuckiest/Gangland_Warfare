@@ -152,7 +152,19 @@ public class WantedMessages extends LocalizedModuleYaml {
 		          "&7Paid &f%money_symbol%%bag% &7from your bag and &f%money_symbol%%wallet% &7from your wallet."),
 		FENCE_DONE("Fence.Done", "&aThe fence paid &f%money_symbol%%amount% &afor your bag of &f%money_symbol%%bag%&a."),
 		FENCE_EMPTY("Fence.Empty", "&7Your bag is empty."),
-		FENCE_CUFFED("Fence.Cuffed", "&cNot while you are in cuffs.");
+		FENCE_CUFFED("Fence.Cuffed", "&cNot while you are in cuffs."),
+		// 0.23.2 an arrest that found no free cell: fined and let go
+		NO_CELL_TITLE("No_Cell.Title", "&eFined and released"),
+		NO_CELL_SUBTITLE("No_Cell.Subtitle", "&7No jail had a free cell"),
+		NO_CELL_CHAT("No_Cell.Chat",
+		             "&7No jail had a free cell, so you were fined &f%money_symbol%%amount%&7 and let go. Your record is marked served."),
+		NO_CELL_CHAT_NO_FINE("No_Cell.Chat_No_Fine",
+		                     "&7No jail had a free cell, so you were let go. Your record is marked served."),
+		NO_CELL_STAFF("No_Cell.Staff",
+		              "&c[Cops] &7No jail had a free cell for &f%player%&7: fined and released. Build one with &f/glw cop setup quickstart <name>&7."),
+		// 0.23.2 a release could not decode the seized inventory: it is kept and retried at the next join
+		SEIZED_RESTORE_FAILED("Seized.Restore_Failed",
+		                      "&cYour seized items could not be returned right now. They are kept and come back when you next join.");
 
 		public final String path;
 		public final String fallback;
