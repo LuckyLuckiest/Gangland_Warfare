@@ -69,8 +69,8 @@ Detainment:
       Success_Chance: 0.35
       # Seconds added to the sentence when the bribe fails.
       Fail_Penalty_Seconds: 60
-   # "Serve Sentence" closes the GUI and counts down. Sentence length is based
-   # on the player's wanted level at arrest time. Expires -> automatic release.
+   # "Serve Sentence" closes the GUI. The sentence runs on its own from the arrest,
+   # offline too. Length is based on the wanted level at arrest time. Expires -> automatic release.
    Sentence:
       # Sentence at wanted level 0.
       Base_Seconds: 180
