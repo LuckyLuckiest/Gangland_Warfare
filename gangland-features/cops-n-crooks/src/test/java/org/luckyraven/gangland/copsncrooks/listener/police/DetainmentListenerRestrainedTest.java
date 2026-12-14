@@ -21,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.intake.JailIntakeService;
+import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
@@ -72,7 +73,8 @@ class DetainmentListenerRestrainedTest {
 		when(player.getUniqueId()).thenReturn(UUID.randomUUID());
 		listener = new DetainmentListener(detainment, mock(JailService.class), mock(TransitService.class),
 		                                  mock(PaperworkItemFactory.class), mock(PaperworkView.class),
-		                                  mock(JailIntakeService.class));
+		                                  mock(JailIntakeService.class),
+		                                  mock(SeizedInventoryService.class));
 	}
 
 	static Stream<Case> cases() {

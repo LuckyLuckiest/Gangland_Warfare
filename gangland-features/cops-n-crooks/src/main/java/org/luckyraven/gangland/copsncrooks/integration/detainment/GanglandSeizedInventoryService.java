@@ -84,7 +84,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	}
 
 	@Override
-	public void snapshot(Player player) {
+	public Result snapshot(Player player) {
 		PlayerInventory inventory = player.getInventory();
 		ItemStack[]     main      = inventory.getContents();
 		ItemStack[]     armour    = inventory.getArmorContents();
@@ -95,12 +95,13 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			serialized = serialize(main, armour, offhand);
 		} catch (Exception e) {
 			log.error("Failed to serialize inventory for {}: {}", player.getName(), e.getMessage());
-			return;
+			return Result.STORED; // TDD stub (0.23.2 cnc232-arrest): FAILED comes with the real body
 		}
 
 		SeizedInventory entry = new SeizedInventory(player.getUniqueId(), serialized, System.currentTimeMillis());
 		cache.put(player.getUniqueId(), entry);
 		repository.save(entry);
+		return Result.STORED;
 	}
 
 	@Override

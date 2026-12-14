@@ -1,7 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.detainment.intake;
 
 import lombok.CustomLog;
-import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -13,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsContract;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.detainment.sound.DetainmentSoundContract;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
@@ -33,8 +33,10 @@ import org.luckyraven.gangland.file.configuration.Settings;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -43,7 +45,6 @@ import java.util.function.ToDoubleFunction;
  * the timer fired or the player died).
  */
 @CustomLog
-@RequiredArgsConstructor
 public class JailIntakeService {
 
 	private final DetainmentService       detainmentService;
@@ -59,6 +60,46 @@ public class JailIntakeService {
 	private final ChaseConfigLoader       chase;
 	private final HeatLedger              ledger;
 	private final WantedMessages          messages;
+	private final ReleasePipeline         releasePipeline;
+	/** Who is online, asked once per no-cell arrest to warn the staff; injectable for tests. */
+	private final Supplier<Collection<? extends Player>> onlinePlayers;
+
+	public JailIntakeService(DetainmentService detainmentService, DetainmentRegistry detainmentRegistry,
+	                         JailService jailService, JailRegistry jailRegistry,
+	                         SeizedInventoryService seizedInventoryService, WantedClearContract wantedClearContract,
+	                         PaperworkItemFactory paperworkItemFactory, DetainmentCostsContract costs,
+	                         DetainmentSoundContract sounds, DetainmentEconomyContract economy,
+	                         ChaseConfigLoader chase, HeatLedger ledger, WantedMessages messages,
+	                         ReleasePipeline releasePipeline) {
+		this(detainmentService, detainmentRegistry, jailService, jailRegistry, seizedInventoryService,
+		     wantedClearContract, paperworkItemFactory, costs, sounds, economy, chase, ledger, messages,
+		     releasePipeline, Bukkit::getOnlinePlayers);
+	}
+
+	public JailIntakeService(DetainmentService detainmentService, DetainmentRegistry detainmentRegistry,
+	                         JailService jailService, JailRegistry jailRegistry,
+	                         SeizedInventoryService seizedInventoryService, WantedClearContract wantedClearContract,
+	                         PaperworkItemFactory paperworkItemFactory, DetainmentCostsContract costs,
+	                         DetainmentSoundContract sounds, DetainmentEconomyContract economy,
+	                         ChaseConfigLoader chase, HeatLedger ledger, WantedMessages messages,
+	                         ReleasePipeline releasePipeline,
+	                         Supplier<Collection<? extends Player>> onlinePlayers) {
+		this.detainmentService      = detainmentService;
+		this.detainmentRegistry     = detainmentRegistry;
+		this.jailService            = jailService;
+		this.jailRegistry           = jailRegistry;
+		this.seizedInventoryService = seizedInventoryService;
+		this.wantedClearContract    = wantedClearContract;
+		this.paperworkItemFactory   = paperworkItemFactory;
+		this.costs                  = costs;
+		this.sounds                 = sounds;
+		this.economy                = economy;
+		this.chase                  = chase;
+		this.ledger                 = ledger;
+		this.messages               = messages;
+		this.releasePipeline        = releasePipeline;
+		this.onlinePlayers          = onlinePlayers;
+	}
 
 	/** 0.20.0: takes the bag at intake (installed by BagModuleConfig); null = no bag. */
 	private ToDoubleFunction<Player> bagSeizure;

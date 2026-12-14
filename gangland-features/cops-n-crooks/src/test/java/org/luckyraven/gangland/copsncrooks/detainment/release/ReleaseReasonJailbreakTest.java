@@ -24,12 +24,14 @@ public class ReleaseReasonJailbreakTest {
 	}
 
 	@Test
-	@DisplayName("ESCAPED is the last value and every earlier reason keeps its ordinal")
+	@DisplayName("every earlier reason keeps its ordinal; ESCAPED stays 7 and NO_CELL (0.23.2) is appended after it")
 	void escapedAppendedLast() {
 		ReleaseReason[] values = ReleaseReason.values();
 
-		assertEquals(escaped(), values[values.length - 1], "ESCAPED is last");
-		assertEquals(8, values.length);
+		// 0.23.2 (arity of the enum only): NO_CELL is appended last, ESCAPED keeps its ordinal
+		assertEquals(ReleaseReason.NO_CELL, values[values.length - 1], "NO_CELL is last");
+		assertEquals(9, values.length);
+		assertEquals(8, ReleaseReason.NO_CELL.ordinal());
 		assertEquals(0, ReleaseReason.HANDCUFF_BRIBE.ordinal());
 		assertEquals(1, ReleaseReason.BAIL.ordinal());
 		assertEquals(2, ReleaseReason.JAIL_BRIBE.ordinal());

@@ -16,6 +16,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryS
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.mockito.InOrder;
 
@@ -66,13 +67,17 @@ class ReleasePipelineTest {
 		when(player.getName()).thenReturn("Inmate");
 		when(player.getInventory()).thenReturn(inventory);
 		when(inventory.getContents()).thenReturn(new ItemStack[0]);
-		pipeline = new ReleasePipeline(detainment, registry, seized, transit, paperwork, exits, killCombo);
+		pipeline = new ReleasePipeline(detainment, registry, seized, transit, paperwork, exits, killCombo,
+		                           mock(WantedMessages.class));
 	}
 
 	@Test
 	@DisplayName("a JAILED player gets his items back without the service being asked whether any were seized")
 	void jailed_restoresWithoutAsking() {
 		when(detainment.getState(player)).thenReturn(DetainmentState.JAILED);
+		// 0.23.2 (setup only): a restore that returned false is now followed by has() to tell "nothing seized" from
+		// "decode failed"; a restore that worked is never second-guessed, which is what this test pins
+		when(seized.restore(player)).thenReturn(true);
 
 		pipeline.release(player, ReleaseReason.BAIL);
 

@@ -14,7 +14,17 @@ public interface SeizedInventoryService {
 	 * Captures the player's current inventory (main + armour + offhand) and stores it. The caller is responsible for
 	 * clearing the live inventory afterwards.
 	 */
-	void snapshot(Player player);
+	Result snapshot(Player player);
+
+	/** What {@link #snapshot} did (0.23.2). */
+	enum Result {
+		/** The inventory was serialized and stored; the caller may clear the live inventory. */
+		STORED,
+		/** The inventory could not be serialized; nothing was stored, the caller must leave the inventory alone. */
+		FAILED,
+		/** An earlier unreturned snapshot of this player exists and was kept; the caller must leave the inventory alone. */
+		HELD
+	}
 
 	/**
 	 * Restores a previously captured snapshot into the player's inventory and clears the stored snapshot. No-op if no

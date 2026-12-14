@@ -16,6 +16,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryS
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.mockito.InOrder;
 
@@ -71,7 +72,8 @@ class ReleasePipelineEscapedTest {
 		registry.getDetainedPlayers().put(id, new DetainedPlayer(id, 7, DetainmentState.JAILED));
 		when(detainment.getState(player)).thenReturn(DetainmentState.JAILED);
 		when(exits.resolveExit(7)).thenReturn(exit);
-		pipeline = new ReleasePipeline(detainment, registry, seized, transit, paperwork, exits, killCombo);
+		pipeline = new ReleasePipeline(detainment, registry, seized, transit, paperwork, exits, killCombo,
+		                           mock(WantedMessages.class));
 	}
 
 	@Test

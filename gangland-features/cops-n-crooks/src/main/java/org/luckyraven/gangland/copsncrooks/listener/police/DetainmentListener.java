@@ -21,6 +21,7 @@ import org.bukkit.event.vehicle.VehicleExitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.intake.JailIntakeService;
+import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.DetainmentGuiAccess;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
@@ -40,6 +41,8 @@ public class DetainmentListener implements Listener {
 	private final PaperworkItemFactory paperworkItemFactory;
 	private final PaperworkView        paperworkView;
 	private final JailIntakeService    jailIntake;
+	/** 0.23.2: join retry of a held snapshot, death-commit bookkeeping. */
+	private final SeizedInventoryService seizedInventoryService;
 
 	private static boolean isOwnInventoryClick(InventoryClickEvent event) {
 		// The native player inventory view is the CRAFTING type (2x2 grid + armour + hotbar + main).

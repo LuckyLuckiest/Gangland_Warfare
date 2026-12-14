@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.intake.JailIntakeService;
+import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
@@ -85,7 +86,8 @@ class QuarryListenerTest {
 		                              (p, text) -> actionBars.add(text));
 		detainmentListener = new DetainmentListener(detainment, mock(JailService.class), mock(TransitService.class),
 		                                            mock(PaperworkItemFactory.class), mock(PaperworkView.class),
-		                                            mock(JailIntakeService.class));
+		                                            mock(JailIntakeService.class),
+		                                  mock(SeizedInventoryService.class));
 
 		playerId = UUID.randomUUID();
 		player   = mock(Player.class);

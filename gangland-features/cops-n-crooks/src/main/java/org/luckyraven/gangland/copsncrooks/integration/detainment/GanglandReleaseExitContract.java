@@ -55,4 +55,9 @@ public final class GanglandReleaseExitContract implements ReleaseExitContract {
 		// Last resort: release on the spot — no teleport.
 		return null;
 	}
+
+	@Override
+	public Location resolveFallbackExit() {
+		return null; // TDD stub (0.23.2 cnc232-arrest)
+	}
 }

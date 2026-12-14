@@ -13,6 +13,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentState;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
+import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 
 /**
  * Single release point funneling every exit from detainment through the same sequence:
@@ -37,11 +38,12 @@ public class ReleasePipeline {
 	private final PaperworkItemFactory   paperworkItemFactory;
 	private final ReleaseExitContract    exitContract;
 	private final KillCombo              killCombo;
+	private final WantedMessages         messages;
 
 	public ReleasePipeline(DetainmentService detainmentService, DetainmentRegistry detainmentRegistry,
 	                       SeizedInventoryService seizedInventoryService, TransitService transitService,
 	                       PaperworkItemFactory paperworkItemFactory, ReleaseExitContract exitContract,
-	                       KillCombo killCombo) {
+	                       KillCombo killCombo, WantedMessages messages) {
 		this.detainmentService      = detainmentService;
 		this.detainmentRegistry     = detainmentRegistry;
 		this.seizedInventoryService = seizedInventoryService;
@@ -49,10 +51,21 @@ public class ReleasePipeline {
 		this.paperworkItemFactory   = paperworkItemFactory;
 		this.exitContract           = exitContract;
 		this.killCombo              = killCombo;
+		this.messages               = messages;
 	}
 
 	public void release(Player player, ReleaseReason reason) {
-		if (player == null) return;
+		releaseWithExit(player, reason);
+	}
+
+	/**
+	 * {@link #release} that also says where the player went, for the intake's NOCELL debug line.
+	 *
+	 * @return {@code jail}, {@code fallback}, {@code spawn} or {@code none} (not teleported)
+	 * @since 0.23.2
+	 */
+	public String releaseWithExit(Player player, ReleaseReason reason) {
+		if (player == null) return "none";
 
 		DetainedPlayer detainedPlayer = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
 		Integer        jailId         = detainedPlayer == null ? null : detainedPlayer.getJailId();
@@ -79,6 +92,7 @@ public class ReleasePipeline {
 		}
 
 		log.debug("Released {} via {}", player.getName(), reason);
+		return "none"; // TDD stub (0.23.2 cnc232-arrest)
 	}
 
 	private void stripPaperwork(Player player) {
