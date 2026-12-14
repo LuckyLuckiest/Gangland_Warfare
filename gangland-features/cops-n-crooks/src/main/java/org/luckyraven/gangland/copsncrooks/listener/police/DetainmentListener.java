@@ -34,6 +34,7 @@ import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.bartizan.api.event.WeaponShootEvent;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -140,6 +141,15 @@ public class DetainmentListener implements Listener {
 		if (jail != null) event.setRespawnLocation(jail);
 
 		detainmentService.handleRespawn(player);
+
+		// The server clears the inventory after the death event and can take the Paperwork with it: re-issue one.
+		// getContents covers the main inventory, the armour and the offhand, so a held one is never doubled.
+		boolean holdsPaperwork = Arrays.stream(player.getInventory().getContents())
+		                                .anyMatch(paperworkItemFactory::isPaperwork);
+		if (!holdsPaperwork) {
+			JailIntakeService.placeOrDrop(player, paperworkItemFactory.create());
+			log.debug("PAPERWORK_REISSUE {}", player.getName());
+		}
 	}
 
 	/**

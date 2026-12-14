@@ -319,7 +319,7 @@ public class JailIntakeService {
 	}
 
 	/** The first free storage slot, else the player's feet; a null world (no drop possible) only logs. */
-	private void placeOrDrop(Player player, ItemStack item) {
+	public static void placeOrDrop(Player player, ItemStack item) {
 		if (item == null) return;
 
 		PlayerInventory inventory = player.getInventory();
