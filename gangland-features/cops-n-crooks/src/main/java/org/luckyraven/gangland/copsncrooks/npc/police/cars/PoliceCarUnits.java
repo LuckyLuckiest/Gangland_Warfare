@@ -230,6 +230,11 @@ public class PoliceCarUnits {
 			u.baseAt  = now;
 			u.basePos = carAt;
 		} else if (now - u.baseAt >= STALL_MS) {
+			// At the trail end, cut short by a waiting car of this chase: park behind it instead of the stalled release (F2).
+			if (!driving && u.blocker != null && gap(carAt, u.blocker) <= FOLLOW_GAP + 2.0) {
+				getOut(u, target, api, carAt, true);
+				return;
+			}
 			release(u, true, "stalled", api);
 			return;
 		}
