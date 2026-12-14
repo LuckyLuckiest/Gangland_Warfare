@@ -116,7 +116,7 @@ class T1163ReplayTest extends NpcCarCornerHarness {
 			}
 		}
 
-		// measured 2026-12-14 on the shipped head: 0.66 (13.2 b/s) at x 151.0-151.2, z 308.33; the at-rest-no-refresh candidate changes none
+		// measured 2026-12-14 on the shipped head: 0.66 (13.2 b/s) at x 151.0-151.2, z 308.33; the at-rest-no-refresh candidate changes none; the 0.70 bound sits above the live red line of 0.64
 		assertTrue(worst < 0.70, "worst restart in the bend within one block of the live rest point " + worst);
 	}
 
