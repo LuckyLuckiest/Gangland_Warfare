@@ -42,9 +42,10 @@ import java.util.function.Supplier;
  * joined his gang, or an ally who allied, after it started is a bystander until it ends. An empty contest freezes its
  * bar and ends {@link TurfCaptureFailedEvent.Reason#ABANDONED} once {@code Abandon_Grace_Seconds} pass with no member of
  * the attacking gang inside (counted or still counting in), so stepping out and back in keeps the contest (T-252).
- * A contest running {@code Max_Contest_Minutes} ends {@link TurfCaptureFailedEvent.Reason#STALLED}. Reaching
- * 100 completes the capture unless the attacking gang is now at its turf cap ({@code CANCELLED}); reaching 0 while the
- * defenders lead ends {@link TurfCaptureFailedEvent.Reason#DEFENDED}.
+ * A contest running {@code Max_Contest_Minutes} ends {@link TurfCaptureFailedEvent.Reason#STALLED}. An attacking gang
+ * that reaches its turf cap mid-contest ends it {@link TurfCaptureFailedEvent.Reason#OVER_CAP} before the bar moves.
+ * Reaching 100 completes the capture; a challenger that disbanded mid-contest ends {@code CANCELLED} instead. Reaching 0
+ * while the defenders lead ends {@link TurfCaptureFailedEvent.Reason#DEFENDED}.
  *
  * <p>Milestone events fire only on upward crossings, to avoid chat spam in a see-saw fight.
  */
