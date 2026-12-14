@@ -111,10 +111,27 @@ class CaptureServiceOverCapTest {
 		h.ownedBy(1);
 		contest(h, 99.0);
 		h.join(2);
+		h.cap.put(2, 0); // production cap of a missing gang is 0 (TurfModuleConfig:197)
 
 		h.tick(T0);
 
 		assertEquals(List.of(TurfCaptureFailedEvent.Reason.CANCELLED), h.failedReasons());
 		assertEquals(TurfState.IDLE, h.state().getState());
+	}
+
+	@Test
+	@DisplayName("disbandedChallenger_midContest_isNotOverCap: a missing gang has cap 0 but is not a cap failure")
+	void disbandedChallenger_midContest_isNotOverCap() {
+		W2R2Harness h = new W2R2Harness(20, W2R2Harness.rules(0, 0, 0, 4));
+		h.gang(1);
+		h.ownedBy(1);
+		contest(h, 40.0);
+		h.join(2);
+		h.cap.put(2, 0); // production cap of a missing gang is 0 (TurfModuleConfig:197)
+
+		h.tick(T0);
+
+		assertEquals(List.of(), h.failedReasons());
+		assertEquals(TurfState.CONTESTING, h.state().getState());
 	}
 }
