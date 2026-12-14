@@ -11,7 +11,6 @@ import org.luckyraven.gangland.copsncrooks.detainment.bribe.BribeService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.HandcuffBribeView;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
-import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
@@ -29,7 +28,6 @@ public class HandcuffBribeListener implements Listener {
 
 	private final DetainmentService detainmentService;
 	private final CopManager        copManager;
-	private final CuffLockRegistry  cuffLockRegistry;
 	private final HandcuffBribeView handcuffBribeView;
 	private final BribeService      bribeService;
 

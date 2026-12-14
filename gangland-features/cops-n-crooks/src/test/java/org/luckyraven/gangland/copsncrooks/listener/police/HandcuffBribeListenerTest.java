@@ -12,7 +12,6 @@ import org.luckyraven.gangland.copsncrooks.detainment.bribe.BribeService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.HandcuffBribeView;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
-import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 import java.util.UUID;
@@ -61,8 +60,7 @@ class HandcuffBribeListenerTest {
 		when(event.getNPC()).thenReturn(npc);
 		when(detainment.isHandcuffed(player)).thenReturn(true);
 
-		// An empty lock registry: after an admin cuff no cop holds the lock.
-		listener = new HandcuffBribeListener(detainment, copManager, new CuffLockRegistry(), view, bribes);
+		listener = new HandcuffBribeListener(detainment, copManager, view, bribes);
 	}
 
 	@Test
