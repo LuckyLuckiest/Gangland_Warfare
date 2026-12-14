@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.PoliceCarSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 
@@ -227,6 +228,44 @@ class PoliceCarUnitsFollowWaitingTest {
 		assertEquals(0, stateLinesOf(cars[1], "parked"), "no getOut while the suspect drives");
 		assertEquals(1, fx.log.state("stalled").size(), "the shipped stall release stays");
 		verify(fx.cars).remove(cars[1]);
+	}
+
+	@Test
+	@DisplayName("followerHaltedFarBehindWaitingLeader_parks: a steered follower halts 10.5 behind the waiting leader (x=36.5, trail cut at 39): it parks within the 14 reach, never stall-released (judge r1 F2)")
+	void followerHaltedFarBehindWaitingLeader_parks() {
+		Entity[] cars = stage();
+		fx.carTo(cars[1], 36.5);
+		trailEndTicks(8);
+		assertEquals(0, fx.log.state("stalled").size(), "no stall release behind a waiting car");
+		verify(fx.cars, never()).remove(cars[1]);
+		assertEquals(1, stateLinesOf(cars[1], "parked"), "the follower got out once");
+	}
+
+	@Test
+	@DisplayName("freedCutAfterWaitingCut_stillStalls: a waiting car cuts the follower's path but a nearer freed car cuts it shorter: the follower is stall-released, never parked (D-21, judge r1)")
+	void freedCutAfterWaitingCut_stillStalls() {
+		PoliceCarSettings d = PoliceCarSettings.DEFAULT;
+		fx.settings.set(new PoliceCarSettings(d.enabled(), d.minLevel(), d.carType(), 3, d.bailDistance(), d.remountRadius(),
+		                                      d.freeCarSeconds()));
+		fx.cop(11, CopState.PURSUING);
+		fx.cop(12, CopState.PURSUING);
+		Entity a = fx.convert();
+		fx.carTo(a, 46);
+		fx.setState(fx.rider(), CopState.CUFFING);
+		fx.tick();
+		assertEquals(1, fx.log.state("parked").size(), "scene: the leader's cop got out");
+		Entity b = fx.car();
+		fx.carTo(b, 42);
+		fx.tick();
+		assertEquals(3, fx.carsMade.size(), "scene: the third car was converted");
+		Entity c = fx.car();
+		fx.units.onDriverDeath(follower());
+		fx.carTo(c, 33);
+		fx.steers.clear();
+		trailEndTicks(8);
+		assertEquals(0, stateLinesOf(c, "parked"), "a freed car is no waiting leader: no getOut");
+		assertEquals(1, fx.log.state("stalled").size(), "released stalled as shipped");
+		verify(fx.cars).remove(c);
 	}
 
 	// ------------------------------------------------------------------ F4: remount
