@@ -303,3 +303,19 @@ Fence:
    Empty: "&7Your bag is empty."
    # 0.20.0 the fence refuses a cuffed player
    Cuffed: "&cNot while you are in cuffs."
+# 0.23.2 an arrest that found no free cell: fined and let go
+No_Cell:
+   # The title on the screen when you are fined and released
+   Title: "&eFined and released"
+   # The subtitle under the title
+   Subtitle: "&7No jail had a free cell"
+   # The chat line when you were fined; %money_symbol% and %amount% are the fine
+   Chat: "&7No jail had a free cell, so you were fined &f%money_symbol%%amount%&7 and let go. Your record is marked served."
+   # The chat line when there was no fine to take
+   Chat_No_Fine: "&7No jail had a free cell, so you were let go. Your record is marked served."
+   # The staff alert; %player% is the arrested player
+   Staff: "&c[Cops] &7No jail had a free cell for &f%player%&7: fined and released. Build one with &f/glw cop setup quickstart <name>&7."
+# 0.23.2 a release could not decode the seized inventory: it is kept and retried at the next join
+Seized:
+   # The line when the seized items cannot be returned yet
+   Restore_Failed: "&cYour seized items could not be returned right now. They are kept and come back when you next join."
