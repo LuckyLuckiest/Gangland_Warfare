@@ -55,20 +55,30 @@ class TransportModuleConfigBribeLeadTest {
 	}
 
 	@Test
-	@DisplayName("the lead is the leg driver's NPC id (the id tryHandcuffBribe compares), null for a prisoner with no leg")
+	@DisplayName("the lead is the leg lead's NPC id (the id tryHandcuffBribe compares), null for a prisoner with no leg")
 	void leadIsTheDriversNpcId() {
 		CopNpc driver = mock(CopNpc.class);
 		NPC    npc    = mock(NPC.class);
 		when(npc.getUniqueId()).thenReturn(leadNpcId);
 		when(driver.getNpc()).thenReturn(npc);
 		TransportLeg leg = mock(TransportLeg.class);
-		when(leg.getDriver()).thenReturn(driver);
+		when(leg.lead()).thenReturn(driver);
 		when(service.legOf(prisonerId)).thenReturn(leg);
 
 		Function<UUID, UUID> lead = installedLead();
 
 		assertEquals(leadNpcId, lead.apply(prisonerId));
 		assertNull(lead.apply(UUID.randomUUID()));
+	}
+
+	@Test
+	@DisplayName("a leg with no live lead (lead() null) gives a null lead id")
+	void nullLeadGivesNull() {
+		TransportLeg leg = mock(TransportLeg.class);
+		when(leg.lead()).thenReturn(null);
+		when(service.legOf(prisonerId)).thenReturn(leg);
+
+		assertNull(installedLead().apply(prisonerId));
 	}
 
 	@Test
