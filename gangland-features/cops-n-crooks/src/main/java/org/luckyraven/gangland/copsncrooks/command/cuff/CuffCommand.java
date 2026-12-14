@@ -75,6 +75,11 @@ public final class CuffCommand extends Command {
 			return;
 		}
 
+		if (detainmentService.isJailed(target)) {
+			sender.sendMessage(commandMessages.format(CommandMessages.Key.JAIL_ALREADY_JAILED, Map.of()));
+			return;
+		}
+
 		detainmentService.handcuff(target);
 		transitService.schedule(target);
 
@@ -89,6 +94,6 @@ public final class CuffCommand extends Command {
 		return new OptionalArgument(getPlugin(), getArgumentTree(), (argument, sender, args) -> {
 			cuff(sender, args[1]);
 		}, sender -> Bukkit.getOnlinePlayers()
-				.stream().filter(player -> !detainmentService.isHandcuffed(player)).map(Player::getName).toList());
+				.stream().filter(player -> !detainmentService.isRestrained(player)).map(Player::getName).toList());
 	}
 }
