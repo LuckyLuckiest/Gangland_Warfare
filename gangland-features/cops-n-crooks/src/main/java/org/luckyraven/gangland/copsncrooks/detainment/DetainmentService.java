@@ -226,7 +226,8 @@ public class DetainmentService {
 		applyVisuals(player, false);
 
 		if (state == DetainmentState.HANDCUFFED) {
-			ActionBarManager.send(plugin, player, messages.handcuffedRestraintTick(), 25L);
+			String line = cuffedLine.apply(player);
+			if (line != null) ActionBarManager.send(plugin, player, line, 25L);
 			return;
 		}
 
