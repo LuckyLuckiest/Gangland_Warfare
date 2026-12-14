@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.detainment.sentence;
 
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -14,8 +15,10 @@ import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageC
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseReason;
 import org.luckyraven.gangland.copsncrooks.detainment.sound.DetainmentSoundContract;
+import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.util.ActionBarManager;
+import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.Map;
 import java.util.UUID;
@@ -122,6 +125,10 @@ public class SentenceService implements BeanLifecycle {
 	}
 
 	public void tick(Player player) {
+		if (detainmentService.isHandcuffed(player)) {
+			tickCuffed(player);
+			return;
+		}
 		if (!detainmentService.isJailed(player)) return;
 
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
@@ -137,6 +144,17 @@ public class SentenceService implements BeanLifecycle {
 		log.debug("Sentence served for {} - auto-releasing.", player.getName());
 		sounds.playSentenceComplete(player);
 		releasePipeline.release(player, ReleaseReason.SENTENCE_COMPLETE);
+		ChatUtil.sendTitle(player, messages.sentenceCompleteTitle(), messages.sentenceCompleteSubtitle());
+	}
+
+	/** The cuffed countdown line, never over a live break-free bar and never for a player who cannot see it. */
+	private void tickCuffed(Player player) {
+		if (cuffedLine == null || !player.isOnline() || player.isDead()) return;
+		if (DownedPlayerRegistry.isDowned(player.getUniqueId()) || player.getGameMode() == GameMode.SPECTATOR) return;
+		if (breakFreeAttempt.test(player.getUniqueId())) return;
+
+		String line = cuffedLine.apply(player);
+		if (line != null) ActionBarManager.send(plugin, player, line, 25L);
 	}
 
 	@Override
@@ -156,7 +174,7 @@ public class SentenceService implements BeanLifecycle {
 	private void tickAll() {
 		Map<UUID, DetainedPlayer> detained = detainmentRegistry.getDetainedPlayers();
 		for (DetainedPlayer entry : detained.values()) {
-			if (entry.getState() != DetainmentState.JAILED) continue;
+			if (entry.getState() != DetainmentState.JAILED && entry.getState() != DetainmentState.HANDCUFFED) continue;
 			Player player = Bukkit.getPlayer(entry.getPlayerId());
 			if (player == null || !player.isOnline()) continue;
 			tick(player);
