@@ -95,6 +95,10 @@
 		"usage": "/glw cop setup save <name...>",
 		"description": "Stores the wand selection under a name."
 	},
+	"cop_setup_quickstart": {
+		"usage": "/glw cop setup quickstart <name>",
+		"description": "Create a jail here, a station named <name> and link them"
+	},
 	"cop_setup_list": {
 		"usage": "/glw cop setup list [kind]",
 		"description": "Lists stations, regions and points."
