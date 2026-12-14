@@ -44,7 +44,7 @@ public class HandcuffBribeListener implements Listener {
 		CopNpc cop = copManager.findCopByEntity(entity);
 		if (cop == null) return;
 
-		if (!cuffLockRegistry.isOwner(player.getUniqueId(), cop.getNpc().getUniqueId())) return;
+		if (!bribeService.mayBribe(player.getUniqueId(), cop)) return;
 
 		handcuffBribeView.open(player, cop);
 	}

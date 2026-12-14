@@ -57,7 +57,10 @@ public class BribeService {
 
 	/** @since 0.23.2 */
 	public boolean mayBribe(UUID prisonerId, CopNpc cop) {
-		throw new UnsupportedOperationException("TDD stub");
+		UUID copId = cop.getNpc().getUniqueId();
+		UUID owner = cuffLockRegistry.getOwner(prisonerId);
+		if (owner != null) return owner.equals(copId);
+		return copId.equals(transportLead.apply(prisonerId));
 	}
 
 	/** @since 0.20.0 */
@@ -96,7 +99,7 @@ public class BribeService {
 		UUID copId    = cop.getNpc().getUniqueId();
 		UUID playerId = player.getUniqueId();
 
-		if (!cuffLockRegistry.isOwner(playerId, copId)) return BribeResult.WRONG_COP;
+		if (!mayBribe(playerId, cop)) return BribeResult.WRONG_COP;
 
 		double cost = computeHandcuffBribeCost(player);
 
