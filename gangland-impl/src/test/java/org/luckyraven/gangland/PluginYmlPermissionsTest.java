@@ -11,8 +11,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,6 +79,9 @@ class PluginYmlPermissionsTest {
 			"gangland.command.gang.bounty",
 			"gangland.command.bounty",
 			"gangland.command.bounty.pay",
+			// 0.23.2 (O-04, owner Q3): posting a bounty is a player verb; clear and remove stay staff-only
+			"gangland.command.bounty.set",
+			"gangland.inventory.phone",
 			"gangland.command.bail",
 			"gangland.command.gang.delete",
 			"gangland.command.gang.rename",
@@ -204,7 +213,6 @@ class PluginYmlPermissionsTest {
 			"gangland.command.waypoint.cost",
 			"gangland.command.waypoint.radius",
 			"gangland.command.bank.resetcap",
-			"gangland.command.bounty.set",
 			"gangland.command.bounty.clear",
 			"gangland.command.bounty.remove",
 			"gangland.command.hunter.send",
@@ -364,5 +372,129 @@ class PluginYmlPermissionsTest {
 			assertTrue(soft.contains("dynmap"), "softdepend must list dynmap");
 			assertTrue(soft.contains("WorldGuard"), "softdepend must list WorldGuard");
 		}
+	}
+
+	/** Nodes declared in 0.23.2 (O-04 P5) at the default Keystone's PermissionManager gave them at runtime (op). */
+	static final List<String> AUDITED_OP = List.of(
+			"gangland.cars.bypass",
+			"gangland.command.balance.admin",
+			"gangland.command.bank.admin",
+			"gangland.command.cop.setup",
+			"gangland.cop.item",
+			"gangland.hunter.send",
+			"gangland.shop.admin",
+			"gangland.sign.create",
+			"gangland.sign.break",
+			"gangland.admin.gang.spy",
+			"gangland.admin.gang.force_rank",
+			"gangland.gang.fight.bypass_commands",
+			"gangland.bank.bypass_cap",
+			"gangland.gang.balance.others",
+			"gangland.gang.ranking.wealth");
+
+	/** The two op bypasses of 0.23.2 (O-04 P3): declared and false, so an op is not silently exempt. */
+	static final List<String> OP_BYPASSES = List.of("gangland.cop.trespass.bypass",
+	                                                "gangland.detainment.bypass.command");
+
+	/**
+	 * Literals that look like nodes but are not Bukkit permissions: gang-rank strings kept in the rank tables
+	 * (GangPermissions.TURF_UPGRADE) and NPC metadata keys (lines naming METADATA_).
+	 */
+	static final List<String> NOT_BUKKIT_NODES = List.of("gangland.turf.upgrade");
+
+	private static final Pattern FULL_LITERAL = Pattern.compile("\"(gangland\\.[a-z_]+(?:\\.[a-z_]+)+)\"");
+	private static final Pattern PREFIXED     = Pattern.compile("prefix\\s*\\+\\s*\"(\\.[a-z_]+(?:\\.[a-z_]+)*)\"",
+	                                                           Pattern.CASE_INSENSITIVE);
+	private static final Pattern YAML_NODE    = Pattern.compile("Permission\\w*:\\s*\"(gangland\\.[a-z_.]+)\"");
+
+	/** Every literal gangland.* node in main sources of gangland-impl and gangland-features -> where it is declared in code. */
+	private static Map<String, String> nodesInCode() throws IOException {
+		Path root = Path.of("..").normalize();
+		List<Path> modules = new ArrayList<>();
+		modules.add(root.resolve("gangland-impl"));
+		try (Stream<Path> features = Files.list(root.resolve("gangland-features"))) {
+			features.filter(Files::isDirectory).forEach(modules::add);
+		}
+
+		Map<String, String> nodes = new TreeMap<>();
+		for (Path module : modules) {
+			Path main = module.resolve("src/main");
+			if (!Files.isDirectory(main)) continue;
+			List<Path> files;
+			try (Stream<Path> walk = Files.walk(main)) {
+				files = walk.filter(p -> p.toString().endsWith(".java") || p.toString().endsWith(".yml")).toList();
+			}
+			for (Path file : files) {
+				boolean yaml  = file.toString().endsWith(".yml");
+				List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+				for (int i = 0; i < lines.size(); i++) {
+					String line = lines.get(i);
+					String trim = line.trim();
+					if (trim.startsWith("//") || trim.startsWith("*") || trim.startsWith("/*") || trim.startsWith("#")
+					    || line.contains("METADATA_")) continue;
+					String where = root.relativize(file).toString().replace('\\', '/') + ":" + (i + 1);
+					if (yaml) {
+						Matcher m = YAML_NODE.matcher(line);
+						while (m.find()) nodes.putIfAbsent(m.group(1), where);
+						continue;
+					}
+					Matcher full = FULL_LITERAL.matcher(line);
+					while (full.find()) nodes.putIfAbsent(full.group(1), where);
+					Matcher rel = PREFIXED.matcher(line);
+					while (rel.find()) nodes.putIfAbsent("gangland" + rel.group(1), where);
+				}
+			}
+		}
+		NOT_BUKKIT_NODES.forEach(nodes::remove);
+		return nodes;
+	}
+
+	@Test
+	@DisplayName("0.23.2 O-04: the phone is a player node - declared, default true, child of the player group")
+	void phone_isPlayerNode() {
+		assertTrue(isTrue(defaultOf("gangland.inventory.phone")), "gangland.inventory.phone must default to true");
+		Map<String, Object> children = castMap(castMap(permissions.get("gangland.command.player")).get("children"));
+		assertTrue(isTrue(children.get("gangland.inventory.phone")), "phone must be a child of the player group");
+	}
+
+	@Test
+	@DisplayName("0.23.2 O-04: posting a bounty is open; clear and remove stay staff-only")
+	void bountySet_isPlayerNode() {
+		assertTrue(isTrue(defaultOf("gangland.command.bounty.set")), "gangland.command.bounty.set must default to true");
+		assertFalse(OP_ONLY.contains("gangland.command.bounty.set"), "bounty.set left the op-only list");
+		for (String node : List.of("gangland.command.bounty.clear", "gangland.command.bounty.remove")) {
+			assertFalse(isTrue(defaultOf(node)), node + " must stay non-true");
+		}
+	}
+
+	@Test
+	@DisplayName("0.23.2 O-04: the trespass and cuffed-command bypasses are declared and default false, not op")
+	void opBypasses_declaredDefaultFalse() {
+		for (String node : OP_BYPASSES) {
+			assertTrue(permissions.containsKey(node), node + " must be declared in plugin.yml");
+			assertEquals("false", String.valueOf(defaultOf(node)), node + " must default to false");
+		}
+	}
+
+	@Test
+	@DisplayName("0.23.2 O-04 P5: every audited node is declared and keeps its old default, op (behaviour-neutral)")
+	void auditedNodes_keepOpDefault() {
+		for (String node : AUDITED_OP) {
+			assertTrue(permissions.containsKey(node), node + " must be declared in plugin.yml");
+			assertEquals("op", String.valueOf(defaultOf(node)), node + " must keep the op default");
+		}
+	}
+
+	@Test
+	@DisplayName("0.23.2 O-04 P5: every literal gangland.* node the code checks is a key of plugin.yml permissions")
+	void everyCodeNode_isDeclared() throws IOException {
+		Map<String, String> nodes = nodesInCode();
+
+		assertTrue(nodes.size() > 20, "the source scan found only " + nodes.size() + " nodes; is the cwd the module dir?");
+		List<String> missing = new ArrayList<>();
+		nodes.forEach((node, where) -> {
+			if (!permissions.containsKey(node)) missing.add(node + " (" + where + ")");
+		});
+		assertTrue(missing.isEmpty(), "undeclared permission nodes: " + missing);
 	}
 }
