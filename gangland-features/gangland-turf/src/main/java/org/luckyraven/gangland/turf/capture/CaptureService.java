@@ -323,6 +323,12 @@ public final class CaptureService {
 			return;
 		}
 
+		// P3.5: a gang whose turf cap fills mid-contest ends it at once; a disbanded challenger (cap 0) cancels as before.
+		if (gangs.findById(challengerId) != null && eligibility.overCap(challengerId)) {
+			cancel(turf, state, playersInside, TurfCaptureFailedEvent.Reason.OVER_CAP);
+			return;
+		}
+
 		boolean owned  = !turf.isUnclaimed();
 		int     guards = owned ? Math.min(guardsAlive.applyAsInt(turf.getId()), current.guardWeightCap()) : 0;
 		state.setGuardsCounted(guards);
@@ -357,11 +363,6 @@ public final class CaptureService {
 		}
 
 		if (after >= 100.0) {
-			// P3.5: a gang that filled its turf cap during the contest does not get the turf.
-			if (eligibility.overCap(challengerId)) {
-				cancel(turf, state, playersInside, TurfCaptureFailedEvent.Reason.CANCELLED);
-				return;
-			}
 			complete(turf, state, playersInside, now);
 			return;
 		}
