@@ -67,8 +67,14 @@ public class PoliceCarUnits {
 	private static final long   STALL_MS             = 5000L;
 	/** A walking-back cop this close (blocks) to his standing car gets back in. */
 	private static final double SEAT_REACH           = 3.0;
-	/** A follower steers no closer than this (blocks) to a driven car of its chase ahead of it or to a freed car (its cop died) of any chase, and no car is spawned this close to a live one (T-1127). */
+	/** A follower steers no closer than this (blocks) to a DRIVEN or WAITING car of its chase ahead of it or to a freed car (its cop died) of any chase, and no car is spawned this close to a live one (T-1127). */
 	private static final double FOLLOW_GAP           = 6.0;
+	/**
+	 * How far (blocks) behind a waiting car a steered follower may halt and still be parked instead of stall-released.
+	 * A steered follower stops one trail step plus the arrive radius short of its trail end, and the trail end sits a
+	 * follow gap behind the waiting car, so the reach is that sum plus a 2-block margin (F2).
+	 */
+	private static final double PARK_REACH           = FOLLOW_GAP + CarTrail.STEP + CarTrail.ARRIVE + 2.0;
 	/** No car is spawned on a spot ahead of a DRIVEN car of its chase (spot time at or past that car's cursor) closer than this (blocks) to it (T-1127). */
 	private static final double SPAWN_CLEAR          = 24.0;
 
@@ -114,6 +120,8 @@ public class PoliceCarUnits {
 		Location       basePos;
 		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
 		boolean        waiting;
+		/** The spot of the WAITING car that cut this unit's path, else null. */
+		Location       blocker;
 
 		Unit(UUID targetId, String targetName, CopNpc cop, CopGroup group, int copId, int bodyId, Entity car, long cursor, long baseAt,
 		     Location basePos) {
@@ -228,6 +236,11 @@ public class PoliceCarUnits {
 			u.baseAt  = now;
 			u.basePos = carAt;
 		} else if (now - u.baseAt >= STALL_MS) {
+			// At the trail end, cut short by a waiting car of this chase: park behind it instead of the stalled release (F2).
+			if (!driving && u.blocker != null && gap(carAt, u.blocker) <= PARK_REACH) {
+				getOut(u, target, api, carAt, true);
+				return;
+			}
 			release(u, true, "stalled", api);
 			return;
 		}
@@ -235,11 +248,12 @@ public class PoliceCarUnits {
 		u.cop.pauseNavigation();
 	}
 
-	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (its cop died) of any chase; the whole path when none. */
+	/** The path cut short of the nearest DRIVEN or WAITING car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (its cop died) of any chase; the whole path when none. */
 	private List<Location> behindOtherCars(Unit u, List<Location> path) {
 		int cut = path.size();
+		u.blocker = null;
 		for (Unit o : unitsOf(u.targetId)) {
-			if (o == u || o.waiting || !o.car.isValid() || o.cursor < u.cursor) {
+			if (o == u || !o.car.isValid() || (!o.waiting && o.cursor < u.cursor)) {
 				continue;
 			}
 			Location oAt = o.car.getLocation();
@@ -247,13 +261,15 @@ public class PoliceCarUnits {
 				continue;
 			}
 			// Equal cursors: only the car strictly nearer the head of the path being steered is "ahead" (T-1127, m1).
-			if (o.cursor == u.cursor && (path.isEmpty() || gap(oAt, path.get(0)) >= gap(u.car.getLocation(), path.get(0)))) {
+			if (!o.waiting && o.cursor == u.cursor && (path.isEmpty() || gap(oAt, path.get(0)) >= gap(u.car.getLocation(), path.get(0)))) {
 				continue;
 			}
 			for (int i = 0; i < cut; i++) {
 				Location point = path.get(i);
 				if (oAt.getWorld().equals(point.getWorld()) && gap(point, oAt) < FOLLOW_GAP) {
 					cut = i;
+					// The blocker is whoever set the final cut: a driven car clears a stale waiting-car blocker.
+					u.blocker = o.waiting ? oAt : null;
 					break;
 				}
 			}
@@ -263,6 +279,7 @@ public class PoliceCarUnits {
 			for (int i = 0; i < cut; i++) {
 				if (f.getWorld().equals(path.get(i).getWorld()) && gap(path.get(i), f) < FOLLOW_GAP) {
 					cut = i;
+					u.blocker = null;
 					break;
 				}
 			}
