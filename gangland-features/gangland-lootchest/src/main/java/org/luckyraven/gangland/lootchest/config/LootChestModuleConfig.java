@@ -12,6 +12,7 @@ import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.hologram.HologramService;
 import org.luckyraven.keystone.inventory.InventoryService;
 import org.luckyraven.keystone.item.ItemParser;
+import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
@@ -86,7 +87,8 @@ public class LootChestModuleConfig {
 
 	@Bean
 	public LootChestLoader lootChestLoader(LootChestManager lootChestManager, FileManager fileManager,
-	                                       LootChestSettingsProvider settingsProvider) {
+	                                       LootChestSettingsProvider settingsProvider,
+	                                       PermissionManager permissionManager) {
 		LootChestLoader loader = new LootChestLoader(plugin, lootChestManager, settingsProvider, false, null,
 		                                             fileManager);
 		fileManager.registerInitializer(loader);
