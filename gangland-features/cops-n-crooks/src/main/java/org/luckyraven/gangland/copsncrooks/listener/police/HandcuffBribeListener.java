@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.bribe.BribeService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.HandcuffBribeView;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
@@ -30,6 +31,7 @@ public class HandcuffBribeListener implements Listener {
 	private final CopManager        copManager;
 	private final CuffLockRegistry  cuffLockRegistry;
 	private final HandcuffBribeView handcuffBribeView;
+	private final BribeService      bribeService;
 
 	@EventHandler
 	public void onNpcRightClick(NPCRightClickEvent event) {
