@@ -1187,7 +1187,7 @@ class VehicleMovementTaskCornerTest {
 						double xBefore = posX;
 						double zBefore = posZ;
 						task.run();
-						// 0.50 b/t here is the hold-zone re-arm after a release (the known following-car limit), not the cap
+						// 0.50 b/t here is the hold-zone re-arm after a release (the known following-car limit, T-1147 family), not the cap
 						if (Math.hypot(xBefore - 150.0, zBefore - 310.0) <= 3.0) {
 							fastestAtB = Math.max(fastestAtB, stored(applied.size() - 1));
 						}
@@ -1205,7 +1205,7 @@ class VehicleMovementTaskCornerTest {
 					if (worst > ROAD_HALF) {
 						failures.add(cell + " left the trail by " + worst);
 					}
-					// the 0.2 above the corner speed is the re-arm after a release (about 0.50), not a target; the cap itself is 0.30
+					// the 0.2 above the corner speed is the re-arm after a release (about 0.50, T-1147 family), not a target; the cap itself is 0.30
 					if (fastestAtB > CORNER + 0.2 + 1e-6) {
 						failures.add(cell + " took corner B at " + fastestAtB + " blocks per tick");
 					}

@@ -80,7 +80,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private int      movingTicks;
 	private Location lastEventLocation;
 
-	// the NPC corner cap, latched at the first governing tick and released once the heading has turned Npc_Corner_Angle and lines up with the road
+	// the NPC corner cap, latched at the first governing tick; the release rules are in the governingCornerSpeed javadoc
 	private boolean cornerLatched;
 	private float   cornerLatchYaw;
 	// the heading the next bend is measured from: the approach heading, reset to the current one when the latch is released at a bend
@@ -298,12 +298,15 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * with the road ahead. Hold 2, a refreshed steer window lacks the bend (no leg of it is sharp any more): the cap is held
 	 * while the heading has not turned the corner angle and the latched corner point is still ahead on the path.
 	 * <p>
-	 * Release 1, the bend is in the path and the heading has turned the corner angle and lines up with the road ahead.
-	 * Release 2, the window lacks the bend and the heading has turned the corner angle. Release 3, the window lacks the
-	 * bend, the heading has not turned the corner angle, and the corner point is behind the car or off its path. After a
+	 * Release 1 (branch B), the bend is in the path and the heading has turned the corner angle less TURN_SLACK (T-1171) and
+	 * lines up with the road ahead; the shared turned flag keeps the full angle. Release 2, the window lacks the bend and
+	 * the heading has turned the corner angle. Release 3, the window lacks the bend, the heading has not turned the corner
+	 * angle, and the corner point is behind the car or off its path. After a
 	 * turned release (1 or 2) the approach heading is set to the current heading and the next bend is measured from it in
 	 * the same tick, so it may latch again at once. After an unturned drop (3) the approach heading is also set to the
 	 * current heading, but the next bend is measured one tick later: that tick has no cap.
+	 * <p>
+	 * A one-point steer path is one leg, the car-to-point leg (T-1172): only an empty path counts as short.
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
@@ -329,7 +332,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 				}
 			} else if (!(Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) >= physicsConfig.getNpcCornerAngle() - TURN_SLACK)
 					|| !legsStraight(at, currentYaw)) {
-				// released only once turned the full angle AND lined up with the road ahead
+				// released only once turned the corner angle less TURN_SLACK (T-1171) AND lined up with the road ahead
 				return configured;
 			} else {
 				unlatchCorner();
