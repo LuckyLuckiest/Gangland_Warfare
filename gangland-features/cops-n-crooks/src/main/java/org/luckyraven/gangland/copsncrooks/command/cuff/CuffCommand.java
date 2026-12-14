@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import lombok.CustomLog;
 import org.luckyraven.gangland.command.Command;
 import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
@@ -16,6 +17,7 @@ import org.luckyraven.keystone.bean.command.CommandHandler;
 import java.util.Map;
 
 @CommandHandler
+@CustomLog
 public final class CuffCommand extends Command {
 
 	private final DetainmentService detainmentService;
@@ -58,7 +60,7 @@ public final class CuffCommand extends Command {
 		getHelpInfo().displayHelp(sender, page, "Cuff");
 	}
 
-	/** The shipped cuff, as a method the tests can call; 0.23.2 adds the transit (TDD skeleton: not yet). */
+	/** Cuffs the player, then starts the arrest transit (escort or timer) as a cop cuff does (CJ-17). */
 	public void cuff(CommandSender sender, String playerStr) {
 		Player target = Bukkit.getPlayer(playerStr);
 
@@ -74,6 +76,10 @@ public final class CuffCommand extends Command {
 		}
 
 		detainmentService.handcuff(target);
+		transitService.schedule(target);
+
+		String transit = transportService.hasLeg(target.getUniqueId()) ? "transport" : "timer";
+		log.info("CUFF admin {} by={} transit={}", target.getName(), sender.getName(), transit);
 
 		sender.sendMessage(commandMessages.format(CommandMessages.Key.CUFF_HANDCUFFED,
 		                                          Map.of("target", target.getName())));

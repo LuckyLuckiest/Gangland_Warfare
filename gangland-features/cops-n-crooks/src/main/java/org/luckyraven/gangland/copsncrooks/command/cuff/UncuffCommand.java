@@ -10,6 +10,7 @@ import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.gangland.copsncrooks.command.CommandMessages;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseReason;
 import org.luckyraven.keystone.bean.command.CommandHandler;
 
 import java.util.Map;
@@ -85,7 +86,7 @@ public final class UncuffCommand extends Command {
 	}
 
 	private void releasePlayer(CommandSender sender, Player target) {
-		detainmentService.release(target);
+		releasePipeline.release(target, ReleaseReason.ADMIN);
 
 		sender.sendMessage(commandMessages.format(CommandMessages.Key.CUFF_RELEASED,
                                                   Map.of("target", target.getName())));
