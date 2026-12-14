@@ -88,6 +88,15 @@ public class LootChestLoader extends FileLoader<LootChestConfig> {
 
 		Map<String, LootTier>                 tiers               = loadTiers(tiersReader, report);
 		Map<LootItemReference.Rarity, Double> globalRarityChances = loadGlobalRaritySettings(tiersReader);
+
+		if (tierPermissionRegistrar != null) {
+			for (LootTier tier : tiers.values()) {
+				if (tier.unlockRequirement() == LootTier.UnlockRequirement.PERMISSION) {
+					tierPermissionRegistrar.accept(LootChestService.tierNode(tier.id()));
+				}
+			}
+		}
+
 		Map<String, LootTable> lootTables = loadLootTables(lootChestsReader, globalRarityChances,
 		                                                   report);
 

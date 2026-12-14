@@ -607,12 +607,12 @@ public abstract class LootChestService {
 
 	/** The node, without the plugin prefix, a PERMISSION tier asks for: {@code lootchest.tier.<id>}. */
 	public static String tierNode(String tierId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return "lootchest.tier." + tierId;
 	}
 
 	/** The full node {@code <prefix>.lootchest.tier.<id>} a PERMISSION tier asks the player for. */
 	public static String tierPermission(String prefix, String tierId) {
-		throw new UnsupportedOperationException("TDD stub");
+		return prefix + "." + tierNode(tierId);
 	}
 
 	private OpenResult checkUnlockRequirement(Player player, LootTier tier, LootChestData chestData) {
@@ -637,7 +637,7 @@ public abstract class LootChestService {
 				yield hasRequiredItem(player, itemId) ? OpenResult.SUCCESS : OpenResult.REQUIRES_KEY;
 			}
 			case PERMISSION -> {
-				String permission = prefix + ".lootchest.tier." + tier.id();
+				String permission = tierPermission(prefix, tier.id());
 
 				yield player.hasPermission(permission) ? OpenResult.SUCCESS : OpenResult.NO_PERMISSION;
 			}
