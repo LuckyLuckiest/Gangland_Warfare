@@ -9,6 +9,8 @@ import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.gangland.copsncrooks.command.CommandMessages;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseReason;
 import org.luckyraven.keystone.bean.command.CommandHandler;
 
 import java.util.Map;
@@ -17,12 +19,15 @@ import java.util.Map;
 public final class UncuffCommand extends Command {
 
 	private final DetainmentService detainmentService;
+	private final ReleasePipeline   releasePipeline;
 	private final CommandMessages   commandMessages;
 
-	public UncuffCommand(JavaPlugin plugin, DetainmentService detainmentService, CommandMessages commandMessages) {
+	public UncuffCommand(JavaPlugin plugin, DetainmentService detainmentService, ReleasePipeline releasePipeline,
+	                     CommandMessages commandMessages) {
 		super(plugin, "uncuff", false);
 
 		this.detainmentService = detainmentService;
+		this.releasePipeline   = releasePipeline;
 		this.commandMessages   = commandMessages;
 
 		var list = getCommands().entrySet()
@@ -55,29 +60,33 @@ public final class UncuffCommand extends Command {
 		getHelpInfo().displayHelp(sender, page, "Uncuff");
 	}
 
+	/** The shipped uncuff, as a method the tests can call; 0.23.2 routes it through the release pipeline. */
+	public void uncuff(CommandSender sender, String playerStr) {
+		Player target = Bukkit.getPlayer(playerStr);
+
+		if (target == null) {
+			sender.sendMessage(commandMessages.format(CommandMessages.Key.PLAYER_NOT_FOUND,
+			                                          Map.of("player", playerStr)));
+			return;
+		}
+
+		if (!detainmentService.isHandcuffed(target)) {
+			sender.sendMessage(commandMessages.format(CommandMessages.Key.CUFF_NOT_CUFFED, Map.of()));
+			return;
+		}
+
+		releasePlayer(sender, target);
+	}
+
 	private Argument getPlayerArg() {
 		return new OptionalArgument(getPlugin(), getArgumentTree(), (argument, sender, args) -> {
-			String playerStr = args[1];
-			Player target    = Bukkit.getPlayer(playerStr);
-
-			if (target == null) {
-				sender.sendMessage(commandMessages.format(CommandMessages.Key.PLAYER_NOT_FOUND,
-                                                          Map.of("player", playerStr)));
-				return;
-			}
-
-			if (!detainmentService.isHandcuffed(target)) {
-				sender.sendMessage(commandMessages.format(CommandMessages.Key.CUFF_NOT_CUFFED, Map.of()));
-				return;
-			}
-
-			releasePlayer(sender, target);
+			uncuff(sender, args[1]);
 		}, sender -> Bukkit.getOnlinePlayers()
 				.stream().filter(detainmentService::isHandcuffed).map(Player::getName).toList());
 	}
 
 	private void releasePlayer(CommandSender sender, Player target) {
-		detainmentService.release(target);
+		releasePipeline.release(target, ReleaseReason.ADMIN);
 
 		sender.sendMessage(commandMessages.format(CommandMessages.Key.CUFF_RELEASED,
                                                   Map.of("target", target.getName())));
