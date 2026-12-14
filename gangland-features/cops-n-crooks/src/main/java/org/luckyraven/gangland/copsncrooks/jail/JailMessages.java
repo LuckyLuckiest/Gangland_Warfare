@@ -51,7 +51,24 @@ public class JailMessages implements FileInitializer {
 		COMMISSARY_NO_ECONOMY("Commissary_No_Economy", "&cThe commissary is closed.", Style.ERROR),
 		JAILBREAK_PROGRESS("Jailbreak_Progress", "&6Working the loose wall... &f%seconds%s", Style.NONE),
 		JAILBREAK_DONE("Jailbreak_Done", "&aYou are out. Run.", Style.COMMAND),
-		JAILBREAK_CANCELLED("Jailbreak_Cancelled", "&cYou lost your grip on the wall.", Style.NONE);
+		JAILBREAK_CANCELLED("Jailbreak_Cancelled", "&cYou lost your grip on the wall.", Style.NONE),
+		CUFFED_COUNTDOWN("Cuffed_Countdown",
+		                 "&cCuffed &8| &7jail in &f%seconds%s &8| &7tap sneak to break free, right-click the officer to bribe, or wait for your crew",
+		                 Style.NONE),
+		CUFFED_ESCORTED("Cuffed_Escorted",
+		                "&cCuffed &8| &7being taken in &8| &7tap sneak to break free, right-click the officer to bribe, or wait for your crew",
+		                Style.NONE),
+		PAPERWORK_HINT("Paperwork_Hint",
+		               "&7Right-click your &fPaperwork&7: bail &f%money_symbol%%bail%&7, bribe &f%money_symbol%%bribe%&7, or the commissary.",
+		               Style.NONE),
+		PAPERWORK_HINT_NO_COMMISSARY("Paperwork_Hint_No_Commissary",
+		                             "&7Right-click your &fPaperwork&7: bail &f%money_symbol%%bail%&7 or bribe &f%money_symbol%%bribe%&7.",
+		                             Style.NONE),
+		SERVE_RUNNING("Serve_Running", "&7Your sentence is already running: &f%time%&7 left.", Style.NONE),
+		SERVE_OFFLINE("Serve_Offline", "&7The clock keeps running while you are offline.", Style.NONE),
+		SERVE_QUARRY("Serve_Quarry", "&7Mine in the quarry to cut it.", Style.NONE),
+		SERVE_CONFIRM("Serve_Confirm", "&7Your sentence runs: &f%time%&7 left. It keeps running while you are offline.",
+		              Style.NONE);
 
 		public final String path;
 		public final String fallback;

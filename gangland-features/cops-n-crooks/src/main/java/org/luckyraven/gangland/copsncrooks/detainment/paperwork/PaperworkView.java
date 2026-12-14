@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsCon
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageContract;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
+import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.file.configuration.Settings;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Three-row menu opened when a jailed player right-clicks their Jail Paperwork item. Bail / Bribe / Sentence release
@@ -75,8 +77,47 @@ public final class PaperworkView {
 	}
 
 	/** The menu shows a Commissary button: a commissary is installed and switched on. @since 0.22.0 */
-	boolean hasCommissaryButton() {
+	public boolean hasCommissaryButton() {
 		return commissary != null && commissary.enabled();
+	}
+
+	/** 0.23.2 way out: the Serve Sentence lines and the quarry lookup; null until the bean wiring sets them. */
+	private JailMessages jailMessages;
+
+	private Predicate<UUID> hasQuarry = id -> false;
+
+	/** @since 0.23.2 */
+	public void setJailMessages(JailMessages jailMessages) {
+		this.jailMessages = jailMessages;
+	}
+
+	/** @since 0.23.2 */
+	public void setHasQuarry(Predicate<UUID> hasQuarry) {
+		this.hasQuarry = hasQuarry;
+	}
+
+	/** @since 0.23.2 */
+	public List<String> sentenceLore(UUID playerId, long remainingSec) {
+		if (jailMessages == null) {
+			return messages.paperworkSentenceLore(remainingSec);
+		}
+		List<String> lines = new ArrayList<>();
+		lines.add(jailMessages.format(JailMessages.Key.SERVE_RUNNING,
+				Map.of("time", WantedMessages.duration((int) remainingSec))));
+		lines.add(jailMessages.format(JailMessages.Key.SERVE_OFFLINE, Map.of()));
+		if (hasQuarry.test(playerId)) {
+			lines.add(jailMessages.format(JailMessages.Key.SERVE_QUARRY, Map.of()));
+		}
+		return lines;
+	}
+
+	/** Closes the menu and tells the player the time left in chat. @since 0.23.2 */
+	void confirmServe(Player player) {
+		player.closeInventory();
+		if (jailMessages != null) {
+			player.sendMessage(jailMessages.format(JailMessages.Key.SERVE_CONFIRM,
+					Map.of("time", WantedMessages.duration((int) sentenceService.getRemainingSeconds(player)))));
+		}
 	}
 
 	/** @since 0.20.0 */
@@ -84,7 +125,7 @@ public final class PaperworkView {
 		this.bagLine = bagLine;
 	}
 
-	private static String formatMoney(double amount) {
+	public static String formatMoney(double amount) {
 		return String.format("%,.2f", amount);
 	}
 
@@ -142,8 +183,8 @@ public final class PaperworkView {
 		ItemBuilder sentenceButton = new ItemBuilder(
 				sentenceIcon != null ? sentenceIcon : new ItemStack(Material.CLOCK));
 		sentenceButton.setDisplayName(messages.paperworkSentenceLabel())
-		              .setLore(messages.paperworkSentenceLore(remainingSec));
-		builder.slot(SLOT_SENTENCE, ItemComponent.of(sentenceButton).onAnyClick(ctx -> ctx.player().closeInventory()));
+		              .setLore(sentenceLore(player.getUniqueId(), remainingSec));
+		builder.slot(SLOT_SENTENCE, ItemComponent.of(sentenceButton).onAnyClick(ctx -> confirmServe(ctx.player())));
 
 		// Info
 		ItemStack   infoIcon = XMaterial.PAPER.parseItem();

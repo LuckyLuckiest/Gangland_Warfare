@@ -43,3 +43,19 @@ Jail:
    Jailbreak_Done: "&aYou are out. Run."
    # The jailbreak attempt was abandoned
    Jailbreak_Cancelled: "&cYou lost your grip on the wall."
+   # Action bar every second while cuffed and the transit timer runs. %seconds%.
+   Cuffed_Countdown: "&cCuffed &8| &7jail in &f%seconds%s &8| &7tap sneak to break free, right-click the officer to bribe, or wait for your crew"
+   # Action bar while an escort walks you to the station (no timer).
+   Cuffed_Escorted: "&cCuffed &8| &7being taken in &8| &7tap sneak to break free, right-click the officer to bribe, or wait for your crew"
+   # Chat at intake (or at respawn after a death while cuffed); the Paperwork is put in your hand. %bail%, %bribe% = the prices the Paperwork menu shows.
+   Paperwork_Hint: "&7Right-click your &fPaperwork&7: bail &f%money_symbol%%bail%&7, bribe &f%money_symbol%%bribe%&7, or the commissary."
+   # Chat at intake when the commissary is off. %bail%, %bribe%.
+   Paperwork_Hint_No_Commissary: "&7Right-click your &fPaperwork&7: bail &f%money_symbol%%bail%&7 or bribe &f%money_symbol%%bribe%&7."
+   # Serve Sentence button lore. %time%.
+   Serve_Running: "&7Your sentence is already running: &f%time%&7 left."
+   # Serve Sentence button lore.
+   Serve_Offline: "&7The clock keeps running while you are offline."
+   # Serve Sentence lore, only when your jail has a quarry.
+   Serve_Quarry: "&7Mine in the quarry to cut it."
+   # Chat when the Serve Sentence button is clicked. %time%.
+   Serve_Confirm: "&7Your sentence runs: &f%time%&7 left. It keeps running while you are offline."

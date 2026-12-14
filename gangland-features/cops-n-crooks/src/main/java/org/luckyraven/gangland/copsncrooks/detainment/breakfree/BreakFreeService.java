@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.DoubleSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -48,6 +49,9 @@ public class BreakFreeService implements BeanLifecycle {
 	Predicate<Player> pickFinder   = Lockpicks::has;
 	Predicate<Player> pickConsumer = Lockpicks::consumeOne;
 
+	/** Milliseconds source of every tap and window read (a test sets a fixed one). */
+	LongSupplier clock = System::currentTimeMillis;
+
 	private final Map<UUID, Counter> counters = new ConcurrentHashMap<>();
 
 	private BukkitTask promptTask;
@@ -73,7 +77,7 @@ public class BreakFreeService implements BeanLifecycle {
 
 		int  required      = Math.max(1, costs.getBreakFreeTapsRequired());
 		long resetWindowMs = Math.max(1, costs.getBreakFreeResetWindowTicks()) * 50L;
-		long now           = System.currentTimeMillis();
+		long now           = clock.getAsLong();
 
 		Counter counter = counters.computeIfAbsent(player.getUniqueId(), id -> new Counter());
 		if (now - counter.lastTapMs > resetWindowMs) {
@@ -104,6 +108,17 @@ public class BreakFreeService implements BeanLifecycle {
 		                      messages.breakFreeProgressActionBar(Math.min(counter.taps, required), required), 40L);
 	}
 
+	/** True while the player's taps are still inside the reset window (a live break-free attempt). */
+	public boolean isAttempting(UUID playerId) {
+		if (playerId == null) return false;
+
+		Counter counter = counters.get(playerId);
+		if (counter == null) return false;
+
+		long resetWindowMs = Math.max(1, costs.getBreakFreeResetWindowTicks()) * 50L;
+		return clock.getAsLong() - counter.lastTapMs <= resetWindowMs;
+	}
+
 	public void reset(UUID playerId) {
 		if (playerId == null) return;
 		counters.remove(playerId);
@@ -125,24 +140,23 @@ public class BreakFreeService implements BeanLifecycle {
 	}
 
 	/**
-	 * Pushes the break-free prompt to every HANDCUFFED player. Lets the player see "tap Sneak" even before they start
-	 * tapping, so they know the minigame exists. The counter value is whatever is current (0 until they tap, then the
-	 * live count until it resets).
+	 * Re-sends the break-free progress every second to each HANDCUFFED player with a live attempt (taps inside the reset
+	 * window). Idle players get nothing: the cuffed countdown owns their action bar, so the prompt does not overwrite it
+	 * (P-CR04-1).
 	 */
 	private void promptAllHandcuffed() {
 		int  required      = Math.max(1, costs.getBreakFreeTapsRequired());
 		long resetWindowMs = Math.max(1, costs.getBreakFreeResetWindowTicks()) * 50L;
-		long now           = System.currentTimeMillis();
+		long now           = clock.getAsLong();
 
 		for (Player player : Bukkit.getOnlinePlayers()) {
 			if (!detainmentService.isHandcuffed(player)) continue;
 
 			Counter counter = counters.get(player.getUniqueId());
-			int     current = 0;
-			if (counter != null && now - counter.lastTapMs <= resetWindowMs) current = counter.taps;
+			if (counter == null || now - counter.lastTapMs > resetWindowMs) continue;
 
 			ActionBarManager.send(plugin, player,
-			                      messages.breakFreeProgressActionBar(current, required), 25L);
+			                      messages.breakFreeProgressActionBar(counter.taps, required), 25L);
 		}
 	}
 
