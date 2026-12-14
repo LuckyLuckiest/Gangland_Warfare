@@ -387,7 +387,10 @@ class PluginYmlPermissionsTest {
 			"gangland.sign.break",
 			"gangland.admin.gang.spy",
 			"gangland.admin.gang.force_rank",
-			"gangland.gang.fight.bypass_commands");
+			"gangland.gang.fight.bypass_commands",
+			"gangland.bank.bypass_cap",
+			"gangland.gang.balance.others",
+			"gangland.gang.ranking.wealth");
 
 	/** The two op bypasses of 0.23.2 (O-04 P3): declared and false, so an op is not silently exempt. */
 	static final List<String> OP_BYPASSES = List.of("gangland.cop.trespass.bypass",
