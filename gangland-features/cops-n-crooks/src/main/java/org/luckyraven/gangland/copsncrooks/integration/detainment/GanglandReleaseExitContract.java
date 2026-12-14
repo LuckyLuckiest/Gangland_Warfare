@@ -34,6 +34,11 @@ public final class GanglandReleaseExitContract implements ReleaseExitContract {
 		Location perJail = jailExitRegistry.getExit(jailId);
 		if (perJail != null) return perJail;
 
+		return resolveFallbackExit();
+	}
+
+	@Override
+	public Location resolveFallbackExit() {
 		Location global = jailExitRegistry.getGlobalExit();
 		if (global != null) return global;
 
@@ -54,10 +59,5 @@ public final class GanglandReleaseExitContract implements ReleaseExitContract {
 
 		// Last resort: release on the spot — no teleport.
 		return null;
-	}
-
-	@Override
-	public Location resolveFallbackExit() {
-		return null; // TDD stub (0.23.2 cnc232-arrest)
 	}
 }
