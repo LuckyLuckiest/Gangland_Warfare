@@ -605,6 +605,16 @@ public abstract class LootChestService {
 		return OpenResult.SUCCESS;
 	}
 
+	/** The node, without the plugin prefix, a PERMISSION tier asks for: {@code lootchest.tier.<id>}. */
+	public static String tierNode(String tierId) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	/** The full node {@code <prefix>.lootchest.tier.<id>} a PERMISSION tier asks the player for. */
+	public static String tierPermission(String prefix, String tierId) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	private OpenResult checkUnlockRequirement(Player player, LootTier tier, LootChestData chestData) {
 		// Consumable tiers stay unlocked for the rest of the cycle once any player burns the item.
 		// The flag is cleared in LootChestData#respawn, so each new cycle re-locks.
