@@ -2,6 +2,7 @@ package org.luckyraven.gangland.turf.capture;
 
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.gang.Gang;
 import org.luckyraven.gangland.gang.GangAlliance;
@@ -187,6 +188,13 @@ public final class CaptureService {
 			// Dead players leave a body at the death location until they click respawn - that body shouldn't count as a
 			// live defender or attacker, and dying restarts the presence count.
 			if (player.isDead()) {
+				entries.remove(uuid);
+				continue;
+			}
+			// T-1218: only SURVIVAL and ADVENTURE count. A creative or spectator player is skipped like a dead one, so the
+			// presence clock restarts when he switches back. A null mode (unknown) still counts.
+			GameMode mode = player.getGameMode();
+			if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) {
 				entries.remove(uuid);
 				continue;
 			}
