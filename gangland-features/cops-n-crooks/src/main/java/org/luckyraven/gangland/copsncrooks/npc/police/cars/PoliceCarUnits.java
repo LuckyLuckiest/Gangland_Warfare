@@ -114,6 +114,8 @@ public class PoliceCarUnits {
 		Location       basePos;
 		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
 		boolean        waiting;
+		/** The spot of the WAITING car that cut this unit's path, else null. */
+		Location       blocker;
 
 		Unit(UUID targetId, String targetName, CopNpc cop, CopGroup group, int copId, int bodyId, Entity car, long cursor, long baseAt,
 		     Location basePos) {
@@ -238,8 +240,9 @@ public class PoliceCarUnits {
 	/** The path cut short of the nearest DRIVEN car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (its cop died) of any chase; the whole path when none. */
 	private List<Location> behindOtherCars(Unit u, List<Location> path) {
 		int cut = path.size();
+		u.blocker = null;
 		for (Unit o : unitsOf(u.targetId)) {
-			if (o == u || o.waiting || !o.car.isValid() || o.cursor < u.cursor) {
+			if (o == u || !o.car.isValid() || (!o.waiting && o.cursor < u.cursor)) {
 				continue;
 			}
 			Location oAt = o.car.getLocation();
@@ -247,13 +250,16 @@ public class PoliceCarUnits {
 				continue;
 			}
 			// Equal cursors: only the car strictly nearer the head of the path being steered is "ahead" (T-1127, m1).
-			if (o.cursor == u.cursor && (path.isEmpty() || gap(oAt, path.get(0)) >= gap(u.car.getLocation(), path.get(0)))) {
+			if (!o.waiting && o.cursor == u.cursor && (path.isEmpty() || gap(oAt, path.get(0)) >= gap(u.car.getLocation(), path.get(0)))) {
 				continue;
 			}
 			for (int i = 0; i < cut; i++) {
 				Location point = path.get(i);
 				if (oAt.getWorld().equals(point.getWorld()) && gap(point, oAt) < FOLLOW_GAP) {
 					cut = i;
+					if (o.waiting) {
+						u.blocker = oAt;
+					}
 					break;
 				}
 			}
