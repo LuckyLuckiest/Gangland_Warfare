@@ -83,6 +83,16 @@ public class JailVolumes {
 		return region;
 	}
 
+	/**
+	 * Removes every volume of {@code jailId}: the cells, quarry and yard and the {@code -restricted} companion of the
+	 * cells.
+	 *
+	 * @return how many regions were removed
+	 */
+	public int removeAll(int jailId) {
+		return 0; // chunk R-3 implements this
+	}
+
 	private AdminRegion find(int jailId, Part part) {
 		String name = part.regionName(jailId);
 		for (AdminRegion region : regions.withTag(part.tag())) if (region.getName().equals(name)) return region;

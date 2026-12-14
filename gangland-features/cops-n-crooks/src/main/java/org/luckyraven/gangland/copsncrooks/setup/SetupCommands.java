@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.jail.Jail;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.DispatchSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
@@ -35,6 +36,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -63,10 +65,14 @@ public final class SetupCommands {
 	private final SetupOutline                outline;
 	/** {@code copLoader::getLoadedProvider}: read per call, never held (CopLoader replaces it on every load). */
 	private final Supplier<CopConfigProvider> provider;
+	private final JailService                 jailService;
+	/** {@code detainmentSettings::getJailMaxCapacity}: read per call. */
+	private final IntSupplier                 jailCapacity;
 
 	public SetupCommands(StationRegistry stations, AdminRegionRegistry regions, SetupPointRegistry points,
 	                     CopSpawnManager spawns, JailRegistry jails, SetupSelections selections,
-	                     SetupMessages messages, SetupOutline outline, Supplier<CopConfigProvider> provider) {
+	                     SetupMessages messages, SetupOutline outline, Supplier<CopConfigProvider> provider,
+	                     JailService jailService, IntSupplier jailCapacity) {
 		this.stations   = stations;
 		this.regions    = regions;
 		this.points     = points;
@@ -76,6 +82,8 @@ public final class SetupCommands {
 		this.messages   = messages;
 		this.outline    = outline;
 		this.provider   = provider;
+		this.jailService  = jailService;
+		this.jailCapacity = jailCapacity;
 	}
 
 	// ---- gates and suggestions (used by the argument tree) ----
@@ -192,6 +200,14 @@ public final class SetupCommands {
 			case PICKUP -> savePoint(admin, SetupPoint.PICKUP, label, pos1);
 			default -> saveRegion(admin, label, selection, mode, trigger);
 		}
+	}
+
+	/**
+	 * A jail at the admin's feet, a station called {@code name} at the same spot and the link between them, in one
+	 * step; every refusal changes nothing.
+	 */
+	public void quickstart(Player admin, String name) {
+		throw new UnsupportedOperationException("TDD stub");
 	}
 
 	private void saveStation(Player admin, String label, Location anchor) {

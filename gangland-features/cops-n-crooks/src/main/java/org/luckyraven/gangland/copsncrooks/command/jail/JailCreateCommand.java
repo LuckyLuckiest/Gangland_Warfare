@@ -16,7 +16,12 @@ import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.keystone.util.TriConsumer;
 import org.luckyraven.keystone.datastructure.Tree;
 
-class JailCreateCommand extends SubArgument {
+public class JailCreateCommand extends SubArgument {
+
+	/** True when a jail of the same world lies within {@code blocks} blocks of {@code at}. */
+	public static boolean jailNearby(JailRegistry jails, Location at, int blocks) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
 
 	private final JailService        jailService;
 	private final JailRegistry       jailRegistry;

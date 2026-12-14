@@ -3,7 +3,9 @@ package org.luckyraven.gangland.copsncrooks.config;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.command.CommandMessages;
+import org.luckyraven.gangland.copsncrooks.integration.detainment.DetainmentSettings;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.place.AdminRegion;
@@ -79,8 +81,9 @@ public class RegistryModuleConfig {
 	public SetupCommands setupCommands(StationRegistry stations, AdminRegionRegistry regions,
 	                                   SetupPointRegistry points, CopSpawnManager spawns, JailRegistry jails,
 	                                   SetupSelections selections, SetupMessages messages, SetupOutline outline,
-	                                   CopLoader copLoader) {
+	                                   CopLoader copLoader, JailService jailService,
+	                                   DetainmentSettings detainmentSettings) {
 		return new SetupCommands(stations, regions, points, spawns, jails, selections, messages, outline,
-		                         copLoader::getLoadedProvider);
+		                         copLoader::getLoadedProvider, jailService, detainmentSettings::getJailMaxCapacity);
 	}
 }

@@ -7,7 +7,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.command.argument.SubArgument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
+import org.luckyraven.gangland.copsncrooks.jail.JailExitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
+import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.keystone.util.TriConsumer;
 import org.luckyraven.keystone.datastructure.Tree;
@@ -19,10 +22,15 @@ class JailRemoveCommand extends SubArgument {
 	private final JailService    jailService;
 	private final JailRegistry   jailRegistry;
 	private final CommandMessages commandMessages;
+	private final JailVolumes     jailVolumes;
+	private final JailExitService jailExitService;
+	private final StationRegistry stations;
 
 	protected JailRemoveCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent,
 	                            JailService jailService,
-	                            JailRegistry jailRegistry, CommandMessages commandMessages) {
+	                            JailRegistry jailRegistry, CommandMessages commandMessages,
+	                            JailVolumes jailVolumes, JailExitService jailExitService,
+	                            StationRegistry stations) {
 		super(plugin, "remove", tree, parent);
 
 		this.plugin     = plugin;
@@ -30,6 +38,9 @@ class JailRemoveCommand extends SubArgument {
 		this.jailService  = jailService;
 		this.jailRegistry = jailRegistry;
 		this.commandMessages = commandMessages;
+		this.jailVolumes     = jailVolumes;
+		this.jailExitService = jailExitService;
+		this.stations        = stations;
 
 		idArgument();
 	}

@@ -65,6 +65,10 @@ Jail:
    # %id%: la cárcel que ha recibido la salida
    Exit_Set: "&aUbicación de salida establecida para la cárcel &e%id%&a."
    Exit_Set_Global: "&aSalida global de la cárcel establecida en tu ubicación actual."
+   # %count%: cuántos generadores de policía se colocaron, %station%: la comisaría que los recibió
+   Exit_Spawners: "&aSe colocaron %count% generadores de policía junto a la salida para la comisaría &f%station%&a."
+   # %volumes%: regiones eliminadas, %links%: comisarías desvinculadas
+   Removed_Cleanup: "&7También se eliminó: %volumes% volumen(es), la salida, %links% vínculo(s) de comisaría."
    # %id%: la cárcel a la que se ha teletransportado
    Teleported: "Teletransportado a la cárcel &e(&b%id%&e)&7."
    # %target%: el jugador que ha sido enviado a la cárcel

@@ -11,6 +11,9 @@ import org.luckyraven.gangland.copsncrooks.command.CommandMessages;
 import org.luckyraven.gangland.copsncrooks.jail.Jail;
 import org.luckyraven.gangland.copsncrooks.jail.JailExitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
+import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.keystone.util.TriConsumer;
 import org.luckyraven.keystone.datastructure.Tree;
 
@@ -34,9 +37,14 @@ class JailSetExitCommand extends SubArgument {
 	private final JailRegistry    jailRegistry;
 	private final JailExitService jailExitService;
 	private final CommandMessages commandMessages;
+	private final StationRegistry stations;
+	private final CopSpawnManager copSpawnManager;
+	private final JailVolumes     jailVolumes;
 
 	protected JailSetExitCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent, JailRegistry jailRegistry,
-	                             JailExitService jailExitService, CommandMessages commandMessages) {
+	                             JailExitService jailExitService, CommandMessages commandMessages,
+	                             StationRegistry stations, CopSpawnManager copSpawnManager,
+	                             JailVolumes jailVolumes) {
 		super(plugin, "setexit", tree, parent);
 
 		this.plugin          = plugin;
@@ -44,6 +52,9 @@ class JailSetExitCommand extends SubArgument {
 		this.jailRegistry    = jailRegistry;
 		this.jailExitService = jailExitService;
 		this.commandMessages = commandMessages;
+		this.stations        = stations;
+		this.copSpawnManager = copSpawnManager;
+		this.jailVolumes     = jailVolumes;
 
 		specificJail();
 	}
