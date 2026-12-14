@@ -20,7 +20,19 @@ public class JailCreateCommand extends SubArgument {
 
 	/** True when a jail of the same world lies within {@code blocks} blocks of {@code at}. */
 	public static boolean jailNearby(JailRegistry jails, Location at, int blocks) {
-		throw new UnsupportedOperationException("TDD stub");
+		return jails.getCells()
+				.stream().anyMatch(jail -> {
+					Location jailLoc = jail.getLocation();
+					if (jailLoc == null) {
+						return false;
+					}
+					World jailLocWorld  = jailLoc.getWorld();
+					World locationWorld = at.getWorld();
+					if (jailLocWorld == null || !jailLocWorld.equals(locationWorld)) {
+						return false;
+					}
+					return jailLoc.distanceSquared(at) < Math.pow(blocks, 2);
+				});
 	}
 
 	private final JailService        jailService;
@@ -52,16 +64,7 @@ public class JailCreateCommand extends SubArgument {
 			Location location = player.getLocation();
 			int      blocks   = 5;
 
-			boolean checkForJail = jailRegistry.getCells()
-					.stream().anyMatch(jail -> {
-						Location jailLoc = jail.getLocation();
-						if (jailLoc == null) return false;
-
-						World jailLocWorld  = jailLoc.getWorld();
-						World locationWorld = location.getWorld();
-						if (jailLocWorld == null || !jailLocWorld.equals(locationWorld)) return false;
-						return jailLoc.distanceSquared(location) < Math.pow(blocks, 2);
-					});
+			boolean checkForJail = jailNearby(jailRegistry, location, blocks);
 
 			if (checkForJail) {
 				sender.sendMessage(commandMessages.format(CommandMessages.Key.JAIL_EXISTS_NEARBY,
