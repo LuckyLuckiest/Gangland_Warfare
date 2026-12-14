@@ -39,7 +39,6 @@ import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.luckyraven.keystone.testkit.PluginMocks;
 import org.luckyraven.keystone.util.ActionBarManager;
-import org.luckyraven.keystone.util.ChatUtil;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -82,7 +81,6 @@ class WayOutWiringTest {
 
 	private BukkitStatics                  bukkit;
 	private MockedStatic<ActionBarManager> actionBar;
-	private MockedStatic<ChatUtil>         chat;
 	private CopsNCrooksModuleConfig        config;
 	private DetainmentRegistry             registry;
 	private DetainmentService              detainment;
@@ -102,7 +100,6 @@ class WayOutWiringTest {
 	void setUp() throws IOException {
 		bukkit    = BukkitStatics.install();
 		actionBar = mockStatic(ActionBarManager.class);
-		chat      = mockStatic(ChatUtil.class);
 		config    = new CopsNCrooksModuleConfig(mock(JavaPlugin.class), new DependencyContainer());
 		registry  = new DetainmentRegistry(new FakeRepository<>(), new JailRegistry());
 		detainment = mock(DetainmentService.class);
@@ -126,7 +123,6 @@ class WayOutWiringTest {
 
 	@AfterEach
 	void tearDown() {
-		chat.close();
 		actionBar.close();
 		bukkit.close();
 	}
