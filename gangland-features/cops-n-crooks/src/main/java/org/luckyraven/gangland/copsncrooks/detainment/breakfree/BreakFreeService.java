@@ -110,7 +110,13 @@ public class BreakFreeService implements BeanLifecycle {
 
 	/** True while the player's taps are still inside the reset window (a live break-free attempt). */
 	public boolean isAttempting(UUID playerId) {
-		throw new UnsupportedOperationException("TDD stub");
+		if (playerId == null) return false;
+
+		Counter counter = counters.get(playerId);
+		if (counter == null) return false;
+
+		long resetWindowMs = Math.max(1, costs.getBreakFreeResetWindowTicks()) * 50L;
+		return clock.getAsLong() - counter.lastTapMs <= resetWindowMs;
 	}
 
 	public void reset(UUID playerId) {
@@ -134,9 +140,9 @@ public class BreakFreeService implements BeanLifecycle {
 	}
 
 	/**
-	 * Pushes the break-free prompt to every HANDCUFFED player. Lets the player see "tap Sneak" even before they start
-	 * tapping, so they know the minigame exists. The counter value is whatever is current (0 until they tap, then the
-	 * live count until it resets).
+	 * Re-sends the break-free progress every second to each HANDCUFFED player with a live attempt (taps inside the reset
+	 * window). Idle players get nothing: the cuffed countdown owns their action bar, so the prompt does not overwrite it
+	 * (P-CR04-1).
 	 */
 	private void promptAllHandcuffed() {
 		int  required      = Math.max(1, costs.getBreakFreeTapsRequired());
@@ -147,11 +153,10 @@ public class BreakFreeService implements BeanLifecycle {
 			if (!detainmentService.isHandcuffed(player)) continue;
 
 			Counter counter = counters.get(player.getUniqueId());
-			int     current = 0;
-			if (counter != null && now - counter.lastTapMs <= resetWindowMs) current = counter.taps;
+			if (counter == null || now - counter.lastTapMs > resetWindowMs) continue;
 
 			ActionBarManager.send(plugin, player,
-			                      messages.breakFreeProgressActionBar(current, required), 25L);
+			                      messages.breakFreeProgressActionBar(counter.taps, required), 25L);
 		}
 	}
 
