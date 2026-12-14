@@ -325,6 +325,7 @@ public final class CaptureService {
 
 		// P3.5: a gang whose turf cap fills mid-contest ends it at once; a disbanded challenger (cap 0) cancels as before.
 		if (gangs.findById(challengerId) != null && eligibility.overCap(challengerId)) {
+			log.debug("CAPTURE overcap turf={} gang={}", turf.getId(), challengerId);
 			cancel(turf, state, playersInside, TurfCaptureFailedEvent.Reason.OVER_CAP);
 			return;
 		}
