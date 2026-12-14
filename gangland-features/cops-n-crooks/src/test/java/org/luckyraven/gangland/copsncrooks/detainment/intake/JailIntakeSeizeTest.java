@@ -217,7 +217,12 @@ class JailIntakeSeizeTest {
 		GanglandSeizedInventoryService service  = service(repository);
 		inv.items[0] = new Stack(Material.BREAD, 3);
 
-		assertEquals(SeizedInventoryService.Result.HELD, service.snapshot(player));
+		try (RecordLogCapture capture = new RecordLogCapture(GanglandSeizedInventoryService.class)) {
+			assertEquals(SeizedInventoryService.Result.HELD, service.snapshot(player));
+
+			List<String> errors = capture.lines("Seized inventory of Runner is still held");
+			assertEquals(1, errors.size(), errors.toString());
+		}
 
 		assertSame(earlier, service.peek(ID));
 		assertEquals("earlier blob", service.peek(ID).getSerializedContents());

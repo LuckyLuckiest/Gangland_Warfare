@@ -160,8 +160,13 @@ class JailIntakeNoCellTest {
 		}).when(pipeline).releaseWithExit(any(), any());
 
 		wanted = mock(WantedClearContract.class);
-		when(wanted.getWantedLevel(ID)).thenReturn(2);
-		doAnswer(call -> events.add("clear:" + call.getArgument(1))).when(wanted).clearWanted(any(), any());
+		// stateful stars: clearing them zeroes the level, so a fine computed AFTER the clear would be $0 (B1)
+		int[] stars = {2};
+		when(wanted.getWantedLevel(ID)).thenAnswer(call -> stars[0]);
+		doAnswer(call -> {
+			stars[0] = 0;
+			return events.add("clear:" + call.getArgument(1));
+		}).when(wanted).clearWanted(any(), any());
 
 		costs = mock(DetainmentCostsContract.class);
 		when(costs.computeSentenceSeconds(any(int.class))).thenReturn(300);
