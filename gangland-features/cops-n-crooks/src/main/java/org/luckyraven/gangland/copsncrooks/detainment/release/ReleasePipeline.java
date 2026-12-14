@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.detainment.release;
 
 import lombok.CustomLog;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -15,14 +16,17 @@ import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFac
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 
+import java.util.Map;
+
 /**
  * Single release point funneling every exit from detainment through the same sequence:
  * <ol>
  *   <li>Cancel any pending transit timer.</li>
- *   <li>Restore the seized inventory (no-op if none was taken).</li>
- *   <li>Strip any leftover Jail Paperwork items.</li>
+ *   <li>Strip any leftover Jail Paperwork items (before the restore, so the merge never keeps them).</li>
+ *   <li>Restore the seized inventory (no-op if none was taken); a failed restore tells the player and logs an error.</li>
  *   <li>Call {@link DetainmentService#release(Player)} to clear visuals and set state to NORMAL.</li>
- *   <li>Teleport to the jail's exit location, falling back to the configured waypoint. An {@link ReleaseReason#ESCAPED}
+ *   <li>Teleport to the jail's exit location; a jail without an exit, or a {@link ReleaseReason#NO_CELL} release with no
+ *       jail, uses the configured fallback exit chain and finally the world spawn. An {@link ReleaseReason#ESCAPED}
  *       release skips this: the escapee is released where he stands.</li>
  * </ol>
  * All admin and gameplay release paths should go through this rather than calling {@code DetainmentService.release}
@@ -72,14 +76,21 @@ public class ReleasePipeline {
 
 		transitService.cancel(player);
 
+		// The paperwork goes first so the restore merge never sees it as an item gained in jail.
+		stripPaperwork(player);
+
 		DetainmentState priorState = detainmentService.getState(player);
 		// Items are only ever seized after transit commits, so a JAILED player is restored without asking; the has()
 		// check is defensive: if someone ever seized while HANDCUFFED, still return them.
-		if (priorState == DetainmentState.JAILED || seizedInventoryService.has(player.getUniqueId())) {
-			seizedInventoryService.restore(player);
+		boolean jailed = priorState == DetainmentState.JAILED;
+		if (jailed || seizedInventoryService.has(player.getUniqueId())) {
+			boolean restored = seizedInventoryService.restore(player);
+			// has() already said yes for a non-jailed player; a jailed one is asked only now that the restore failed.
+			if (!restored && (!jailed || seizedInventoryService.has(player.getUniqueId()))) {
+				player.sendMessage(messages.format(WantedMessages.Key.SEIZED_RESTORE_FAILED, Map.of()));
+				log.error("Seized inventory of {} could not be restored (kept for retry)", player.getName());
+			}
 		}
-
-		stripPaperwork(player);
 
 		detainmentService.release(player);
 
@@ -87,12 +98,10 @@ public class ReleasePipeline {
 		killCombo.resetCombo(player.getUniqueId());
 
 		// An escapee is released where he stands; only a normal release goes back to the jail exit.
-		if (reason != ReleaseReason.ESCAPED) {
-			teleportToExit(player, jailId);
-		}
+		String label = reason == ReleaseReason.ESCAPED ? "none" : teleportToExit(player, jailId, reason);
 
-		log.debug("Released {} via {}", player.getName(), reason);
-		return "none"; // TDD stub (0.23.2 cnc232-arrest)
+		log.debug("RELEASE {} reason={} exit={}", player.getName(), reason, label);
+		return label;
 	}
 
 	private void stripPaperwork(Player player) {
@@ -108,10 +117,33 @@ public class ReleasePipeline {
 		}
 	}
 
-	private void teleportToExit(Player player, Integer jailId) {
-		if (jailId == null) return;
-		Location exit = exitContract.resolveExit(jailId);
-		if (exit == null) return;
-		player.teleport(exit);
+	private String teleportToExit(Player player, Integer jailId, ReleaseReason reason) {
+		Location target;
+		String   label;
+		if (jailId != null) {
+			target = exitContract.resolveExit(jailId);
+			label  = "jail";
+			if (target == null) {
+				log.warn("Jail {} has no exit: {} was released at the world spawn; set one with /glw jail setexit {}", jailId,
+				         player.getName(), jailId);
+			}
+		} else if (reason == ReleaseReason.NO_CELL) {
+			if (player.isDead()) return "none";
+			target = exitContract.resolveFallbackExit();
+			label  = "fallback";
+		} else {
+			return "none";
+		}
+
+		if (target == null) {
+			World    world = player.getWorld();
+			Location spawn = world == null ? null : world.getSpawnLocation();
+			if (spawn == null) return "none";
+			target = spawn;
+			label  = "spawn";
+		}
+
+		player.teleport(target);
+		return label;
 	}
 }
