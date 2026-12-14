@@ -121,4 +121,18 @@ class PaperworkViewServeSentenceTest {
 		assertTrue(text.contains("1m 15s"), text);
 		assertTrue(text.contains("offline"), text);
 	}
+
+	/**
+	 * The menu has no render harness in this module (PAPER-1 opens it live), so the button wiring of {@code open()} is
+	 * pinned on the source: the Serve Sentence lore comes from {@code sentenceLore} and a click runs {@code confirmServe}.
+	 */
+	@Test
+	@DisplayName("open() builds the Serve Sentence lore with sentenceLore and runs confirmServe on a click")
+	void open_wiresTheServeButtonToTheHelpers() throws IOException {
+		String source = Files.readString(Path.of(
+				"src/main/java/org/luckyraven/gangland/copsncrooks/detainment/paperwork/PaperworkView.java"));
+
+		assertTrue(source.contains("sentenceLore(player.getUniqueId(), remainingSec)"), "the lore helper is used in open()");
+		assertTrue(source.contains("confirmServe(ctx.player())"), "the click runs the confirm helper");
+	}
 }

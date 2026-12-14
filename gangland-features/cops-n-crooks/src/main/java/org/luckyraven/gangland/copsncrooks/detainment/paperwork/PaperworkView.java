@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Three-row menu opened when a jailed player right-clicks their Jail Paperwork item. Bail / Bribe / Sentence release
@@ -80,20 +81,23 @@ public final class PaperworkView {
 		return commissary != null && commissary.enabled();
 	}
 
-	/** @since 0.20.0 */
+	/** 0.23.2 way out: the Serve Sentence lines and the quarry lookup; null until the bean wiring sets them. */
 	private JailMessages jailMessages;
 
-	private java.util.function.Predicate<UUID> hasQuarry = id -> false;
+	private Predicate<UUID> hasQuarry = id -> false;
 
+	/** @since 0.23.2 */
 	public void setJailMessages(JailMessages jailMessages) {
 		this.jailMessages = jailMessages;
 	}
 
-	public void setHasQuarry(java.util.function.Predicate<UUID> hasQuarry) {
+	/** @since 0.23.2 */
+	public void setHasQuarry(Predicate<UUID> hasQuarry) {
 		this.hasQuarry = hasQuarry;
 	}
 
-	List<String> sentenceLore(UUID playerId, long remainingSec) {
+	/** @since 0.23.2 */
+	public List<String> sentenceLore(UUID playerId, long remainingSec) {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 
@@ -101,6 +105,7 @@ public final class PaperworkView {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 
+	/** @since 0.20.0 */
 	public void setBagLine(Function<UUID, String> bagLine) {
 		this.bagLine = bagLine;
 	}

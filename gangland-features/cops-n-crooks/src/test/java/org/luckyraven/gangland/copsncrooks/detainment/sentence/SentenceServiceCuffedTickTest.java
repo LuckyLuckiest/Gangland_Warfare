@@ -243,6 +243,29 @@ class SentenceServiceCuffedTickTest {
 	}
 
 	@Test
+	@DisplayName("a service nobody wired a cuffed line into sends nothing to a cuffed player and never throws")
+	void unwired_cuffedTickIsSilent() {
+		SentenceService unwired = new SentenceService(mock(JavaPlugin.class), registry, detainment, pipeline, messages,
+		                                              mock(DetainmentSoundContract.class), now::get);
+		cuffed();
+
+		unwired.tick(player);
+
+		actionBar.verify(() -> ActionBarManager.send(any(), eq(player), any(), anyLong()), never());
+	}
+
+	@Test
+	@DisplayName("a wired line that answers null (the countdown yields) sends nothing")
+	void nullLine_sendsNothing() {
+		service.setCuffedLine(p -> null);
+		cuffed();
+
+		service.tick(player);
+
+		actionBar.verify(() -> ActionBarManager.send(any(), eq(player), any(), anyLong()), never());
+	}
+
+	@Test
 	@DisplayName("a sentence with time left sends no title and no release, only the sentence tick bar as before")
 	void jailedTick_unchanged() {
 		jailed(120);

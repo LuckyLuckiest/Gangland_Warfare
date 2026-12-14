@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.DoubleSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -48,6 +49,9 @@ public class BreakFreeService implements BeanLifecycle {
 	Predicate<Player> pickFinder   = Lockpicks::has;
 	Predicate<Player> pickConsumer = Lockpicks::consumeOne;
 
+	/** Milliseconds source of every tap and window read (a test sets a fixed one). */
+	LongSupplier clock = System::currentTimeMillis;
+
 	private final Map<UUID, Counter> counters = new ConcurrentHashMap<>();
 
 	private BukkitTask promptTask;
@@ -73,7 +77,7 @@ public class BreakFreeService implements BeanLifecycle {
 
 		int  required      = Math.max(1, costs.getBreakFreeTapsRequired());
 		long resetWindowMs = Math.max(1, costs.getBreakFreeResetWindowTicks()) * 50L;
-		long now           = System.currentTimeMillis();
+		long now           = clock.getAsLong();
 
 		Counter counter = counters.computeIfAbsent(player.getUniqueId(), id -> new Counter());
 		if (now - counter.lastTapMs > resetWindowMs) {
@@ -137,7 +141,7 @@ public class BreakFreeService implements BeanLifecycle {
 	private void promptAllHandcuffed() {
 		int  required      = Math.max(1, costs.getBreakFreeTapsRequired());
 		long resetWindowMs = Math.max(1, costs.getBreakFreeResetWindowTicks()) * 50L;
-		long now           = System.currentTimeMillis();
+		long now           = clock.getAsLong();
 
 		for (Player player : Bukkit.getOnlinePlayers()) {
 			if (!detainmentService.isHandcuffed(player)) continue;

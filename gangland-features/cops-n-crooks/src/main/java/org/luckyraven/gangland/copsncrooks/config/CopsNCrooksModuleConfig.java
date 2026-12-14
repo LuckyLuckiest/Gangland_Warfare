@@ -43,6 +43,7 @@ import org.luckyraven.gangland.copsncrooks.hunter.license.Contracts;
 import org.luckyraven.gangland.copsncrooks.integration.config.GanglandDetainmentMessages;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.*;
 import org.luckyraven.gangland.copsncrooks.jail.*;
+import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes;
 import org.luckyraven.gangland.copsncrooks.item.CopsItemVocabulary;
 import org.luckyraven.gangland.copsncrooks.item.CopsItems;
 import org.luckyraven.keystone.permission.PermissionManager;
@@ -312,7 +313,8 @@ public class CopsNCrooksModuleConfig {
 	@Bean
 	public SentenceService sentenceService(DetainmentRegistry detainmentRegistry, DetainmentService detainmentService,
 	                                       ReleasePipeline releasePipeline, DetainmentMessageContract messages,
-	                                       DetainmentSoundContract sounds) {
+	                                       DetainmentSoundContract sounds, TransitService transitService,
+	                                       BreakFreeService breakFreeService, JailMessages jailMessages) {
 		return new SentenceService(plugin, detainmentRegistry, detainmentService, releasePipeline, messages, sounds);
 	}
 
@@ -338,7 +340,8 @@ public class CopsNCrooksModuleConfig {
 	                                   DetainmentCostsContract costs, DetainmentEconomyContract economy,
 	                                   BailService bailService, BribeService bribeService,
 	                                   SentenceService sentenceService, MoneyIconProvider moneyIconProvider,
-	                                   DetainmentMessageContract messages, WantedMessages wantedMessages) {
+	                                   DetainmentMessageContract messages, WantedMessages wantedMessages,
+	                                   JailMessages jailMessages, JailVolumes jailVolumes) {
 		return new PaperworkView(plugin, inventoryService, detainmentRegistry, costs, economy, bailService,
 		                         bribeService, sentenceService, moneyIconProvider, messages, wantedMessages);
 	}

@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 public class DetainmentService {
 
@@ -52,13 +53,15 @@ public class DetainmentService {
 		this.blindInJail = blindInJail;
 	}
 
-	/** 0.22.0 jail: whether a jailed player may start digging this block (own-jail quarry); installed by JailModuleConfig. Default false. */
-	private java.util.function.Function<Player, String> cuffedLine;
+	/** 0.23.2 way out: the action-bar line of a HANDCUFFED player; the wired one counts down, the default is the bare restraint text. */
+	private Function<Player, String> cuffedLine;
 
-	public void setCuffedLine(java.util.function.Function<Player, String> cuffedLine) {
+	/** @since 0.23.2 */
+	public void setCuffedLine(Function<Player, String> cuffedLine) {
 		this.cuffedLine = cuffedLine;
 	}
 
+	/** 0.22.0 jail: whether a jailed player may start digging this block (own-jail quarry); installed by JailModuleConfig. Default false. */
 	private BiPredicate<Player, Block> quarryDig = (player, block) -> false;
 
 	/** @since 0.22.0 */

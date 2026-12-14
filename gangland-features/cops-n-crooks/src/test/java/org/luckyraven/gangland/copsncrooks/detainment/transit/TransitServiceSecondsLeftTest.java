@@ -47,10 +47,13 @@ class TransitServiceSecondsLeftTest {
 	private final TransportService        transport = mock(TransportService.class);
 	private final TransitService          service   = new TransitService(plugin, detention, registry, costs);
 
+	private static final long T0 = 5_000_000L;
+
 	private MockedStatic<Bukkit> bukkit;
 
 	@BeforeEach
 	void setUp() {
+		service.clock = () -> T0;
 		Map<UUID, DetainedPlayer> map = new HashMap<>();
 		map.put(playerId, detained);
 		when(player.getUniqueId()).thenReturn(playerId);
@@ -71,7 +74,7 @@ class TransitServiceSecondsLeftTest {
 	@DisplayName("a pending 20 s timer 5.2 s in reads 15 (ceil); after cancel it is empty")
 	void pendingTimer_secondsLeft() {
 		service.schedule(player);
-		detained.setTransitExpiresAt(System.currentTimeMillis() + 14_800L); // 5.2 s of the 20 s are gone
+		detained.setTransitExpiresAt(T0 + 14_800L); // 5.2 s of the 20 s are gone
 
 		assertEquals(OptionalLong.of(15), service.timerSecondsLeft(playerId));
 
@@ -84,8 +87,19 @@ class TransitServiceSecondsLeftTest {
 	@DisplayName("an expiry that is nearly due reads 1, never 0")
 	void nearlyDue_isAtLeastOne() {
 		service.schedule(player);
-		detained.setTransitExpiresAt(System.currentTimeMillis() + 30L);
+		detained.setTransitExpiresAt(T0 + 30L);
 
+		assertEquals(OptionalLong.of(1), service.timerSecondsLeft(playerId));
+	}
+
+	@Test
+	@DisplayName("whole seconds read as they are, and an expiry already past the clock still reads 1")
+	void wholeSeconds_andOverdue() {
+		service.schedule(player);
+		detained.setTransitExpiresAt(T0 + 15_000L);
+		assertEquals(OptionalLong.of(15), service.timerSecondsLeft(playerId));
+
+		detained.setTransitExpiresAt(T0 - 500L); // the task has not run yet but the expiry is behind us
 		assertEquals(OptionalLong.of(1), service.timerSecondsLeft(playerId));
 	}
 

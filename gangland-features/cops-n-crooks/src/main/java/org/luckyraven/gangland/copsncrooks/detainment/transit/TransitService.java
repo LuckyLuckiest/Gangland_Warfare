@@ -15,7 +15,9 @@ import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportService
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.OptionalLong;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 /**
  * Ticks the countdown between a successful cuff and the auto-teleport to jail. Exposes {@link #cancel} (bribe / admin
@@ -30,6 +32,9 @@ public class TransitService {
 	private final DetainmentRegistry      detainmentRegistry;
 	private final DetainmentCostsContract costs;
 	private final Map<UUID, BukkitTask>   pending = new ConcurrentHashMap<>();
+
+	/** Milliseconds source of the persisted expiry and of {@link #timerSecondsLeft} (a test sets a fixed one). */
+	LongSupplier clock = System::currentTimeMillis;
 
 	/**
 	 * Callback run on the main thread when a transit commits (timer expires or death forces commit). Set by the
@@ -60,7 +65,7 @@ public class TransitService {
 
 		UUID playerId    = player.getUniqueId();
 		long delayTicks  = Math.max(1, costs.getTransitDelayTicks());
-		long expiresAtMs = System.currentTimeMillis() + delayTicks * 50L;
+		long expiresAtMs = clock.getAsLong() + delayTicks * 50L;
 
 		persistExpiry(playerId, expiresAtMs);
 		if (transport != null && startedTransport(player)) return;
@@ -82,7 +87,7 @@ public class TransitService {
 	}
 
 	/** Seconds until the transit timer commits: present only while its pending task exists. */
-	public java.util.OptionalLong timerSecondsLeft(UUID playerId) {
+	public OptionalLong timerSecondsLeft(UUID playerId) {
 		throw new UnsupportedOperationException("TDD stub");
 	}
 

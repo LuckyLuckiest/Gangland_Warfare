@@ -224,6 +224,25 @@ class PaperworkHintListenerTest {
 	}
 
 	@Test
+	@DisplayName("a pending player whose hotbar no longer holds the Paperwork at the next tick gets no hint and no slot change")
+	void respawnNextTick_paperworkGone_noHint() {
+		when(player.isDead()).thenReturn(true);
+		paperworkInSlot(2);
+		listener.onArrested(new ArrestedEvent(player));
+		when(player.isDead()).thenReturn(false);
+		when(detainment.isJailed(player)).thenReturn(true);
+		for (int i = 0; i < 9; i++) when(inventory.getItem(i)).thenReturn(mock(ItemStack.class)); // death dropped it
+
+		listener.onRespawn(new PlayerRespawnEvent(player, mock(Location.class), false));
+		ArgumentCaptor<Runnable> next = ArgumentCaptor.forClass(Runnable.class);
+		verify(scheduler).runTask(any(Plugin.class), next.capture());
+		next.getValue().run();
+
+		verify(player, never()).sendMessage(anyString());
+		verify(inventory, never()).setHeldItemSlot(anyInt());
+	}
+
+	@Test
 	@DisplayName("quitting clears the pending mark: a later respawn schedules nothing")
 	void quit_clearsPending() {
 		when(player.isDead()).thenReturn(true);

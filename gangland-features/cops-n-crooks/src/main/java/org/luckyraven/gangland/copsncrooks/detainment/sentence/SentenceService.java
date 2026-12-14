@@ -19,7 +19,9 @@ import org.luckyraven.keystone.util.ActionBarManager;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 /**
  * Ticks jailed players' sentence countdowns. Runs a repeating BukkitTask that walks the detainment registry every
@@ -41,15 +43,18 @@ public class SentenceService implements BeanLifecycle {
 
 	private BukkitTask task;
 
-	private java.util.function.Function<Player, String> cuffedLine;
+	/** 0.23.2 way out: the line a cuffed player gets every second; null (unwired) sends nothing. */
+	private Function<Player, String> cuffedLine;
 
-	private java.util.function.Predicate<UUID> breakFreeAttempt = id -> false;
+	private Predicate<UUID> breakFreeAttempt = id -> false;
 
-	public void setCuffedLine(java.util.function.Function<Player, String> cuffedLine) {
+	/** @since 0.23.2 */
+	public void setCuffedLine(Function<Player, String> cuffedLine) {
 		this.cuffedLine = cuffedLine;
 	}
 
-	public void setBreakFreeAttempt(java.util.function.Predicate<UUID> breakFreeAttempt) {
+	/** @since 0.23.2 */
+	public void setBreakFreeAttempt(Predicate<UUID> breakFreeAttempt) {
 		this.breakFreeAttempt = breakFreeAttempt;
 	}
 

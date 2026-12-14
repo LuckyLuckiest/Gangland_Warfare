@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
@@ -81,6 +82,17 @@ class DetainmentServiceCuffedLineTest {
 		service.tickVisuals(player);
 
 		verifySent("CUFFED-LINE");
+	}
+
+	@Test
+	@DisplayName("a null line (he is mid break-free, the progress bar owns the slot) sends nothing at all")
+	void nullLine_sendsNothing() {
+		registry.setState(PLAYER_ID, DetainmentState.HANDCUFFED);
+		service.setCuffedLine(p -> null);
+
+		service.tickVisuals(player);
+
+		actionBar.verify(() -> ActionBarManager.send(any(), eq(player), any(), eq(25L)), never());
 	}
 
 	@Test
