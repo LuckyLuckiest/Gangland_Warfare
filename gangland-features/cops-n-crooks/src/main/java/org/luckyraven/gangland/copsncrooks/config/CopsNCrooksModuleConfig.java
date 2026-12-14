@@ -31,6 +31,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseExitContrac
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
 import org.luckyraven.gangland.copsncrooks.detainment.sound.DetainmentSoundContract;
+import org.luckyraven.gangland.copsncrooks.detainment.transit.CuffedLine;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
 import org.luckyraven.gangland.civilians.npc.CivilianNpcRegistry;
@@ -94,6 +95,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 /**
  * CONFIG-phase wiring for cops-n-crooks (NPCs, jails, detainment). Moved from the core {@code CopsAndGadgetsConfig}
@@ -315,7 +317,16 @@ public class CopsNCrooksModuleConfig {
 	                                       ReleasePipeline releasePipeline, DetainmentMessageContract messages,
 	                                       DetainmentSoundContract sounds, TransitService transitService,
 	                                       BreakFreeService breakFreeService, JailMessages jailMessages) {
-		return new SentenceService(plugin, detainmentRegistry, detainmentService, releasePipeline, messages, sounds);
+		SentenceService service = new SentenceService(plugin, detainmentRegistry, detainmentService, releasePipeline,
+		                                              messages, sounds);
+		// 0.23.2 way out: one cuffed line for the sentence tick and the detainment move/interact path; null yields the bar
+		Function<Player, String> line = p -> breakFreeService.isAttempting(p.getUniqueId()) ? null
+		                                     : CuffedLine.text(jailMessages,
+		                                                       transitService.timerSecondsLeft(p.getUniqueId()));
+		service.setCuffedLine(line);
+		detainmentService.setCuffedLine(line);
+		service.setBreakFreeAttempt(breakFreeService::isAttempting);
+		return service;
 	}
 
 	@Bean
@@ -342,8 +353,15 @@ public class CopsNCrooksModuleConfig {
 	                                   SentenceService sentenceService, MoneyIconProvider moneyIconProvider,
 	                                   DetainmentMessageContract messages, WantedMessages wantedMessages,
 	                                   JailMessages jailMessages, JailVolumes jailVolumes) {
-		return new PaperworkView(plugin, inventoryService, detainmentRegistry, costs, economy, bailService,
-		                         bribeService, sentenceService, moneyIconProvider, messages, wantedMessages);
+		PaperworkView view = new PaperworkView(plugin, inventoryService, detainmentRegistry, costs, economy, bailService,
+		                                       bribeService, sentenceService, moneyIconProvider, messages, wantedMessages);
+		view.setJailMessages(jailMessages);
+		view.setHasQuarry(id -> {
+			DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(id);
+			return detained != null && detained.getJailId() != null
+			       && jailVolumes.list(detained.getJailId()).contains(JailVolumes.Part.QUARRY);
+		});
+		return view;
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
