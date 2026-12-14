@@ -128,4 +128,17 @@ class CuffCommandTransitTest {
 		verify(transit).schedule(target);
 		verify(transport).hasLeg(target.getUniqueId());
 	}
+
+	@Test
+	@DisplayName("a jailed player is refused with Jail_Already_Jailed: no cuff, no transit")
+	void adminCuff_jailed_noCuffNoSchedule() {
+		Player target = online("Jailbird");
+		when(detainment.isJailed(target)).thenReturn(true);
+
+		command.cuff(sender, "Jailbird");
+
+		verify(sender).sendMessage("JAIL_ALREADY_JAILED");
+		verify(detainment, never()).handcuff(any());
+		verifyNoInteractions(transit);
+	}
 }
