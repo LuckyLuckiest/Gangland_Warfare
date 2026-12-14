@@ -96,7 +96,6 @@ public class BribeService {
 	public BribeResult tryHandcuffBribe(Player player, CopNpc cop) {
 		if (!detainmentService.isHandcuffed(player)) return BribeResult.NOT_HANDCUFFED;
 
-		UUID copId    = cop.getNpc().getUniqueId();
 		UUID playerId = player.getUniqueId();
 
 		if (!mayBribe(playerId, cop)) return BribeResult.WRONG_COP;
