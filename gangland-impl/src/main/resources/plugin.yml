@@ -463,7 +463,7 @@ permissions:
       description: Force a member's gang rank
    gangland.gang.fight.bypass_commands:
       default: op
-      description: Run gang fight commands outside a fight
+      description: Use blocked commands during a gang fight
    gangland.bank.bypass_cap:
       default: op
       description: Bypass the bank transfer cap
