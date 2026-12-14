@@ -81,6 +81,11 @@ public class TransitService {
 		}
 	}
 
+	/** Seconds until the transit timer commits: present only while its pending task exists. */
+	public java.util.OptionalLong timerSecondsLeft(UUID playerId) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	public void cancel(Player player) {
 		if (player == null) return;
 		cancelInternal(player.getUniqueId());

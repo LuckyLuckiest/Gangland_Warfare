@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsCon
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageContract;
 import org.luckyraven.gangland.copsncrooks.detainment.sentence.SentenceService;
+import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.commissary.CommissaryView;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.file.configuration.Settings;
@@ -75,16 +76,36 @@ public final class PaperworkView {
 	}
 
 	/** The menu shows a Commissary button: a commissary is installed and switched on. @since 0.22.0 */
-	boolean hasCommissaryButton() {
+	public boolean hasCommissaryButton() {
 		return commissary != null && commissary.enabled();
 	}
 
 	/** @since 0.20.0 */
+	private JailMessages jailMessages;
+
+	private java.util.function.Predicate<UUID> hasQuarry = id -> false;
+
+	public void setJailMessages(JailMessages jailMessages) {
+		this.jailMessages = jailMessages;
+	}
+
+	public void setHasQuarry(java.util.function.Predicate<UUID> hasQuarry) {
+		this.hasQuarry = hasQuarry;
+	}
+
+	List<String> sentenceLore(UUID playerId, long remainingSec) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
+	void confirmServe(Player player) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	public void setBagLine(Function<UUID, String> bagLine) {
 		this.bagLine = bagLine;
 	}
 
-	private static String formatMoney(double amount) {
+	public static String formatMoney(double amount) {
 		return String.format("%,.2f", amount);
 	}
 

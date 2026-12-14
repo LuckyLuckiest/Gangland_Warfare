@@ -41,6 +41,18 @@ public class SentenceService implements BeanLifecycle {
 
 	private BukkitTask task;
 
+	private java.util.function.Function<Player, String> cuffedLine;
+
+	private java.util.function.Predicate<UUID> breakFreeAttempt = id -> false;
+
+	public void setCuffedLine(java.util.function.Function<Player, String> cuffedLine) {
+		this.cuffedLine = cuffedLine;
+	}
+
+	public void setBreakFreeAttempt(java.util.function.Predicate<UUID> breakFreeAttempt) {
+		this.breakFreeAttempt = breakFreeAttempt;
+	}
+
 	public SentenceService(JavaPlugin plugin, DetainmentRegistry detainmentRegistry,
 	                       DetainmentService detainmentService, ReleasePipeline releasePipeline,
 	                       DetainmentMessageContract messages, DetainmentSoundContract sounds) {

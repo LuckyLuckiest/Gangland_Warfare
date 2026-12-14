@@ -104,6 +104,11 @@ public class BreakFreeService implements BeanLifecycle {
 		                      messages.breakFreeProgressActionBar(Math.min(counter.taps, required), required), 40L);
 	}
 
+	/** True while the player's taps are still inside the reset window (a live break-free attempt). */
+	public boolean isAttempting(UUID playerId) {
+		throw new UnsupportedOperationException("TDD stub");
+	}
+
 	public void reset(UUID playerId) {
 		if (playerId == null) return;
 		counters.remove(playerId);

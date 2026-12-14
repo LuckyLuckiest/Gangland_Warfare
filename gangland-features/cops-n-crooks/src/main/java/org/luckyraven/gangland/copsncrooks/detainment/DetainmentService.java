@@ -40,6 +40,7 @@ public class DetainmentService {
 		this.jailService             = jailService;
 		this.jailRegistry            = jailRegistry;
 		this.messages                = messages;
+		this.cuffedLine              = player -> messages.handcuffedRestraintTick();
 		this.commandBypassPermission = prefix + ".detainment.bypass.command";
 	}
 
@@ -52,6 +53,12 @@ public class DetainmentService {
 	}
 
 	/** 0.22.0 jail: whether a jailed player may start digging this block (own-jail quarry); installed by JailModuleConfig. Default false. */
+	private java.util.function.Function<Player, String> cuffedLine;
+
+	public void setCuffedLine(java.util.function.Function<Player, String> cuffedLine) {
+		this.cuffedLine = cuffedLine;
+	}
+
 	private BiPredicate<Player, Block> quarryDig = (player, block) -> false;
 
 	/** @since 0.22.0 */
