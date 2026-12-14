@@ -226,6 +226,12 @@ Alerts:
    Attack_Failed: "&7Your attack on %turf% failed"
    # To both sides when the capture ran out of time (turf_rules.yml Capture.Max_Contest_Minutes). %turf%.
    Stalled: "&7%turf%: the attack stalled"
+   # To the attackers when their turf cap filled during a contest. %turf%, %cap%.
+   Over_Cap: "&c%turf%: capture stopped, your gang reached its turf cap (%cap%)."
+   # To the owners when every attacker left the turf. %gang%, %turf%.
+   Abandoned_Owner: "&a%gang% abandoned the attack on %turf%"
+   # To the attackers when every attacker left. %turf%.
+   Abandoned_Attacker: "&7You abandoned the attack on %turf%: nobody stayed inside"
    # To the old owners when the turf was taken. %turf%, %gang% = new owner.
    Lost: "&c%turf% lost to %gang%"
    # To the new owners. %turf%.
@@ -271,6 +277,10 @@ Digest:
    Held: "&aHeld %turf% &7against %gang%"
    # An attack ran out of time (both sides). %turf%.
    Stalled: "&7Attack on %turf% stalled"
+   # An attack ended because every attacker left the turf. %turf%, %gang% = attackers.
+   Abandoned: "&7Attack on %turf% abandoned by %gang%"
+   # Your gang's attack stopped because its turf cap filled. %turf%.
+   Over_Cap: "&7Capture of %turf% stopped: turf cap reached"
    # Your gang lost a turf because nobody was online for the inactivity limit. %turf%, %days%.
    Released_Inactive: "&cLost %turf% &7(no owner online for %days% days)"
    # Your gang lost a turf because its record could not be found. %turf%.
@@ -481,8 +491,9 @@ Rules:
    Bar_Guards: "&7Each living guard holds back one attacker (up to &f%guards%&7)."
    # Minimum-capture clause, only when Min_Capture_Seconds is above 0. %min_capture% = that many seconds as a duration.
    Bar_Min_Capture: "&7A capture takes at least &f%min_capture%&7."
-   # Stall clause, only when Max_Contest_Minutes is above 0. %max_contest% = that many minutes as a duration.
-   Bar_Max_Contest: "&7A capture that goes nowhere for &f%max_contest%&7 ends."
+   # Stall clause, only when Max_Contest_Minutes is above 0. %max_contest% = that many minutes as a duration,
+   # counted from the start of the contest, in total.
+   Bar_Max_Contest: "&7A capture ends after &f%max_contest%&7 in total."
    # Third-gang clause, always shown.
    Bar_Third_Gang: "&7A third gang inside a capture of someone else's turf does not count."
    # Cap sentence. %cap_base%, %per_level%, %ceiling% = Turf_Cap.Base, Turf_Cap.Per_Level, Turf_Cap.Ceiling.
