@@ -1,8 +1,14 @@
 package org.luckyraven.gangland.lootchest.config;
 
+import org.bukkit.Bukkit;
+import org.bukkit.permissions.Permission;
+import org.bukkit.permissions.PermissionDefault;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.gangland.lootchest.LootChestManager;
 import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.keystone.persistence.FileHandler;
@@ -11,9 +17,12 @@ import org.luckyraven.keystone.persistence.config.ConfigDocument;
 import org.luckyraven.keystone.persistence.config.ConfigParser;
 import org.luckyraven.keystone.persistence.config.ConfigReport;
 
+import org.mockito.ArgumentCaptor;
+
 import java.io.StringReader;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -34,6 +43,11 @@ class LootChestModuleConfigTest {
 	                                                "      Level: 25",
 	                                                "      Unlock_Requirement: PERMISSION") + "\n";
 
+	@BeforeAll
+	static void bukkit() {
+		BukkitRegistryFixture.install();
+	}
+
 	private static FileHandler handler(String name, String yaml) {
 		ConfigDocument document = new ConfigParser().parse(Path.of(name), new StringReader(yaml), new ConfigReport());
 		FileHandler    handler  = mock(FileHandler.class);
@@ -46,6 +60,9 @@ class LootChestModuleConfigTest {
 	void moduleBean_wiresOpenRegistrar() {
 		FileManager       fileManager       = mock(FileManager.class);
 		PermissionManager permissionManager = mock(PermissionManager.class);
+		when(permissionManager.resolve("lootchest.tier.legendary")).thenReturn("gangland.lootchest.tier.legendary");
+		PluginManager plugins = mock(PluginManager.class);
+		when(Bukkit.getServer().getPluginManager()).thenReturn(plugins);
 		FileHandler       lootChests        = handler("loot_chests.yml", "");
 		FileHandler       tiers             = handler("tiers.yml", TIERS);
 		when(fileManager.getFile("loot_chests")).thenReturn(lootChests);
@@ -59,5 +76,10 @@ class LootChestModuleConfigTest {
 
 		assertNotNull(loader.getLoadedConfig());
 		verify(permissionManager).addPermission("lootchest.tier.legendary");
+		ArgumentCaptor<Permission> added = ArgumentCaptor.forClass(Permission.class);
+		verify(plugins).addPermission(added.capture());
+		assertEquals("gangland.lootchest.tier.legendary", added.getValue().getName());
+		assertEquals(PermissionDefault.TRUE, added.getValue().getDefault(),
+		             "T-1211: the legendary tier node must be open to everyone, not op");
 	}
 }
