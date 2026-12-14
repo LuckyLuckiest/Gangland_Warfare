@@ -3,6 +3,7 @@ package org.luckyraven.gangland.lootchest.config;
 import lombok.CustomLog;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.GanglandApi;
+import org.luckyraven.gangland.core.permission.OpenPermissions;
 import org.luckyraven.gangland.item.NbtTagCatalog;
 import org.luckyraven.gangland.lootchest.LootChestManager;
 import org.luckyraven.gangland.lootchest.LootChestService;
@@ -90,7 +91,7 @@ public class LootChestModuleConfig {
 	                                       LootChestSettingsProvider settingsProvider,
 	                                       PermissionManager permissionManager) {
 		LootChestLoader loader = new LootChestLoader(plugin, lootChestManager, settingsProvider, false, null,
-		                                             fileManager);
+		                                             fileManager, OpenPermissions.registrar(permissionManager));
 		fileManager.registerInitializer(loader);
 		fileManager.initializeAll();
 		return loader;
