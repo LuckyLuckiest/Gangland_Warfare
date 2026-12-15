@@ -57,7 +57,7 @@
 	},
 	"cop_setup": {
 		"usage": "/glw cop setup <action>",
-		"description": "Setup tools: wand, mode, save, list, remove, tp, link."
+		"description": "Setup: quickstart, wand, mode, save, list, remove, tp, link."
 	},
 	"cop_spawner": {
 		"usage": "/glw cop spawner <action>",
