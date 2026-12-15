@@ -135,6 +135,12 @@ public class DetainmentListener implements Listener {
 	public void onRespawn(PlayerRespawnEvent event) {
 		Player player = event.getPlayer();
 
+		// A player released on the death screen skips the dead-player restore: give the held snapshot back here.
+		if (detainmentService.getState(player) == DetainmentState.NORMAL &&
+		    seizedInventoryService.has(player.getUniqueId())) {
+			seizedInventoryService.restore(player);
+		}
+
 		if (!detainmentService.isJailed(player)) return;
 
 		var jail = jailService.getJailRegistry().getJailLocation(player.getUniqueId());
