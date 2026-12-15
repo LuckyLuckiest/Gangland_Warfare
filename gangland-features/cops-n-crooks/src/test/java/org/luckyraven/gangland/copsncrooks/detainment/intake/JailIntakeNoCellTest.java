@@ -344,6 +344,34 @@ class JailIntakeNoCellTest {
 		assertEquals(300.0, arrested().getFinePaid());
 	}
 
+	private boolean printedExtraLine(double unpaid, int seconds) {
+		Map<String, String> values = new java.util.LinkedHashMap<>(money(unpaid));
+		values.put("time", WantedMessages.duration(seconds));
+		return events.contains("chat:" + line(WantedMessages.Key.SHEET_EXTRA, values));
+	}
+
+	@Test
+	@DisplayName("a partial wallet (300 of 700) prints no Extra_Time line: the unpaid rest adds no time without a cell (B1)")
+	void noJail_partialWallet_printsNoExtraTimeLine() {
+		cuffedRow(null, null);
+		wallet(300.0);
+
+		intake.admit(player, false);
+
+		assertFalse(printedExtraLine(400, 40), events.toString());
+	}
+
+	@Test
+	@DisplayName("a broke wallet prints no Extra_Time line either (B1)")
+	void noJail_brokeWallet_printsNoExtraTimeLine() {
+		cuffedRow(null, null);
+		wallet(0.0);
+
+		intake.admit(player, false);
+
+		assertFalse(printedExtraLine(700, 70), events.toString());
+	}
+
 	@Test
 	@DisplayName("a disabled charge sheet charges nothing but still clears, fires and releases")
 	void noJail_sheetDisabled_noCharge_stillReleases() {

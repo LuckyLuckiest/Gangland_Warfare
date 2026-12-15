@@ -43,4 +43,21 @@ public interface SeizedInventoryService {
 	 * Discards any stored snapshot without restoring items (e.g. admin-chose to confiscate).
 	 */
 	void clear(UUID playerId);
+
+	/**
+	 * Marks the next {@link #restore} of this player to keep the stacks that do not fit instead of dropping them (the
+	 * release pipeline calls {@link #dropOverflow} once the player stands at the exit). Default: no-op.
+	 *
+	 * @since 0.23.2
+	 */
+	default void deferOverflow(Player player) {
+	}
+
+	/**
+	 * Drops, at the player's feet, what a deferred restore kept and ends the deferral. Default: no-op.
+	 *
+	 * @since 0.23.2
+	 */
+	default void dropOverflow(Player player) {
+	}
 }

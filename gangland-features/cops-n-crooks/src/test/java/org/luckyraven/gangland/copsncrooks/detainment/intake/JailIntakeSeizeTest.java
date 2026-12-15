@@ -72,6 +72,7 @@ class JailIntakeSeizeTest {
 
 	private BukkitStatics  bukkit;
 	private JailIntakeService intake;
+	private DetainmentRegistry registry;
 
 	@BeforeEach
 	void setUp() {
@@ -85,7 +86,7 @@ class JailIntakeSeizeTest {
 
 		JailRegistry jails = new JailRegistry();
 		jails.setJailLocation(1, new Location(world, 0, 0, 0), 5);
-		DetainmentRegistry registry = new DetainmentRegistry(mock(IRepository.class), jails);
+		registry = new DetainmentRegistry(mock(IRepository.class), jails);
 		DetainmentService  service  = mock(DetainmentService.class);
 		doAnswer(call -> registry.getDetainedPlayers().put(ID, new DetainedPlayer(ID, 1, DetainmentState.JAILED)))
 				.when(service).jail(eq(player), eq(1));
@@ -151,6 +152,22 @@ class JailIntakeSeizeTest {
 		assertEquals(0, paperworkCount());
 		assertEquals(36 * 64, inv.count(Material.DIRT));
 		verify(world, times(1)).dropItemNaturally(feet, paperwork);
+	}
+
+	@Test
+	@DisplayName("T-1284: FAILED snapshot and a full inventory: the Paperwork is dropped at the cell, after the jail teleport")
+	void notStored_fullInventory_paperworkDroppedAtTheCell() {
+		Location cell = new Location(world, 0, 0, 0);
+		// the player stands at the cell only once the jailing ran (the service row exists then)
+		when(player.getLocation()).thenAnswer(call -> registry.getDetainedPlayers().containsKey(ID) ? cell : feet);
+		when(seized.snapshot(player)).thenReturn(SeizedInventoryService.Result.FAILED);
+		for (int i = 0; i < 36; i++) inv.items[i] = new Stack(Material.DIRT, 64);
+
+		assertTrue(intake.admit(player, true));
+
+		assertEquals(36 * 64, inv.count(Material.DIRT), "nothing of his is lost");
+		verify(world, times(1)).dropItemNaturally(cell, paperwork);
+		verify(world, never()).dropItemNaturally(feet, paperwork);
 	}
 
 	@Test
