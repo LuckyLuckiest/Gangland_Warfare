@@ -79,26 +79,35 @@ public class ReleasePipeline {
 		// The paperwork goes first so the restore merge never sees it as an item gained in jail.
 		stripPaperwork(player);
 
-		DetainmentState priorState = detainmentService.getState(player);
-		// Items are only ever seized after transit commits, so a JAILED player is restored without asking; the has()
-		// check is defensive: if someone ever seized while HANDCUFFED, still return them.
-		boolean jailed = priorState == DetainmentState.JAILED;
-		if (jailed || seizedInventoryService.has(player.getUniqueId())) {
-			boolean restored = seizedInventoryService.restore(player);
-			// has() already said yes for a non-jailed player; a jailed one is asked only now that the restore failed.
-			if (!restored && (!jailed || seizedInventoryService.has(player.getUniqueId()))) {
-				player.sendMessage(messages.format(WantedMessages.Key.SEIZED_RESTORE_FAILED, Map.of()));
-				log.error("Seized inventory of {} could not be restored (kept for retry)", player.getName());
+		String label;
+		try {
+			DetainmentState priorState = detainmentService.getState(player);
+			// Items are only ever seized after transit commits, so a JAILED player is restored without asking; the has()
+			// check is defensive: if someone ever seized while HANDCUFFED, still return them.
+			boolean jailed = priorState == DetainmentState.JAILED;
+			// A dead player's snapshot stays held: applying it inside the death event is wiped by the post-event clear, so
+			// the join retry returns it (T-1282).
+			if (!player.isDead() && (jailed || seizedInventoryService.has(player.getUniqueId()))) {
+				seizedInventoryService.deferOverflow(player);
+				boolean restored = seizedInventoryService.restore(player);
+				// has() already said yes for a non-jailed player; a jailed one is asked only now that the restore failed.
+				if (!restored && (!jailed || seizedInventoryService.has(player.getUniqueId()))) {
+					player.sendMessage(messages.format(WantedMessages.Key.SEIZED_RESTORE_FAILED, Map.of()));
+					log.error("Seized inventory of {} could not be restored (kept for retry)", player.getName());
+				}
 			}
+
+			detainmentService.release(player);
+
+			// Clear any lingering kill-combo tracking so a freshly released player starts with a clean slate.
+			killCombo.resetCombo(player.getUniqueId());
+
+			// An escapee is released where he stands; only a normal release goes back to the jail exit.
+			label = reason == ReleaseReason.ESCAPED ? "none" : teleportToExit(player, jailId, reason);
+		} finally {
+			// The overflow lands where the player now stands (the exit, or the cell for an escapee).
+			seizedInventoryService.dropOverflow(player);
 		}
-
-		detainmentService.release(player);
-
-		// Clear any lingering kill-combo tracking so a freshly released player starts with a clean slate.
-		killCombo.resetCombo(player.getUniqueId());
-
-		// An escapee is released where he stands; only a normal release goes back to the jail exit.
-		String label = reason == ReleaseReason.ESCAPED ? "none" : teleportToExit(player, jailId, reason);
 
 		log.debug("RELEASE {} reason={} exit={}", player.getName(), reason, label);
 		return label;

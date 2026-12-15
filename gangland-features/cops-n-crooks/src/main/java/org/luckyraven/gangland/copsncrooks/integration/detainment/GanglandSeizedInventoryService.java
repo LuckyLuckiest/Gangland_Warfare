@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -32,6 +33,9 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	// Removed rows: Keystone does not order delete(x) after an in-flight async upsert of x, so the row can come back.
 	// Each is deleted again on the next sweep (T-1283).
 	private final Map<UUID, SeizedInventory>   tombstones = new ConcurrentHashMap<>();
+	// T-1282: the release pipeline defers the overflow of a restore until the player stands at the exit.
+	private final Set<UUID>                    deferred   = ConcurrentHashMap.newKeySet();
+	private final Map<UUID, List<ItemStack>>   stashed    = new ConcurrentHashMap<>();
 
 	public GanglandSeizedInventoryService(IRepository<SeizedInventory> repository) {
 		this.repository = repository;
@@ -195,13 +199,11 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 
 			keptCount++;
 			for (ItemStack rest : inventory.addItem(stack.clone()).values()) {
-				World world = player.getWorld();
-				if (world != null) {
-					world.dropItemNaturally(player.getLocation(), rest);
-					droppedCount++;
-				} else {
-					log.warn("{} has no world: {} x{} could not be dropped", name, rest.getType(), rest.getAmount());
+				if (deferred.contains(player.getUniqueId())) {
+					stashed.computeIfAbsent(player.getUniqueId(), k -> new ArrayList<>()).add(rest);
+					continue;
 				}
+				if (drop(player, rest)) droppedCount++;
 			}
 		}
 		player.updateInventory();
@@ -210,6 +212,32 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 		remove(seized);
 		log.debug("RESTORE {} result=restored kept={} dropped={}", name, keptCount, droppedCount);
 		return true;
+	}
+
+	private static boolean drop(Player player, ItemStack stack) {
+		World world = player.getWorld();
+		if (world == null) {
+			log.warn("{} has no world: {} x{} could not be dropped", player.getName(), stack.getType(),
+			         stack.getAmount());
+			return false;
+		}
+		world.dropItemNaturally(player.getLocation(), stack);
+		return true;
+	}
+
+	@Override
+	public void deferOverflow(Player player) {
+		deferred.add(player.getUniqueId());
+	}
+
+	@Override
+	public void dropOverflow(Player player) {
+		deferred.remove(player.getUniqueId());
+		List<ItemStack> rest = stashed.remove(player.getUniqueId());
+		if (rest == null) return;
+		for (ItemStack stack : rest) {
+			drop(player, stack);
+		}
 	}
 
 	@Override
