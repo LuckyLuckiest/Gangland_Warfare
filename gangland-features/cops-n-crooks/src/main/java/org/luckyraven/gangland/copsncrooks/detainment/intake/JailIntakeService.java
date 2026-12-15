@@ -137,7 +137,6 @@ public class JailIntakeService {
 		if (seizedInventoryService.snapshot(player) == SeizedInventoryService.Result.STORED) {
 			clearInventory(player);
 		}
-		placeOrDrop(player, paperworkItemFactory.create());
 		// 0.20.0: the bag is taken before the wanted clear, so the seizure line prints even on a death-commit
 		double seized = bagSeizure == null ? 0 : bagSeizure.applyAsDouble(player);
 		if (seized > 0) player.sendMessage(messages.format(WantedMessages.Key.BAG_SEIZED, money(seized)));
@@ -145,6 +144,8 @@ public class JailIntakeService {
 
 		jailService.detainPlayer(jail.getId(), player.getUniqueId());
 		detainmentService.jail(player, jail.getId());
+		// T-1284: after the jail teleport, so a full inventory drops the Paperwork at the cell, not at the feet
+		placeOrDrop(player, paperworkItemFactory.create());
 
 		DetainedPlayer detained = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
 		if (detained != null) {
