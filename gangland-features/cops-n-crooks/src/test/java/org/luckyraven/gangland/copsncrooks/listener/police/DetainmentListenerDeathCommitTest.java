@@ -235,4 +235,19 @@ class DetainmentListenerDeathCommitTest {
 		assertEquals(List.of(skull), event.getDrops());
 		assertTrue(event.getKeepInventory());
 	}
+
+	// ------------------------------------------------------------------ T-1236: a jailed (not cuffed) death
+
+	@Test
+	@DisplayName("T-1236: a jailed death (not handcuffed) drops no live Paperwork, foreign drops stay, no commit")
+	void jailedDeath_paperworkNotInDrops() {
+		when(detainment.isHandcuffed(player)).thenReturn(false);
+		PlayerDeathEvent event = die(paperwork.clone(), skull);
+
+		listener.onDeath(event);
+
+		verify(transit, never()).commitNow(any());
+		assertEquals(List.of(skull), event.getDrops());
+		assertFalse(event.getKeepInventory());
+	}
 }
