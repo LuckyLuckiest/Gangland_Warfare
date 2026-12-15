@@ -653,7 +653,7 @@ Needs `gangland.command.cop.setup`. Kinds for `list`, `remove` and `tp` are `sta
 | `/glw cop setup quickstart <name>`         | Creates a jail where you stand, a station named `<name>` at that spot, and links them in one step. Refuses with one line, creating nothing, when a jail is within 5 blocks, the name is taken, or no name is given. A station's link names the jail its transport serves; booking takes the nearest jail with a free cell. |
 | `/glw jail setexit <id>`                   | Sets the jail's exit. For a linked station that has no spawner yet, places two cop spawners beside the exit (never inside a cell volume). |
 | `/glw cop setup tp <kind> <id>`            | Teleports you to a station, a point, or the centre of a region.                          |
-| `/glw cop setup link <stationId> <jailId\|none>` | Sets the jail a station books arrests into, or `none`.                             |
+| `/glw cop setup link <stationId> <jailId\|none>` | Sets the jail this station's transport takes prisoners to, or `none`. Booking still takes the nearest jail with a free cell. |
 
 ### Items (0.20.0)
 

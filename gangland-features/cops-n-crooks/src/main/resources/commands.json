@@ -113,7 +113,7 @@
 	},
 	"cop_setup_link": {
 		"usage": "/glw cop setup link <stationId> <jailId|none>",
-		"description": "Sets the jail a station books arrests into."
+		"description": "Sets the jail this station's transport serves, or none."
 	},
 	"record": {
 		"usage": "/glw record [player]",

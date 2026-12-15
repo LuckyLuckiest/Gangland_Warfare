@@ -12,7 +12,7 @@ are money or permission decisions you may want to undo.
 - No database change. No table or column is added or changed; saved jails, stations and detainment rows load as before.
 
 ## 2. Behaviour changes to read first
-- **An arrest with no free cell is a fine and a release.** Before, the player was jailed with no cell. Now the fine comes
+- **An arrest with no free cell is a fine and a release.** Before, the player was released where he stood with his stars kept and no fine. Now the fine comes
   from the wallet only, the stars are cleared, the record is marked served, and the player is released at once. Nothing is
   seized. Any part of the fine the wallet cannot cover is forgiven.
 - **Posting a bounty is open to every player** (`/glw bounty set`). Removing one (`/glw bounty remove`) stays with staff.
@@ -26,8 +26,8 @@ are money or permission decisions you may want to undo.
   jails removed before this release).
 - **The Paperwork is in the player's hand at intake**, selected in his hotbar, with a hint that names the bail and bribe
   prices. A player who is dead at arrest gets the hint one tick after his respawn.
-- **A released prisoner whose jail has no exit** goes to the world spawn with a console WARN, as before, once the global
-  exit and the fallback waypoint are both missing.
+- **A released prisoner whose jail has no exit**, with no global exit, fallback waypoint or other waypoint, now goes to
+  the world spawn with a console WARN; before he stayed in the cell.
 - Fresh installs get the changed YAML text in section 4. Existing servers keep their current files.
 
 ## 3. Permissions

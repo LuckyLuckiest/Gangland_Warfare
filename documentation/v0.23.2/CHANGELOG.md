@@ -58,7 +58,7 @@ Read [migration-0.23.2.md](../migration-0.23.2.md) before you start the server. 
 - **`RELEASE <player> reason=<reason> exit=<label>`** on every release. The label is `jail`, `fallback`, `spawn` or `none`.
 
 ## Fixed
-- **T-1177** an arrest with no free cell is a fine and a release, not a jail with no cell.
+- **T-1177** an arrest with no free cell is a fine and a release, not a release with the stars kept and no fine.
 - **T-1180** items dropped by a cuffed player who died were also returned at release, so he ended with two copies.
 - **T-1236** the Jail Paperwork given during a death was cleared by the server, so a player booked after a death had none.
 - **T-1194** a failed inventory save no longer takes the player's gear: the arrest goes on with the gear left alone, and the Paperwork goes to a free slot or the ground.
