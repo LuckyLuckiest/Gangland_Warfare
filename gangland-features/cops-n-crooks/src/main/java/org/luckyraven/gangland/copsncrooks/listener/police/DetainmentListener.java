@@ -101,7 +101,11 @@ public class DetainmentListener implements Listener {
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void onDeath(PlayerDeathEvent event) {
 		Player player = event.getEntity();
-		if (!detainmentService.isHandcuffed(player)) return;
+		if (!detainmentService.isHandcuffed(player)) {
+			// A jailed death keeps no seizure, but its live Paperwork must not drop (T-1236).
+			event.getDrops().removeIf(paperworkItemFactory::isPaperwork);
+			return;
+		}
 
 		UUID id  = player.getUniqueId();
 		boolean had = seizedInventoryService.has(id);
