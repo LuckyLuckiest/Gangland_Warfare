@@ -18,6 +18,7 @@ import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +29,9 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 
 	private final IRepository<SeizedInventory> repository;
 	private final Map<UUID, SeizedInventory>   cache = new ConcurrentHashMap<>();
+	// Removed rows: Keystone does not order delete(x) after an in-flight async upsert of x, so the row can come back.
+	// Each is deleted again on the next sweep (T-1283).
+	private final Map<UUID, SeizedInventory>   tombstones = new ConcurrentHashMap<>();
 
 	public GanglandSeizedInventoryService(IRepository<SeizedInventory> repository) {
 		this.repository = repository;
@@ -35,7 +39,34 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			cache.put(seized.getPlayerId(), seized);
 		}
 		// Cache is the source of truth; the auto-save sweep re-writes every entry each tick which is idempotent.
-		repository.setDataSupplier(cache::values);
+		repository.setDataSupplier(this::sweep);
+	}
+
+	private Collection<SeizedInventory> sweep() {
+		for (Map.Entry<UUID, SeizedInventory> tomb : tombstones.entrySet()) {
+			if (cache.containsKey(tomb.getKey())) {
+				tombstones.remove(tomb.getKey());
+				continue;
+			}
+			try {
+				repository.delete(tomb.getValue());
+				tombstones.remove(tomb.getKey());
+			} catch (RuntimeException e) {
+				log.warn("Seized row of {} could not be re-deleted, retrying on the next sweep: {}",
+				         tomb.getKey(), e.getMessage());
+			}
+		}
+		return cache.values();
+	}
+
+	private void remove(SeizedInventory seized) {
+		try {
+			repository.delete(seized);
+		} catch (RuntimeException e) {
+			log.warn("Seized row of {} could not be deleted, retrying on the next sweep: {}",
+			         seized.getPlayerId(), e.getMessage());
+		}
+		tombstones.put(seized.getPlayerId(), seized);
 	}
 
 	@SuppressWarnings("unused")
@@ -120,6 +151,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 
 		SeizedInventory entry = new SeizedInventory(id, serialized, System.currentTimeMillis());
 		cache.put(id, entry);
+		tombstones.remove(id);
 		repository.save(entry);
 		log.debug("SEIZE {} result=stored", name);
 		return Result.STORED;
@@ -175,7 +207,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 		player.updateInventory();
 
 		cache.remove(player.getUniqueId());
-		repository.delete(seized);
+		remove(seized);
 		log.debug("RESTORE {} result=restored kept={} dropped={}", name, keptCount, droppedCount);
 		return true;
 	}
@@ -188,7 +220,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	@Override
 	public void clear(UUID playerId) {
 		SeizedInventory seized = cache.remove(playerId);
-		if (seized != null) repository.delete(seized);
+		if (seized != null) remove(seized);
 	}
 
 	/**
