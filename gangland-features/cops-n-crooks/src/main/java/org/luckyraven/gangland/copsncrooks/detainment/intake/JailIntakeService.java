@@ -187,7 +187,7 @@ public class JailIntakeService {
 		ArrestOrigin      origin      = row == null ? ArrestOrigin.CUFFED : row.originOrDefault();
 		UUID              captor      = row == null ? null : row.getCaptor();
 
-		SheetResult result = deathCommit ? SheetResult.NONE : charge(player, wantedLevel, crimes, origin);
+		SheetResult result = deathCommit ? SheetResult.NONE : charge(player, wantedLevel, crimes, origin, false);
 		if (row != null && result.charged()) row.setFinePaid(result.paid());
 
 		wantedClearContract.clearWanted(id, WantedCause.ARREST);
@@ -224,7 +224,7 @@ public class JailIntakeService {
 	 */
 	private int chargeSheet(Player player, DetainedPlayer detained, int wantedLevel, List<CrimeRecord> crimes,
 	                        ArrestOrigin origin) {
-		SheetResult result = charge(player, wantedLevel, crimes, origin);
+		SheetResult result = charge(player, wantedLevel, crimes, origin, true);
 		if (result.charged()) {
 			detained.setFinePaid(result.paid());
 			detained.setFineExtraSeconds(result.extraSeconds());
@@ -237,8 +237,12 @@ public class JailIntakeService {
 		static final SheetResult NONE = new SheetResult(false, 0, 0);
 	}
 
-	/** Charges the wallet and prints the sheet; touches no {@link DetainedPlayer}. */
-	private SheetResult charge(Player player, int wantedLevel, List<CrimeRecord> crimes, ArrestOrigin origin) {
+	/**
+	 * Charges the wallet and prints the sheet; touches no {@link DetainedPlayer}. The unpaid rest adds jail time only
+	 * when {@code cell} is true: with no cell there is no jail time to add (B1).
+	 */
+	private SheetResult charge(Player player, int wantedLevel, List<CrimeRecord> crimes, ArrestOrigin origin,
+	                           boolean cell) {
 		ChargeSheetSettings sheet = chase.get().chargeSheet();
 		// nothing to charge: an admin throw of a player with no stars and no crimes is not a bust
 		if (!sheet.enabled() || (wantedLevel <= 0 && crimes.isEmpty())) return SheetResult.NONE;
@@ -249,7 +253,7 @@ public class JailIntakeService {
 		double pay  = Math.floor(Math.min(economy.getBalance(player), fine) * 100) / 100;
 		double paid = pay > 0 && economy.tryCharge(player, pay) == DetainmentEconomyContract.ChargeResult.SUCCESS
 		              ? pay : 0;
-		int extra = sheet.extraSecondsFor(fine - paid);
+		int extra = cell ? sheet.extraSecondsFor(fine - paid) : 0;
 
 		Map<String, Integer> counts = new LinkedHashMap<>();
 		for (CrimeRecord crime : crimes) counts.merge(crime.crimeId(), 1, Integer::sum);
