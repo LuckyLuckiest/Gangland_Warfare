@@ -58,4 +58,4 @@ The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the check
 ## 4. Module API 4.0
 `GanglandApi.VERSION` is `"4.0"`. No type changed, but a module jar built for 3.x still expects NBTAPI. Every shipped
 `module.yml` now declares `Host_Api: 4.0`, and the existing Host_Api rule refuses a stale 3.x jar with
-`module.host.incompatible`. Replace every jar in `plugins/Gangland_Warfare/modules/` with its 0.24.0 build; do not mix.
+`needs host API`. Replace every jar in `plugins/Gangland_Warfare/modules/` with its 0.24.0 build; do not mix.
