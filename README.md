@@ -77,7 +77,8 @@ upper tiers locked behind collectible keys. Rewards include money, XP, weapons, 
 
 ## Installation
 
-1. Install **Keystone** 2.0.0 or newer — it is required. NBTAPI is no longer needed (0.24.0, see
+1. Install **Keystone** 2.0.0 or newer — it is required. **Upgrading an existing server?** Back up first, then
+   replace Keystone, Bartizan, Gangland Warfare and every module jar in the same restart. NBTAPI is no longer needed (0.24.0, see
    [the migration guide](documentation/migration-0.24.0.md)).
 2. Download the latest release JAR from the [Releases](../../releases) page.
 3. Place the JAR in your server's `plugins/` folder, and drop the runtime module jars you want into

@@ -371,6 +371,9 @@ The following systems are actively in development:
 | Required plugins  | Keystone 2.0.0+                                            |
 | Optional plugins  | Citizens, Bartizan, PlaceholderAPI, Vault, ViaVersion      |
 
+**Upgrading an existing server?** Back up first, then replace Keystone, Bartizan, Gangland Warfare and every module jar
+in the same restart. See [the migration guide](./migration-0.24.0.md).
+
 ---
 
 ## 📥 Installation
