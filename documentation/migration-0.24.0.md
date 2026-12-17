@@ -11,18 +11,45 @@ steps are in Keystone's `docs/phase-h23-item-tags.md`; read its upgrade guide be
   Keystone and NBTAPI, which marks a build made for Keystone 1.x.
 - **NBTAPI is no longer required.** `plugin.yml` no longer lists it and the Dependency check no longer looks for it.
   You may remove the NBTAPI jar once every other plugin on the server is done with it.
-- **gangland-api 4.0** (a major bump, see section 3).
+- **gangland-api 4.0** (a major bump, see section 4).
 - Bartizan: use the release made for Keystone 2 (0.7.0).
 
 ## 2. What changes for items
-- Items players already own keep working: Keystone 2 still reads the old NBTAPI root tags and converts a stack the
-  first time Gangland touches it.
-- New and re-tagged items store their tags in the PDC. Outside tools that match root NBT (DeluxeMenus filters,
-  `/clear` predicates, datapacks) do not see newly created items.
+- Items players already own keep working: Keystone 2 still reads the old NBTAPI root tags, so every lookup by tag
+  (money, loot keys, cars, jetpacks, grapples, wands, trade signs, shops) finds old and new items alike. A tag that
+  Gangland writes again (fuel level, wand settings) moves to the PDC key by key.
+- New and re-tagged items store their tags in the PDC.
 - Loot chest wands are now tagged through `ItemBuilder.addTag`, like every other Gangland item.
-- Unique items and seized inventories are not covered by this page yet; see the Keystone guide for rollback notes.
 
-## 3. Module API 4.0
+**Unique items.** A unique item is recognised by identity: its `uniqueItem` text names a registered unique item and
+the material matches. Old and new copies are both recognised, so the join and respawn grants never hand out a second
+one. `UniqueItem.TAG_NAMES` lists every tag the builder writes (`uniqueItem`, `loot_key`, `fuel`, `fuel_current`,
+`fuel_max`), and only a recognised stack is converted:
+- on join, the inventory and the ender chest, on the main thread, before the join items are granted;
+- on a seized-inventory restore, the seized stacks and the ones gained in jail.
+
+An old stack that is not converted yet does not stack with a new one; nothing is lost. If Keystone's self-check
+reports `FAIL`, nothing converts, and every item still works.
+
+**Seized inventories.** The restore drops a unique item gained in jail when the seized inventory holds the same
+unique item (same `uniqueItem`, same material), also when the two are not `isSimilar` (an old and a new copy). Before,
+only an exact copy was dropped, so a fuel can at another fill level was kept; now it is dropped. A stack whose
+`uniqueItem` is not a registered key (another plugin's tag, or one removed from `unique_items.yml`) is always kept.
+
+## 3. Before and after you upgrade
+The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the checklist. For a Gangland server:
+- **Back up** every world folder, Gangland's database (`.db` with its `-wal`/`-shm`, or a MySQL dump), Oriel's
+  database, `Citizens/saves.yml`, any inventory-sync database or other MySQL store servers share, and the plugin and
+  module jars.
+- **On a network,** upgrade every server that shares a database or synchronised inventories in the same window. A
+  server still on the old jars sees new items as plain items.
+- **Outside tools that match root NBT** (DeluxeMenus `nbt_*` filters, `/clear` predicates, datapacks) do not see
+  items created or converted by 0.24.0.
+- **Rolling back by jars only is not supported.** The old version does not recognise new or converted unique items,
+  so each player is given another one on join or respawn, and both copies work again after a re-upgrade. Restore the
+  backups instead.
+
+## 4. Module API 4.0
 `GanglandApi.VERSION` is `"4.0"`. No type changed, but a module jar built for 3.x still expects NBTAPI. Every shipped
 `module.yml` now declares `Host_Api: 4.0`, and the existing Host_Api rule refuses a stale 3.x jar with
 `module.host.incompatible`. Replace every jar in `plugins/Gangland_Warfare/modules/` with its 0.24.0 build; do not mix.

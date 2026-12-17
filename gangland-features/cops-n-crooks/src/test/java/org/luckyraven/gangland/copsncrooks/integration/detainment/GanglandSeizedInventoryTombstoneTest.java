@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.integration.detainment;
 
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -71,7 +72,7 @@ class GanglandSeizedInventoryTombstoneTest {
 		when(player.getInventory()).thenReturn(inv.mock);
 		when(player.getWorld()).thenReturn(world);
 		when(player.getLocation()).thenReturn(feet);
-		service = new GanglandSeizedInventoryService(repository);
+		service = new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 	}
 
 	@AfterEach

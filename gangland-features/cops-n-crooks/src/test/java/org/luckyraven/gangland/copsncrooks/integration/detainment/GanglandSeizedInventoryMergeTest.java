@@ -12,9 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.record.RecordLogCapture;
-import org.luckyraven.gangland.item.unique.UniqueItemUtil;
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
+import org.luckyraven.gangland.item.unique.UniqueItem;
+import org.luckyraven.keystone.item.nbt.ItemNbtAccessor;
+import org.luckyraven.keystone.item.nbt.NbtBridge;
 import org.luckyraven.keystone.persistence.repository.IRepository;
-import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.io.NotSerializableException;
@@ -35,7 +37,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,8 +60,35 @@ public class GanglandSeizedInventoryMergeTest {
 	private final FakeInventory                inv        = new FakeInventory();
 	private final Player                       player     = mock(Player.class);
 
-	private MockedStatic<UniqueItemUtil> unique;
+	private final UniqueItemRegistry           registry   = registry();
 	private GanglandSeizedInventoryService service;
+
+	/** A registry holding one unique item, the phone: {@code uniqueItem} "phone" on a COMPASS. */
+	public static UniqueItemRegistry registry() {
+		UniqueItemRegistry registry = mock(UniqueItemRegistry.class);
+		UniqueItem phone = UniqueItem.builder().uniqueItem("phone").material(Material.COMPASS).name("phone").build();
+		when(registry.getUniqueItem("phone")).thenReturn(phone);
+		return registry;
+	}
+
+	/**
+	 * A tag reader over {@link Stack#tag()}: an empty tag is no tag, {@code "int:..."} is a {@code uniqueItem} that is
+	 * not text (it reads as {@code ""}, as the real accessor answers), and the part before {@code '|'} is the
+	 * {@code uniqueItem} text, so {@code "phone|old"} is a phone that is not {@code isSimilar} to {@code "phone"}.
+	 * {@code migrate} answers false: the fake converts nothing.
+	 */
+	public static ItemNbtAccessor stackTags() {
+		ItemNbtAccessor accessor = mock(ItemNbtAccessor.class);
+		when(accessor.has(any(), eq("uniqueItem"))).thenAnswer(
+				call -> call.getArgument(0) instanceof Stack stack && !stack.tag().isEmpty());
+		when(accessor.getString(any(), eq("uniqueItem"))).thenAnswer(call -> {
+			if (!(call.getArgument(0) instanceof Stack stack) || stack.tag().isEmpty()) return null;
+			if (stack.tag().startsWith("int:")) return "";
+			int bar = stack.tag().indexOf('|');
+			return bar < 0 ? stack.tag() : stack.tag().substring(0, bar);
+		});
+		return accessor;
+	}
 
 	/** A value-equal, serializable ItemStack stand-in: Bukkit's own serialization needs a running server. */
 	public static class Stack extends ItemStack implements Serializable {
@@ -264,21 +292,19 @@ public class GanglandSeizedInventoryMergeTest {
 
 	@BeforeEach
 	void setUp() {
-		unique = mockStatic(UniqueItemUtil.class);
-		unique.when(() -> UniqueItemUtil.isUniqueItem(any()))
-		      .thenAnswer(call -> call.getArgument(0) instanceof Stack stack && "phone".equals(stack.tag()));
+		NbtBridge.install(stackTags());
 		when(repository.loadAll()).thenReturn(List.of());
 		when(player.getUniqueId()).thenReturn(ID);
 		when(player.getName()).thenReturn("Runner");
 		when(player.getInventory()).thenReturn(inv.mock);
 		when(player.getWorld()).thenReturn(world);
 		when(player.getLocation()).thenReturn(feet);
-		service = new GanglandSeizedInventoryService(repository);
+		service = new GanglandSeizedInventoryService(repository, registry);
 	}
 
 	@AfterEach
 	void tearDown() {
-		unique.close();
+		NbtBridge.reset();
 	}
 
 	/** Seizes the current inventory and empties it, as the intake does. */
@@ -396,7 +422,7 @@ public class GanglandSeizedInventoryMergeTest {
 	void release_decodeFailure_keepsSeizureAndDropsNothing() {
 		SeizedInventory broken = new SeizedInventory(ID, "@@ not a blob @@", 1L);
 		when(repository.loadAll()).thenReturn(List.of(broken));
-		service = new GanglandSeizedInventoryService(repository);
+		service = new GanglandSeizedInventoryService(repository, registry);
 		inv.items[0] = new Stack(Material.BREAD, 3);
 
 		assertFalse(service.restore(player));
@@ -431,7 +457,7 @@ public class GanglandSeizedInventoryMergeTest {
 		}
 
 		when(repository.loadAll()).thenReturn(List.of(new SeizedInventory(ID, "@@ not a blob @@", 1L)));
-		service = new GanglandSeizedInventoryService(repository);
+		service = new GanglandSeizedInventoryService(repository, registry);
 		try (RecordLogCapture capture = new RecordLogCapture(GanglandSeizedInventoryService.class)) {
 			service.restore(player);
 			List<String> lines = capture.lines("RESTORE");

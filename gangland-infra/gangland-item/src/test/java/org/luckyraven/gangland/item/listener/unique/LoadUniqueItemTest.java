@@ -80,7 +80,10 @@ class LoadUniqueItemTest {
 		Player player = mock(Player.class);
 		listener.onJoinGiveItem(new PlayerItemInitEvent(player, false));
 
-		verifyNoInteractions(player);
+		// Only the H23 conversion reads the two containers; nothing is granted.
+		verify(player).getInventory();
+		verify(player).getEnderChest();
+		verifyNoMoreInteractions(player);
 	}
 
 	@Test
@@ -92,7 +95,10 @@ class LoadUniqueItemTest {
 		Player player = mock(Player.class);
 		listener.onJoinGiveItem(new PlayerItemInitEvent(player, false));
 
-		verifyNoInteractions(player);
+		// Only the H23 conversion reads the two containers; nothing is granted.
+		verify(player).getInventory();
+		verify(player).getEnderChest();
+		verifyNoMoreInteractions(player);
 	}
 
 	@Test

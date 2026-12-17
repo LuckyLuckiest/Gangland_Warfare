@@ -5,6 +5,12 @@ Item tags without NBTAPI. Needs Keystone 2.0.0 or newer.
 - NBTAPI is no longer a dependency: removed from `plugin.yml`, the Dependency check and every module pom.
 - Gangland refuses to enable on Keystone 1.x, with one clear log line.
 - Loot chest wand settings are written through `ItemBuilder.addTag`.
+- Unique items are recognised by identity (registered `uniqueItem` and material), so old and new copies count as one.
+  `UniqueItem.TAG_NAMES` names every tag the builder writes; recognised stacks are converted on join (inventory and
+  ender chest, main thread, before the grant) and on a seized-inventory restore.
+- Seized-inventory restore: a unique item gained in jail is dropped when the seized inventory holds the same unique
+  item, even when the two are not `isSimilar` (a fuel can at another fill level is now dropped too). A stack with an
+  unregistered `uniqueItem` is always kept.
 - gangland-api 4.0 (major bump): all ten module jars declare `Host_Api: 4.0`; a stale 3.x module jar is refused.
 
 See [`migration-0.24.0.md`](../migration-0.24.0.md).

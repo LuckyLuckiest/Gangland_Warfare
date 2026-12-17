@@ -4,8 +4,11 @@ import org.bukkit.inventory.ItemStack;
 import org.luckyraven.keystone.item.nbt.ItemNbtAccessor;
 import org.luckyraven.keystone.item.nbt.NbtType;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,6 +28,12 @@ public final class PerStackNbtAccessor implements ItemNbtAccessor {
 
 	private final Map<ItemStack, Map<String, Object>> tags = new IdentityHashMap<>();
 
+	/** Every {@code migrate} call, in order, as the stack and the names it was asked to move. */
+	public final List<Map.Entry<ItemStack, List<String>>> migrations = new ArrayList<>();
+
+	/** What {@code migrate} answers; the fake moves nothing either way. */
+	public boolean migrateAnswer;
+
 	/**
 	 * Stamps a tag directly, without going through {@code ItemBuilder} — handy for building a fixture stack
 	 * that pretends to be some other plugin's item.
@@ -35,6 +44,11 @@ public final class PerStackNbtAccessor implements ItemNbtAccessor {
 	 */
 	public void put(ItemStack stack, String key, Object value) {
 		tags.computeIfAbsent(stack, ignored -> new HashMap<>()).put(key, value);
+	}
+
+	/** @return a copy of every tag on {@code stack}, empty when it has none */
+	public Map<String, Object> tagsOf(ItemStack stack) {
+		return new HashMap<>(tags.getOrDefault(stack, Map.of()));
 	}
 
 	@Override
@@ -86,6 +100,12 @@ public final class PerStackNbtAccessor implements ItemNbtAccessor {
 		if (stackTags != null) {
 			stackTags.remove(key);
 		}
+	}
+
+	@Override
+	public boolean migrate(ItemStack stack, Collection<String> names) {
+		migrations.add(Map.entry(stack, List.copyOf(names)));
+		return migrateAnswer;
 	}
 
 	@Override

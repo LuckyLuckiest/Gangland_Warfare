@@ -78,6 +78,7 @@ import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.WantedKillTrackers;
 import org.luckyraven.keystone.item.ItemParser;
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.luckyraven.gangland.item.money.MoneyAddon;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.BeanLifecycle;
@@ -244,9 +245,10 @@ public class CopsNCrooksModuleConfig {
 	}
 
 	@Bean
-	public SeizedInventoryService seizedInventoryService(RepositoryRegistry repositoryRegistry) {
+	public SeizedInventoryService seizedInventoryService(RepositoryRegistry repositoryRegistry,
+	                                                     UniqueItemRegistry uniqueItemRegistry) {
 		IRepository<SeizedInventory> repository = repositoryRegistry.getRepository(SeizedInventory.class);
-		return new GanglandSeizedInventoryService(repository);
+		return new GanglandSeizedInventoryService(repository, uniqueItemRegistry);
 	}
 
 	@Bean
