@@ -3,5 +3,5 @@ Id: civilians
 Name: Gangland Civilians
 Version: ${project.version}
 Main: org.luckyraven.gangland.civilians.CiviliansModule
-Host_Api: 3.0
+Host_Api: 4.0
 Artifact: org.luckyraven:gangland-civilians

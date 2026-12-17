@@ -1,7 +1,6 @@
 package org.luckyraven.gangland.lootchest;
 
 import com.cryptomorin.xseries.XMaterial;
-import de.tr7zw.nbtapi.NBT;
 import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -555,17 +554,8 @@ public class LootChestWand {
 		ItemStack heldItem = player.getInventory().getItem(wandSlot);
 		if (!LootChestWand.isLootChestWand(heldItem)) return;
 
-		NBT.modify(heldItem, nbt -> {
-			if (value instanceof String) {
-				nbt.setString(key, (String) value);
-			} else if (value instanceof Long) {
-				nbt.setLong(key, (Long) value);
-			} else if (value instanceof Integer) {
-				nbt.setInteger(key, (Integer) value);
-			} else if (value instanceof Boolean) {
-				nbt.setBoolean(key, (Boolean) value);
-			}
-		});
+		// Native item tags: addTag picks the shape from the value type (String, Long, Integer, Boolean).
+		new ItemBuilder(heldItem).addTag(key, value);
 	}
 
 	private static Material materialOf(String name) {

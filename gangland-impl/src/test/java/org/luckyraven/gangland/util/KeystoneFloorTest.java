@@ -71,4 +71,25 @@ class KeystoneFloorTest {
 
 		assertNull(KeystoneFloor.floor(plugin));
 	}
+
+	@Test
+	void keystone1xIsBelowTheRequiredMajor() {
+		assertTrue(KeystoneFloor.belowRequiredMajor("1.17.0"));
+		assertTrue(KeystoneFloor.belowRequiredMajor("1.99.9-SNAPSHOT"));
+		assertTrue(KeystoneFloor.belowRequiredMajor("0.9"));
+	}
+
+	@Test
+	void keystone2AndLaterAreNotRefused() {
+		assertFalse(KeystoneFloor.belowRequiredMajor("2.0.0"));
+		assertFalse(KeystoneFloor.belowRequiredMajor("2.0.0-SNAPSHOT"));
+		assertFalse(KeystoneFloor.belowRequiredMajor("3.1.0"));
+	}
+
+	@Test
+	void unreadableVersionIsNotRefusedByTheMajorGate() {
+		assertFalse(KeystoneFloor.belowRequiredMajor(null));
+		assertFalse(KeystoneFloor.belowRequiredMajor("dev"));
+		assertFalse(KeystoneFloor.belowRequiredMajor(""));
+	}
 }

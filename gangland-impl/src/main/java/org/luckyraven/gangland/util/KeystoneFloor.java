@@ -25,6 +25,20 @@ public final class KeystoneFloor {
 	private KeystoneFloor() {
 	}
 
+	/** The Keystone major this build needs: 2 stores item tags natively, 1.x needs the NBTAPI plugin. */
+	public static final int REQUIRED_MAJOR = 2;
+
+	/**
+	 * Whether {@code installed} is a recognisable Keystone version whose major is below {@link #REQUIRED_MAJOR}. Reads
+	 * the version string only, so it is safe on a Keystone 1.x that lacks the item-tag classes. An unrecognisable
+	 * version is not refused here ({@link #satisfied} warns about it).
+	 */
+	public static boolean belowRequiredMajor(@Nullable String installed) {
+		if (installed == null || !VERSION.matcher(installed.trim()).matches()) return false;
+
+		return Integer.parseInt(installed.trim().split("[.+-]")[0]) < REQUIRED_MAJOR;
+	}
+
 	/**
 	 * Whether {@code installed} is at or above {@code floor}. An absent, blank or unrecognisable installed version
 	 * passes with a warning: {@link PluginVersion#parse} turns junk into 0.0.0, which would refuse a dev build wrongly.

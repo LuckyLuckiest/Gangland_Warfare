@@ -53,7 +53,7 @@
     </modules>
 
     <properties>
-        <revision>0.23.2</revision>
+        <revision>0.24.0</revision>
         <!-- Matches Keystone's release (17): the shaded jar must load on every JVM Keystone
              loads on, or the MC 1.16+ support floor is silently broken. release (not
              source/target) also validates against the Java 17 API, so building on a newer
@@ -66,9 +66,8 @@
 
         <!-- Dependencies/Libraries versions -->
         <!-- Shared infrastructure (Keystone.jar provides it at runtime — provided scope, never shaded) -->
-        <keystone.version>1.17.0</keystone.version>
+        <keystone.version>2.0.0</keystone.version>
         <bartizan.version>0.6.0</bartizan.version>
-        <nbt.version>2.15.7</nbt.version>
         <xseries.version>13.6.0</xseries.version>
         <anvilgui.version>1.10.11-SNAPSHOT</anvilgui.version>
         <viaversion.version>5.8.1</viaversion.version>
@@ -351,12 +350,6 @@
             </dependency>
 
             <!-- Required plugins -->
-            <dependency>
-                <groupId>de.tr7zw</groupId>
-                <artifactId>item-nbt-api-plugin</artifactId>
-                <version>${nbt.version}</version>
-                <scope>provided</scope>
-            </dependency>
             <dependency>
                 <groupId>net.citizensnpcs</groupId>
                 <artifactId>citizens-main</artifactId>

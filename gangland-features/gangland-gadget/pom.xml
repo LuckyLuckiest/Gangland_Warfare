@@ -83,12 +83,6 @@
             <artifactId>XSeries</artifactId>
         </dependency>
 
-        <!-- NBTAPI -->
-        <dependency>
-            <groupId>de.tr7zw</groupId>
-            <artifactId>item-nbt-api-plugin</artifactId>
-        </dependency>
-
         <!-- Bartizan (weapons plugin) API — provided: at runtime Bartizan is resolved through the plugin's own
              classloader when installed (module.yml Plugins: [Bartizan]). -->
         <dependency>

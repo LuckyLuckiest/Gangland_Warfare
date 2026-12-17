@@ -44,7 +44,7 @@ public interface GanglandApi {
 	 * official module re-declares {@code Host_Api: 3.0} in the same release.
 	 * <p>3.1 (0.23.1) adds vehicle.NpcCars (police cars, documentation/gangland-api.md section Api 3.1).
 	 */
-	String VERSION = "3.1";
+	String VERSION = "4.0";
 
 	/**
 	 * The permission namespace and long command alias ({@code /gangland}).

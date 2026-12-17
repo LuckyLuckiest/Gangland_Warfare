@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -38,8 +39,8 @@ import static org.mockito.Mockito.when;
  * away from — the wrong item.
  *
  * <p>Every write in {@link LootChestWand} funnels through the private {@code setWandNBT}, which calls the real
- * {@code de.tr7zw.nbtapi.NBT.modify(...)} directly (not through Keystone's {@link ItemBuilder}/{@code NbtBridge}
- * seam) — confirmed experimentally to need a live NMS server; it cannot run in this unit test, and {@code
+ * {@code ItemBuilder.addTag} (through Keystone's {@link ItemBuilder}/{@code NbtBridge}
+ * seam, so these tests run without a server). Historically it called NBTAPI directly, and {@code
  * mockStatic(NBT.class)} also fails here (Byte Buddy cannot retransform the class without {@code
  * com.mojang.authlib.GameProfile}, which isn't a dependency of this module). So this test pins the part of the fix
  * that <em>is</em> reachable without touching NBT-API: {@link LootChestWand#updateWandLore}'s target-resolution
@@ -165,6 +166,34 @@ class LootChestWandTest {
 		// later read/write in this class re-derives from the same captured wandSlot, never a fresh main-hand read.
 		verify(inventory).getItem(WAND_SLOT);
 		verify(inventory, never()).getItemInMainHand();
+	}
+
+	@Test
+	@DisplayName("setWandNBT writes through the item tags: every wand setting reads back")
+	void setWandNBT_everySettingReadsBack() throws Exception {
+		LootChestWand wand = new LootChestWand(mock(JavaPlugin.class), mock(LootChestManager.class), "glw");
+
+		ItemStack wandStack = taggedWandItem();
+
+		Player          player    = mock(Player.class);
+		PlayerInventory inventory = mock(PlayerInventory.class);
+		when(player.getInventory()).thenReturn(inventory);
+		when(inventory.getItem(WAND_SLOT)).thenReturn(wandStack);
+
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.LOOT_TABLE_ID.toString(), "armory");
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.TIER_ID.toString(), "gold");
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.RESPAWN_TIME.toString(), 900L);
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.INVENTORY_SIZE.toString(), 54);
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.CONFIGURED.toString(), true);
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.DISPLAY_NAME.toString(), "&cVault");
+
+		ItemBuilder read = new ItemBuilder(wandStack);
+		assertEquals("armory", read.getStringTagData(LootChestWandTag.LOOT_TABLE_ID.toString()));
+		assertEquals("gold", read.getStringTagData(LootChestWandTag.TIER_ID.toString()));
+		assertEquals(900L, ((Number) read.getTagData(LootChestWandTag.RESPAWN_TIME.toString())).longValue());
+		assertEquals(54, read.getIntegerTagData(LootChestWandTag.INVENTORY_SIZE.toString()));
+		assertEquals(Boolean.TRUE, read.getTagData(LootChestWandTag.CONFIGURED.toString()));
+		assertEquals("&cVault", read.getStringTagData(LootChestWandTag.DISPLAY_NAME.toString()));
 	}
 
 	private static void invokeUpdateWandLore(LootChestWand wand, Player player, int wandSlot) throws Exception {
