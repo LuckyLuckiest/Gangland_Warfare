@@ -7,8 +7,10 @@ steps are in Keystone's `docs/phase-h23-item-tags.md`; read its upgrade guide be
 
 ## 1. Dependencies
 - **Keystone 2.0.0 or newer is required.** Gangland refuses to enable on Keystone 1.x and logs one line saying so.
-  Update Keystone first, then Gangland. Keystone 2.0.0 logs an error for every plugin that still depends on both
-  Keystone and NBTAPI, which marks a build made for Keystone 1.x.
+  Replace Keystone, Bartizan, Gangland and every module jar in the same restart; never boot Keystone 2.0.0 with the
+  old Gangland or Bartizan. Those old jars have no version gate, so they run, and they can duplicate unique items,
+  hide loot wand edits and stop old ammo from loading. Keystone 2.0.0 logs an error for every plugin that still
+  depends on both Keystone and NBTAPI, which marks a build made for Keystone 1.x; that error means a jar was missed.
 - **NBTAPI is no longer required.** `plugin.yml` no longer lists it and the Dependency check no longer looks for it.
   You may remove the NBTAPI jar once every other plugin on the server is done with it.
 - **gangland-api 4.0** (a major bump, see section 4).
@@ -32,12 +34,16 @@ An old stack that is not converted yet does not stack with a new one; nothing is
 reports `FAIL`, nothing converts, and every item still works.
 
 **Seized inventories.** The restore drops a unique item gained in jail when the seized inventory holds the same
-unique item (same `uniqueItem`, same material), also when the two are not `isSimilar` (an old and a new copy). Before,
-only an exact copy was dropped, so a fuel can at another fill level was kept; now it is dropped. A stack whose
-`uniqueItem` is not a registered key (another plugin's tag, or one removed from `unique_items.yml`) is always kept.
+unique item (same `uniqueItem`, same material), also when the two are not `isSimilar` (an old and a new copy, such as
+a phone). An item with `Allow_Duplicates: true` (in the shipped `unique_items.yml`: `gasoline`, `lockpick`,
+`epic_key`, `legendary_key`) is always kept, so a second fuel can or loot key gained in jail stays with the player. A
+stack whose `uniqueItem` is not a registered key (another plugin's tag, or one removed from `unique_items.yml`) is
+always kept.
 
 ## 3. Before and after you upgrade
 The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the checklist. For a Gangland server:
+- **Replace everything in the same restart:** Keystone 2.0.0, Bartizan 0.7.0, Gangland 0.24.0 and every module jar.
+  Do not boot in between with only some of them updated.
 - **Back up** every world folder, Gangland's database (`.db` with its `-wal`/`-shm`, or a MySQL dump), Oriel's
   database, `Citizens/saves.yml`, any inventory-sync database or other MySQL store servers share, and the plugin and
   module jars.
