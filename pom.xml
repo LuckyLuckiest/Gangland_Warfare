@@ -67,7 +67,7 @@
         <!-- Dependencies/Libraries versions -->
         <!-- Shared infrastructure (Keystone.jar provides it at runtime — provided scope, never shaded) -->
         <keystone.version>2.0.0</keystone.version>
-        <bartizan.version>0.6.0</bartizan.version>
+        <bartizan.version>0.7.0</bartizan.version>
         <xseries.version>13.6.0</xseries.version>
         <anvilgui.version>1.10.11-SNAPSHOT</anvilgui.version>
         <viaversion.version>5.8.1</viaversion.version>
@@ -119,7 +119,7 @@
             <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
         </repository>
 
-        <!-- item-nbt-api-plugin -->
+        <!-- codemc (NBTAPI's repository until 0.24.0; kept in case another artifact resolves here) -->
         <repository>
             <id>codemc-repo</id>
             <url>https://repo.codemc.io/repository/maven-public/</url>

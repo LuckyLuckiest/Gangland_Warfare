@@ -25,8 +25,8 @@ the relevant subsystem heavily.
 
 - [ ] Final shaded JAR (`gangland-build`) loads on a clean Spigot server with no `ClassNotFoundException` or
   `NoSuchMethodError` in console.
-- [ ] Required dependencies present: `NBTAPI`, `Citizens`. Plugin refuses to enable and logs a clear message if either
-  is missing.
+- [ ] Required dependency present: `Keystone` 2.0.0 or newer. Plugin refuses to enable and logs one clear line on
+  Keystone 1.x. NBTAPI is not needed.
 - [ ] Soft dependencies (`PlaceholderAPI`, `Vault`, `ViaVersion`) behave correctly when present **and** when absent.
 
 ---

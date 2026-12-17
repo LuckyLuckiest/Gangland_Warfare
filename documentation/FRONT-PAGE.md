@@ -368,8 +368,8 @@ The following systems are actively in development:
 | Minecraft version | 1.20+ (tested; earlier versions are partially implemented) |
 | Java              | Java 17 or newer                                           |
 | Server platform   | **Spigot** (Paper-only APIs are not used)                  |
-| Required plugins  | NBTAPI, Citizens                                           |
-| Optional plugins  | PlaceholderAPI, Vault, ViaVersion                          |
+| Required plugins  | Keystone 2.0.0+                                            |
+| Optional plugins  | Citizens, Bartizan, PlaceholderAPI, Vault, ViaVersion      |
 
 ---
 

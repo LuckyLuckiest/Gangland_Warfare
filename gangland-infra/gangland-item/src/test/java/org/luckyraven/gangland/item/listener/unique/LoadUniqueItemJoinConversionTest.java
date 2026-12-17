@@ -55,13 +55,17 @@ class LoadUniqueItemJoinConversionTest {
 
 	@BeforeEach
 	void setUp() {
+		setUp(false);
+	}
+
+	private void setUp(boolean allowDuplicates) {
 		accessor = new PerStackNbtAccessor();
 		accessor.migrateAnswer = true;
 		NbtBridge.install(accessor);
 
 		UniqueItem phone = UniqueItem.builder()
 		                             .uniqueItem("phone").material(Material.COMPASS).name("phone").inventorySlot(0)
-		                             .addOnJoin(true).addToInventory(true).allowDuplicates(false).build();
+		                             .addOnJoin(true).addToInventory(true).allowDuplicates(allowDuplicates).build();
 		registry = mock(UniqueItemRegistry.class);
 		when(registry.getUniqueItem("phone")).thenReturn(phone);
 		when(registry.getUniqueItems()).thenReturn(Map.of("phone", phone));
@@ -110,8 +114,8 @@ class LoadUniqueItemJoinConversionTest {
 	@Test
 	@DisplayName("async join: nothing is converted before the hop; inside it, the conversion runs before giveItems")
 	void join_async_convertsInsideTheHop_beforeGiveItems() {
-		// The player holds no phone yet, so giveItems reaches placement (getSize) after the conversion.
-		when(inventory.getContents()).thenReturn(new ItemStack[]{foreign});
+		// Duplicates allowed, so giveItems reaches placement (getSize) although the player holds a phone.
+		setUp(true);
 
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			BukkitScheduler scheduler = bukkit.scheduler();
@@ -125,8 +129,9 @@ class LoadUniqueItemJoinConversionTest {
 			submitted.getValue().run();
 		}
 
-		assertEquals(List.of(inEnderChest), migrated());
+		assertEquals(List.of(inInventory, inEnderChest), migrated());
 		InOrder order = inOrder(enderChest, inventory);
+		order.verify(inventory).setItem(2, inInventory);
 		order.verify(enderChest).setItem(0, inEnderChest);
 		order.verify(inventory).getSize();
 	}

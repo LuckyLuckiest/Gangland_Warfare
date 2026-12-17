@@ -906,9 +906,9 @@ main: org.luckyraven.gangland.Gangland
 database: true
 api-version: 1.13
 depend:
-   - NBTAPI
-   - Citizens
+   - Keystone
 softdepend:
+   - Citizens
    - PlaceholderAPI
    - Vault
 commands:
