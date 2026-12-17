@@ -12,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.GanglandSeizedInventoryMergeTest.FakeInventory;
 import org.luckyraven.gangland.copsncrooks.integration.detainment.GanglandSeizedInventoryMergeTest.Stack;
 import org.luckyraven.gangland.item.unique.UniqueItem;
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.luckyraven.keystone.item.nbt.ItemNbtAccessor;
 import org.luckyraven.keystone.item.nbt.NbtBridge;
 import org.luckyraven.keystone.persistence.repository.IRepository;
@@ -59,7 +60,11 @@ class GanglandSeizedInventoryUniqueTest {
 		when(player.getInventory()).thenReturn(inv.mock);
 		when(player.getWorld()).thenReturn(world);
 		when(player.getLocation()).thenReturn(new Location(world, 0, 64, 0));
-		service = new GanglandSeizedInventoryService(repository, GanglandSeizedInventoryMergeTest.registry());
+		UniqueItemRegistry registry = GanglandSeizedInventoryMergeTest.registry();
+		when(registry.getUniqueItem("gasoline")).thenReturn(
+				UniqueItem.builder().uniqueItem("gasoline").material(Material.BUCKET).name("gasoline")
+				          .allowDuplicates(true).build());
+		service = new GanglandSeizedInventoryService(repository, registry);
 	}
 
 	@AfterEach
@@ -128,5 +133,13 @@ class GanglandSeizedInventoryUniqueTest {
 		verify(tags, never()).migrate(argThat(stack -> stack instanceof Stack s && !s.tag().startsWith("phone")),
 		                              any());
 		assertFalse(inv.totals().isEmpty());
+	}
+
+	@Test
+	@DisplayName("an Allow_Duplicates item gained in jail is kept beside the seized copy (gasoline cans)")
+	void allowDuplicates_jailCopyIsKept() {
+		seize(new Stack(Material.BUCKET, 1, "gasoline|6000"), new Stack(Material.BUCKET, 1, "gasoline|1200"));
+
+		assertEquals(2, inv.count(Material.BUCKET), inv.totals().toString());
 	}
 }

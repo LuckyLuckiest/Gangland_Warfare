@@ -29,14 +29,26 @@ public final class KeystoneFloor {
 	public static final int REQUIRED_MAJOR = 2;
 
 	/**
-	 * Whether {@code installed} is a recognisable Keystone version whose major is below {@link #REQUIRED_MAJOR}. Reads
-	 * the version string only, so it is safe on a Keystone 1.x that lacks the item-tag classes. An unrecognisable
-	 * version is not refused here ({@link #satisfied} warns about it).
+	 * Whether {@code installed} has a major version - the number before the first {@code .} - below
+	 * {@link #REQUIRED_MAJOR}, or no such number (absent, blank or unreadable), exactly as Bartizan decides it. Reads the
+	 * version string only, so it is safe on a Keystone 1.x that lacks the item-tag classes.
 	 */
 	public static boolean belowRequiredMajor(@Nullable String installed) {
-		if (installed == null || !VERSION.matcher(installed.trim()).matches()) return false;
+		String major = installed == null ? "" : installed.trim().split("\\.", 2)[0];
+		if (major.isEmpty() || !major.chars().allMatch(Character::isDigit)) return true;
 
-		return Integer.parseInt(installed.trim().split("[.+-]")[0]) < REQUIRED_MAJOR;
+		try {
+			return Integer.parseInt(major) < REQUIRED_MAJOR;
+		} catch (NumberFormatException tooLarge) {
+			return false; // more digits than an int holds: far above the required major
+		}
+	}
+
+	/** The one line the upgrade guide quotes when {@link #belowRequiredMajor} refuses, or {@code null} to enable. */
+	public static @Nullable String refusal(String ownVersion, @Nullable String installed) {
+		if (!belowRequiredMajor(installed)) return null;
+		return "Gangland " + ownVersion + " needs Keystone 2.0.0 or newer, found " + (installed == null ? "none" : installed)
+		       + ". It stays disabled.";
 	}
 
 	/**

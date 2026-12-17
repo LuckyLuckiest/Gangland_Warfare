@@ -196,6 +196,47 @@ class LootChestWandTest {
 		assertEquals("&cVault", read.getStringTagData(LootChestWandTag.DISPLAY_NAME.toString()));
 	}
 
+	@Test
+	@DisplayName("T-27: an old wand (tags in the NBTAPI root only) takes every edit and keeps no stale root copy")
+	void setWandNBT_oldWandReadsBackAndDropsTheRootCopy() throws Exception {
+		OldRootNbtAccessor tags = new OldRootNbtAccessor();
+		NbtBridge.reset();
+		NbtBridge.install(tags);
+
+		LootChestWand wand      = new LootChestWand(mock(JavaPlugin.class), mock(LootChestManager.class), "glw");
+		ItemStack     wandStack = new ItemStack(Material.STICK);
+		Map<String, Object> root = tags.rootOf(wandStack);
+		root.put(LootChestWandTag.WAND_KEY.toString(), true);
+		root.put(LootChestWandTag.CONFIGURED.toString(), false);
+		root.put(LootChestWandTag.LOOT_TABLE_ID.toString(), "old");
+		root.put(LootChestWandTag.TIER_ID.toString(), "old");
+		root.put(LootChestWandTag.RESPAWN_TIME.toString(), 300L);
+		root.put(LootChestWandTag.INVENTORY_SIZE.toString(), 27);
+		root.put(LootChestWandTag.DISPLAY_NAME.toString(), "&eLoot Chest");
+
+		Player          player    = mock(Player.class);
+		PlayerInventory inventory = mock(PlayerInventory.class);
+		when(player.getInventory()).thenReturn(inventory);
+		when(inventory.getItem(WAND_SLOT)).thenReturn(wandStack);
+
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.LOOT_TABLE_ID.toString(), "armory");
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.TIER_ID.toString(), "gold");
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.RESPAWN_TIME.toString(), 900L);
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.INVENTORY_SIZE.toString(), 54);
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.CONFIGURED.toString(), true);
+		invokeSetWandNBT(wand, player, WAND_SLOT, LootChestWandTag.DISPLAY_NAME.toString(), "&cVault");
+
+		ItemBuilder read = new ItemBuilder(wandStack);
+		assertEquals("armory", read.getStringTagData(LootChestWandTag.LOOT_TABLE_ID.toString()));
+		assertEquals("gold", read.getStringTagData(LootChestWandTag.TIER_ID.toString()));
+		assertEquals(900L, ((Number) read.getTagData(LootChestWandTag.RESPAWN_TIME.toString())).longValue());
+		assertEquals(54, read.getIntegerTagData(LootChestWandTag.INVENTORY_SIZE.toString()));
+		assertEquals(Boolean.TRUE, read.getTagData(LootChestWandTag.CONFIGURED.toString()));
+		assertEquals("&cVault", read.getStringTagData(LootChestWandTag.DISPLAY_NAME.toString()));
+		// every edited setting left the root; only the untouched wand marker is still old
+		assertEquals(Map.of(LootChestWandTag.WAND_KEY.toString(), true), root);
+	}
+
 	private static void invokeUpdateWandLore(LootChestWand wand, Player player, int wandSlot) throws Exception {
 		Method method = LootChestWand.class.getDeclaredMethod("updateWandLore", Player.class, int.class);
 		method.setAccessible(true);
@@ -289,6 +330,76 @@ class LootChestWandTest {
 		@Nullable
 		public String describe(ItemStack stack) {
 			return "recorded" + tagsOf(stack);
+		}
+	}
+
+	/**
+	 * T-27: a double with Keystone 2.0.0's two stores per stack - the old NBTAPI root and the new PDC. A read takes the
+	 * PDC value over the root one; a write goes to the PDC and drops the root copy, as {@code NativeNbtAccessor} does.
+	 */
+	private static final class OldRootNbtAccessor implements ItemNbtAccessor {
+
+		private final Map<ItemStack, Map<String, Object>> root = new IdentityHashMap<>();
+		private final Map<ItemStack, Map<String, Object>> pdc  = new IdentityHashMap<>();
+
+		Map<String, Object> rootOf(ItemStack stack) {
+			return root.computeIfAbsent(stack, s -> new HashMap<>());
+		}
+
+		private Map<String, Object> pdcOf(ItemStack stack) {
+			return pdc.computeIfAbsent(stack, s -> new HashMap<>());
+		}
+
+		@Nullable
+		private Object lookup(ItemStack stack, String tag) {
+			Object value = pdcOf(stack).get(tag);
+			return value != null ? value : rootOf(stack).get(tag);
+		}
+
+		@Override
+		public boolean isAvailable() {
+			return true;
+		}
+
+		@Override
+		public boolean has(ItemStack stack, String tag) {
+			return lookup(stack, tag) != null;
+		}
+
+		@Override
+		@Nullable
+		public Object get(ItemStack stack, String tag) {
+			return lookup(stack, tag);
+		}
+
+		@Override
+		@Nullable
+		public String getString(ItemStack stack, String tag) {
+			Object value = lookup(stack, tag);
+			return value == null ? null : String.valueOf(value);
+		}
+
+		@Override
+		public int getInt(ItemStack stack, String tag) {
+			return lookup(stack, tag) instanceof Number number ? number.intValue() : 0;
+		}
+
+		@Override
+		public void set(ItemStack stack, String tag, NbtType type, @Nullable Object value) {
+			pdcOf(stack).put(tag, value);
+			rootOf(stack).remove(tag);
+		}
+
+		@Override
+		public void remove(ItemStack stack, String tag) {
+			pdcOf(stack).remove(tag);
+			rootOf(stack).remove(tag);
+		}
+
+		@Override
+		@Nullable
+		public String describe(ItemStack stack) {
+			return "root" + rootOf(stack) + " pdc" + pdcOf(stack);
 		}
 	}
 

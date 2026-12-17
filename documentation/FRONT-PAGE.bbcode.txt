@@ -289,8 +289,8 @@ Players don't just fight — they:[/SIZE]
 [*][SIZE=4][B]Minecraft version:[/B] 1.20+ (tested; earlier versions are partially implemented)[/SIZE]
 [*][SIZE=4][B]Java:[/B] 21 or newer[/SIZE]
 [*][SIZE=4][B]Server platform:[/B] Spigot (Paper-only APIs are not used)[/SIZE]
-[*][SIZE=4][B]Required:[/B] [URL='https://www.spigotmc.org/resources/nbt-api.7939/'][B]NBTAPI[/B][/URL], [URL='https://www.spigotmc.org/resources/citizens.13811/'][B]Citizens[/B][/URL][/SIZE]
-[*][SIZE=4][B]Optional:[/B] [URL='https://www.spigotmc.org/resources/placeholderapi.6245/'][B]PlaceholderAPI[/B][/URL], [URL='https://www.spigotmc.org/resources/vault.34315/'][B]Vault[/B][/URL], ViaVersion [/SIZE][SIZE=3](not required to make the plugin work)[/SIZE]
+[*][SIZE=4][B]Required:[/B] [B]Keystone 2.0.0+[/B] (NBTAPI is no longer needed)[/SIZE]
+[*][SIZE=4][B]Optional:[/B] [URL='https://www.spigotmc.org/resources/citizens.13811/'][B]Citizens[/B][/URL], Bartizan, [URL='https://www.spigotmc.org/resources/placeholderapi.6245/'][B]PlaceholderAPI[/B][/URL], [URL='https://www.spigotmc.org/resources/vault.34315/'][B]Vault[/B][/URL], ViaVersion [/SIZE][SIZE=3](not required to make the plugin work)[/SIZE]
 [/LIST]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

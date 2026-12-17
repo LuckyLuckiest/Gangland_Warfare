@@ -128,11 +128,12 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	/**
 	 * Whether the restored inventory already holds the registered unique item {@code stack} is. Identity, not
 	 * {@code isSimilar}: since Keystone 2.0.0 an old (NBTAPI root) and a new copy of one item are not similar, and the
-	 * conversion may move nothing (phase H23, T-24). A stack that is no registered unique item is never a duplicate.
+	 * conversion may move nothing (phase H23, T-24). A stack that is no registered unique item is never a duplicate, and
+	 * neither is an {@code Allow_Duplicates} item (a second gasoline can or loot key is the player's to keep).
 	 */
 	private boolean holdsSameUniqueItem(PlayerInventory inventory, ItemStack stack) {
 		UniqueItem item = UniqueItem.identify(uniqueItems, stack);
-		if (item == null) return false;
+		if (item == null || item.isAllowDuplicates()) return false;
 
 		for (ItemStack held : inventory.getContents()) {
 			if (item.matches(held)) return true;

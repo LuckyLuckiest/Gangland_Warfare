@@ -102,9 +102,9 @@ public final class Gangland extends JavaPlugin {
 		String floor = KeystoneFloor.floor(this);
 		Plugin keystone = getServer().getPluginManager().getPlugin("Keystone");
 		String installed = keystone == null ? null : keystone.getDescription().getVersion();
-		if (KeystoneFloor.belowRequiredMajor(installed)) {
-			log.error("Gangland {} needs Keystone {}.x or newer (it stores item tags natively and no longer uses NBTAPI); found {}. Update Keystone first.",
-			          getDescription().getVersion(), KeystoneFloor.REQUIRED_MAJOR, installed);
+		String refusal = KeystoneFloor.refusal(getDescription().getVersion(), installed);
+		if (refusal != null) {
+			log.error(refusal);
 			getServer().getPluginManager().disablePlugin(this);
 			return;
 		}
