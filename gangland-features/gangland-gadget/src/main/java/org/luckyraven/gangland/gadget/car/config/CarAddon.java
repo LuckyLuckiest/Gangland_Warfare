@@ -101,7 +101,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 				deceleration = vehicleSection.getDouble("Deceleration", 0.02);
 				turnSpeed    = vehicleSection.getDouble("Turn_Speed", 4.0);
 				maxHealth    = vehicleSection.getDouble("Max_Health", 100.0);
-				flatTyreSpeed = Math.max(0.05, Math.min(1.0, vehicleSection.getDouble("Flat_Tyre_Speed", 0.5)));
+				flatTyreSpeed = Math.max(0.05, Math.min(0.95, vehicleSection.getDouble("Flat_Tyre_Speed", 0.5)));
 			}
 
 			// Fuel section

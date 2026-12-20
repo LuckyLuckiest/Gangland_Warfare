@@ -70,6 +70,9 @@ class CarModelsTest {
 	private final Map<ModelInstance, Set<String>> hidden = new HashMap<>();
 	private final BukkitTask                task     = mock(BukkitTask.class);
 
+	/** The groups the next drawn model has. */
+	private Set<String> groupsOfNext = TYRES;
+
 	private CarService   cars;
 	private ModelService models;
 	private CarModels    carModels;
@@ -101,16 +104,18 @@ class CarModelsTest {
 	// ---- fixtures ----
 
 	private ModelInstance instance() {
-		ModelInstance model = mock(ModelInstance.class);
-		Set<String>   off   = new HashSet<>();
+		ModelInstance model  = mock(ModelInstance.class);
+		Set<String>   groups = groupsOfNext;
+		Set<String>   off    = new HashSet<>();
+		when(model.groups()).thenReturn(groups);
 		when(model.show(anyString(), anyBoolean())).thenAnswer(a -> {
 			String group = a.getArgument(0);
-			if (!TYRES.contains(group)) return false;
+			if (!groups.contains(group)) return false;
 			if (a.<Boolean>getArgument(1)) off.remove(group);
 			else off.add(group);
 			return true;
 		});
-		when(model.shown(anyString())).thenAnswer(a -> TYRES.contains(a.<String>getArgument(0)) &&
+		when(model.shown(anyString())).thenAnswer(a -> groups.contains(a.<String>getArgument(0)) &&
 		                                               !off.contains(a.<String>getArgument(0)));
 		when(model.valid()).thenReturn(true);
 		when(model.current()).thenReturn(true);
@@ -628,10 +633,55 @@ class CarModelsTest {
 	}
 
 	@Test
+	@DisplayName("tyresComeFromTheModel: Tyre_A, Tyre_B, Tyre_C flat with no stored name: exactly those are hidden")
+	void tyresComeFromTheModel() {
+		groupsOfNext = Set.of("Tyre_A", "Tyre_B", "Tyre_C", "Door");
+
+		flatParked(0.5);
+
+		assertEquals(Set.of("Tyre_A", "Tyre_B", "Tyre_C"), hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("spikedParked_shotStoresNothing: a flat car with no stored name the model has stays bare after a shot")
+	void spikedParked_shotStoresNothing() {
+		UUID id = flatParked(0.5);
+
+		assertTrue(carModels.puncture(id, "Front_Tyre_Left"));
+		ticks(1);
+
+		assertTrue(records.get(id).getHiddenParts().isEmpty());
+		assertEquals(TYRES, hiddenOfLast());
+
+		UUID spoiler = flatParked(0.5, "Spoiler");
+		assertTrue(carModels.puncture(spoiler, "Front_Tyre_Left"));
+		ticks(1);
+
+		assertEquals(Set.of("Spoiler"), records.get(spoiler).getHiddenParts());
+		assertEquals(TYRES, hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("spikedDriven_shotStoresNothing: a flat driven car with no stored name stays bare after a shot")
+	void spikedDriven_shotStoresNothing() {
+		UUID           id      = UUID.randomUUID();
+		VehicleSession session = drive(cart(id, 30, 0f), 0f, 0);
+		when(session.isFlat()).thenReturn(true);
+		ticks(20);
+
+		assertTrue(carModels.puncture(id, "Front_Tyre_Left"));
+		ticks(1);
+
+		assertTrue(session.getHiddenParts().isEmpty());
+		assertEquals(TYRES, hiddenOfLast());
+	}
+
+	@Test
 	@DisplayName("redraw_reappliesTyres: after a reload a punctured car's new instance has that tyre hidden")
 	void redraw_reappliesTyres() {
-		UUID id = flatParked(0.5);
+		UUID id = flatParked(1.0);
 		carModels.puncture(id, "Front_Tyre_Left");
+		records.get(id).setTyreMultiplier(0.5);
 		ticks(1);
 		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
 

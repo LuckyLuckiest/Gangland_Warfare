@@ -39,9 +39,20 @@ public class ModelsFile implements FileInitializer {
 		}
 	}
 
+	/** Set after a load, reset by {@link #clear()}: the furniture bean and {@code initializeAll} both call initialize. */
+	private boolean loaded;
+
 	@Override
 	public void initialize() {
+		if (loaded) return;
 		models.load(fileHandler, Settings.isResourcePackEnabled());
+		loaded = true;
+	}
+
+	/** FileManager calls this before a reload, so the next initialize reads the file again. */
+	@Override
+	public void clear() {
+		loaded = false;
 	}
 
 	/**

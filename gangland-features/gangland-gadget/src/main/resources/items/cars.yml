@@ -38,7 +38,7 @@
 #                         for sports_car at full speed)
 #     Max_Health        - vehicle hit points (default 100.0)
 #     Flat_Tyre_Speed   - speed multiplier after a tyre of the model is shot (default 0.5,
-#                         0.05 to 1.0); a car that is already slower stays slower
+#                         0.05 to 0.95); a car that is already slower stays slower
 #
 #   Fuel:
 #     Enabled           - whether fuel is consumed while driving

@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -44,10 +43,6 @@ public final class CarModels implements BeanLifecycle {
 
 	/** How far past a zone hit the rider test reaches: a zone is at most 16 blocks long. */
 	private static final double RIDER_REACH = 16;
-
-	/** The tyre groups the shipped car models use; {@code keystone-model} offers no list of a model's groups. */
-	private static final List<String> TYRES = List.of("Front_Tyre_Left", "Front_Tyre_Right", "Rear_Tyre_Left",
-	                                                  "Rear_Tyre_Right");
 
 	public record ZoneHit(UUID cart, String zone, double distance) {
 
@@ -183,11 +178,7 @@ public final class CarModels implements BeanLifecycle {
 		Set<String>    stored  = session != null ? session.getHiddenParts()
 		                                         : record != null ? record.getHiddenParts() : Set.of();
 		boolean        flat    = session != null ? session.isFlat() : record != null && record.getTyreMultiplier() < 1.0;
-
-		Set<String> tyres = new LinkedHashSet<>(TYRES);
-		for (String name : stored) {
-			if (name.contains("Tyre")) tyres.add(name);
-		}
+		Set<String>    tyres   = tyres(model);
 
 		if (!flat) {
 			for (String name : stored) model.show(name, true);
@@ -198,7 +189,7 @@ public final class CarModels implements BeanLifecycle {
 
 		Set<String> hide = new HashSet<>();
 		for (String name : stored) {
-			if (hasGroup(model, name)) hide.add(name);
+			if (model.groups().contains(name)) hide.add(name);
 		}
 		boolean all = hide.isEmpty();
 		for (String name : hide) model.show(name, false);
@@ -207,9 +198,13 @@ public final class CarModels implements BeanLifecycle {
 		}
 	}
 
-	/** {@code show(group, shown(group))} changes nothing and is false only for a group the model does not have. */
-	private static boolean hasGroup(ModelInstance model, String group) {
-		return model.show(group, model.shown(group));
+	/** The model's own groups whose name contains {@code Tyre}. */
+	private static Set<String> tyres(ModelInstance model) {
+		Set<String> tyres = new LinkedHashSet<>();
+		for (String group : model.groups()) {
+			if (group.contains("Tyre")) tyres.add(group);
+		}
+		return tyres;
 	}
 
 	/**
@@ -261,22 +256,31 @@ public final class CarModels implements BeanLifecycle {
 	/** The name contains {@code Tyre} and the cart's model has that group. */
 	public boolean isTyre(UUID cart, String zone) {
 		ModelInstance model = drawn.get(cart);
-		return model != null && zone.contains("Tyre") && hasGroup(model, zone);
+		return model != null && zone.contains("Tyre") && model.groups().contains(zone);
 	}
 
 	/**
 	 * Stores the part on the car (the driven car's session or the parked car's record) and hides it; it stays hidden
-	 * for as long as the car stays flat. False = no drawn model for the cart, no such group, or no session or record
-	 * to store it on (a parked transient car).
+	 * for as long as the car stays flat. A car already flat with no stored name the model has (a spike strip took every
+	 * tyre) stores nothing, so every tyre stays hidden; the shot still counts. False = no drawn model for the cart, no
+	 * such group, or no session or record to store it on (a parked transient car).
 	 */
 	public boolean puncture(UUID cart, String zone) {
 		ModelInstance model = drawn.get(cart);
-		if (model == null || !hasGroup(model, zone)) return false;
+		if (model == null || !model.groups().contains(zone)) return false;
 		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
 		ParkedCar      record  = session == null ? cars.getParkedCarRecords().get(cart) : null;
-		if (session != null) session.getHiddenParts().add(zone);
-		else if (record != null) record.getHiddenParts().add(zone);
-		else return false;
+		Set<String>    stored;
+		boolean        flat;
+		if (session != null) {
+			stored = session.getHiddenParts();
+			flat   = session.isFlat();
+		} else if (record != null) {
+			stored = record.getHiddenParts();
+			flat   = record.getTyreMultiplier() < 1.0;
+		} else return false;
+		boolean bare = flat && stored.stream().noneMatch(model.groups()::contains);
+		if (!bare) stored.add(zone);
 		model.show(zone, false);
 		return true;
 	}

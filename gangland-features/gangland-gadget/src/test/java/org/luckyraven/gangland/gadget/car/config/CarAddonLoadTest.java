@@ -60,6 +60,12 @@ class CarAddonLoadTest {
 			   Model: ""
 			   Vehicle:
 			      Flat_Tyre_Speed: 0
+
+			full_car:
+			   Material: MINECART
+			   Display_Name: "&bFull"
+			   Vehicle:
+			      Flat_Tyre_Speed: 1.0
 			""";
 
 	private static CarAddon loadedAddon() throws InvalidConfigurationException {
@@ -98,12 +104,13 @@ class CarAddonLoadTest {
 	}
 
 	@Test
-	@DisplayName("Flat_Tyre_Speed: absent gives 0.5, 2.0 gives 1.0, 0 gives 0.05")
+	@DisplayName("Flat_Tyre_Speed: absent gives 0.5, 2.0 and 1.0 give 0.95, 0 gives 0.05")
 	void flatTyreSpeed_defaultAndClamp() throws InvalidConfigurationException {
 		CarAddon addon = loadedAddon(MODEL_YAML);
 
 		assertEquals(0.5, addon.getCar("plain_car").getFlatTyreSpeed(), 1e-9);
-		assertEquals(1.0, addon.getCar("modelled_car").getFlatTyreSpeed(), 1e-9);
+		assertEquals(0.95, addon.getCar("modelled_car").getFlatTyreSpeed(), 1e-9);
+		assertEquals(0.95, addon.getCar("full_car").getFlatTyreSpeed(), 1e-9);
 		assertEquals(0.05, addon.getCar("slow_car").getFlatTyreSpeed(), 1e-9);
 	}
 

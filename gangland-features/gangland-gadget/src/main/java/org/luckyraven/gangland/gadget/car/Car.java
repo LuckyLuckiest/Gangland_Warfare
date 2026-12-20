@@ -48,7 +48,7 @@ public class Car {
 	private final String model;
 
 	/**
-	 * The speed multiplier a shot tyre leaves ({@code Vehicle.Flat_Tyre_Speed}, 0.05..1.0).
+	 * The speed multiplier a shot tyre leaves ({@code Vehicle.Flat_Tyre_Speed}, 0.05..0.95).
 	 *
 	 * @since 0.25.0
 	 */

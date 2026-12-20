@@ -22,6 +22,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,8 +65,45 @@ class ModelsFileTest {
 		verify(models).load(handler, false);
 
 		settings.when(Settings::isResourcePackEnabled).thenReturn(true);
+		file.clear();
 		file.initialize();
 		verify(models).load(handler, true);
+	}
+
+	@Test
+	@DisplayName("a second initialize does not load again: the furniture bean and initializeAll both call it")
+	void initialize_twice_loadsOnce() {
+		settings.when(Settings::isResourcePackEnabled).thenReturn(false);
+
+		file.initialize();
+		file.initialize();
+
+		verify(models, times(1)).load(handler, false);
+	}
+
+	@Test
+	@DisplayName("clear then initialize loads again, as FileManager.onClear does before a reload")
+	void clear_thenInitialize_loadsAgain() {
+		settings.when(Settings::isResourcePackEnabled).thenReturn(false);
+		file.initialize();
+
+		file.clear();
+		file.initialize();
+
+		verify(models, times(2)).load(handler, false);
+	}
+
+	@Test
+	@DisplayName("reload reads the file and loads every time, also after initialize")
+	void reload_loadsEveryTime() throws IOException {
+		settings.when(Settings::isResourcePackEnabled).thenReturn(false);
+		file.initialize();
+
+		file.reload();
+		file.reload();
+
+		verify(handler, times(2)).reloadData();
+		verify(models, times(3)).load(handler, false);
 	}
 
 	@Test
