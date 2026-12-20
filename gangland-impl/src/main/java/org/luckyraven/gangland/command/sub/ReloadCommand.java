@@ -85,7 +85,7 @@ public final class ReloadCommand extends Command {
 		getHelpInfo().displayHelp(sender, page, "Reload");
 	}
 
-	/** Re-reads models.yml, says how many models are loaded, then one line per fault with its path and message. */
+	/** Re-reads models.yml, says how many models are loaded, then one line per fault with its severity, source line, path and message. */
 	private void reloadModels(GanglandContext context) {
 		String      permission = getPermission();
 		ModelsFile  file       = context.get(ModelsFile.class);
@@ -99,13 +99,18 @@ public final class ReloadCommand extends Command {
 
 		GanglandChatUtil.sendToOperators(permission, String.format("&7Models loaded: &a%d", file.loadedCount()));
 
-		for (Fault fault : faults) {
-			String path = fault.context().get("path");
+		for (Fault fault : faults) GanglandChatUtil.sendToOperators(permission, formatFault(fault));
+	}
 
-			GanglandChatUtil.sendToOperators(permission, String.format("&c%s&7: %s",
-			                                                           path == null ? fault.code() : path,
-			                                                           fault.message()));
-		}
+	/** One chat line: severity, then the models.yml line and column when known, then the path and the message. */
+	static String formatFault(Fault fault) {
+		String severity = fault.context().getOrDefault("severity", "ERROR");
+		String colour   = severity.equals("WARNING") ? "&e" : "&c";
+		String path     = fault.context().get("path");
+		String where    = fault.source() == null ? "" : fault.source() + " ";
+
+		return String.format("%s[%s] %s%s&7: %s", colour, severity, where, path == null ? fault.code() : path,
+		                     fault.message());
 	}
 
 	private void reloadProcess(String process, Runnable runnable, boolean forceUpdate) {
