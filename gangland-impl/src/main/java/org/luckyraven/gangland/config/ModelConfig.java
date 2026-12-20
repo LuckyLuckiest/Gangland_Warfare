@@ -36,7 +36,11 @@ public class ModelConfig {
 	 * rows are read, and every piece placed again, by the service's own lifecycle.
 	 */
 	@Bean
-	public FurnitureService furnitureService(JavaPlugin plugin, RepositoryRegistry repositories, ModelService models) {
+	public FurnitureService furnitureService(JavaPlugin plugin, RepositoryRegistry repositories, ModelService models,
+	                                       ModelsFile modelsFile) {
+		// models.yml is otherwise loaded only after every phase; the service places its rows on first initialize
+		modelsFile.initialize();
+
 		FurnitureService service = new FurnitureService(plugin, repositories.getRepository(Furniture.class), models);
 		service.registerListeners();
 		return service;

@@ -5,6 +5,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.file.configuration.ModelsFile;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.model.furniture.Furniture;
 import org.luckyraven.keystone.model.furniture.FurnitureService;
@@ -28,15 +29,18 @@ class ModelConfigFurnitureTest {
 		RepositoryRegistry registry   = mock(RepositoryRegistry.class);
 		IRepository<Furniture> repo   = mock(IRepository.class);
 		PluginManager      manager    = mock(PluginManager.class);
+		ModelsFile         modelsFile = mock(ModelsFile.class);
 		when(registry.getRepository(Furniture.class)).thenReturn(repo);
 
 		try (var bukkit = mockStatic(Bukkit.class)) {
 			bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
 
-			FurnitureService service = new ModelConfig().furnitureService(plugin, registry, mock(ModelService.class));
+			FurnitureService service = new ModelConfig().furnitureService(plugin, registry, mock(ModelService.class), modelsFile);
 
 			assertNotNull(service);
 			verify(registry).getRepository(Furniture.class);
+			// models.yml is read before the service first initializes, or every saved piece warns model.unknown
+			verify(modelsFile).initialize();
 			verify(manager).registerEvents(org.mockito.ArgumentMatchers.any(org.bukkit.event.Listener.class),
 			                               org.mockito.ArgumentMatchers.eq(plugin));
 		}
