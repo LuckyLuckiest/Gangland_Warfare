@@ -12,12 +12,10 @@ import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.sound.ResourcePackTracker;
 import org.mockito.MockedStatic;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -62,11 +60,13 @@ class LoadResourcePackListenerTest {
 	}
 
 	@Test
-	@DisplayName("DECLINED and FAILED_DOWNLOAD do not")
-	void declinedAndFailed_doNotMark() {
+	@DisplayName("DECLINED and FAILED_DOWNLOAD put the player back on the built look, also after an earlier load")
+	void declinedAndFailed_switchToTheBuiltLook() {
+		status(Status.SUCCESSFULLY_LOADED);
 		status(Status.DECLINED);
 		status(Status.FAILED_DOWNLOAD);
 
-		verify(models, never()).setPackLoaded(any(Player.class), anyBoolean());
+		verify(models, times(1)).setPackLoaded(player, true);
+		verify(models, times(2)).setPackLoaded(player, false);
 	}
 }

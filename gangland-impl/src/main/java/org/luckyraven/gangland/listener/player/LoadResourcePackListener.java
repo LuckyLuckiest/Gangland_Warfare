@@ -48,8 +48,11 @@ public class LoadResourcePackListener implements Listener {
 				String message = GanglandChatUtil.errorMessage("Could not download the resource pack.");
 
 				player.sendMessage(message);
+				// The pack can be sent again (/glw download): a failed second download must not keep the pack look.
+				models.setPackLoaded(player, false);
 			}
 			case DECLINED -> {
+				models.setPackLoaded(player, false);
 				if (Settings.isResourcePackKick()) {
 					String message = GanglandChatUtil.color("&cYou have to accept the resource pack request!");
 
