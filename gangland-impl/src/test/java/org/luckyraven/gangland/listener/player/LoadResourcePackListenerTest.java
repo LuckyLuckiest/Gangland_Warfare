@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.file.configuration.Settings;
+import org.luckyraven.gangland.util.GanglandChatUtil;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.sound.ResourcePackTracker;
 import org.mockito.MockedStatic;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.when;
 class LoadResourcePackListenerTest {
 
 	private MockedStatic<Settings> settings;
+	private MockedStatic<GanglandChatUtil> chat;
 	private ModelService           models;
 	private Player                 player;
 	private LoadResourcePackListener listener;
@@ -32,6 +34,8 @@ class LoadResourcePackListenerTest {
 		settings = mockStatic(Settings.class, CALLS_REAL_METHODS);
 		settings.when(Settings::isResourcePackEnabled).thenReturn(true);
 		settings.when(Settings::isResourcePackKick).thenReturn(false);
+		// The chat helper reads the Messages provider, a static another test may or may not have set.
+		chat = mockStatic(GanglandChatUtil.class, invocation -> "message");
 
 		models   = mock(ModelService.class);
 		player   = mock(Player.class);
@@ -41,6 +45,7 @@ class LoadResourcePackListenerTest {
 
 	@AfterEach
 	void tearDown() {
+		chat.close();
 		settings.close();
 	}
 
