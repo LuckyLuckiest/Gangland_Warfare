@@ -73,6 +73,7 @@ public class ChopperController {
 
 	private final Map<UUID, Chase> chases = new HashMap<>();
 	private @Nullable BukkitTask   task;
+	private volatile boolean      rayTargetsRegistered;
 
 	/**
 	 * @param launcher builds a body at the centre; the supplier is its anchor (the squad's last-known location, null in
@@ -318,6 +319,37 @@ public class ChopperController {
 		state(chase, unit, "down", body);
 	}
 
+	/** The nearest live body a ray reaches, and how far along the ray. */
+	public record ChopperHit(UUID bodyId, double distance) {
+
+	}
+
+	/** The nearest live body {@code max} blocks along the ray reaches, ignoring blocks. */
+	public Optional<ChopperHit> rayHit(Location origin, Vector direction, double max) {
+		ChopperHit best = null;
+		for (Chase chase : chases.values()) {
+			for (ChopperUnit unit : chase.slots) {
+				if (!live(unit)) {
+					continue;
+				}
+				OptionalDouble hit = unit.body().rayHit(origin, direction, max);
+				if (hit.isPresent() && (best == null || hit.getAsDouble() < best.distance())) {
+					best = new ChopperHit(unit.body().id(), hit.getAsDouble());
+				}
+			}
+		}
+		return Optional.ofNullable(best);
+	}
+
+	/** True while a Bartizan ray-target provider reports shots, so {@link #onShot} stands down (never counts twice). */
+	public boolean rayTargetsRegistered() {
+		return rayTargetsRegistered;
+	}
+
+	public void setRayTargetsRegistered(boolean registered) {
+		this.rayTargetsRegistered = registered;
+	}
+
 	/** A gun shot: counts one hit on the nearest live body the eye ray reaches with no block in between. */
 	public void onShot(Player shooter, Location eye, Vector dir) {
 		World world = eye.getWorld();
@@ -325,26 +357,11 @@ public class ChopperController {
 			return;
 		}
 
-		double      range    = settings().gunRange();
-		ChopperBody best     = null;
-		double      bestDist = Double.MAX_VALUE;
-		for (Chase chase : chases.values()) {
-			for (ChopperUnit unit : chase.slots) {
-				if (!live(unit)) {
-					continue;
-				}
-				OptionalDouble hit = unit.body().rayHit(eye, dir, range);
-				if (hit.isPresent() && hit.getAsDouble() < bestDist) {
-					bestDist = hit.getAsDouble();
-					best     = unit.body();
-				}
-			}
-		}
-
-		if (best == null || world.rayTraceBlocks(eye, dir, bestDist, FluidCollisionMode.NEVER, true) != null) {
+		Optional<ChopperHit> best = rayHit(eye, dir, settings().gunRange());
+		if (best.isEmpty() || world.rayTraceBlocks(eye, dir, best.get().distance(), FluidCollisionMode.NEVER, true) != null) {
 			return;
 		}
-		onHit(shooter, best.id());
+		onHit(shooter, best.get().bodyId());
 	}
 
 	/** Starts the 1 Hz sweep (idempotent); the task is never cancelled. */

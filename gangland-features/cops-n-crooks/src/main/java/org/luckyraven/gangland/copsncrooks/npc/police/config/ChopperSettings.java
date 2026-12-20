@@ -1,5 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.config;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -9,7 +11,17 @@ import java.util.List;
  */
 public record ChopperSettings(boolean enabled, int minLevel, int secondMinLevel, double above, double orbitRadius,
                               double orbitSeconds, double spawnDistance, double beamRadius, int hitPoints,
-                              double gunRange, int searchTimeBought, int crashSeconds, List<Part> parts) {
+                              double gunRange, int searchTimeBought, int crashSeconds, List<Part> parts,
+                              @Nullable String model) {
+
+	/** The 13 settings without a model key: absent, as a file with no {@code Model} gives. */
+	public ChopperSettings(boolean enabled, int minLevel, int secondMinLevel, double above, double orbitRadius,
+	                       double orbitSeconds, double spawnDistance, double beamRadius, int hitPoints, double gunRange,
+	                       int searchTimeBought, int crashSeconds, List<Part> parts) {
+		this(enabled, minLevel, secondMinLevel, above, orbitRadius, orbitSeconds, spawnDistance, beamRadius, hitPoints,
+		     gunRange, searchTimeBought, crashSeconds, parts, null);
+	}
+
 
 	/** One model part: a vanilla item (material name kept as the string) at a pivot offset inside the chopper box. */
 	public record Part(String material, int customModelData, double right, double up, double forward, boolean small) {

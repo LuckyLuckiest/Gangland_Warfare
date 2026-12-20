@@ -3,8 +3,10 @@ package org.luckyraven.gangland.copsncrooks.config;
 import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
 import org.bukkit.Location;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -12,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperBody;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperController;
+import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperRayTargets;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.FlightChopperBody;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
@@ -22,6 +25,7 @@ import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.crime.CrimeService;
 import org.luckyraven.keystone.bean.Bean;
+import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.Qualifier;
@@ -30,6 +34,7 @@ import org.luckyraven.keystone.flight.FlightPart;
 import org.luckyraven.keystone.flight.FlightProfile;
 import org.luckyraven.keystone.flight.FlightService;
 import org.luckyraven.keystone.flight.HoverPilot;
+import org.luckyraven.keystone.model.ModelService;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -49,10 +54,16 @@ import java.util.function.Supplier;
  */
 @CustomLog
 @Configuration
-public class ChopperModuleConfig {
+public class ChopperModuleConfig implements BeanLifecycle {
+
+	/** The model a chopper with the shipped Parts and no {@code Model} key flies. */
+	static final String DEFAULT_MODEL = "police_chopper";
 
 	private final JavaPlugin          plugin;
 	private final DependencyContainer container;
+
+	/** The Bartizan ray-target provider while registered; typed as a Listener so this class names no Bartizan type. */
+	private @Nullable Listener rayTargets;
 
 	public ChopperModuleConfig(JavaPlugin plugin, DependencyContainer container) {
 		this.plugin    = plugin;
@@ -70,10 +81,11 @@ public class ChopperModuleConfig {
 	@Bean
 	public ChopperController chopperController(CopLoader copLoader, CopManager copManager, CopRadio radio,
 	                                           ChaseArcs chaseArcs, CrimeService crimeService, WantedMessages messages,
-	                                           @Qualifier("online") UserManager<Player> users, FlightService flight) {
+	                                           @Qualifier("online") UserManager<Player> users, FlightService flight,
+	                                           ModelService models) {
 		return new ChopperController(plugin, copLoader::getLoadedProvider, copManager, radio, chaseArcs, crimeService,
 		                             messages, OverwatchModuleConfig.levelOf(users), System::currentTimeMillis,
-		                             launcher(flight, () -> settingsOf(copLoader)));
+		                             launcher(flight, models, () -> settingsOf(copLoader)));
 	}
 
 	/**
@@ -129,19 +141,52 @@ public class ChopperModuleConfig {
 		return meta != null && meta.hasCustomModelData() ? meta.getCustomModelData() : 0;
 	}
 
+	/**
+	 * The model to fly, or empty for {@code Parts}: an explicit {@code Model} when the service has it; an absent key when
+	 * the Parts are the shipped defaults; never when the service is unavailable. Warns once per unknown id.
+	 */
+	static Optional<String> modelOf(ChopperSettings settings, ModelService models, Set<String> warned) {
+		if (!models.available()) {
+			return Optional.empty();
+		}
+
+		String id = settings.model();
+		if (id == null) {
+			id = settings.parts().equals(ChopperSettings.DEFAULT.parts()) ? DEFAULT_MODEL : "";
+			return id.isEmpty() || !models.has(id) ? Optional.empty() : Optional.of(id);
+		}
+		if (id.isEmpty()) {
+			return Optional.empty();
+		}
+		if (!models.has(id)) {
+			if (warned.add(id)) {
+				log.warn("Cops.Chopper.Model: unknown model '{}', the Parts are used", id);
+			}
+			return Optional.empty();
+		}
+		return Optional.of(id);
+	}
+
 	/** (centre, anchor) to a flying body; the settings are read on every launch. */
 	static BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher(
-			FlightService flight, Supplier<ChopperSettings> settings) {
+			FlightService flight, ModelService models, Supplier<ChopperSettings> settings) {
 		AtomicBoolean warned = new AtomicBoolean();
 		Set<String>   unknown = new HashSet<>();
+		Set<String>   unknownModels = new HashSet<>();
 
 		return (centre, anchor) -> {
-			ChopperSettings  s     = settings.get();
-			List<FlightPart> parts = parts(s, unknown);
+			ChopperSettings s     = settings.get();
+			HoverPilot      pilot = new HoverPilot(anchor, s.above(), s.orbitRadius(), s.orbitSeconds());
 
+			Optional<String> model = modelOf(s, models, unknownModels);
+			if (model.isPresent()) {
+				return flight.spawn(centre, FlightProfile.helicopter(), models, model.get(), pilot)
+				             .map(body -> new FlightChopperBody(body, List.of()));
+			}
+
+			List<FlightPart> parts = parts(s, unknown);
 			try {
-				return flight.spawn(centre, FlightProfile.helicopter(), parts,
-				                    new HoverPilot(anchor, s.above(), s.orbitRadius(), s.orbitSeconds()))
+				return flight.spawn(centre, FlightProfile.helicopter(), parts, pilot)
 				             .map(body -> new FlightChopperBody(body, parts.stream().map(ChopperModuleConfig::modelData)
 				                                                           .toList()));
 			} catch (IllegalArgumentException exception) {
@@ -162,5 +207,37 @@ public class ChopperModuleConfig {
 		manager.addShutdownHook(controller::endAll);
 		manager.addAirUnitSource(controller::locationsOf);
 		controller.start();
+		registerRayTargets(controller);
+	}
+
+	/** Bartizan 0.6.3 only: older Bartizan or none leaves the look-ray shot test as it is. */
+	private void registerRayTargets(ChopperController controller) {
+		try {
+			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
+		} catch (ClassNotFoundException | LinkageError exception) {
+			return;
+		}
+
+		unregisterRayTargets();
+		ChopperRayTargets targets = new ChopperRayTargets(controller);
+		targets.register(plugin, Bukkit.getServicesManager());
+		rayTargets = targets;
+	}
+
+	private void unregisterRayTargets() {
+		if (rayTargets instanceof ChopperRayTargets targets) {
+			targets.unregister(Bukkit.getServicesManager());
+		}
+		rayTargets = null;
+	}
+
+	@Override
+	public void onClear() {
+		unregisterRayTargets();
+	}
+
+	@Override
+	public void onShutdown() {
+		unregisterRayTargets();
 	}
 }

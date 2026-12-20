@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -208,6 +209,17 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
 		             provider.getChopperSettings());
 		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("Cops.Chopper.Model: an absent key reads as null, an empty one as an empty string, a value as itself")
+	void chopperModelKey() {
+		assertNull(parse("Cops:\n   Chopper:\n      Enabled: true\n" + TIERS, new ConfigReport())
+				.getChopperSettings().model());
+		assertEquals("", parse("Cops:\n   Chopper:\n      Model: \"\"\n" + TIERS, new ConfigReport())
+				.getChopperSettings().model());
+		assertEquals("sofa", parse("Cops:\n   Chopper:\n      Model: sofa\n" + TIERS, new ConfigReport())
+				.getChopperSettings().model());
 	}
 
 	@Test

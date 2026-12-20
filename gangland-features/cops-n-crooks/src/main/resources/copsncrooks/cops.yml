@@ -1015,6 +1015,12 @@ Cops:
       Search_Time_Bought: 30
       # Seconds from going down to the crash (>= 1).
       Crash_Seconds: 8
+      # The helicopter's model, an id from models.yml (needs Minecraft 1.19.4 or newer; below that, or when the
+      # model service is unavailable, the Parts below are always used). Left out by default:
+      #    Model: police_chopper   a model of that id
+      #    Model: ""               the Parts below, as before
+      #    an unknown id           the Parts below, with one warning
+      #    (key absent)            police_chopper while Parts are the three shipped defaults, else the Parts
       # The three vanilla-item parts that make up the chopper model. Each pivot must sit inside the helicopter
       # box (half width 1.5, half height 1.0); an invalid part is skipped with one warning.
       # If every part is dropped the default three parts are used.

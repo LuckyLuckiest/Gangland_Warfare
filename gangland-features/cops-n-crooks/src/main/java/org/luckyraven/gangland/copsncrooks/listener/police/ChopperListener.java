@@ -70,6 +70,10 @@ public class ChopperListener implements Listener {
 			return;
 		}
 
+		if (controller.rayTargetsRegistered()) {
+			return;
+		}
+
 		Location eye = shooter.getEyeLocation();
 		controller.onShot(shooter, eye, eye.getDirection());
 	}

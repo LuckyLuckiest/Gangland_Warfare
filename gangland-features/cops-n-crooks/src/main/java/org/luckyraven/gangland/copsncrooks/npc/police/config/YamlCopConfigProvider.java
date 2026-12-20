@@ -919,7 +919,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		                           chopperReader.get("Gun_Range").asDouble().orDefault(defaults.gunRange()),
 		                           chopperReader.get("Search_Time_Bought").asInt().orDefault(defaults.searchTimeBought()),
 		                           chopperReader.get("Crash_Seconds").asInt().orDefault(defaults.crashSeconds()),
-		                           parts);
+		                           parts, chopperReader.get("Model").asString().orNull());
 	}
 
 	private static List<ChopperSettings.Part> parseChopperParts(List<MappingNode> sections, ConfigReport report) {

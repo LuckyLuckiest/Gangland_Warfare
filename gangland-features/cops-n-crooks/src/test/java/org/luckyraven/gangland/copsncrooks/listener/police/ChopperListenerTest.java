@@ -206,6 +206,18 @@ class ChopperListenerTest {
 	}
 
 	@Test
+	@DisplayName("onShot_offWhileTargetsRegistered: with the ray-target provider registered a shot never counts twice")
+	void onShot_offWhileTargetsRegistered() {
+		Location eye = new Location(mock(World.class), 1, 70, 2);
+		Player   player = playerAt(eye);
+		Mockito.when(controller.rayTargetsRegistered()).thenReturn(true);
+
+		listener.onShot(shot(player, WeaponType.GUN));
+
+		verify(controller, Mockito.never()).onShot(Mockito.any(), Mockito.any(), Mockito.any());
+	}
+
+	@Test
 	@DisplayName("gunShot_onlyPlayerGun: a player's GUN shot -> onShot(player, eye, direction)")
 	void gunShot_playerGun() {
 		Location eye = new Location(mock(World.class), 1, 70, 2);
