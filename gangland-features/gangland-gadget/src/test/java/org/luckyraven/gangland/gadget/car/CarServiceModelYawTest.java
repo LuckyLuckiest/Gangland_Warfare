@@ -62,6 +62,7 @@ class CarServiceModelYawTest {
 		when(plugin.getName()).thenReturn("Gangland");
 		carService = new CarService(mock(CarManager.class), registry, plugin, repository, mock(FuelService.class),
 		                            mock(GadgetPhysicsConfig.class));
+		carService.setDrawable(car -> car.getModel() != null);
 
 		entityUuid = UUID.randomUUID();
 		Entity bukkitEntity = mock(Entity.class);
@@ -118,6 +119,15 @@ class CarServiceModelYawTest {
 	@DisplayName("parkCar_plain: a plain car saves the cart's yaw")
 	void parkCar_plain() {
 		drive(null);
+		carService.parkCar(entityUuid);
+		assertEquals(10f, savedYaw());
+	}
+
+	@Test
+	@DisplayName("parkCar_notDrawable: a car whose model this server cannot draw saves the cart's yaw, as today")
+	void parkCar_notDrawable() {
+		carService.setDrawable(car -> false);
+		drive("sports_car");
 		carService.parkCar(entityUuid);
 		assertEquals(10f, savedYaw());
 	}

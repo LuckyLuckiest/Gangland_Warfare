@@ -73,6 +73,7 @@ class CarModelsTest {
 	private CarService   cars;
 	private ModelService models;
 	private CarModels    carModels;
+	private Server       server;
 
 	@BeforeEach
 	void setUp() {
@@ -87,7 +88,7 @@ class CarModelsTest {
 		when(models.spawn(anyString(), any(Location.class))).thenAnswer(a -> Result.ok(instance()));
 
 		JavaPlugin      plugin    = mock(JavaPlugin.class);
-		Server          server    = mock(Server.class);
+		server = mock(Server.class);
 		BukkitScheduler scheduler = mock(BukkitScheduler.class);
 		when(plugin.getServer()).thenReturn(server);
 		when(server.getScheduler()).thenReturn(scheduler);
@@ -304,6 +305,40 @@ class CarModelsTest {
 		ticks(19);
 
 		assertEquals(2, spawned.size());
+	}
+
+	@Test
+	@DisplayName("chunkReload_findsTheNewEntity: a cart reloaded as a new entity object is found by its UUID")
+	void chunkReload_findsTheNewEntity() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = parkedCar(id, 10, "sports_car");
+		ticks(20);
+		when(cart.isValid()).thenReturn(false);
+		ticks(1);
+		verify(spawned.get(0)).remove();
+
+		Minecart reloaded = cart(id, 10, 0f);
+		when(server.getEntity(id)).thenReturn(reloaded);
+		ticks(19);
+
+		assertEquals(2, spawned.size());
+		verify(spawned.get(1), atLeastOnce()).pose(10, 64 + CarModels.CART_LIFT, 0, 0, 0, 0);
+	}
+
+	@Test
+	@DisplayName("drawable: CarService saves a drive yaw only for a car this server can draw")
+	void drawable_predicate() {
+		@SuppressWarnings("unchecked")
+		org.mockito.ArgumentCaptor<java.util.function.Predicate<Car>> captor =
+				org.mockito.ArgumentCaptor.forClass(java.util.function.Predicate.class);
+		verify(cars).setDrawable(captor.capture());
+		java.util.function.Predicate<Car> drawable = captor.getValue();
+
+		assertTrue(drawable.test(car("sports_car")));
+		assertFalse(drawable.test(car(null)));
+		assertFalse(drawable.test(car("no_such_model")));
+		when(models.available()).thenReturn(false);
+		assertFalse(drawable.test(car("sports_car")));
 	}
 
 	@Test

@@ -72,6 +72,7 @@ public final class CarModels implements BeanLifecycle {
 		this.plugin = plugin;
 		this.cars   = cars;
 		this.models = models;
+		cars.setDrawable(car -> car.getModel() != null && models.available() && models.has(car.getModel()));
 	}
 
 	/** Starts the tick; once per enable. */
@@ -210,11 +211,18 @@ public final class CarModels implements BeanLifecycle {
 		return model.show(group, model.shown(group));
 	}
 
+	/**
+	 * The cart of a known car: the held entity, or the live entity with that UUID when the held one went invalid (a
+	 * reloaded chunk loads the cart as a new entity object). Null for a car that is neither driven nor parked.
+	 */
 	private @Nullable Entity cartOf(UUID cart) {
 		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
-		if (session != null) return session.getEntity().getBukkitEntity();
-		ParkedVehicle parked = cars.getParkedVehicles().get(cart);
-		return parked == null ? null : parked.getEntity().getBukkitEntity();
+		ParkedVehicle  parked  = session == null ? cars.getParkedVehicles().get(cart) : null;
+		if (session == null && parked == null) return null;
+		Entity held = session != null ? session.getEntity().getBukkitEntity() : parked.getEntity().getBukkitEntity();
+		if (held != null && held.isValid()) return held;
+		Entity live = plugin.getServer().getEntity(cart);
+		return live != null ? live : held;
 	}
 
 	/**

@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * High-level API for placing, mounting, picking up, and destroying active car vehicles.
@@ -83,6 +84,12 @@ public class CarService implements BeanLifecycle {
 	 * Entity UUIDs of cars placed through {@link #placeTransient}: never saved, no record, no item on pickup.
 	 */
 	private final Set<UUID> transientCars = ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Whether this server draws a car's model ({@code CarModels} sets it); a car it does not draw is a plain minecart
+	 * and is saved as one. False until set.
+	 */
+	private Predicate<Car> drawable = car -> false;
 
 	// PersistentDataContainer keys stored on the Minecart entity
 	private final NamespacedKey pdcCarId;
@@ -758,10 +765,15 @@ public class CarService implements BeanLifecycle {
 
 	/**
 	 * The yaw a record saves: a car with a model keeps its drive yaw (the minecart's own yaw is not its heading after a
-	 * drive), a plain car the cart's yaw, as before.
+	 * drive), a plain car, or one this server cannot draw, the cart's yaw, as before.
 	 */
-	private static float savedYaw(Car car, float driveYaw, float cartYaw) {
-		return car.getModel() != null && !Float.isNaN(driveYaw) ? driveYaw : cartYaw;
+	private float savedYaw(Car car, float driveYaw, float cartYaw) {
+		return drawable.test(car) && !Float.isNaN(driveYaw) ? driveYaw : cartYaw;
+	}
+
+	/** Set by {@code CarModels}: whether this server draws a car's model. */
+	public void setDrawable(Predicate<Car> drawable) {
+		this.drawable = drawable;
 	}
 
 	/**
@@ -948,7 +960,7 @@ public class CarService implements BeanLifecycle {
 		ParkedCar existing = parkedCarRecords.get(entityUUID);
 		String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
 		// a car with a model keeps the record's own yaw: its heading, not the cart's
-		float     yaw      = existing != null && pv.getCar().getModel() != null ? existing.getYaw() : loc.getYaw();
+		float     yaw      = existing != null && drawable.test(pv.getCar()) ? existing.getYaw() : loc.getYaw();
 		ParkedCar record = new ParkedCar(dbId, pv.getCar().getCarId(), loc.getWorld().getName(), loc.getX(), loc.getY(),
 		                                 loc.getZ(), yaw, pv.getFuel(), pv.getMaxFuel(), pv.getDurability(),
 		                                 pv.getPlacerUUID(), pv.getExhaustSide());

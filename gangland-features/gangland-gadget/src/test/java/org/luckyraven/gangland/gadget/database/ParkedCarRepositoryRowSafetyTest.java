@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.gadget.database;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -91,6 +92,15 @@ class ParkedCarRepositoryRowSafetyTest {
 	@TempDir(cleanup = CleanupMode.NEVER)   // Windows: SQLite holds the .db handle past the test
 	Path tempDir;
 
+	/** The real database of the test that opened one; disconnected before the files are released. */
+	private SqliteBackend sqlite;
+
+	@AfterEach
+	void tearDown() {
+		if (sqlite != null) sqlite.disconnect();
+		DbFiles.release(tempDir);
+	}
+
 	private static ParkedCar record(String dbId, String... parts) {
 		ParkedCar car = new ParkedCar(dbId, "sports_car", "world", 1, 2, 3, 90f, 0, 0, 500, null, null);
 		car.setHiddenParts(List.of(parts));
@@ -130,35 +140,28 @@ class ParkedCarRepositoryRowSafetyTest {
 		assertNull(table.getData(record("b"))[13]);
 	}
 
-	private SqliteBackend realBackend() throws SQLException {
-		SqliteBackend sqlite = new SqliteBackend();
+	private ParkedCarRepository realRepository() throws SQLException {
+		sqlite = new SqliteBackend();
 		sqlite.connect(SqliteDbs.file(tempDir.resolve("parked.db")));
 		sqlite.applySchema(TableSchemas.fromTable(new ParkedCarTable()));
-		return sqlite;
+		return new ParkedCarRepository(PluginMocks.plugin(tempDir), mock(DatabaseHandler.class), sqlite);
 	}
 
 	@Test
 	@DisplayName("hiddenParts: two names round-trip through a real database in sorted order; empty stays empty")
 	void hiddenParts_roundTrip() throws SQLException {
-		SqliteBackend sqlite = realBackend();
-		try {
-			ParkedCarRepository real = new ParkedCarRepository(PluginMocks.plugin(tempDir),
-			                                                   mock(DatabaseHandler.class), sqlite);
-			real.save(record("two", "Rear_Tyre_Right", "Front_Tyre_Left"));
-			real.save(record("none"));
+		ParkedCarRepository real = realRepository();
+		real.save(record("two", "Rear_Tyre_Right", "Front_Tyre_Left"));
+		real.save(record("none"));
 
-			for (ParkedCar car : real.loadAll()) {
-				if (car.getDbId().equals("two")) {
-					assertEquals(List.of("Front_Tyre_Left", "Rear_Tyre_Right"), List.copyOf(car.getHiddenParts()));
-				} else {
-					assertTrue(car.getHiddenParts().isEmpty());
-				}
+		for (ParkedCar car : real.loadAll()) {
+			if (car.getDbId().equals("two")) {
+				assertEquals(List.of("Front_Tyre_Left", "Rear_Tyre_Right"), List.copyOf(car.getHiddenParts()));
+			} else {
+				assertTrue(car.getHiddenParts().isEmpty());
 			}
-			assertEquals(2, real.loadAll().size());
-		} finally {
-			sqlite.disconnect();
-			DbFiles.release(tempDir);
 		}
+		assertEquals(2, real.loadAll().size());
 	}
 
 	@Test
@@ -176,23 +179,16 @@ class ParkedCarRepositoryRowSafetyTest {
 			             + "NULL, 0.5)");
 		}
 
-		SqliteBackend sqlite = realBackend();
-		try {
-			ParkedCarRepository real = new ParkedCarRepository(PluginMocks.plugin(tempDir),
-			                                                   mock(DatabaseHandler.class), sqlite);
-			Collection<ParkedCar> loaded = real.loadAll();
+		ParkedCarRepository   real   = realRepository();
+		Collection<ParkedCar> loaded = real.loadAll();
 
-			assertEquals(1, loaded.size());
-			ParkedCar car = loaded.iterator().next();
-			assertEquals(0.5, car.getTyreMultiplier(), 1e-9);
-			assertTrue(car.getHiddenParts().isEmpty());
+		assertEquals(1, loaded.size());
+		ParkedCar car = loaded.iterator().next();
+		assertEquals(0.5, car.getTyreMultiplier(), 1e-9);
+		assertTrue(car.getHiddenParts().isEmpty());
 
-			car.setHiddenParts(Set.of("Front_Tyre_Left"));
-			real.save(car);
-			assertEquals(Set.of("Front_Tyre_Left"), real.loadAll().iterator().next().getHiddenParts());
-		} finally {
-			sqlite.disconnect();
-			DbFiles.release(tempDir);
-		}
+		car.setHiddenParts(Set.of("Front_Tyre_Left"));
+		real.save(car);
+		assertEquals(Set.of("Front_Tyre_Left"), real.loadAll().iterator().next().getHiddenParts());
 	}
 }
