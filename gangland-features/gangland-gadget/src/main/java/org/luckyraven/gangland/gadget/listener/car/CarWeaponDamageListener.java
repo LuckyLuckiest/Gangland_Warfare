@@ -7,6 +7,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.jetbrains.annotations.Nullable;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.gangland.gadget.car.CarService;
@@ -14,6 +15,7 @@ import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.bartizan.api.event.WeaponEntityDamageEvent;
 import org.luckyraven.bartizan.api.event.WeaponRaytraceImpactEvent;
+import org.luckyraven.bartizan.api.weapon.Weapon;
 
 import java.util.UUID;
 
@@ -54,15 +56,23 @@ public class CarWeaponDamageListener implements Listener {
 		Entity hit = event.getHitEntity();
 		if (hit == null) return;
 
-		UUID           entityUUID = hit.getUniqueId();
-		VehicleSession session    = carService.getVehicleRegistry().getByEntity(entityUUID);
-		ParkedVehicle  parked     = carService.getParkedVehicle(entityUUID);
+		applyShot(hit.getUniqueId(), event.getShooter(), event.getWeapon(), event.getDamage());
+	}
+
+	/**
+	 * A bullet's damage to a car, by its cart's UUID: the entity hit above, or a model zone ({@code CarRayTargets}).
+	 * Not a car, the shooter's own ride, or a shooter mid-entry: nothing.
+	 *
+	 * @since 0.25.0
+	 */
+	void applyShot(UUID entityUUID, @Nullable LivingEntity shooter, @Nullable Weapon weapon, double damage) {
+		VehicleSession session = carService.getVehicleRegistry().getByEntity(entityUUID);
+		ParkedVehicle  parked  = carService.getParkedVehicle(entityUUID);
 		if (session == null && parked == null) return;
 
-		LivingEntity shooter = event.getShooter();
-
 		// Never damage the vehicle the shooter is currently riding — friendly fire on your own ride.
-		if (shooter != null && hit.equals(shooter.getVehicle())) {
+		Entity ride = shooter == null ? null : shooter.getVehicle();
+		if (ride != null && entityUUID.equals(ride.getUniqueId())) {
 			return;
 		}
 
@@ -72,7 +82,6 @@ public class CarWeaponDamageListener implements Listener {
 			return;
 		}
 
-		int damage = Math.max(1, (int) Math.ceil(event.getDamage()));
-		CarDamageMath.applyDamage(entityUUID, session, parked, damage, carService);
+		CarDamageMath.applyDamage(entityUUID, session, parked, Math.max(1, (int) Math.ceil(damage)), carService);
 	}
 }

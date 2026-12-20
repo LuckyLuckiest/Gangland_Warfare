@@ -27,6 +27,7 @@ class GadgetBartizanReferenceAllowlistTest {
 		Set<String> found = BartizanReferenceScan.findBartizanReferencingClasses(Path.of("target/classes"));
 		Set<String> allowed = Set.of(
 				"org.luckyraven.gangland.gadget.listener.car.CarWeaponDamageListener",
+				"org.luckyraven.gangland.gadget.listener.car.CarRayTargets",
 				"org.luckyraven.gangland.gadget.listener.car.CarMeleeWeaponLookup",
 				"org.luckyraven.gangland.gadget.jetpack.config.JetpackBartizanTraitBridge"
 		);

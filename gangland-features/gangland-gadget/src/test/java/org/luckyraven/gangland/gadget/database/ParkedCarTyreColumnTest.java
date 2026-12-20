@@ -67,7 +67,7 @@ class ParkedCarTyreColumnTest {
 	void getDataWritesTyreMultiplierLast() {
 		Object[] row = new ParkedCarTable().getData(car(0.5));
 
-		assertEquals(13, row.length);
+		assertEquals(14, row.length);
 		assertEquals(0.5, (Double) row[12], 1e-9);
 	}
 

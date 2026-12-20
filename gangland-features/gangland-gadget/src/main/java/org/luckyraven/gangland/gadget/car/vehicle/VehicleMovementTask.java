@@ -78,6 +78,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 	@Getter
 	private double currentSpeed;
+	@Getter
 	private float  currentYaw;
 	private int      movingTicks;
 	private Location lastEventLocation;

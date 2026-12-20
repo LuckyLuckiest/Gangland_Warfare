@@ -51,6 +51,8 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 			Object placerRaw      = result[v++];
 			Object exhaustSideRaw = result[v++];
 			Object tyreRaw        = result.length > v ? result[v] : null;
+			v++;
+			Object hiddenRaw      = result.length > v ? result[v] : null;
 
 			UUID placerUUID = null;
 			if (placerRaw != null) {
@@ -74,6 +76,12 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 			ParkedCar car = new ParkedCar(dbId, carId, world, x, y, z, yaw, fuel, maxFuel, durability, placerUUID,
 			                              exhaustSide);
 			car.setTyreMultiplier(tyreMultiplier);
+			// a row from before hidden_parts, a NULL and an empty string all mean no hidden part
+			if (hiddenRaw != null) {
+				for (String name : hiddenRaw.toString().split(",")) {
+					if (!name.isEmpty()) car.getHiddenParts().add(name);
+				}
+			}
 			cars.add(car);
 		}
 

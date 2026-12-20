@@ -42,9 +42,33 @@ class CarAddonLoadTest {
 		when(Bukkit.getServer().getVersion()).thenReturn("git-Spigot-abcdef (MC: 1.21.11)");
 	}
 
+	private static final String MODEL_YAML = """
+			modelled_car:
+			   Material: MINECART
+			   Display_Name: "&bModelled"
+			   Model: sports_car
+			   Vehicle:
+			      Flat_Tyre_Speed: 2.0
+
+			plain_car:
+			   Material: MINECART
+			   Display_Name: "&bPlain"
+
+			slow_car:
+			   Material: MINECART
+			   Display_Name: "&bSlow"
+			   Model: ""
+			   Vehicle:
+			      Flat_Tyre_Speed: 0
+			""";
+
 	private static CarAddon loadedAddon() throws InvalidConfigurationException {
+		return loadedAddon(YAML);
+	}
+
+	private static CarAddon loadedAddon(String yaml) throws InvalidConfigurationException {
 		YamlConfiguration config = new YamlConfiguration();
-		config.loadFromString(YAML);
+		config.loadFromString(yaml);
 
 		FileManager fileManager = mock(FileManager.class);
 		FileHandler fileHandler = mock(FileHandler.class);
@@ -71,5 +95,25 @@ class CarAddonLoadTest {
 		CarAddon addon = loadedAddon();
 
 		assertNull(addon.getCar("typo_car"), "an unrecognised Material must skip the car, not default to MINECART");
+	}
+
+	@Test
+	@DisplayName("Flat_Tyre_Speed: absent gives 0.5, 2.0 gives 1.0, 0 gives 0.05")
+	void flatTyreSpeed_defaultAndClamp() throws InvalidConfigurationException {
+		CarAddon addon = loadedAddon(MODEL_YAML);
+
+		assertEquals(0.5, addon.getCar("plain_car").getFlatTyreSpeed(), 1e-9);
+		assertEquals(1.0, addon.getCar("modelled_car").getFlatTyreSpeed(), 1e-9);
+		assertEquals(0.05, addon.getCar("slow_car").getFlatTyreSpeed(), 1e-9);
+	}
+
+	@Test
+	@DisplayName("Model: read when set; absent or empty means a plain minecart")
+	void model_readOrNull() throws InvalidConfigurationException {
+		CarAddon addon = loadedAddon(MODEL_YAML);
+
+		assertEquals("sports_car", addon.getCar("modelled_car").getModel());
+		assertNull(addon.getCar("plain_car").getModel());
+		assertNull(addon.getCar("slow_car").getModel());
 	}
 }

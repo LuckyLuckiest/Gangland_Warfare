@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.gadget.car.CarModels;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.gangland.gadget.car.npc.GadgetNpcCars;
@@ -31,6 +32,8 @@ import org.luckyraven.gangland.gadget.item.JetpackItemSerializer;
 import org.luckyraven.gangland.gadget.jetpack.JetpackService;
 import org.luckyraven.gangland.gadget.jetpack.config.JetpackAddon;
 import org.luckyraven.gangland.gadget.listener.car.CarDamageState;
+import org.luckyraven.gangland.gadget.listener.car.CarRayTargets;
+import org.luckyraven.gangland.gadget.listener.car.CarWeaponDamageListener;
 import org.luckyraven.gangland.gadget.sign.CarSignContribution;
 import org.luckyraven.gangland.gadget.sign.CarSignViewProvider;
 import org.luckyraven.gangland.vehicle.NpcCars;
@@ -45,6 +48,7 @@ import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
@@ -113,6 +117,29 @@ public class GadgetModuleConfig {
 		                                       fuelService, gadgetPhysicsConfig);
 		carService.reloadParkedVehicles();
 		return carService;
+	}
+
+	/**
+	 * The car models (0.25.0): one per car whose {@code Model} is set, drawn on its minecart. With Bartizan 0.6.3 its
+	 * zones answer bullets through {@link CarRayTargets}, registered and unregistered with this bean's lifecycle;
+	 * without it a car is hit through its minecart as before and tyres cannot be shot.
+	 */
+	@Bean
+	public CarModels carModels(CarService carService, ModelService modelService, CarDamageState carDamageState) {
+		CarModels carModels = new CarModels(plugin, carService, modelService);
+		carModels.start();
+		installRayTargets(carService, carModels, carDamageState);
+		return carModels;
+	}
+
+	/** Bartizan 0.6.3 only; this class names no Bartizan type in a field or a signature. */
+	private void installRayTargets(CarService carService, CarModels carModels, CarDamageState carDamageState) {
+		try {
+			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
+		} catch (ClassNotFoundException | LinkageError exception) {
+			return;
+		}
+		CarRayTargets.install(plugin, carService, carModels, new CarWeaponDamageListener(carService, carDamageState));
 	}
 
 	/**

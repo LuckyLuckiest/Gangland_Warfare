@@ -21,7 +21,10 @@ import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.gangland.item.fuel.FuelService;
 import org.luckyraven.gangland.item.fuel.FuelKey;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.luckyraven.gangland.gadget.car.ExhaustSide.random;
@@ -78,6 +81,10 @@ public class VehicleSession {
 	 */
 	@Setter
 	private       boolean             flat;
+	/**
+	 * The names of the model groups hidden on this car while it is flat (a shot tyre); the live set, insertion order.
+	 */
+	private final Set<String>         hiddenParts = new LinkedHashSet<>();
 	/**
 	 * NPC steering path, replaced whole by {@link #setSteerPath(List)}. Empty for a player session.
 	 */
@@ -174,6 +181,12 @@ public class VehicleSession {
 	/**
 	 * Sets the speed multiplier. NaN resets to 1.0; any other value is clamped to 0..2.
 	 */
+	/** Replaces the hidden parts with a copy of {@code parts}. */
+	public void setHiddenParts(Collection<String> parts) {
+		hiddenParts.clear();
+		hiddenParts.addAll(parts);
+	}
+
 	public void setSpeedMultiplier(double multiplier) {
 		if (Double.isNaN(multiplier)) {
 			speedMultiplier = 1.0;

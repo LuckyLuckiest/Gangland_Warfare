@@ -1,0 +1,316 @@
+package org.luckyraven.gangland.gadget.car;
+
+import lombok.CustomLog;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleMovementTask;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.model.ModelHit;
+import org.luckyraven.keystone.model.ModelInstance;
+import org.luckyraven.keystone.model.ModelService;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Every car model, keyed by its minecart's UUID. The minecart stays the physics, seat, hit target and saved entity; the
+ * model is drawn on it. Each tick drops the models whose cart or drawing is no longer valid (so every despawn path,
+ * {@code /kill}, entity cleaners and chunk unloads are covered with no hook in any of them) and poses the rest; once a
+ * second it draws the cars that have none and redraws the ones a reload replaced. The hidden parts live on the car
+ * (session or record), never here.
+ *
+ * @since 0.25.0
+ */
+@CustomLog
+public final class CarModels implements BeanLifecycle {
+
+	/** Blocks above the cart's location the model stands (spike S1: 0.0 hides the cart and keeps the wheels down). */
+	static final double CART_LIFT = 0.0;
+
+	/** How far past a zone hit the rider test reaches: a zone is at most 16 blocks long. */
+	private static final double RIDER_REACH = 16;
+
+	/** The tyre groups the shipped car models use; {@code keystone-model} offers no list of a model's groups. */
+	private static final List<String> TYRES = List.of("Front_Tyre_Left", "Front_Tyre_Right", "Rear_Tyre_Left",
+	                                                  "Rear_Tyre_Right");
+
+	public record ZoneHit(UUID cart, String zone, double distance) {
+
+	}
+
+	private final JavaPlugin   plugin;
+	private final CarService   cars;
+	private final ModelService models;
+
+	private final Map<UUID, ModelInstance> drawn   = new HashMap<>();
+	private final Map<UUID, Double>        yaws    = new HashMap<>();
+	private final Map<UUID, Double>        spins   = new HashMap<>();
+	private final Set<String>              unknown = new HashSet<>();
+
+	private @Nullable BukkitTask task;
+	private long                 ticks;
+	private @Nullable Runnable   registerTargets;
+	private @Nullable Runnable   unregisterTargets;
+	private boolean              targetsRegistered;
+
+	public CarModels(JavaPlugin plugin, CarService cars, ModelService models) {
+		this.plugin = plugin;
+		this.cars   = cars;
+		this.models = models;
+	}
+
+	/** Starts the tick; once per enable. */
+	public void start() {
+		if (task == null) task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+	}
+
+	/**
+	 * The Bartizan ray-target provider's registration, kept here so it follows this bean's lifecycle: registered now
+	 * and after a reload, unregistered on clear and shutdown.
+	 */
+	public void setRayTargets(Runnable register, Runnable unregister) {
+		this.registerTargets   = register;
+		this.unregisterTargets = unregister;
+		registerTargets();
+	}
+
+	void tick() {
+		ticks++;
+		for (Iterator<Map.Entry<UUID, ModelInstance>> it = drawn.entrySet().iterator(); it.hasNext(); ) {
+			Map.Entry<UUID, ModelInstance> entry = it.next();
+			UUID   cart   = entry.getKey();
+			Entity entity = cartOf(cart);
+			if (entity == null || !entity.isValid() || !entry.getValue().valid()) {
+				entry.getValue().remove();
+				it.remove();
+				yaws.remove(cart);
+				spins.remove(cart);
+				continue;
+			}
+			pose(cart, entity, entry.getValue());
+			applyParts(cart, entry.getValue());
+		}
+		if (ticks % 20 == 0) drawMissing();
+	}
+
+	private void drawMissing() {
+		if (!models.available()) return;
+
+		Map<UUID, Car> all = new HashMap<>();
+		for (Map.Entry<UUID, ParkedVehicle> parked : cars.getParkedVehicles().entrySet()) {
+			all.put(parked.getKey(), parked.getValue().getCar());
+		}
+		for (VehicleSession session : cars.getVehicleRegistry().getAllSessions()) {
+			UUID id = session.getEntity().getEntityUUID();
+			if (id != null) all.put(id, session.getCar());
+		}
+
+		for (Map.Entry<UUID, Car> car : all.entrySet()) {
+			String modelId = car.getValue().getModel();
+			UUID   cart    = car.getKey();
+			if (modelId == null) continue;
+			ModelInstance existing = drawn.get(cart);
+			if (existing != null && existing.current()) continue;
+			Entity entity = cartOf(cart);
+			if (entity == null || !entity.isValid()) continue;
+			if (!models.has(modelId)) {
+				if (unknown.add(modelId)) {
+					log.warn("cars.yml: unknown Model '{}', the car stays a plain minecart", modelId);
+				}
+				continue;
+			}
+
+			if (existing != null) {
+				existing.remove();
+				drawn.remove(cart);
+				spins.remove(cart);
+			}
+			ModelInstance model = models.spawn(modelId, entity.getLocation()).orElse(null);
+			if (model == null) continue;
+			drawn.put(cart, model);
+			pose(cart, entity, model);
+			applyParts(cart, model);
+		}
+	}
+
+	private void pose(UUID cart, Entity entity, ModelInstance model) {
+		Location            at      = entity.getLocation();
+		VehicleSession      session = cars.getVehicleRegistry().getByEntity(cart);
+		VehicleMovementTask move    = session == null ? null : session.getTask();
+
+		double yaw;
+		if (move != null) {
+			yaw = move.getCurrentYaw();
+			yaws.put(cart, yaw);
+		} else if (yaws.containsKey(cart)) {
+			yaw = yaws.get(cart);
+		} else {
+			ParkedCar record = cars.getParkedCarRecords().get(cart);
+			yaw = record != null ? record.getYaw() : at.getYaw();
+		}
+		model.pose(at.getX(), at.getY() + CART_LIFT, at.getZ(), yaw, 0, 0);
+
+		double max  = session == null ? 0 : session.getCar().getMaxSpeed();
+		double spin = move == null || max == 0 ? 0 : Math.max(-1, Math.min(1, move.getCurrentSpeed() / max));
+		if (!Double.valueOf(spin).equals(spins.put(cart, spin))) model.spin(spin);
+	}
+
+	/**
+	 * Not flat: every stored name and every tyre is shown and the stored set emptied. Flat: the stored names the model
+	 * has are hidden and the other tyres shown; flat with no stored name the model has (a spike strip, an older row)
+	 * hides every tyre.
+	 */
+	private void applyParts(UUID cart, ModelInstance model) {
+		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
+		ParkedCar      record  = session == null ? cars.getParkedCarRecords().get(cart) : null;
+		Set<String>    stored  = session != null ? session.getHiddenParts()
+		                                         : record != null ? record.getHiddenParts() : Set.of();
+		boolean        flat    = session != null ? session.isFlat() : record != null && record.getTyreMultiplier() < 1.0;
+
+		Set<String> tyres = new LinkedHashSet<>(TYRES);
+		for (String name : stored) {
+			if (name.contains("Tyre")) tyres.add(name);
+		}
+
+		if (!flat) {
+			for (String name : stored) model.show(name, true);
+			for (String tyre : tyres) model.show(tyre, true);
+			if (!stored.isEmpty()) stored.clear();
+			return;
+		}
+
+		Set<String> hide = new HashSet<>();
+		for (String name : stored) {
+			if (hasGroup(model, name)) hide.add(name);
+		}
+		boolean all = hide.isEmpty();
+		for (String name : hide) model.show(name, false);
+		for (String tyre : tyres) {
+			if (!hide.contains(tyre)) model.show(tyre, !all);
+		}
+	}
+
+	/** {@code show(group, shown(group))} changes nothing and is false only for a group the model does not have. */
+	private static boolean hasGroup(ModelInstance model, String group) {
+		return model.show(group, model.shown(group));
+	}
+
+	private @Nullable Entity cartOf(UUID cart) {
+		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
+		if (session != null) return session.getEntity().getBukkitEntity();
+		ParkedVehicle parked = cars.getParkedVehicles().get(cart);
+		return parked == null ? null : parked.getEntity().getBukkitEntity();
+	}
+
+	/**
+	 * The nearest zone of any drawn car that this ray crosses within max blocks, leaving out one cart. A car whose
+	 * nearest zone is not a tyre gives nothing while the ray also crosses one of its riders, so Bartizan's own entity
+	 * scan finds the rider; that test reaches 16 blocks past the zone, never capped at max.
+	 */
+	public Optional<ZoneHit> zoneHit(Location origin, Vector direction, double max, @Nullable UUID except) {
+		ZoneHit nearest = null;
+		for (Map.Entry<UUID, ModelInstance> entry : drawn.entrySet()) {
+			UUID cart = entry.getKey();
+			if (cart.equals(except)) continue;
+			Optional<ModelHit> hit = entry.getValue().rayHit(origin, direction, max);
+			if (hit.isEmpty() || nearest != null && hit.get().distance() >= nearest.distance()) continue;
+			if (!isTyre(cart, hit.get().zone()) && crossesRider(cart, origin, direction, hit.get().distance())) {
+				continue;
+			}
+			nearest = new ZoneHit(cart, hit.get().zone(), hit.get().distance());
+		}
+		return Optional.ofNullable(nearest);
+	}
+
+	private boolean crossesRider(UUID cart, Location origin, Vector direction, double zoneDistance) {
+		Entity entity = cartOf(cart);
+		if (entity == null || direction.lengthSquared() == 0) return false;
+		Vector start = origin.toVector();
+		Vector dir   = direction.clone().normalize();
+		for (Entity rider : new ArrayList<>(entity.getPassengers())) {
+			RayTraceResult crossed = rider.getBoundingBox().rayTrace(start, dir, zoneDistance + RIDER_REACH);
+			if (crossed != null) return true;
+		}
+		return false;
+	}
+
+	/** The name contains {@code Tyre} and the cart's model has that group. */
+	public boolean isTyre(UUID cart, String zone) {
+		ModelInstance model = drawn.get(cart);
+		return model != null && zone.contains("Tyre") && hasGroup(model, zone);
+	}
+
+	/**
+	 * Stores the part on the car (the driven car's session or the parked car's record) and hides it; it stays hidden
+	 * for as long as the car stays flat. False = no drawn model for the cart, no such group, or no session or record
+	 * to store it on (a parked transient car).
+	 */
+	public boolean puncture(UUID cart, String zone) {
+		ModelInstance model = drawn.get(cart);
+		if (model == null || !hasGroup(model, zone)) return false;
+		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
+		ParkedCar      record  = session == null ? cars.getParkedCarRecords().get(cart) : null;
+		if (session != null) session.getHiddenParts().add(zone);
+		else if (record != null) record.getHiddenParts().add(zone);
+		else return false;
+		model.show(zone, false);
+		return true;
+	}
+
+	private void removeAll() {
+		for (ModelInstance model : drawn.values()) model.remove();
+		drawn.clear();
+		yaws.clear();
+		spins.clear();
+	}
+
+	private void registerTargets() {
+		if (registerTargets != null && !targetsRegistered) {
+			registerTargets.run();
+			targetsRegistered = true;
+		}
+	}
+
+	private void unregisterTargets() {
+		if (unregisterTargets != null && targetsRegistered) {
+			unregisterTargets.run();
+			targetsRegistered = false;
+		}
+	}
+
+	@Override
+	public void onClear() {
+		removeAll();
+		unregisterTargets();
+	}
+
+	@Override
+	public void onInitialize(boolean firstLoad) {
+		registerTargets();
+	}
+
+	@Override
+	public void onShutdown() {
+		removeAll();
+		unregisterTargets();
+		if (task != null) {
+			task.cancel();
+			task = null;
+		}
+	}
+}

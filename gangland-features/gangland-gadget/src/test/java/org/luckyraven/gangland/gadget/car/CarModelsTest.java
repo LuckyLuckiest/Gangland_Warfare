@@ -1,0 +1,591 @@
+package org.luckyraven.gangland.gadget.car;
+
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Server;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Minecart;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleMovementTask;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.keystone.model.ModelHit;
+import org.luckyraven.keystone.model.ModelInstance;
+import org.luckyraven.keystone.model.ModelService;
+import org.luckyraven.keystone.result.Result;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Task 13: one model per car, keyed by the cart's UUID. Drawn within a second, posed every tick, dropped the tick its
+ * cart or model stops being valid; zones answer bullets, riders stay shootable, and the hidden parts ride on the car.
+ */
+@DisplayName("CarModels - car models on their minecarts")
+class CarModelsTest {
+
+	private static final Set<String> TYRES = Set.of("Front_Tyre_Left", "Front_Tyre_Right", "Rear_Tyre_Left",
+	                                                "Rear_Tyre_Right");
+
+	private final World                     world    = mock(World.class);
+	private final VehicleRegistry           registry = new VehicleRegistry();
+	private final Map<UUID, ParkedVehicle>  parked   = new HashMap<>();
+	private final Map<UUID, ParkedCar>      records  = new HashMap<>();
+	private final List<ModelInstance>       spawned  = new ArrayList<>();
+	private final Map<ModelInstance, Set<String>> hidden = new HashMap<>();
+	private final BukkitTask                task     = mock(BukkitTask.class);
+
+	private CarService   cars;
+	private ModelService models;
+	private CarModels    carModels;
+
+	@BeforeEach
+	void setUp() {
+		cars = mock(CarService.class);
+		when(cars.getParkedVehicles()).thenReturn(parked);
+		when(cars.getParkedCarRecords()).thenReturn(records);
+		when(cars.getVehicleRegistry()).thenReturn(registry);
+
+		models = mock(ModelService.class);
+		when(models.available()).thenReturn(true);
+		when(models.has("sports_car")).thenReturn(true);
+		when(models.spawn(anyString(), any(Location.class))).thenAnswer(a -> Result.ok(instance()));
+
+		JavaPlugin      plugin    = mock(JavaPlugin.class);
+		Server          server    = mock(Server.class);
+		BukkitScheduler scheduler = mock(BukkitScheduler.class);
+		when(plugin.getServer()).thenReturn(server);
+		when(server.getScheduler()).thenReturn(scheduler);
+		when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
+
+		carModels = new CarModels(plugin, cars, models);
+		carModels.start();
+	}
+
+	// ---- fixtures ----
+
+	private ModelInstance instance() {
+		ModelInstance model = mock(ModelInstance.class);
+		Set<String>   off   = new HashSet<>();
+		when(model.show(anyString(), anyBoolean())).thenAnswer(a -> {
+			String group = a.getArgument(0);
+			if (!TYRES.contains(group)) return false;
+			if (a.<Boolean>getArgument(1)) off.remove(group);
+			else off.add(group);
+			return true;
+		});
+		when(model.shown(anyString())).thenAnswer(a -> TYRES.contains(a.<String>getArgument(0)) &&
+		                                               !off.contains(a.<String>getArgument(0)));
+		when(model.valid()).thenReturn(true);
+		when(model.current()).thenReturn(true);
+		when(model.rayHit(any(), any(), anyDouble())).thenReturn(Optional.empty());
+		hidden.put(model, off);
+		spawned.add(model);
+		return model;
+	}
+
+	private static Car car(String model) {
+		return Car.builder().carId("sports_car").displayName("Car").itemMaterial(Material.MINECART).lore(List.of())
+		          .maxSpeed(0.8).maxDurability(500).model(model).build();
+	}
+
+	private Minecart cart(UUID id, double x, float yaw) {
+		Minecart cart = mock(Minecart.class);
+		when(cart.getUniqueId()).thenReturn(id);
+		when(cart.isValid()).thenReturn(true);
+		when(cart.getWorld()).thenReturn(world);
+		when(cart.getLocation()).thenAnswer(a -> new Location(world, x, 64, 0, yaw, 0));
+		when(cart.getPassengers()).thenReturn(new ArrayList<>());
+		return cart;
+	}
+
+	private VehicleEntity vehicle(Minecart cart) {
+		VehicleEntity entity = mock(VehicleEntity.class);
+		UUID          id     = cart.getUniqueId();
+		when(entity.getEntityUUID()).thenReturn(id);
+		when(entity.getBukkitEntity()).thenReturn(cart);
+		return entity;
+	}
+
+	/** A parked car with a record (multiplier 1.0, yaw 0) at x. */
+	private Minecart parkedCar(UUID id, double x, String model) {
+		Minecart      cart   = cart(id, x, 0f);
+		VehicleEntity entity = vehicle(cart);
+		parked.put(id, new ParkedVehicle(entity, car(model), UUID.randomUUID(), 0, 0, 500, null));
+		records.put(id, new ParkedCar("db-" + id, "sports_car", "world", x, 64, 0, 0f, 0, 0, 500, null, null));
+		return cart;
+	}
+
+	private VehicleSession drive(Minecart cart, float yaw, double speed) {
+		VehicleEntity       entity  = vehicle(cart);
+		VehicleSession      session = mock(VehicleSession.class);
+		VehicleMovementTask move    = mock(VehicleMovementTask.class);
+		when(move.getCurrentYaw()).thenReturn(yaw);
+		when(move.getCurrentSpeed()).thenReturn(speed);
+		when(session.getEntity()).thenReturn(entity);
+		when(session.getDriverUUID()).thenReturn(UUID.randomUUID());
+		when(session.getCar()).thenReturn(car("sports_car"));
+		when(session.getTask()).thenReturn(move);
+		when(session.getHiddenParts()).thenReturn(new LinkedHashSet<>());
+		registry.register(session);
+		return session;
+	}
+
+	private void ticks(int n) {
+		for (int i = 0; i < n; i++) carModels.tick();
+	}
+
+	private static Player rider(double x, double y) {
+		Player rider = mock(Player.class);
+		when(rider.getBoundingBox()).thenReturn(new BoundingBox(x - 0.3, y, -0.3, x + 0.3, y + 1.8, 0.3));
+		return rider;
+	}
+
+	private Location origin(double x) {
+		return new Location(world, x, 65, 0);
+	}
+
+	private static final Vector EAST = new Vector(1, 0, 0);
+
+	// ---- drawing and posing ----
+
+	@Test
+	@DisplayName("drawsParkedCarWithinASecond: after 20 ticks one spawn; a car without a model gets none")
+	void drawsParkedCarWithinASecond() {
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+		parkedCar(UUID.randomUUID(), 20, null);
+
+		ticks(19);
+		verify(models, never()).spawn(anyString(), any(Location.class));
+
+		ticks(1);
+		verify(models, times(1)).spawn(eq("sports_car"), any(Location.class));
+	}
+
+	@Test
+	@DisplayName("unknownModel_staysPlain: an unknown model id draws nothing")
+	void unknownModel_staysPlain() {
+		parkedCar(UUID.randomUUID(), 10, "no_such_model");
+
+		ticks(40);
+
+		verify(models, never()).spawn(anyString(), any(Location.class));
+	}
+
+	@Test
+	@DisplayName("followsTheDrivenCart: pose gets the cart's position and the drive yaw; spin follows the speed")
+	void followsTheDrivenCart() {
+		UUID     id      = UUID.randomUUID();
+		Minecart cart    = cart(id, 10, 90f);
+		VehicleSession session = drive(cart, 45f, 0.4);
+
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+		ticks(1);
+
+		verify(model, atLeastOnce()).pose(10, 64 + CarModels.CART_LIFT, 0, 45f, 0, 0);
+		verify(model, atLeastOnce()).spin(0.5);
+
+		when(session.getTask().getCurrentSpeed()).thenReturn(-5.0);
+		ticks(1);
+		verify(model, atLeastOnce()).spin(-1.0);
+	}
+
+	@Test
+	@DisplayName("parked_keepsDriveYaw: after parking the yaw stays and spin is 0")
+	void parked_keepsDriveYaw() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = cart(id, 10, 90f);
+		drive(cart, 45f, 0.4);
+		ticks(21);
+		ModelInstance model = spawned.get(0);
+
+		registry.unregister(id);
+		parked.put(id, new ParkedVehicle(vehicle(cart), car("sports_car"), UUID.randomUUID(), 0, 0, 500, null));
+		ticks(1);
+
+		verify(model, never()).pose(anyDouble(), anyDouble(), anyDouble(), eq(90.0), anyDouble(), anyDouble());
+		verify(model, atLeastOnce()).spin(0.0);
+	}
+
+	@Test
+	@DisplayName("parked_usesRecordYaw: a parked car drawn first uses its record's yaw, not the cart's")
+	void parked_usesRecordYaw() {
+		UUID id = UUID.randomUUID();
+		Minecart cart = cart(id, 10, 90f);
+		parked.put(id, new ParkedVehicle(vehicle(cart), car("sports_car"), UUID.randomUUID(), 0, 0, 500, null));
+		records.put(id, new ParkedCar("db", "sports_car", "world", 10, 64, 0, 30f, 0, 0, 500, null, null));
+
+		ticks(21);
+
+		verify(spawned.get(0), atLeastOnce()).pose(10, 64 + CarModels.CART_LIFT, 0, 30.0, 0, 0);
+	}
+
+	@Test
+	@DisplayName("deadCart_modelGoneNextTick: an invalid cart's model is removed on the next tick")
+	void deadCart_modelGoneNextTick() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = parkedCar(id, 10, "sports_car");
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+
+		when(cart.isValid()).thenReturn(false);
+		ticks(1);
+
+		verify(model).remove();
+		verify(parked.get(id).getEntity(), never()).despawn();
+	}
+
+	@Test
+	@DisplayName("respawnedCart_getsANewModel: a new UUID in the parked map is drawn and the old model is gone")
+	void respawnedCart_getsANewModel() {
+		UUID old = UUID.randomUUID();
+		parkedCar(old, 10, "sports_car");
+		ticks(20);
+		ModelInstance first = spawned.get(0);
+
+		parked.remove(old);
+		records.remove(old);
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+		ticks(20);
+
+		verify(first).remove();
+		assertEquals(2, spawned.size());
+	}
+
+	@Test
+	@DisplayName("chunkUnload_redrawsWhenTheCartIsBack: an invalid instance is dropped, then drawn again")
+	void chunkUnload_redrawsWhenTheCartIsBack() {
+		Minecart cart = parkedCar(UUID.randomUUID(), 10, "sports_car");
+		ticks(20);
+		ModelInstance first = spawned.get(0);
+
+		when(first.valid()).thenReturn(false);
+		when(cart.isValid()).thenReturn(false);
+		ticks(1);
+		verify(first).remove();
+
+		when(cart.isValid()).thenReturn(true);
+		ticks(19);
+
+		assertEquals(2, spawned.size());
+	}
+
+	@Test
+	@DisplayName("reload_redraws: a model that is not current() is removed and spawned once")
+	void reload_redraws() {
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+		ticks(20);
+		ModelInstance first = spawned.get(0);
+
+		when(first.current()).thenReturn(false);
+		ticks(20);
+
+		verify(first).remove();
+		assertEquals(2, spawned.size());
+	}
+
+	@Test
+	@DisplayName("unavailable_doesNothing: no spawn and no lookup when the model service is unavailable")
+	void unavailable_doesNothing() {
+		when(models.available()).thenReturn(false);
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+
+		ticks(40);
+
+		verify(models, never()).spawn(anyString(), any(Location.class));
+		verify(models, never()).has(anyString());
+	}
+
+	@Test
+	@DisplayName("onShutdown_removesAll: every model is removed and the task cancelled")
+	void onShutdown_removesAll() {
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+		parkedCar(UUID.randomUUID(), 20, "sports_car");
+		ticks(20);
+
+		carModels.onShutdown();
+
+		verify(spawned.get(0)).remove();
+		verify(spawned.get(1)).remove();
+		verify(task).cancel();
+	}
+
+	@Test
+	@DisplayName("onClear_removesAllAndRedraws: clear removes every model; the next second draws them again")
+	void onClear_removesAllAndRedraws() {
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+		ticks(20);
+
+		carModels.onClear();
+		verify(spawned.get(0)).remove();
+		ticks(20);
+
+		assertEquals(2, spawned.size());
+		verify(task, never()).cancel();
+	}
+
+	// ---- zones ----
+
+	private ModelInstance drawnAt(UUID id, double x, ModelHit hit) {
+		parkedCar(id, x, "sports_car");
+		ticks(20);
+		ModelInstance model = spawned.get(spawned.size() - 1);
+		when(model.rayHit(any(), any(), anyDouble())).thenReturn(Optional.ofNullable(hit));
+		return model;
+	}
+
+	private void seat(UUID cart, Entity rider) {
+		parked.get(cart).getEntity().getBukkitEntity().getPassengers().add(rider);
+	}
+
+	@Test
+	@DisplayName("zoneHit_nearestZone: the nearer car wins; the except cart is skipped; an undrawn car gives nothing")
+	void zoneHit_nearestZone() {
+		UUID near = UUID.randomUUID();
+		UUID far  = UUID.randomUUID();
+		drawnAt(far, 20, new ModelHit("Body", 19));
+		drawnAt(near, 10, new ModelHit("Body", 9));
+
+		Optional<CarModels.ZoneHit> hit = carModels.zoneHit(origin(0), EAST, 64, null);
+		assertEquals(new CarModels.ZoneHit(near, "Body", 9), hit.orElseThrow());
+
+		assertEquals(far, carModels.zoneHit(origin(0), EAST, 64, near).orElseThrow().cart());
+
+		// an undrawn car nearer on the ray (parked, not yet drawn) changes nothing
+		parkedCar(UUID.randomUUID(), 5, "sports_car");
+		assertEquals(near, carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow().cart());
+	}
+
+	@Test
+	@DisplayName("zoneHit_riderInLine_givesNothing: a seated driver on the ray gives nothing; nobody in the car gives Body")
+	void zoneHit_riderInLine_givesNothing() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, new ModelHit("Body", 9));
+
+		assertEquals("Body", carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow().zone());
+
+		seat(id, rider(10, 64.2));
+		assertTrue(carModels.zoneHit(origin(0), EAST, 64, null).isEmpty());
+	}
+
+	@Test
+	@DisplayName("zoneHit_riderBeyondMax_stillYields: max ends inside the body, short of the driver: nothing")
+	void zoneHit_riderBeyondMax_stillYields() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, new ModelHit("Body", 9));
+		seat(id, rider(10.5, 64.2));
+
+		assertTrue(carModels.zoneHit(origin(0), EAST, 9.2, null).isEmpty());
+	}
+
+	@Test
+	@DisplayName("zoneHit_originInsideBody: the driver ahead gives nothing; the driver behind the origin gives Body at 0")
+	void zoneHit_originInsideBody_riderAhead_yields() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, new ModelHit("Body", 0));
+
+		Player ahead = rider(10.5, 64.2);
+		seat(id, ahead);
+		assertTrue(carModels.zoneHit(origin(9.5), EAST, 2, null).isEmpty());
+
+		parked.get(id).getEntity().getBukkitEntity().getPassengers().clear();
+		seat(id, rider(8.5, 64.2));
+		assertEquals(new CarModels.ZoneHit(id, "Body", 0), carModels.zoneHit(origin(9.5), EAST, 2, null).orElseThrow());
+	}
+
+	@Test
+	@DisplayName("zoneHit_npcRiderCounts: a passenger that is not a player on the ray gives nothing")
+	void zoneHit_npcRiderCounts() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, new ModelHit("Body", 9));
+		Zombie npc = mock(Zombie.class);
+		when(npc.getBoundingBox()).thenReturn(new BoundingBox(9.7, 64.2, -0.3, 10.3, 66, 0.3));
+		seat(id, npc);
+
+		assertTrue(carModels.zoneHit(origin(0), EAST, 64, null).isEmpty());
+	}
+
+	@Test
+	@DisplayName("zoneHit_tyreBeforeRider_isTheTyre: a ray through a tyre zone and then the driver hits that tyre")
+	void zoneHit_tyreBeforeRider_isTheTyre() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, new ModelHit("Front_Tyre_Left", 8.5));
+		seat(id, rider(10, 64.2));
+
+		assertEquals(new CarModels.ZoneHit(id, "Front_Tyre_Left", 8.5),
+		             carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow());
+	}
+
+	@Test
+	@DisplayName("zoneHit_riderInOneCar_otherCarStillHit: the first car's driver on the ray leaves the second car's Body")
+	void zoneHit_riderInOneCar_otherCarStillHit() {
+		UUID first  = UUID.randomUUID();
+		UUID second = UUID.randomUUID();
+		drawnAt(first, 10, new ModelHit("Body", 9));
+		drawnAt(second, 20, new ModelHit("Body", 19));
+		Player driver = rider(10, 64.2);
+		seat(first, driver);
+
+		assertEquals(new CarModels.ZoneHit(second, "Body", 19),
+		             carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow());
+
+		when(driver.getBoundingBox()).thenReturn(new BoundingBox(9.7, 80, -0.3, 10.3, 81.8, 0.3));
+		assertEquals(new CarModels.ZoneHit(first, "Body", 9),
+		             carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow());
+	}
+
+	@Test
+	@DisplayName("isTyre_needsNameAndGroup: Front_Tyre_Left yes; Body no; Tyre_Rack without a group no")
+	void isTyre_needsNameAndGroup() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, null);
+
+		assertTrue(carModels.isTyre(id, "Front_Tyre_Left"));
+		assertFalse(carModels.isTyre(id, "Body"));
+		assertFalse(carModels.isTyre(id, "Tyre_Rack"));
+		assertFalse(carModels.isTyre(UUID.randomUUID(), "Front_Tyre_Left"));
+	}
+
+	// ---- hidden parts ----
+
+	@Test
+	@DisplayName("puncture_hidesThatTyre: only that car's instance hides the tyre; an unknown zone gives false")
+	void puncture_hidesThatTyre() {
+		UUID a = UUID.randomUUID();
+		UUID b = UUID.randomUUID();
+		ModelInstance first  = drawnAt(a, 10, null);
+		ModelInstance second = drawnAt(b, 20, null);
+
+		assertTrue(carModels.puncture(a, "Front_Tyre_Left"));
+
+		verify(first).show("Front_Tyre_Left", false);
+		verify(second, never()).show("Front_Tyre_Left", false);
+		assertFalse(carModels.puncture(a, "Spoiler"));
+		assertFalse(carModels.puncture(UUID.randomUUID(), "Front_Tyre_Left"));
+	}
+
+	@Test
+	@DisplayName("puncture_isStoredOnTheCar: a parked car's record holds the name; a driven car's session does")
+	void puncture_isStoredOnTheCar() {
+		UUID parkedId = UUID.randomUUID();
+		drawnAt(parkedId, 10, null);
+		carModels.puncture(parkedId, "Front_Tyre_Left");
+		assertEquals(Set.of("Front_Tyre_Left"), records.get(parkedId).getHiddenParts());
+
+		UUID           drivenId = UUID.randomUUID();
+		VehicleSession session  = drive(cart(drivenId, 30, 0f), 0f, 0);
+		ticks(20);
+		assertTrue(carModels.puncture(drivenId, "Rear_Tyre_Right"));
+		assertEquals(Set.of("Rear_Tyre_Right"), session.getHiddenParts());
+	}
+
+	private UUID flatParked(double multiplier, String... stored) {
+		UUID id = UUID.randomUUID();
+		parkedCar(id, 10, "sports_car");
+		records.get(id).setTyreMultiplier(multiplier);
+		records.get(id).setHiddenParts(List.of(stored));
+		ticks(20);
+		return id;
+	}
+
+	private Set<String> hiddenOfLast() {
+		return hidden.get(spawned.get(spawned.size() - 1));
+	}
+
+	@Test
+	@DisplayName("restart_hidesOnlyTheStoredTyre: a flat record holding Front_Tyre_Left hides only that group")
+	void restart_hidesOnlyTheStoredTyre() {
+		flatParked(0.5, "Front_Tyre_Left");
+
+		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("twoStoredTyres_bothHidden: two stored tyres hidden, the other two shown")
+	void twoStoredTyres_bothHidden() {
+		flatParked(0.5, "Front_Tyre_Left", "Rear_Tyre_Right");
+
+		assertEquals(Set.of("Front_Tyre_Left", "Rear_Tyre_Right"), hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("storedNameTheModelLacks_isIgnored: Spoiler and Front_Tyre_Left stored: only the tyre is hidden")
+	void storedNameTheModelLacks_isIgnored() {
+		flatParked(0.5, "Spoiler", "Front_Tyre_Left");
+
+		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("flatWithoutStoredParts_hidesAllTyres: an empty set, or only Spoiler, hides all four tyres")
+	void flatWithoutStoredParts_hidesAllTyres() {
+		flatParked(0.5);
+		assertEquals(TYRES, hiddenOfLast());
+
+		flatParked(0.5, "Spoiler");
+		assertEquals(TYRES, hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("repaired_showsAllTyres: a car that stops being flat shows all four and empties the stored set")
+	void repaired_showsAllTyres() {
+		UUID id = flatParked(0.5, "Front_Tyre_Left");
+
+		records.get(id).setTyreMultiplier(1.0);
+		ticks(1);
+
+		assertTrue(hiddenOfLast().isEmpty());
+		assertTrue(records.get(id).getHiddenParts().isEmpty());
+	}
+
+	@Test
+	@DisplayName("redraw_reappliesTyres: after a reload a punctured car's new instance has that tyre hidden")
+	void redraw_reappliesTyres() {
+		UUID id = flatParked(0.5);
+		carModels.puncture(id, "Front_Tyre_Left");
+		ticks(1);
+		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+
+		when(spawned.get(0).current()).thenReturn(false);
+		ticks(19);
+
+		assertEquals(2, spawned.size());
+		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+	}
+}

@@ -4,6 +4,9 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,6 +38,12 @@ public class ParkedCar {
 	 */
 	@Setter
 	private       double      tyreMultiplier = 1.0;
+	/**
+	 * The names of the model groups hidden on this car (a shot tyre), in insertion order; the live set.
+	 *
+	 * @since 0.25.0
+	 */
+	private final Set<String> hiddenParts    = new LinkedHashSet<>();
 
 	public ParkedCar(String dbId, String carId, String world, double x, double y, double z, float yaw, int fuel,
 	                 int maxFuel, int durability, @Nullable UUID placerUUID, @Nullable ExhaustSide exhaustSide) {
@@ -50,5 +59,11 @@ public class ParkedCar {
 		this.durability  = durability;
 		this.placerUUID  = placerUUID;
 		this.exhaustSide = exhaustSide;
+	}
+
+	/** Replaces the hidden parts with a copy of {@code parts}. */
+	public void setHiddenParts(Collection<String> parts) {
+		hiddenParts.clear();
+		hiddenParts.addAll(parts);
 	}
 }

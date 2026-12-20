@@ -6,6 +6,7 @@ import org.luckyraven.keystone.persistence.database.component.Table;
 
 import java.sql.Types;
 import java.util.Map;
+import java.util.TreeSet;
 
 public class ParkedCarTable extends Table<ParkedCar> {
 
@@ -25,6 +26,7 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		Attribute<String>  placerUuid  = new Attribute<>("placer_uuid", false, String.class);
 		Attribute<String>  exhaustSide = new Attribute<>("exhaust_side", false, String.class);
 		Attribute<Double>  tyreMultiplier = new Attribute<>("tyre_multiplier", false, Double.class);
+		Attribute<String>  hiddenParts    = new Attribute<>("hidden_parts", false, 1024, String.class);
 
 		x.setDefaultValue(0D);
 		y.setDefaultValue(0D);
@@ -38,6 +40,8 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		// nullable AND defaulted so ALTER ... ADD COLUMN works on deployed databases; NULL/absent loads as fresh tyres
 		tyreMultiplier.setDefaultValue(1.0);
 		tyreMultiplier.setCanBeNull(true);
+		// nullable for the same reason: NULL is no hidden part
+		hiddenParts.setCanBeNull(true);
 
 		this.addAttribute(id);
 		this.addAttribute(carId);
@@ -52,6 +56,7 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		this.addAttribute(placerUuid);
 		this.addAttribute(exhaustSide);
 		this.addAttribute(tyreMultiplier);
+		this.addAttribute(hiddenParts);
 	}
 
 	@Override
@@ -60,7 +65,9 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		                    (double) data.getYaw(), data.getFuel(), data.getMaxFuel(), data.getDurability(),
 		                    data.getPlacerUUID() != null ? data.getPlacerUUID().toString() : null,
 		                    data.getExhaustSide() != null ? data.getExhaustSide().name() : null,
-		                    data.getTyreMultiplier()};
+		                    data.getTyreMultiplier(),
+		                    data.getHiddenParts().isEmpty() ? null
+		                                                    : String.join(",", new TreeSet<>(data.getHiddenParts()))};
 	}
 
 	@Override

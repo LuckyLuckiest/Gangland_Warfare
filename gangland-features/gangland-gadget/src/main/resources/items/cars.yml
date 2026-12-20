@@ -20,6 +20,8 @@
 #   Display_Name        - display name (supports & color codes)
 #   Custom_Model_Data   - integer for resource pack model
 #   Lore                - list of lore lines
+#   Model               - optional id of a model in models.yml drawn on the minecart (Minecraft 1.19.4+);
+#                         absent, or an unknown id, means the plain minecart
 #
 # Permission nodes are derived automatically as "gangland.cars.<key>"
 # (e.g. sports_car → gangland.cars.sports_car).
@@ -35,6 +37,8 @@
 #                         radius is about Max_Speed / Turn_Speed in radians (11.5 blocks
 #                         for sports_car at full speed)
 #     Max_Health        - vehicle hit points (default 100.0)
+#     Flat_Tyre_Speed   - speed multiplier after a tyre of the model is shot (default 0.5,
+#                         0.05 to 1.0); a car that is already slower stays slower
 #
 #   Fuel:
 #     Enabled           - whether fuel is consumed while driving
@@ -47,6 +51,7 @@ sports_car:
    Material: MINECART
    Display_Name: "&6Sports Car"
    Custom_Model_Data: 1001
+   Model: sports_car
    Lore:
       - "&7A sleek and fast street car"
       - "&8Top speed: Fast"

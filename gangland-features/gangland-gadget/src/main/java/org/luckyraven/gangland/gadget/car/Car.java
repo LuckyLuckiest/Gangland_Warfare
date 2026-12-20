@@ -40,6 +40,22 @@ public class Car {
 	private final int maxDurability;
 
 	/**
+	 * The {@code keystone-model} id drawn on the minecart ({@code Model} in cars.yml); null = a plain minecart.
+	 *
+	 * @since 0.25.0
+	 */
+	@Nullable
+	private final String model;
+
+	/**
+	 * The speed multiplier a shot tyre leaves ({@code Vehicle.Flat_Tyre_Speed}, 0.05..1.0).
+	 *
+	 * @since 0.25.0
+	 */
+	@Builder.Default
+	private final double flatTyreSpeed = 0.5;
+
+	/**
 	 * Placeholder resolver injected by {@code CarAddon} via the builder so {@link #buildItem(Player)} can resolve
 	 * {@code %gangland_*%} tokens in the display name and lore.
 	 */

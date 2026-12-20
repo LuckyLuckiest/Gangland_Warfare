@@ -33,6 +33,7 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -263,6 +264,7 @@ public class CarService implements BeanLifecycle {
 		session.removeDisplays();
 		removeInputHandler(session.getDriver());
 
+		float driveYaw = driveYaw(session);
 		stopTask(session);
 
 		int  durability  = session.getCurrentDurability();
@@ -294,9 +296,10 @@ public class CarService implements BeanLifecycle {
 			ParkedCar existing = parkedCarRecords.get(entityUUID);
 			String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
 			ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), loc.getWorld().getName(), loc.getX(),
-			                                 loc.getY(), loc.getZ(), loc.getYaw(), currentFuel, maxFuel, durability,
-			                                 placerUUID, session.getExhaustSide());
+			                                 loc.getY(), loc.getZ(), savedYaw(session.getCar(), driveYaw, loc.getYaw()),
+			                                 currentFuel, maxFuel, durability, placerUUID, session.getExhaustSide());
 			record.setTyreMultiplier(tyreMultiplierOf(session));
+			record.setHiddenParts(hiddenPartsOf(session));
 			parkedCarRecords.put(entityUUID, record);
 			parkedCarRepository.save(record);
 		}
@@ -328,6 +331,7 @@ public class CarService implements BeanLifecycle {
 		session.removeDisplays();
 		removeInputHandler(session.getDriver());
 
+		float driveYaw = driveYaw(session);
 		stopTask(session);
 
 		int  durability  = session.getCurrentDurability();
@@ -379,9 +383,11 @@ public class CarService implements BeanLifecycle {
 			return;
 		}
 
-		ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), world, x, y, z, yaw, currentFuel, maxFuel,
-		                                 durability, placerUUID, session.getExhaustSide());
+		ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), world, x, y, z,
+		                                 savedYaw(session.getCar(), driveYaw, yaw), currentFuel, maxFuel, durability,
+		                                 placerUUID, session.getExhaustSide());
 		record.setTyreMultiplier(tyreMultiplierOf(session));
+		record.setHiddenParts(hiddenPartsOf(session));
 		syncFlatPdc(session);
 		parkedCarRecords.put(entityUUID, record);
 		parkedCarRepository.save(record);
@@ -538,11 +544,14 @@ public class CarService implements BeanLifecycle {
 			if (loc != null) {
 				ParkedCar existing = parkedCarRecords.get(entityUUID);
 				String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
+				// the task was cancelled in pass 1; a cancelled task still holds its last drive yaw
 				ParkedCar record = new ParkedCar(dbId, session.getCar().getCarId(), loc.getWorld().getName(),
-				                                 loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), currentFuel,
-				                                 session.getMaxFuel(), durability, placerUUID,
+				                                 loc.getX(), loc.getY(), loc.getZ(),
+				                                 savedYaw(session.getCar(), driveYaw(session), loc.getYaw()),
+				                                 currentFuel, session.getMaxFuel(), durability, placerUUID,
 				                                 session.getExhaustSide());
 				record.setTyreMultiplier(tyreMultiplierOf(session));
+				record.setHiddenParts(hiddenPartsOf(session));
 				parkedCarRecords.put(entityUUID, record);
 				// Persist the driven-location record immediately. Relying on PeriodicalUpdates.forceUpdate() is
 				// unreliable here: whichever order the bean shutdown visits us in, parkedCarRecords.clear() below
@@ -736,6 +745,25 @@ public class CarService implements BeanLifecycle {
 		return session.isFlat() ? session.getSpeedMultiplier() : 1.0;
 	}
 
+	/** The hidden parts a session hands to its record: none once the car is no longer flat. */
+	private static Collection<String> hiddenPartsOf(VehicleSession session) {
+		return session.isFlat() ? session.getHiddenParts() : List.of();
+	}
+
+	/** The movement task's yaw, NaN without a task. */
+	private static float driveYaw(VehicleSession session) {
+		VehicleMovementTask task = session.getTask();
+		return task == null ? Float.NaN : task.getCurrentYaw();
+	}
+
+	/**
+	 * The yaw a record saves: a car with a model keeps its drive yaw (the minecart's own yaw is not its heading after a
+	 * drive), a plain car the cart's yaw, as before.
+	 */
+	private static float savedYaw(Car car, float driveYaw, float cartYaw) {
+		return car.getModel() != null && !Float.isNaN(driveYaw) ? driveYaw : cartYaw;
+	}
+
 	/**
 	 * Mirrors the session's flat state onto the entity PDC: flat writes {@code car_flat}, healthy removes a stale one.
 	 */
@@ -758,6 +786,9 @@ public class CarService implements BeanLifecycle {
 		if (stored == null || stored < 0.0) return;
 		session.setSpeedMultiplier(stored);
 		session.setFlat(true);
+		UUID      entityUUID = session.getEntity().getEntityUUID();
+		ParkedCar record     = entityUUID == null ? null : parkedCarRecords.get(entityUUID);
+		if (record != null) session.setHiddenParts(record.getHiddenParts());
 		log.info("CAR flat restored {} mult={}", session.getBody().getName(), stored);
 	}
 
@@ -912,14 +943,19 @@ public class CarService implements BeanLifecycle {
 	 * UUID.
 	 */
 	@Nullable
-	private ParkedCar buildRecord(UUID entityUUID, ParkedVehicle pv, Location loc) {
+	ParkedCar buildRecord(UUID entityUUID, ParkedVehicle pv, Location loc) {
 		if (loc.getWorld() == null) return null;
 		ParkedCar existing = parkedCarRecords.get(entityUUID);
 		String    dbId     = existing != null ? existing.getDbId() : UUID.randomUUID().toString();
+		// a car with a model keeps the record's own yaw: its heading, not the cart's
+		float     yaw      = existing != null && pv.getCar().getModel() != null ? existing.getYaw() : loc.getYaw();
 		ParkedCar record = new ParkedCar(dbId, pv.getCar().getCarId(), loc.getWorld().getName(), loc.getX(), loc.getY(),
-		                                 loc.getZ(), loc.getYaw(), pv.getFuel(), pv.getMaxFuel(), pv.getDurability(),
+		                                 loc.getZ(), yaw, pv.getFuel(), pv.getMaxFuel(), pv.getDurability(),
 		                                 pv.getPlacerUUID(), pv.getExhaustSide());
-		if (existing != null) record.setTyreMultiplier(existing.getTyreMultiplier());
+		if (existing != null) {
+			record.setTyreMultiplier(existing.getTyreMultiplier());
+			record.setHiddenParts(existing.getHiddenParts());
+		}
 		return record;
 	}
 

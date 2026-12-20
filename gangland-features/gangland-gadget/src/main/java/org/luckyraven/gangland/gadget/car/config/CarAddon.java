@@ -82,6 +82,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 			}
 
 			int          customModelData = section.getInt("Custom_Model_Data", 0);
+			String       model           = section.getString("Model");
 			List<String> lore            = section.getStringList("Lore");
 
 			// Vehicle section
@@ -92,6 +93,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 			double deceleration = 0.02;
 			double turnSpeed    = 4.0;
 			double maxHealth    = 100.0;
+			double flatTyreSpeed = 0.5;
 
 			if (vehicleSection != null) {
 				maxSpeed     = vehicleSection.getDouble("Max_Speed", 0.8);
@@ -99,6 +101,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 				deceleration = vehicleSection.getDouble("Deceleration", 0.02);
 				turnSpeed    = vehicleSection.getDouble("Turn_Speed", 4.0);
 				maxHealth    = vehicleSection.getDouble("Max_Health", 100.0);
+				flatTyreSpeed = Math.max(0.05, Math.min(1.0, vehicleSection.getDouble("Flat_Tyre_Speed", 0.5)));
 			}
 
 			// Fuel section
@@ -138,6 +141,8 @@ public class CarAddon extends CarManager implements FileInitializer {
 			             .fuelKey(fuelKey)
 			             .maxFuel(maxFuel)
 			             .maxDurability(maxDurability)
+			             .model(model == null || model.isBlank() ? null : model)
+			             .flatTyreSpeed(flatTyreSpeed)
 			             .placeholder(placeholder)
 			             .build();
 
