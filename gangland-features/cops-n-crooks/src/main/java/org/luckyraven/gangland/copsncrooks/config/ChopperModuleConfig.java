@@ -25,7 +25,6 @@ import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.crime.CrimeService;
 import org.luckyraven.keystone.bean.Bean;
-import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.Qualifier;
@@ -54,7 +53,7 @@ import java.util.function.Supplier;
  */
 @CustomLog
 @Configuration
-public class ChopperModuleConfig implements BeanLifecycle {
+public class ChopperModuleConfig {
 
 	/** The model a chopper with the shipped Parts and no {@code Model} key flies. */
 	static final String DEFAULT_MODEL = "police_chopper";
@@ -210,7 +209,11 @@ public class ChopperModuleConfig implements BeanLifecycle {
 		registerRayTargets(controller);
 	}
 
-	/** Bartizan 0.6.3 only: older Bartizan or none leaves the look-ray shot test as it is. */
+	/**
+	 * Bartizan 0.6.3 only: older Bartizan or none leaves the look-ray shot test as it is. A configuration is not
+	 * reached by the bean reload/shutdown hooks, so nothing unregisters the provider: it survives {@code /glw reload}
+	 * (it targets the same controller bean) and Bukkit drops it when the plugin is disabled.
+	 */
 	private void registerRayTargets(ChopperController controller) {
 		try {
 			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
@@ -229,15 +232,5 @@ public class ChopperModuleConfig implements BeanLifecycle {
 			targets.unregister(Bukkit.getServicesManager());
 		}
 		rayTargets = null;
-	}
-
-	@Override
-	public void onClear() {
-		unregisterRayTargets();
-	}
-
-	@Override
-	public void onShutdown() {
-		unregisterRayTargets();
 	}
 }

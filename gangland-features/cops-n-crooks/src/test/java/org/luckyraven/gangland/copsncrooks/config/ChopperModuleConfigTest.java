@@ -653,4 +653,23 @@ class ChopperModuleConfigTest {
 		verify(controller, times(2)).endAll();
 		verify(controller, never()).standDown(any());
 	}
+
+	@Test
+	@DisplayName("modelOf: the shipped cops.yml resolves to police_chopper")
+	void modelOf_bundledCopsYml() throws Exception {
+		String yaml;
+		try (java.io.InputStream in = java.util.Objects.requireNonNull(
+				getClass().getClassLoader().getResourceAsStream("copsncrooks/cops.yml"))) {
+			yaml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		}
+		org.luckyraven.keystone.persistence.config.ConfigReport report = new org.luckyraven.keystone.persistence.config.ConfigReport();
+		org.luckyraven.keystone.persistence.config.ConfigDocument document = new org.luckyraven.keystone.persistence.config.ConfigParser()
+				.parse(java.nio.file.Path.of("cops.yml"), new java.io.StringReader(yaml), report);
+		CopConfigProvider provider = new org.luckyraven.gangland.copsncrooks.npc.police.config.YamlCopConfigProvider(
+				org.luckyraven.keystone.persistence.config.NodeReader.of(document.root(), report), report, null, null);
+
+		assertEquals(Optional.of("police_chopper"),
+		             ChopperModuleConfig.modelOf(provider.getChopperSettings(), service(true, "police_chopper"),
+		                                         new HashSet<>()));
+	}
 }
