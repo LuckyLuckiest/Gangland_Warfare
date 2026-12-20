@@ -331,6 +331,9 @@ Commands:
       Refueled_Amount: "Añadido &b%added%&7 de combustible. Actual: &b%current%&7/&b%max%&7."
       Defueled_Full: "Objeto totalmente vaciado de combustible."
       Defueled_Amount: "Eliminado &b%removed%&7 de combustible. Actual: &b%current%&7/&b%max%&7."
+   Furniture:
+      Placed: "Mueble &b%model%&7 colocado."
+      Removed: "Mueble &b%model%&7 eliminado."
    Cuff:
       Handcuffed: "&aEsposaste a &e%target%&a."
       Released: "&aLiberaste a &e%target%&a de las esposas."
@@ -455,6 +458,12 @@ Errors:
       Name_Empty: "&cEl nombre no puede estar vacío."
       Look_At: "&cMira a un comerciante dentro de %range% bloques."
       Not_Trader: "&cEsa entidad no es un comerciante."
+   Furniture:
+      Unknown_Model: "No hay ningún modelo llamado &c%model%&7."
+      Look_At_Block: "Mira el bloque donde quieres colocarlo."
+      Unsupported: "Los muebles no son compatibles con esta versión del servidor."
+      Place_Failed: "No se pudo colocar el mueble &c%model%&7."
+      Nothing_Near: "No hay muebles a menos de 3 bloques."
    Cuff:
       Already_Cuffed: "¡Este jugador ya está esposado!"
       Not_Cuffed: "¡Este jugador no está esposado!"

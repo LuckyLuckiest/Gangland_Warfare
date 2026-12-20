@@ -12,6 +12,8 @@ import org.luckyraven.keystone.persistence.FileManager;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Feeds {@code models.yml} to the {@link ModelService}. The service reads the file through Keystone's config layer, so
@@ -58,5 +60,17 @@ public class ModelsFile implements FileInitializer {
 		if (section == null) return 0;
 
 		return (int) section.getKeys(false).stream().filter(models::has).count();
+	}
+
+	/** The ids of the file's {@code Models} section that the service holds, sorted: what a command offers on TAB. */
+	public Set<String> ids() {
+		ConfigurationSection section = fileHandler.getFileConfiguration().getConfigurationSection("Models");
+		if (section == null) return Set.of();
+
+		Set<String> ids = new TreeSet<>();
+		for (String id : section.getKeys(false)) {
+			if (models.has(id)) ids.add(id);
+		}
+		return ids;
 	}
 }

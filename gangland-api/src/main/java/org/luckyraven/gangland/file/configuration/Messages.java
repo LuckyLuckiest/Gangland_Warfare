@@ -478,6 +478,15 @@ public enum Messages {
 	FUEL_NO_CAPACITY("Fuel.No_Capacity", Type.PREFIX),
 	FUEL_AMOUNT_INVALID("Fuel.Amount_Invalid", Type.PREFIX),
 
+	// commands - furniture
+	FURNITURE_PLACED("Commands.Furniture.Placed", Type.COMMAND),
+	FURNITURE_REMOVED("Commands.Furniture.Removed", Type.COMMAND),
+	FURNITURE_UNKNOWN_MODEL("Errors.Furniture.Unknown_Model", Type.ERROR),
+	FURNITURE_LOOK_AT_BLOCK("Errors.Furniture.Look_At_Block", Type.ERROR),
+	FURNITURE_UNSUPPORTED("Errors.Furniture.Unsupported", Type.ERROR),
+	FURNITURE_PLACE_FAILED("Errors.Furniture.Place_Failed", Type.ERROR),
+	FURNITURE_NOTHING_NEAR("Errors.Furniture.Nothing_Near", Type.ERROR),
+
 	// commands - cuff
 	CUFF_HANDCUFFED("Commands.Cuff.Handcuffed", Type.COMMAND),
 	CUFF_RELEASED("Commands.Cuff.Released", Type.COMMAND),

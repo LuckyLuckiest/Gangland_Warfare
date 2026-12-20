@@ -361,6 +361,9 @@ Commands:
       Refueled_Amount: "Added &b%added%&7 fuel. Current: &b%current%&7/&b%max%&7."
       Defueled_Full: "Item fully defueled."
       Defueled_Amount: "Removed &b%removed%&7 fuel. Current: &b%current%&7/&b%max%&7."
+   Furniture:
+      Placed: "Placed furniture &b%model%&7."
+      Removed: "Removed furniture &b%model%&7."
    Cuff:
       Handcuffed: "&aHandcuffed &e%target%&a."
       Released: "&aReleased &e%target%&a from handcuffs."
@@ -572,6 +575,12 @@ Errors:
       Name_Empty: "&cName cannot be empty."
       Look_At: "&cLook at a banker within %range% blocks."
       Not_Banker: "&cThat entity is not a banker."
+   Furniture:
+      Unknown_Model: "There is no model named &c%model%&7."
+      Look_At_Block: "Look at the block you want to place it on."
+      Unsupported: "Furniture is not supported on this server version."
+      Place_Failed: "Furniture &c%model%&7 could not be placed."
+      Nothing_Near: "There is no furniture within 3 blocks."
    Cuff:
       Already_Cuffed: "This player is already cuffed!"
       Not_Cuffed: "This player is not handcuffed!"
