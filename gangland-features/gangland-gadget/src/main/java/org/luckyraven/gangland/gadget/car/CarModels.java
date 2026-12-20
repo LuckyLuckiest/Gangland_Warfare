@@ -127,6 +127,12 @@ public final class CarModels implements BeanLifecycle {
 			if (modelId == null) continue;
 			ModelInstance existing = drawn.get(cart);
 			if (existing != null && existing.current()) continue;
+			// a stale drawing goes before the id check, so a reload that drops the id leaves a plain cart
+			if (existing != null) {
+				existing.remove();
+				drawn.remove(cart);
+				spins.remove(cart);
+			}
 			Entity entity = cartOf(cart);
 			if (entity == null || !entity.isValid()) continue;
 			if (!models.has(modelId)) {
@@ -136,11 +142,6 @@ public final class CarModels implements BeanLifecycle {
 				continue;
 			}
 
-			if (existing != null) {
-				existing.remove();
-				drawn.remove(cart);
-				spins.remove(cart);
-			}
 			ModelInstance model = models.spawn(modelId, entity.getLocation()).orElse(null);
 			if (model == null) continue;
 			drawn.put(cart, model);

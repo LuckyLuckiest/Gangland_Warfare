@@ -356,6 +356,24 @@ class CarModelsTest {
 	}
 
 	@Test
+	@DisplayName("reload_dropsTheId_removesTheModel: a reload that loses the model id removes the old drawing once "
+				 + "and leaves a plain cart")
+	void reload_dropsTheId_removesTheModel() {
+		UUID cart = UUID.randomUUID();
+		parkedCar(cart, 10, "sports_car");
+		ticks(20);
+		ModelInstance first = spawned.get(0);
+
+		when(first.current()).thenReturn(false);
+		when(models.has("sports_car")).thenReturn(false);
+		ticks(60);
+
+		verify(first, times(1)).remove();
+		assertEquals(1, spawned.size());
+		assertFalse(carModels.isTyre(cart, "Front_Tyre_Left"));
+	}
+
+	@Test
 	@DisplayName("unavailable_doesNothing: no spawn and no lookup when the model service is unavailable")
 	void unavailable_doesNothing() {
 		when(models.available()).thenReturn(false);
