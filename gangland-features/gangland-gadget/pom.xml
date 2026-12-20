@@ -46,6 +46,12 @@
             <version>${keystone.version}</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.luckyraven</groupId>
+            <artifactId>keystone-model</artifactId>
+            <version>${keystone.version}</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- Spigot Build (full server — needed for io.netty access) -->
         <dependency>
             <groupId>org.spigotmc</groupId>

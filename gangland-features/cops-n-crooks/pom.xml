@@ -38,6 +38,10 @@
             <groupId>org.luckyraven</groupId>
             <artifactId>keystone-flight</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.luckyraven</groupId>
+            <artifactId>keystone-model</artifactId>
+        </dependency>
         <!-- Spigot Build (full server — needed for io.netty access) -->
         <dependency>
             <groupId>org.spigotmc</groupId>

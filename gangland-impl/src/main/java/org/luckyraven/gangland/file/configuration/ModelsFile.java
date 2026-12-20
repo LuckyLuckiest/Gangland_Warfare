@@ -1,0 +1,62 @@
+package org.luckyraven.gangland.file.configuration;
+
+import lombok.Getter;
+import org.bukkit.configuration.ConfigurationSection;
+import org.luckyraven.keystone.diagnostics.Fault;
+import org.luckyraven.keystone.exception.PluginException;
+import org.luckyraven.keystone.model.ModelService;
+import org.luckyraven.keystone.persistence.FileHandler;
+import org.luckyraven.keystone.persistence.FileInitializer;
+import org.luckyraven.keystone.persistence.FileManager;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Feeds {@code models.yml} to the {@link ModelService}. The service reads the file through Keystone's config layer, so
+ * this class only decides what the pack switch is and hands over the {@link FileHandler} itself.
+ */
+public class ModelsFile implements FileInitializer {
+
+	private static final String FILE_NAME = "models";
+
+	@Getter
+	private final FileHandler  fileHandler;
+	private final ModelService models;
+
+	public ModelsFile(FileManager fileManager, ModelService models) {
+		this.models = models;
+
+		try {
+			fileManager.checkFileLoaded(FILE_NAME);
+
+			this.fileHandler = Objects.requireNonNull(fileManager.getFile(FILE_NAME));
+		} catch (IOException exception) {
+			throw new PluginException(exception);
+		}
+	}
+
+	@Override
+	public void initialize() {
+		models.load(fileHandler, Settings.isResourcePackEnabled());
+	}
+
+	/**
+	 * Reads the file from disk again and redraws; the faults of the load are returned (and already reported to
+	 * Diagnostics by the service).
+	 */
+	public List<Fault> reload() throws IOException {
+		fileHandler.reloadData();
+
+		return models.load(fileHandler, Settings.isResourcePackEnabled());
+	}
+
+	/** How many ids of the file's {@code Models} section the service holds after the last load. */
+	public int loadedCount() {
+		ConfigurationSection section = fileHandler.getFileConfiguration().getConfigurationSection("Models");
+		if (section == null) return 0;
+
+		return (int) section.getKeys(false).stream().filter(models::has).count();
+	}
+}

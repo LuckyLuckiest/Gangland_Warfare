@@ -9,6 +9,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
+import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.sound.ResourcePackTracker;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.util.GanglandChatUtil;
@@ -17,9 +18,11 @@ import org.luckyraven.gangland.util.GanglandChatUtil;
 public class LoadResourcePackListener implements Listener {
 
 	private final ResourcePackTracker resourcePackTracker;
+	private final ModelService        models;
 
-	public LoadResourcePackListener(ResourcePackTracker resourcePackTracker) {
+	public LoadResourcePackListener(ResourcePackTracker resourcePackTracker, ModelService models) {
 		this.resourcePackTracker = resourcePackTracker;
+		this.models              = models;
 	}
 
 	@EventHandler
@@ -39,6 +42,7 @@ public class LoadResourcePackListener implements Listener {
 
 				player.sendMessage(message);
 				resourcePackTracker.markLoaded(player);
+				models.setPackLoaded(player, true);
 			}
 			case FAILED_DOWNLOAD -> {
 				String message = GanglandChatUtil.errorMessage("Could not download the resource pack.");

@@ -43,6 +43,10 @@
 		"usage": "/glw reload inventory",
 		"description": "Reloads the inventory menus."
 	},
+	"reload_models": {
+		"usage": "/glw reload models",
+		"description": "Reloads models.yml and redraws placed models."
+	},
 	"reload_cleanup": {
 		"usage": "/glw reload cleanup",
 		"description": "Forces the periodical cleanup service to run."

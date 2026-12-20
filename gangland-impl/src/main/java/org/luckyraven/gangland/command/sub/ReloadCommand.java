@@ -7,10 +7,13 @@ import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.bootstrap.GanglandContext;
 import org.luckyraven.gangland.bootstrap.PeriodicalUpdates;
 import org.luckyraven.gangland.command.Command;
+import org.luckyraven.gangland.file.configuration.ModelsFile;
 import org.luckyraven.keystone.command.argument.Argument;
+import org.luckyraven.keystone.diagnostics.Fault;
 import org.luckyraven.keystone.bean.command.CommandHandler;
 import org.luckyraven.gangland.util.GanglandChatUtil;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +60,10 @@ public final class ReloadCommand extends Command {
 			}, false);
 		});
 
+		Argument models = new Argument(getPlugin(), "models", getArgumentTree(), (argument, sender, args) -> {
+			reloadProcess("models", () -> reloadModels(context), false);
+		});
+
 		Argument cleanup = new Argument(getPlugin(), "cleanup", getArgumentTree(), (argument, sender, args) -> {
 			reloadProcess("cleanup", () -> {
 				context.get(PeriodicalUpdates.class).getCleanupService().forceCleanup();
@@ -67,6 +74,7 @@ public final class ReloadCommand extends Command {
 
 		arguments.add(files);
 		arguments.add(inventory);
+		arguments.add(models);
 		arguments.add(cleanup);
 
 		getArgument().addAllSubArguments(arguments);
@@ -75,6 +83,29 @@ public final class ReloadCommand extends Command {
 	@Override
 	protected void help(CommandSender sender, int page) {
 		getHelpInfo().displayHelp(sender, page, "Reload");
+	}
+
+	/** Re-reads models.yml, says how many models are loaded, then one line per fault with its path and message. */
+	private void reloadModels(GanglandContext context) {
+		String      permission = getPermission();
+		ModelsFile  file       = context.get(ModelsFile.class);
+		List<Fault> faults;
+
+		try {
+			faults = file.reload();
+		} catch (IOException exception) {
+			throw new IllegalStateException("Could not read models.yml", exception);
+		}
+
+		GanglandChatUtil.sendToOperators(permission, String.format("&7Models loaded: &a%d", file.loadedCount()));
+
+		for (Fault fault : faults) {
+			String path = fault.context().get("path");
+
+			GanglandChatUtil.sendToOperators(permission, String.format("&c%s&7: %s",
+			                                                           path == null ? fault.code() : path,
+			                                                           fault.message()));
+		}
 	}
 
 	private void reloadProcess(String process, Runnable runnable, boolean forceUpdate) {

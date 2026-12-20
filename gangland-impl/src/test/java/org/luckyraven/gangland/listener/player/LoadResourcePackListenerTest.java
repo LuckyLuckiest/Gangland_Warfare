@@ -1,0 +1,72 @@
+package org.luckyraven.gangland.listener.player;
+
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.file.configuration.Settings;
+import org.luckyraven.keystone.model.ModelService;
+import org.luckyraven.keystone.sound.ResourcePackTracker;
+import org.mockito.MockedStatic;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@DisplayName("LoadResourcePackListener - the model service learns when a player's pack loaded")
+class LoadResourcePackListenerTest {
+
+	private MockedStatic<Settings> settings;
+	private ModelService           models;
+	private Player                 player;
+	private LoadResourcePackListener listener;
+
+	@BeforeEach
+	void setUp() {
+		settings = mockStatic(Settings.class, CALLS_REAL_METHODS);
+		settings.when(Settings::isResourcePackEnabled).thenReturn(true);
+		settings.when(Settings::isResourcePackKick).thenReturn(false);
+
+		models   = mock(ModelService.class);
+		player   = mock(Player.class);
+		when(player.spigot()).thenReturn(mock(Player.Spigot.class));
+		listener = new LoadResourcePackListener(mock(ResourcePackTracker.class), models);
+	}
+
+	@AfterEach
+	void tearDown() {
+		settings.close();
+	}
+
+	private void status(Status status) {
+		PlayerResourcePackStatusEvent event = mock(PlayerResourcePackStatusEvent.class);
+		when(event.getPlayer()).thenReturn(player);
+		when(event.getStatus()).thenReturn(status);
+		listener.onResourcePackStatus(event);
+	}
+
+	@Test
+	@DisplayName("SUCCESSFULLY_LOADED tells the model service the pack is loaded")
+	void loaded_marksThePackLoaded() {
+		status(Status.SUCCESSFULLY_LOADED);
+
+		verify(models).setPackLoaded(player, true);
+	}
+
+	@Test
+	@DisplayName("DECLINED and FAILED_DOWNLOAD do not")
+	void declinedAndFailed_doNotMark() {
+		status(Status.DECLINED);
+		status(Status.FAILED_DOWNLOAD);
+
+		verify(models, never()).setPackLoaded(any(Player.class), anyBoolean());
+	}
+}
