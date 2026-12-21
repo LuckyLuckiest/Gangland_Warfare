@@ -660,8 +660,10 @@ public class CarService implements BeanLifecycle {
 
 			VehicleEntity entity;
 			if (survivor != null) {
-				// Reclaim the surviving entity — do not spawn a duplicate.
+				// Reclaim the surviving entity — do not spawn a duplicate. It keeps its own yaw otherwise, which for a
+				// car with a model is not the row's heading the model is drawn with.
 				entity = new MinecartVehicle(car, survivor);
+				entity.setFacing(record.getYaw());
 			} else {
 				entity = createVehicleEntity(car);
 				entity.spawn(spawnLoc);

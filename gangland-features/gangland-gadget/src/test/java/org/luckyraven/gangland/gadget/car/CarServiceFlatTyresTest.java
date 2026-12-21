@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -279,6 +280,41 @@ class CarServiceFlatTyresTest {
 
 		assertEquals(1, carService.getParkedVehicles().size(), "the reload must have reached the record");
 		assertEquals(0.5, (Double) pdcStore.get(flatKey), 1e-9);
+	}
+
+	@Test
+	@DisplayName("reloadFacesTheRecordYaw: a reclaimed cart is turned to the row's yaw; a new cart is spawned with it")
+	void reloadFacesTheRecordYaw() {
+		bukkit = BukkitStatics.install();
+		World world = mock(World.class);
+		Chunk chunk = mock(Chunk.class);
+		when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+		bukkit.statics().when(() -> Bukkit.getWorld("world")).thenReturn(world);
+
+		NamespacedKey dbIdKey  = new NamespacedKey(carServiceMockPlugin(), "car_db_id");
+		Minecart      survivor = mock(Minecart.class);
+		when(survivor.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(survivor.getPersistentDataContainer()).thenReturn(FakePdc.create(pdcStore));
+		pdcStore.put(dbIdKey, "db-1");
+		when(chunk.getEntities()).thenReturn(new Entity[] {survivor});
+
+		Map<NamespacedKey, Object> freshPdc = new HashMap<>();
+		Minecart fresh = mock(Minecart.class);
+		when(fresh.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(fresh.getPersistentDataContainer()).thenReturn(FakePdc.create(freshPdc));
+		ArgumentCaptor<Location> spawnedAt = ArgumentCaptor.forClass(Location.class);
+		when(world.spawn(spawnedAt.capture(), eq(Minecart.class))).thenReturn(fresh);
+
+		when(carManager.getCar("car")).thenReturn(car());
+		when(repository.loadAll()).thenReturn(List.of(
+				new ParkedCar("db-1", "car", "world", 1, 64, 2, 135f, 10, 100, 450, OWNER, ExhaustSide.LEFT),
+				new ParkedCar("db-2", "car", "world", 5, 64, 2, -40f, 10, 100, 450, OWNER, ExhaustSide.LEFT)));
+
+		carService.reloadParkedVehicles();
+
+		assertEquals(2, carService.getParkedVehicles().size(), "the reload must have reached both rows");
+		verify(survivor).setRotation(135f, 0f);
+		assertEquals(-40f, spawnedAt.getValue().getYaw(), 1e-6);
 	}
 
 	/** Stubs everything mountCar touches: boss bar, scheduler (the real movement task is created) and the driver. */
