@@ -1482,7 +1482,7 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
   `K9 <dog> stuck-teleport recall from TRACK fires=<n>` (a frozen dog on a far goal is recalled to RETURN).
 - `CHOPPER <player> lit=<true|false>`, `CHOPPER <player> slot=<n> state=<s> at=<x,y,z>`,
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
-  `CHOPPER <player> hit by=<name> hp=<n>`.
+  `CHOPPER <player> hit by=<name> hp=<health left> damage=<damage taken>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
   (see the mounted section above).

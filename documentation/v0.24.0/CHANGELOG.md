@@ -7,7 +7,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 ## Requires
 - **Keystone 1.18.0.** Older Keystone stops Gangland at start. It adds the `keystone-model` module this release draws with.
 - **gangland-api 3.2 and `Host_Api: 3.2`** in the cops-n-crooks and gadget modules. An older Gangland refuses those two module jars. Update all the jars together.
-- **Bartizan 0.6.3** (soft) for bullets that stop on car zones and helicopter hitboxes. With an older Bartizan Gangland still loads, the helicopter is hit as before, and tyres cannot be shot.
+- **Bartizan 0.6.3** (soft) for bullets that stop on car zones and helicopter hitboxes. With an older Bartizan Gangland still loads, a shot on the helicopter takes the gun's base damage once per trigger pull, and tyres cannot be shot.
 - **Minecraft 1.19.4 or newer** for drawn models (they use item displays). An older server keeps the armor-stand helicopter and the plain minecart.
 - **Citizens** is unchanged: needed for the K9 dogs, the mounted police and the cops.
 

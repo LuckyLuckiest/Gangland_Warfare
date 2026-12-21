@@ -10,7 +10,8 @@ jars are refused by an older Gangland.
   two 0.24.0 module jars. Replace the core jar and every module jar together. Do not mix 0.23.2 and 0.24.0 jars. The other
   modules keep `Host_Api: 3.0` and load on a 3.2 host.
 - **Bartizan 0.6.3** is needed for bullets to stop on car zones and on the helicopter's hitboxes. With an older Bartizan,
-  Gangland still loads, the helicopter is hit as before, and tyres cannot be shot.
+  Gangland still loads, a shot on the helicopter takes the gun's base damage once per trigger pull, and tyres cannot be
+  shot.
 - **Citizens 2.0.41** or newer, unchanged.
 - **Minecraft 1.19.4 or newer** to see drawn models (they are item displays). On an older server the helicopter stays the
   armor-stand body and the cars stay plain minecarts. `/glw furniture place` tells the player that furniture is not
@@ -45,7 +46,7 @@ jars are refused by an older Gangland.
   ```
 
   At 100 it takes about 14 close rifle bullets of 7, about 4 full close shotgun blasts of 8 pellets of 3, or 3 to 4
-  direct rockets of 30. Distance lowers a gun's damage, so from far away it takes more shots.
+  direct rockets of 30 (fewer when the blast catches it too). Distance lowers a gun's damage, so from far away it takes more shots.
 - **`items/cars.yml`**: a car entry gains two optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 

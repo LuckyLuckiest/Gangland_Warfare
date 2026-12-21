@@ -358,8 +358,8 @@ public class ChopperController {
 
 	private void hit(Chase chase, ChopperUnit unit, ChopperBody body, Player shooter, double damage) {
 		boolean down = unit.hit(damage, clock.getAsLong(), settings().searchTimeBought() * 1000L);
-		log.debug("CHOPPER {} hit by={} damage={} hp={}", chase.target.getName(), shooter.getName(), damage,
-		          unit.health());
+		log.debug("CHOPPER {} hit by={} hp={} damage={}", chase.target.getName(), shooter.getName(), unit.health(),
+		          damage);
 		if (!down) {
 			return;
 		}

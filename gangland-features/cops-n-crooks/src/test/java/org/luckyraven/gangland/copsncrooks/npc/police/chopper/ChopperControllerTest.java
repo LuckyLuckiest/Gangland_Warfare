@@ -718,7 +718,7 @@ class ChopperControllerTest {
 				controller.onHit(shooter, body.id, 30.0);
 			}
 			assertEquals(0, body.crashCalls);
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=30.0 hp=10.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=10.0 damage=30.0"), lines.toString());
 
 			controller.onHit(shooter, body.id, 30.0);
 
@@ -726,7 +726,7 @@ class ChopperControllerTest {
 			verify(crimeService).commit(shooter, "Chopper_Down", body.location(), true, 0);
 			verify(chaseArcs).chopperDown(playerId);
 			verify(radio, times(1)).dispatch(group, player, "Chopper_Down", 3, "Tier");
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=30.0 hp=-20.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=-20.0 damage=30.0"), lines.toString());
 			assertTrue(hasLine("CHOPPER Raven slot=1 state=down at=110,89,100"), lines.toString());
 
 			controller.onHit(shooter, body.id, 30.0);
@@ -775,7 +775,7 @@ class ChopperControllerTest {
 
 			controller.onHit(shooter, body.id, 1.0);
 
-			assertEquals(1, countLines("hit by=Shooter damage=1.0 hp=99.0"), lines.toString());
+			assertEquals(1, countLines("hit by=Shooter hp=99.0 damage=1.0"), lines.toString());
 			verify(crimeService, never()).commit(any(), anyString(), any(Location.class), anyBoolean(),
 			                                     org.mockito.ArgumentMatchers.anyInt());
 		}
@@ -819,8 +819,8 @@ class ChopperControllerTest {
 				rayTargets.onTargetHit(bullet(body.id, 3.0));
 			}
 
-			assertEquals(8, countLines("hit by=Shooter damage=3.0"), lines.toString());
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=3.0 hp=76.0"), lines.toString());
+			assertEquals(8, countLines("damage=3.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=76.0 damage=3.0"), lines.toString());
 		}
 
 		@Test
@@ -833,11 +833,11 @@ class ChopperControllerTest {
 
 			rayTargets.onTargetHit(bullet(body.id, 7.0));
 			rayTargets.onTargetHit(bullet(body.id, 5.0));
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=5.0 hp=88.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=88.0 damage=5.0"), lines.toString());
 
 			// the same gun from far away: Bartizan's distance drop is already in the event's damage
 			rayTargets.onTargetHit(bullet(body.id, 2.5));
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=2.5 hp=85.5"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=85.5 damage=2.5"), lines.toString());
 		}
 
 		@Test
@@ -856,18 +856,18 @@ class ChopperControllerTest {
 			listener.onHit(flightHit(body.id, shooter, 18.0));
 
 			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=15.0 hp=75.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=75.0 damage=15.0"), lines.toString());
 
 			// another shooter, and the same blast on another helicopter, count on their own
 			listener.onHit(flightHit(body.id, other, 20.0));
 			listener.onHit(flightHit(second.id, shooter, 20.0));
-			assertTrue(hasLine("CHOPPER Raven hit by=Other damage=20.0 hp=55.0"), lines.toString());
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=20.0 hp=80.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Other hp=55.0 damage=20.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=80.0 damage=20.0"), lines.toString());
 
 			// the next tick is a new blast
 			gameTime.set(101L);
 			listener.onHit(flightHit(body.id, shooter, 10.0));
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=10.0 hp=45.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=45.0 damage=10.0"), lines.toString());
 		}
 
 		@Test
@@ -884,7 +884,7 @@ class ChopperControllerTest {
 			listener.onHit(flightHit(body.id, shooter, 20.0));
 			listener.onHit(flightHit(body.id, shooter, 12.0));
 
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=20.0 hp=50.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=50.0 damage=20.0"), lines.toString());
 			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
 		}
 
@@ -901,7 +901,7 @@ class ChopperControllerTest {
 			listener.onHit(flightHit(body.id, first, 6.0));
 			listener.onHit(flightHit(body.id, arrowFrom(shooter), 6.0));
 
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=6.0 hp=88.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=88.0 damage=6.0"), lines.toString());
 			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
 		}
 
@@ -1009,11 +1009,11 @@ class ChopperControllerTest {
 
 			assertEquals(96.0, body.lastRayMax, 1e-6, "Gun_Range");
 			verify(world).rayTraceBlocks(eq(eye), eq(dir), eq(30.0), eq(FluidCollisionMode.NEVER), eq(true));
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=7.0 hp=93.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=93.0 damage=7.0"), lines.toString());
 
 			// a second shot in the same tick is a second trigger pull and counts again
 			controller.onShot(shooter, eye, dir, 7.0);
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=7.0 hp=86.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=86.0 damage=7.0"), lines.toString());
 		}
 
 		@Test

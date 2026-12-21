@@ -30,7 +30,7 @@ public record ChopperSettings(boolean enabled, int minLevel, int secondMinLevel,
 
 	}
 
-	/** The shipped {@code Health}: about 14 close rifle bullets of 7, or 4 close shotgun blasts of 8 pellets of 3. */
+	/** The shipped {@code Health}: about 14 close rifle bullets of 7, 4 close shotgun blasts of 8 pellets of 3. */
 	public static final double DEFAULT_HEALTH = 100.0;
 
 	/** Matches the cops.yml defaults (0.23.0, with the 0.24.0 Health). */

@@ -6,7 +6,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*][B]Keystone 1.18.0.[/B] Older Keystone stops Gangland at start. It adds the [ICODE]keystone-model[/ICODE] module this release draws with.
 [*][B]gangland-api 3.2 and [ICODE]Host_Api: 3.2[/ICODE][/B] in the cops-n-crooks and gadget modules. An older Gangland refuses those two module jars. Update all the jars together.
-[*][B]Bartizan 0.6.3[/B] (soft) for bullets that stop on car zones and helicopter hitboxes. With an older Bartizan Gangland still loads, the helicopter is hit as before, and tyres cannot be shot.
+[*][B]Bartizan 0.6.3[/B] (soft) for bullets that stop on car zones and helicopter hitboxes. With an older Bartizan Gangland still loads, a shot on the helicopter takes the gun's base damage once per trigger pull, and tyres cannot be shot.
 [*][B]Minecraft 1.19.4 or newer[/B] for drawn models (they use item displays). An older server keeps the armor-stand helicopter and the plain minecart.
 [*][B]Citizens[/B] is unchanged: needed for the K9 dogs, the mounted police and the cops.
 [/LIST]
