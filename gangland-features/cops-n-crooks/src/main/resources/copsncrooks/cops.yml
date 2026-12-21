@@ -1007,8 +1007,12 @@ Cops:
       Spawn_Distance: 48.0
       # Radius in blocks of the searchlight beam (>= 1).
       Beam_Radius: 24.0
-      # Hit points before the chopper goes down (>= 1).
-      Hit_Points: 15
+      # The chopper's health, counted in weapon damage (>= 1). Every bullet, shotgun pellet, arrow and blast that
+      # reaches it takes away its own damage, and the chopper goes down at 0. Distance lowers a gun's damage the same
+      # way it does on a player, so far shots take away less. At 100: about 14 close rifle bullets of 7, about 4 full
+      # close shotgun blasts of 8 pellets of 3, or 3 to 4 direct rockets of 30 (fewer when the blast catches it
+      # too). Replaces Hit_Points, which counted hits and is no longer read.
+      Health: 100.0
       # How far a player's Bartizan gun shot can hit the chopper, in blocks (>= 8). Applies only without
       # Bartizan 0.6.3 or newer; with it, the gun's own range decides.
       Gun_Range: 96.0

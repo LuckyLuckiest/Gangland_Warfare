@@ -8,17 +8,19 @@ import java.util.List;
  * Police chopper ({@code Cops.Chopper}). @since 0.23.0
  * <p>
  * The compact constructor clamps out-of-range values (the parser reads them raw) and copies the parts list.
+ * {@code health} (0.24.0, {@code Health}) is in weapon damage: every bullet, pellet, arrow or blast takes away its own
+ * damage. Below 1 it is 1; NaN is the default {@value #DEFAULT_HEALTH}.
  */
 public record ChopperSettings(boolean enabled, int minLevel, int secondMinLevel, double above, double orbitRadius,
-                              double orbitSeconds, double spawnDistance, double beamRadius, int hitPoints,
+                              double orbitSeconds, double spawnDistance, double beamRadius, double health,
                               double gunRange, int searchTimeBought, int crashSeconds, List<Part> parts,
                               @Nullable String model) {
 
 	/** The 13 settings without a model key: absent, as a file with no {@code Model} gives. */
 	public ChopperSettings(boolean enabled, int minLevel, int secondMinLevel, double above, double orbitRadius,
-	                       double orbitSeconds, double spawnDistance, double beamRadius, int hitPoints, double gunRange,
+	                       double orbitSeconds, double spawnDistance, double beamRadius, double health, double gunRange,
 	                       int searchTimeBought, int crashSeconds, List<Part> parts) {
-		this(enabled, minLevel, secondMinLevel, above, orbitRadius, orbitSeconds, spawnDistance, beamRadius, hitPoints,
+		this(enabled, minLevel, secondMinLevel, above, orbitRadius, orbitSeconds, spawnDistance, beamRadius, health,
 		     gunRange, searchTimeBought, crashSeconds, parts, null);
 	}
 
@@ -28,8 +30,11 @@ public record ChopperSettings(boolean enabled, int minLevel, int secondMinLevel,
 
 	}
 
-	/** Matches the 0.23.0 cops.yml defaults. */
-	public static final ChopperSettings DEFAULT = new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 15, 96.0,
+	/** The shipped {@code Health}: about 14 close rifle bullets of 7, or 4 close shotgun blasts of 8 pellets of 3. */
+	public static final double DEFAULT_HEALTH = 100.0;
+
+	/** Matches the cops.yml defaults (0.23.0, with the 0.24.0 Health). */
+	public static final ChopperSettings DEFAULT = new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, DEFAULT_HEALTH, 96.0,
 	                                                                  30, 8, List.of(
 			new Part("GRAY_CONCRETE", 0, 0.0, 0.0, 0.0, false), new Part("GRAY_CONCRETE", 0, 0.0, 0.2, -1.4, true),
 			new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false)));
@@ -42,7 +47,7 @@ public record ChopperSettings(boolean enabled, int minLevel, int secondMinLevel,
 		orbitSeconds = Math.max(5.0, orbitSeconds);
 		spawnDistance = Math.min(96.0, Math.max(16.0, spawnDistance));
 		beamRadius = Math.max(1.0, beamRadius);
-		hitPoints = Math.max(1, hitPoints);
+		health = Double.isNaN(health) ? DEFAULT_HEALTH : Math.max(1.0, health);
 		gunRange = Math.max(8.0, gunRange);
 		searchTimeBought = Math.max(0, searchTimeBought);
 		crashSeconds = Math.max(1, crashSeconds);

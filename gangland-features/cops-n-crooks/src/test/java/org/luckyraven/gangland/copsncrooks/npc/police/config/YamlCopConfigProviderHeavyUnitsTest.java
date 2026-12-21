@@ -5,10 +5,12 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings.Part;
 import org.luckyraven.gangland.npc.radio.RadioSettings;
 import org.luckyraven.keystone.persistence.config.ConfigDocument;
+import org.luckyraven.keystone.persistence.config.ConfigIssue;
 import org.luckyraven.keystone.persistence.config.ConfigParser;
 import org.luckyraven.keystone.persistence.config.ConfigReport;
 import org.luckyraven.keystone.persistence.config.MappingNode;
 import org.luckyraven.keystone.persistence.config.NodeReader;
+import org.luckyraven.keystone.persistence.config.Severity;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -97,7 +99,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		CopConfigProvider provider = parse("Cops:\n" + TIERS, new ConfigReport());
 
 		assertEquals(new K9Settings(true, 2, 20.0, 1.35, 4.0, 24.0, 6.0, 60, 5, 40, 20, 32.0), provider.getK9Settings());
-		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 15, 96.0, 30, 8,
+		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 100.0, 96.0, 30, 8,
 		                                 List.of(new Part("GRAY_CONCRETE", 0, 0.0, 0.0, 0.0, false),
 		                                         new Part("GRAY_CONCRETE", 0, 0.0, 0.2, -1.4, true),
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
@@ -185,7 +187,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 				      Orbit_Seconds: 20.0
 				      Spawn_Distance: 60.0
 				      Beam_Radius: 20.0
-				      Hit_Points: 10
+				      Health: 80.5
 				      Gun_Range: 80.0
 				      Search_Time_Bought: 45
 				      Crash_Seconds: 6
@@ -204,7 +206,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 				           Small: false
 				""" + TIERS, report);
 
-		assertEquals(new ChopperSettings(false, 4, 5, 30.0, 8.0, 20.0, 60.0, 20.0, 10, 80.0, 45, 6,
+		assertEquals(new ChopperSettings(false, 4, 5, 30.0, 8.0, 20.0, 60.0, 20.0, 80.5, 80.0, 45, 6,
 		                                 List.of(new Part("LIGHT_GRAY_CONCRETE", 7, 0.5, 0.25, -1.0, true),
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
 		             provider.getChopperSettings());
@@ -289,6 +291,39 @@ class YamlCopConfigProviderHeavyUnitsTest {
 	}
 
 	@Test
+	@DisplayName("Cops.Chopper.Health: absent is 100, a value is read as weapon damage")
+	void chopperHealth_defaultsTo100() {
+		ConfigReport report = new ConfigReport();
+
+		assertEquals(100.0, parse("Cops:\n   Chopper:\n      Enabled: true\n" + TIERS, report).getChopperSettings().health());
+		assertEquals(100.0, ChopperSettings.DEFAULT.health());
+		assertEquals(42.5, parse("Cops:\n   Chopper:\n      Health: 42.5\n" + TIERS, report).getChopperSettings().health());
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("an old Cops.Chopper.Hit_Points is not read: the default Health 100 and one warning that names both keys")
+	void chopperLegacyHitPoints_warnsOnceAndKeepsTheDefault() {
+		ConfigReport report = new ConfigReport();
+
+		CopConfigProvider provider = parse("Cops:\n   Chopper:\n      Hit_Points: 15\n" + TIERS, report);
+
+		assertEquals(100.0, provider.getChopperSettings().health());
+		List<ConfigIssue> issues = report.issues();
+		assertEquals(1, issues.size(), () -> "expected one warning, got " + issues);
+		assertEquals(Severity.WARNING, issues.get(0).severity());
+		assertTrue(issues.get(0).path().contains("Cops.Chopper.Hit_Points"), issues::toString);
+		assertTrue(issues.get(0).message().contains("Health"), issues::toString);
+	}
+
+	@Test
+	@DisplayName("Cops.Chopper.Health below 1 is clamped to 1, NaN keeps the default 100")
+	void chopperHealth_clamped() {
+		assertEquals(1.0, new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, -4.0, 96.0, 30, 8, List.of()).health());
+		assertEquals(100.0, new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, Double.NaN, 96.0, 30, 8, List.of()).health());
+	}
+
+	@Test
 	@DisplayName("ChopperSettings clamps on construction (SPEC clamp column)")
 	void chopperRecord_clampsOnConstruction() {
 		ChopperSettings low  = new ChopperSettings(true, 0, 0, 1.0, -1.0, 1.0, 5.0, 0.0, 0, 1.0, -5, 0, List.of());
@@ -301,7 +336,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		assertEquals(5.0, low.orbitSeconds());
 		assertEquals(16.0, low.spawnDistance());
 		assertEquals(1.0, low.beamRadius());
-		assertEquals(1, low.hitPoints());
+		assertEquals(1.0, low.health());
 		assertEquals(8.0, low.gunRange());
 		assertEquals(0, low.searchTimeBought());
 		assertEquals(1, low.crashSeconds());
@@ -455,7 +490,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 
 		assertEquals(new K9Settings(true, 2, 20.0, 1.35, 4.0, 24.0, 6.0, 60, 5, 40, 20, 32.0), provider.getK9Settings());
 		assertEquals(K9Settings.DEFAULT, provider.getK9Settings());
-		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 15, 96.0, 30, 8,
+		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 100.0, 96.0, 30, 8,
 		                                 List.of(new Part("GRAY_CONCRETE", 0, 0.0, 0.0, 0.0, false),
 		                                         new Part("GRAY_CONCRETE", 0, 0.0, 0.2, -1.4, true),
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
@@ -487,7 +522,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		                    "Scent_Seconds", "Check_Interval_Seconds", "Return_Seconds", "Overdue_Seconds", "Answer_Radius"),
 		             keysOf(root, "Cops", "K9"));
 		assertEquals(Set.of("Enabled", "Min_Level", "Second_Min_Level", "Above", "Orbit_Radius", "Orbit_Seconds",
-		                    "Spawn_Distance", "Beam_Radius", "Hit_Points", "Gun_Range", "Search_Time_Bought",
+		                    "Spawn_Distance", "Beam_Radius", "Health", "Gun_Range", "Search_Time_Bought",
 		                    "Crash_Seconds", "Parts"), keysOf(root, "Cops", "Chopper"));
 		assertEquals(Set.of("Enabled", "Min_Level", "Speed", "Knock_Off_Chance", "Free_Horse_Seconds", "Remount_Radius"),
 		             keysOf(root, "Cops", "Mounted"));

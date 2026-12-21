@@ -282,11 +282,11 @@ class ChopperControllerTest {
 		});
 	}
 
-	/** The shipped defaults with the on-switch and the two level floors changed. */
-	private static ChopperSettings config(boolean enabled, int min, int second, int hitPoints) {
+	/** The shipped defaults with the on-switch, the two level floors and the health changed. */
+	private static ChopperSettings config(boolean enabled, int min, int second, double health) {
 		ChopperSettings d = ChopperSettings.DEFAULT;
 		return new ChopperSettings(enabled, min, second, d.above(), d.orbitRadius(), d.orbitSeconds(), d.spawnDistance(),
-		                           d.beamRadius(), hitPoints, d.gunRange(), d.searchTimeBought(), d.crashSeconds(),
+		                           d.beamRadius(), health, d.gunRange(), d.searchTimeBought(), d.crashSeconds(),
 		                           d.parts());
 	}
 
@@ -315,12 +315,13 @@ class ChopperControllerTest {
 		return lines.stream().filter(l -> l.contains(contains)).count();
 	}
 
-	private static FlightBodyHitEvent flightHit(UUID bodyId, Entity damager) {
+	private static FlightBodyHitEvent flightHit(UUID bodyId, Entity damager, double damage) {
 		FlightBody body = mock(FlightBody.class);
 		when(body.id()).thenReturn(bodyId);
 		FlightBodyHitEvent event = mock(FlightBodyHitEvent.class);
 		when(event.getBody()).thenReturn(body);
 		when(event.getDamager()).thenReturn(damager);
+		when(event.getDamage()).thenReturn(damage);
 		return event;
 	}
 
@@ -654,8 +655,8 @@ class ChopperControllerTest {
 			FakeBody body = overhead();
 			tick();
 			verify(squad, times(1)).reportSighting(eye);
-			controller.onHit(shooter, body.id);
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
+			controller.onHit(shooter, body.id, 1.0);
 
 			tick();
 
@@ -708,27 +709,27 @@ class ChopperControllerTest {
 	class ShootDown {
 
 		@Test
-		@DisplayName("15 hits from a player crash it once: heat crime, chase counter, Chopper_Down on the radio")
-		void hits_countDownToCrash() {
+		@DisplayName("damage from a player takes the default 100 health to a crash once: heat crime, chase counter, Chopper_Down on the radio")
+		void damage_countsDownToCrash() {
 			FakeBody body = overhead();
 			tick();
 
-			for (int i = 0; i < 14; i++) {
-				controller.onHit(shooter, body.id);
+			for (int i = 0; i < 3; i++) {
+				controller.onHit(shooter, body.id, 30.0);
 			}
 			assertEquals(0, body.crashCalls);
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=1"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=30.0 hp=10.0"), lines.toString());
 
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 30.0);
 
 			assertEquals(1, body.crashCalls);
 			verify(crimeService).commit(shooter, "Chopper_Down", body.location(), true, 0);
 			verify(chaseArcs).chopperDown(playerId);
 			verify(radio, times(1)).dispatch(group, player, "Chopper_Down", 3, "Tier");
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=30.0 hp=-20.0"), lines.toString());
 			assertTrue(hasLine("CHOPPER Raven slot=1 state=down at=110,89,100"), lines.toString());
 
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 30.0);
 			assertEquals(1, body.crashCalls);
 			verify(crimeService, times(1)).commit(any(), anyString(), any(Location.class), anyBoolean(),
 			                                      org.mockito.ArgumentMatchers.anyInt());
@@ -743,9 +744,9 @@ class ChopperControllerTest {
 			body.hit = OptionalDouble.of(10.0);
 
 			for (int i = 0; i < 20; i++) {
-				controller.onHit(shooter, body.id);
+				controller.onHit(shooter, body.id, 1.0);
 			}
-			controller.onShot(shooter, eye, new Vector(1, 0, 0));
+			controller.onShot(shooter, eye, new Vector(1, 0, 0), 1.0);
 
 			assertEquals(0, body.crashCalls);
 			assertEquals(0, countLines("hit by="));
@@ -765,16 +766,16 @@ class ChopperControllerTest {
 			body.hit = OptionalDouble.of(10.0);
 
 			for (int i = 0; i < 20; i++) {
-				controller.onHit(hunterNpc, body.id);
+				controller.onHit(hunterNpc, body.id, 1.0);
 			}
-			controller.onShot(hunterNpc, eye, new Vector(1, 0, 0));
+			controller.onShot(hunterNpc, eye, new Vector(1, 0, 0), 1.0);
 
 			assertEquals(0, body.crashCalls);
 			assertEquals(0, countLines("hit by=Hunter"));
 
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
 
-			assertEquals(1, countLines("hit by=Shooter hp=14"), lines.toString());
+			assertEquals(1, countLines("hit by=Shooter damage=1.0 hp=99.0"), lines.toString());
 			verify(crimeService, never()).commit(any(), anyString(), any(Location.class), anyBoolean(),
 			                                     org.mockito.ArgumentMatchers.anyInt());
 		}
@@ -785,52 +786,141 @@ class ChopperControllerTest {
 			overhead();
 			tick();
 
-			controller.onHit(shooter, UUID.randomUUID());
+			controller.onHit(shooter, UUID.randomUUID(), 1.0);
 
 			assertEquals(0, countLines("hit by="));
 		}
 
-		@Test
-		@DisplayName("GL-CH-1: one hit per shooter and body per tick, whether it comes as a ray-target hit or a FlightBodyHitEvent")
-		void oneHitPerShooterAndBodyPerTick_eitherPath() {
-			AtomicLong gameTime = new AtomicLong(100L);
+		/** Puts every hit in game tick {@code gameTime} and lets {@code other} shoot too. */
+		private Player sameTick(AtomicLong gameTime) {
 			when(world.getGameTime()).thenAnswer(i -> gameTime.get());
 			when(shooter.getWorld()).thenReturn(world);
 			Player other = mock(Player.class);
 			when(other.getUniqueId()).thenReturn(UUID.randomUUID());
 			when(other.getName()).thenReturn("Other");
 			when(other.getWorld()).thenReturn(world);
+			return other;
+		}
+
+		private WeaponRayTargetHitEvent bullet(UUID bodyId, double damage) {
+			return new WeaponRayTargetHitEvent(mock(Weapon.class), shooter,
+			                                   new RayTarget(new ChopperRayTargets.ChopperTarget(bodyId), 5.0), eye, damage);
+		}
+
+		@Test
+		@DisplayName("eight shotgun pellets of 3 in one tick take 24: every pellet deals its own damage")
+		void eightPelletsInOneTick_takeTheirSum() {
+			sameTick(new AtomicLong(100L));
 			FakeBody body = overhead();
-			FakeBody second = bodyAt(100.0, 89.0, 110.0);
+			tick();
+			ChopperRayTargets rayTargets = new ChopperRayTargets(controller);
+
+			for (int i = 0; i < 8; i++) {
+				rayTargets.onTargetHit(bullet(body.id, 3.0));
+			}
+
+			assertEquals(8, countLines("hit by=Shooter damage=3.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=3.0 hp=76.0"), lines.toString());
+		}
+
+		@Test
+		@DisplayName("two bullets in one tick take both damages; a far bullet takes the smaller damage Bartizan gives it")
+		void bulletsInOneTick_eachTakesItsOwnDamage() {
+			sameTick(new AtomicLong(100L));
+			FakeBody body = overhead();
+			tick();
+			ChopperRayTargets rayTargets = new ChopperRayTargets(controller);
+
+			rayTargets.onTargetHit(bullet(body.id, 7.0));
+			rayTargets.onTargetHit(bullet(body.id, 5.0));
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=5.0 hp=88.0"), lines.toString());
+
+			// the same gun from far away: Bartizan's distance drop is already in the event's damage
+			rayTargets.onTargetHit(bullet(body.id, 2.5));
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=2.5 hp=85.5"), lines.toString());
+		}
+
+		@Test
+		@DisplayName("one explosion on three parts in one tick takes the largest damage once; a later larger part adds only the increase")
+		void oneExplosionOnThreeParts_takesTheLargestOnce() {
+			AtomicLong gameTime = new AtomicLong(100L);
+			Player     other    = sameTick(gameTime);
+			FakeBody   body     = overhead();
+			FakeBody   second   = bodyAt(100.0, 89.0, 110.0);
 			level.set(5);
 			tick();
+			ChopperListener listener = new ChopperListener(controller);
 
+			listener.onHit(flightHit(body.id, shooter, 10.0));
+			listener.onHit(flightHit(body.id, shooter, 25.0));
+			listener.onHit(flightHit(body.id, shooter, 18.0));
+
+			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=15.0 hp=75.0"), lines.toString());
+
+			// another shooter, and the same blast on another helicopter, count on their own
+			listener.onHit(flightHit(body.id, other, 20.0));
+			listener.onHit(flightHit(second.id, shooter, 20.0));
+			assertTrue(hasLine("CHOPPER Raven hit by=Other damage=20.0 hp=55.0"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=20.0 hp=80.0"), lines.toString());
+
+			// the next tick is a new blast
+			gameTime.set(101L);
+			listener.onHit(flightHit(body.id, shooter, 10.0));
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=10.0 hp=45.0"), lines.toString());
+		}
+
+		@Test
+		@DisplayName("a rocket's direct hit and its blast both count, as a player hit directly takes both in Bartizan")
+		void rocketDirectHitAndBlast_bothCount() {
+			sameTick(new AtomicLong(100L));
+			FakeBody body = overhead();
+			tick();
 			ChopperRayTargets rayTargets = new ChopperRayTargets(controller);
 			ChopperListener   listener   = new ChopperListener(controller);
-			// a rocket: its step ends on the ray target, then its blast damages a hitbox stand in the same tick
-			rayTargets.onTargetHit(new WeaponRayTargetHitEvent(mock(Weapon.class), shooter,
-			                                                   new RayTarget(new ChopperRayTargets.ChopperTarget(body.id), 5.0),
-			                                                   eye, 3.0));
-			listener.onHit(flightHit(body.id, shooter));
-			assertEquals(1, countLines("hit by=Shooter"), lines.toString());
 
-			// a separate arrow (multishot) is its own damage source and counts, once however many parts it touches
-			Arrow arrow = arrowFrom(shooter);
-			listener.onHit(flightHit(body.id, arrow));
-			listener.onHit(flightHit(body.id, arrow));
-			listener.onHit(flightHit(body.id, arrowFrom(shooter)));
-			assertEquals(3, countLines("hit by=Shooter"), lines.toString());
+			// the rocket's step ends on the ray target, then its blast damages two hitbox stands in the same tick
+			rayTargets.onTargetHit(bullet(body.id, 30.0));
+			listener.onHit(flightHit(body.id, shooter, 20.0));
+			listener.onHit(flightHit(body.id, shooter, 12.0));
 
-			// another shooter, and the same shooter on another body, count on their own
-			listener.onHit(flightHit(body.id, other));
-			listener.onHit(flightHit(second.id, shooter));
-			assertEquals(1, countLines("hit by=Other"), lines.toString());
-			assertEquals(4, countLines("hit by=Shooter"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=20.0 hp=50.0"), lines.toString());
+			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
+		}
 
-			// the next tick counts again
-			gameTime.set(101L);
-			controller.onHit(shooter, body.id);
-			assertEquals(5, countLines("hit by=Shooter"), lines.toString());
+		@Test
+		@DisplayName("two arrows in one tick take both damages, each arrow once however many parts it touches")
+		void twoArrowsInOneTick_takeBoth() {
+			sameTick(new AtomicLong(100L));
+			FakeBody body = overhead();
+			tick();
+			ChopperListener listener = new ChopperListener(controller);
+			Arrow           first    = arrowFrom(shooter);
+
+			listener.onHit(flightHit(body.id, first, 6.0));
+			listener.onHit(flightHit(body.id, first, 6.0));
+			listener.onHit(flightHit(body.id, arrowFrom(shooter), 6.0));
+
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=6.0 hp=88.0"), lines.toString());
+			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
+		}
+
+		@Test
+		@DisplayName("zero, negative and NaN damage do nothing on either path")
+		void nonPositiveDamage_doesNothing() {
+			sameTick(new AtomicLong(100L));
+			FakeBody body = overhead();
+			tick();
+
+			controller.onHit(shooter, body.id, 0.0);
+			controller.onHit(shooter, body.id, -5.0);
+			controller.onHit(shooter, body.id, Double.NaN);
+			controller.onHit(shooter, body.id, UUID.randomUUID(), 0.0);
+			controller.onHit(shooter, body.id, UUID.randomUUID(), -5.0);
+			body.hit = OptionalDouble.of(10.0);
+			controller.onShot(shooter, eye, new Vector(1, 0, 0), 0.0);
+
+			assertEquals(0, countLines("hit by="), lines.toString());
 		}
 
 		@Test
@@ -839,7 +929,7 @@ class ChopperControllerTest {
 			settings.set(config(true, 3, 5, 1));
 			FakeBody body = overhead();
 			tick();
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
 			body.grounded = true;
 			overhead();
 
@@ -863,7 +953,7 @@ class ChopperControllerTest {
 			settings.set(config(true, 3, 5, 1));
 			FakeBody body = overhead();
 			tick();
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
 
 			now.set(2 * SECOND);
 			tick();
@@ -880,7 +970,7 @@ class ChopperControllerTest {
 			settings.set(config(true, 3, 5, 1));
 			FakeBody body = overhead();
 			tick();
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
 
 			now.set(7_900L);
 			tick();
@@ -908,18 +998,22 @@ class ChopperControllerTest {
 		}
 
 		@Test
-		@DisplayName("a gun shot whose eye ray hits the body with a clear line counts one hit")
-		void onShot_rayHitWithClearLine_counts() {
+		@DisplayName("before Bartizan 0.6.3: a gun shot whose eye ray hits the body with a clear line takes the weapon's base damage once per shot")
+		void onShot_rayHitWithClearLine_takesBaseDamagePerShot() {
 			FakeBody body = overhead();
 			tick();
 			body.hit = OptionalDouble.of(30.0);
 			Vector dir = new Vector(1, 0, 0);
 
-			controller.onShot(shooter, eye, dir);
+			controller.onShot(shooter, eye, dir, 7.0);
 
 			assertEquals(96.0, body.lastRayMax, 1e-6, "Gun_Range");
 			verify(world).rayTraceBlocks(eq(eye), eq(dir), eq(30.0), eq(FluidCollisionMode.NEVER), eq(true));
-			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=14"), lines.toString());
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=7.0 hp=93.0"), lines.toString());
+
+			// a second shot in the same tick is a second trigger pull and counts again
+			controller.onShot(shooter, eye, dir, 7.0);
+			assertTrue(hasLine("CHOPPER Raven hit by=Shooter damage=7.0 hp=86.0"), lines.toString());
 		}
 
 		@Test
@@ -930,7 +1024,7 @@ class ChopperControllerTest {
 			body.hit = OptionalDouble.of(30.0);
 			shotBlock.set(mock(RayTraceResult.class));
 
-			controller.onShot(shooter, eye, new Vector(1, 0, 0));
+			controller.onShot(shooter, eye, new Vector(1, 0, 0), 1.0);
 
 			assertEquals(0, countLines("hit by="));
 		}
@@ -941,7 +1035,7 @@ class ChopperControllerTest {
 			overhead();
 			tick();
 
-			controller.onShot(shooter, eye, new Vector(1, 0, 0));
+			controller.onShot(shooter, eye, new Vector(1, 0, 0), 1.0);
 
 			assertEquals(0, countLines("hit by="));
 		}
@@ -953,7 +1047,7 @@ class ChopperControllerTest {
 			tick();
 			body.hit = OptionalDouble.of(30.0);
 
-			assertDoesNotThrow(() -> controller.onShot(shooter, new Location(null, 100.0, 65.0, 100.0), new Vector(1, 0, 0)));
+			assertDoesNotThrow(() -> controller.onShot(shooter, new Location(null, 100.0, 65.0, 100.0), new Vector(1, 0, 0), 1.0));
 
 			assertEquals(0, countLines("hit by="));
 			assertEquals(0, body.crashCalls);
@@ -971,7 +1065,7 @@ class ChopperControllerTest {
 			far.hit  = OptionalDouble.of(40.0);
 			near.hit = OptionalDouble.of(20.0);
 
-			controller.onShot(shooter, eye, new Vector(1, 0, 0));
+			controller.onShot(shooter, eye, new Vector(1, 0, 0), 1.0);
 
 			assertEquals(1, near.crashCalls);
 			assertEquals(0, far.crashCalls);
@@ -983,10 +1077,10 @@ class ChopperControllerTest {
 			settings.set(config(true, 3, 5, 1));
 			FakeBody body = overhead();
 			tick();
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
 			body.hit = OptionalDouble.of(10.0);
 
-			controller.onShot(shooter, eye, new Vector(1, 0, 0));
+			controller.onShot(shooter, eye, new Vector(1, 0, 0), 1.0);
 
 			assertEquals(1, countLines("hit by="));
 		}
@@ -1004,7 +1098,7 @@ class ChopperControllerTest {
 			assertEquals(2, both.size());
 			assertEquals(110.0, both.get(0).getX(), 1e-6);
 
-			controller.onHit(shooter, two.id);
+			controller.onHit(shooter, two.id, 1.0);
 			List<Location> live = controller.locationsOf(playerId);
 			assertEquals(1, live.size());
 			assertEquals(one.location().getX(), live.get(0).getX(), 1e-6);
@@ -1072,7 +1166,7 @@ class ChopperControllerTest {
 			controller.tick(player2, group2);
 			assertEquals(2, launches.size());
 
-			controller.onHit(shooter, bodyB.id);
+			controller.onHit(shooter, bodyB.id, 1.0);
 
 			assertEquals(1, bodyB.crashCalls);
 			assertEquals(0, bodyA.crashCalls);
@@ -1149,7 +1243,7 @@ class ChopperControllerTest {
 			settings.set(config(true, 3, 5, 1));
 			FakeBody body = overhead();
 			tick();
-			controller.onHit(shooter, body.id);
+			controller.onHit(shooter, body.id, 1.0);
 
 			now.set(8_000L);
 			controller.sweep();

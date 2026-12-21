@@ -893,8 +893,9 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	}
 
 	/**
-	 * 0.23.0 Cops.Chopper. An absent {@code Parts} list is the three DEFAULT parts; a present one is parsed and any part
-	 * outside the helicopter box is dropped with one warning. If nothing survives (empty list or all dropped), the DEFAULT
+	 * 0.23.0 Cops.Chopper. {@code Health} (0.24.0) replaces {@code Hit_Points}: an old {@code Hit_Points} is not read and
+	 * gives one warning that names both keys. An absent {@code Parts} list is the three DEFAULT parts; a present one is
+	 * parsed and any part outside the helicopter box is dropped with one warning. If nothing survives (empty list or all dropped), the DEFAULT
 	 * parts are used so the chopper is never invisible.
 	 */
 	private ChopperSettings parseChopperSettings(@Nullable NodeReader cops, ConfigReport report) {
@@ -905,6 +906,11 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		List<MappingNode> partSections = chopperReader.get("Parts").asList().ofMappings().orNull();
 		List<ChopperSettings.Part> parsed = partSections == null ? List.of() : parseChopperParts(partSections, report);
 		List<ChopperSettings.Part> parts  = parsed.isEmpty() ? defaults.parts() : parsed;
+		if (chopperReader.has("Hit_Points")) {
+			report.add(Severity.WARNING, locationOf(chopperReader.get("Hit_Points"), chopperReader), "Cops.Chopper.Hit_Points",
+			           "a count of hits, replaced in 0.24.0 by Cops.Chopper.Health (in weapon damage) and ignored; "
+			           + "set Health instead", "config.note");
+		}
 		// DECISIONS-DEFAULTED: Bark_Radius floor 0.5 lives in K9Settings, not here; negative Second_Min_Level
 		// becomes 0 in the ChopperSettings record; empty or all-dropped Parts fall back to ChopperSettings.DEFAULT.
 		return new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
@@ -915,7 +921,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		                           chopperReader.get("Orbit_Seconds").asDouble().orDefault(defaults.orbitSeconds()),
 		                           chopperReader.get("Spawn_Distance").asDouble().orDefault(defaults.spawnDistance()),
 		                           chopperReader.get("Beam_Radius").asDouble().orDefault(defaults.beamRadius()),
-		                           chopperReader.get("Hit_Points").asInt().orDefault(defaults.hitPoints()),
+		                           chopperReader.get("Health").asDouble().orDefault(defaults.health()),
 		                           chopperReader.get("Gun_Range").asDouble().orDefault(defaults.gunRange()),
 		                           chopperReader.get("Search_Time_Bought").asInt().orDefault(defaults.searchTimeBought()),
 		                           chopperReader.get("Crash_Seconds").asInt().orDefault(defaults.crashSeconds()),

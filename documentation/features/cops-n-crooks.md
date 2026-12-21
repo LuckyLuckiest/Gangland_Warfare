@@ -1425,25 +1425,34 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
 
 ### Police chopper (`Cops.Chopper`)
 - **Who and when.** From wanted level `Min_Level` (3) a helicopter launches over the chase. At `Second_Min_Level` (5) a
-  second one comes. Each has its own hit points and cooldown. Level 0 for `Second_Min_Level` means never.
+  second one comes. Each has its own health and cooldown. Level 0 for `Second_Min_Level` means never.
 - **Station.** It hovers `Above` (25) blocks over the squad's last known position and orbits it at `Orbit_Radius` (12)
   every `Orbit_Seconds` (30). `Orbit_Radius: 0` hovers in place. It spawns `Spawn_Distance` (48) blocks behind you.
 - **Spotlight.** You are lit when you are within `Beam_Radius` (24) blocks horizontally of a live chopper and a clear ray
   from your eye to the chopper's height reaches the sky. Leaves, glass, roofs and tunnels block the ray; fluids do not.
   A chopper level with or below your eye never lights you. While lit you glow for everyone (`setGlowing`); the glow is
   cleared when the light goes, on stand-down, reload and quit, and never clears a glow the chopper did not set.
-- **Shoot it down.** Each player gun hit (Bartizan `WeaponShootEvent`, one per shot) or vanilla hit on one of its parts
-  removes one of `Hit_Points` (15). Within one game tick a shooter costs a helicopter at most one point (a Bartizan
-  rocket and the blast of that player's weapon are one hit, a shotgun blast is one hit), and each vanilla arrow at most
-  one more; a rocket whose blast is delayed (`Delay_After_Impact`) lands in a later tick and costs two. Gun range is
-  `Gun_Range` (96; only without Bartizan 0.6.3, which stops a bullet on the helicopter's hitboxes and lets the gun's own range decide). A downed chopper crashes after `Crash_Seconds` (8) and books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
-  `Search_Time_Bought` (30) seconds.
+- **Shoot it down.** The chopper has `Health` (100), counted in weapon damage. Every player bullet, shotgun pellet,
+  arrow and blast that reaches it takes away its own damage, and it goes down at 0 or below. Nothing is merged or
+  dropped: eight pellets of 3 that land in one tick take 24.
+  - **Distance.** With Bartizan 0.6.3 or newer a bullet stops on the helicopter's hitboxes and its damage is the one
+    Bartizan gives it there, the gun's distance drop included, as on a player. A far shot takes away less.
+  - **Blasts and vanilla hits.** Damage on a part (an arrow, melee, a Bartizan blast) takes away its Bukkit damage. One
+    blast that damages several parts in one tick counts once, with its largest damage. Each arrow is its own hit. A
+    rocket that hits the helicopter directly also blasts it, and both count, as on a player hit directly. Vanilla
+    explosions (TNT, creepers) do not reach the chopper (Keystone KS-FL-12).
+  - **Older Bartizan.** Before 0.6.3 there is one hit per trigger pull, with the gun's base damage, when the crosshair
+    is on the helicopter within `Gun_Range` (96) and no block is in the way. There are no pellets and no distance drop
+    on that path.
+  - **Down.** A downed chopper crashes after `Crash_Seconds` (8) and books the `Chopper_Down` crime (250 heat,
+    `copsncrooks/wanted.yml`). The downed slot cannot relaunch for `Search_Time_Bought` (30) seconds.
+  - **Old key.** `Hit_Points` (a count of hits, up to 0.23.0) is no longer read. A cops.yml that still has it gets the
+    default `Health` and one warning per load that names both keys.
 - **Lost body.** A body removed without a shoot-down (chunk unload, reload) frees its slot. It is not a crime.
 - **Model.** With `Cops.Chopper.Model` (an id from `models.yml`, 1.19.4+; see [models.md](models.md)) the helicopter is
   that drawn model; left out it is `police_chopper` while the Parts are the three shipped ones. Otherwise, and always below
   1.19.4, three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
-  (half width 1.5, half height 1.0); an invalid part is skipped with one warning. Explosives do not hurt the chopper
-  (Keystone KS-FL-12).
+  (half width 1.5, half height 1.0); an invalid part is skipped with one warning.
 - **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a
   lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`.
 - **Scanner map.** Each live chopper is drawn as a white pointer.
@@ -1459,7 +1468,7 @@ unchanged except for the new units. The full text to paste is in
 | Block | Keys (defaults) |
 |---|---|
 | `Cops.K9` | `Enabled` (true), `Min_Level` (2), and the timing and fight keys listed under K9 above |
-| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Hit_Points` (15), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Parts` |
+| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Health` (100.0), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Parts` |
 | `Cops.Mounted` | `Enabled` (true), `Min_Level` (2), `Speed` (1.6), `Knock_Off_Chance` (0.25), `Free_Horse_Seconds` (120), `Remount_Radius` (24) |
 | `Cops.Radio.Cooldown_Ticks` | `K9_*` and `Chopper_*` keys (in ticks; 20 per second) |
 | `wanted.yml` `Wanted.Heat.Crimes` | `Horse_Theft` (60), `Chopper_Down` (250) |

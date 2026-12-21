@@ -3,7 +3,8 @@ package org.luckyraven.gangland.copsncrooks.npc.police.chopper;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Pure state of one chopper slot of a chase: the body, its hit points, the shoot-down cooldown and the crash clock.
+ * Pure state of one chopper slot of a chase: the body, its health (in weapon damage, 0.24.0), the shoot-down cooldown
+ * and the crash clock.
  * No Bukkit calls; every time is a caller-supplied millisecond clock value.
  *
  * @since 0.23.0
@@ -13,7 +14,7 @@ public final class ChopperUnit {
 	private final int slot;
 
 	private @Nullable ChopperBody body;
-	private int     hp;
+	private double  health;
 	private long    cooldownUntil;
 	private boolean crashing;
 	private long    crashStartedAt;
@@ -33,25 +34,28 @@ public final class ChopperUnit {
 		return body;
 	}
 
-	/** Puts {@code body} in the slot with {@code hitPoints} left, not crashing; {@code now} starts the position-line clock. */
-	public void launch(ChopperBody body, int hitPoints, long now) {
+	/** Puts {@code body} in the slot with {@code health} left, not crashing; {@code now} starts the position-line clock. */
+	public void launch(ChopperBody body, double health, long now) {
 		this.body = body;
-		this.hp = hitPoints;
+		this.health = health;
 		this.crashing = false;
 		this.lastPosAt = now;
 	}
 
-	public int hp() {
-		return hp;
+	/** The health left, in weapon damage; at or below 0 once the body is down. */
+	public double health() {
+		return health;
 	}
 
 	/**
-	 * One hit. Ignored (false) when the slot is empty, already crashing or at 0. Otherwise hp - 1; the hit that takes
-	 * it to 0 starts the crash at {@code now}, blocks a relaunch until {@code now + cooldownMs} and returns true.
+	 * A hit that deals {@code damage}. Ignored (false) when the damage is not above 0 (NaN included) or the slot is
+	 * empty, already crashing or at 0. Otherwise health - damage; the hit that takes it to 0 or below starts the crash
+	 * at {@code now}, blocks a relaunch until {@code now + cooldownMs} and returns true.
 	 */
-	public boolean hit(long now, long cooldownMs) {
-		if (body == null || crashing || hp <= 0) return false;
-		if (--hp > 0) return false;
+	public boolean hit(double damage, long now, long cooldownMs) {
+		if (!(damage > 0) || body == null || crashing || health <= 0) return false;
+		health -= damage;
+		if (health > 0) return false;
 		crashing = true;
 		crashStartedAt = now;
 		cooldownUntil = now + cooldownMs;

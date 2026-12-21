@@ -113,7 +113,7 @@ class ChopperRayTargetsTest {
 	}
 
 	@Test
-	@DisplayName("GL-CH-1: every hit is forwarded; the controller keeps the one per-tick dedupe both hit paths share")
+	@DisplayName("every hit is forwarded with the event's damage: three pellets of one shooter are three hits")
 	void hit_forwardedToTheControllerDedupe() {
 		Player a = player();
 		Player b = player();
@@ -123,8 +123,8 @@ class ChopperRayTargetsTest {
 		}
 		targets.onTargetHit(hit(b, new ChopperTarget(bodyId)));
 
-		verify(controller, times(3)).onHit(a, bodyId);
-		verify(controller).onHit(b, bodyId);
+		verify(controller, times(3)).onHit(a, bodyId, 3.0);
+		verify(controller).onHit(b, bodyId, 3.0);
 	}
 
 	@Test
@@ -132,7 +132,7 @@ class ChopperRayTargetsTest {
 	void hit_foreignHandle_ignored() {
 		targets.onTargetHit(hit(player(), "somebody else's handle"));
 
-		verify(controller, never()).onHit(any(), any());
+		verify(controller, never()).onHit(any(), any(), Mockito.anyDouble());
 		assertInstanceOf(ChopperRayTargets.class, targets);
 	}
 }

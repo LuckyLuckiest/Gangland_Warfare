@@ -23,13 +23,11 @@ import org.luckyraven.keystone.util.ActionBarManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.LongSupplier;
@@ -39,7 +37,7 @@ import java.util.stream.Collectors;
 
 /**
  * Police chopper logic (0.23.0, P-CH-1..P-CH-10): launches up to two bodies per chase through an injected launcher,
- * lights a suspect standing under open sky, counts player hits to a crash, and removes everything on every exit path.
+ * lights a suspect standing under open sky, takes the damage of player hits off its health to a crash, and removes everything on every exit path.
  * The body is reached only through {@link ChopperBody}. Main thread only (the cop AI tick and the controller's own
  * 1 Hz sweep); every time comes from the {@link LongSupplier}.
  *
@@ -77,9 +75,10 @@ public class ChopperController {
 	private @Nullable BukkitTask   task;
 	private volatile boolean      rayTargetsRegistered;
 
-	// ponytail: per-tick dedupe set, cleared on the first hit of each game tick; no cross-tick state kept
-	private long                  lastHitTick  = Long.MIN_VALUE;
-	private final Set<List<UUID>> hitsThisTick = new HashSet<>();
+	// ponytail: per-tick damage map of the damage-event path, cleared on its first hit of each game tick; no
+	// cross-tick state kept, so two blasts of one shooter on one body in one tick count as the larger one
+	private long                          lastHitTick  = Long.MIN_VALUE;
+	private final Map<List<UUID>, Double> hitsThisTick = new HashMap<>();
 
 	/**
 	 * @param launcher builds a body at the centre; the supplier is its anchor (the squad's last-known location, null in
@@ -266,7 +265,7 @@ public class ChopperController {
 		}
 
 		ChopperBody body = made.get();
-		unit.launch(body, cfg.hitPoints(), now);
+		unit.launch(body, cfg.health(), now);
 		state(chase, unit, "up", body);
 		List<Integer> parts = body.partModelData();
 		log.debug("CHOPPER {} slot={} parts={} cmd={}", target.getName(), unit.slot(), parts.size(),
@@ -292,43 +291,44 @@ public class ChopperController {
 	}
 
 	/**
-	 * A player hit {@code bodyId} (vanilla damage on a part, a Bartizan ray target or a look-ray shot); NPC shooters,
-	 * unknown and crashing bodies are ignored. The damage source is the shooter: one hit per shooter and body per game
-	 * tick, whichever path it came by, so a rocket that ends on the ray target and then blasts a hitbox stand in the same
-	 * tick is one hit, and a shotgun blast is one hit. A blast that Bartizan delays ({@code Delay_After_Impact}) lands in
-	 * a later tick and counts as a second hit.
+	 * A bullet or pellet that ended on {@code bodyId} (a Bartizan ray target) or a pre-0.6.3 look-ray shot takes away
+	 * its {@code damage}, as given: Bartizan has already put the gun's distance drop in it. Every call counts, so eight
+	 * pellets of one blast in one tick are eight hits. NPC shooters, unknown and crashing bodies, and a damage not above
+	 * 0 (NaN included) are ignored.
 	 */
-	public void onHit(Player shooter, UUID bodyId) {
-		onHit(shooter, bodyId, shooter.getUniqueId());
+	public void onHit(Player shooter, UUID bodyId, double damage) {
+		if (!(damage > 0) || NpcSupport.isNpc(shooter)) {
+			return;
+		}
+		hitBody(shooter, bodyId, damage);
 	}
 
 	/**
-	 * As {@link #onHit(Player, UUID)} with the damage source named: one hit per source and body per game tick. A
-	 * vanilla projectile is its own source, so each arrow of a multishot counts once, however many parts it touches.
+	 * Damage that arrives as a {@code FlightBodyHitEvent}, one event per damaged part, from {@code source} (the raw
+	 * damager: an arrow is its own source, a Bartizan blast or melee is the shooter). One source costs one body at most
+	 * the largest damage it reports in a game tick: a blast on three parts counts once with its largest damage, and a
+	 * later part that reports more adds only the increase. Ray-target hits of the same tick are not part of this count,
+	 * so a rocket's direct hit and its blast both count, as they do on a player hit directly.
 	 */
-	public void onHit(Player shooter, UUID bodyId, UUID source) {
-		if (NpcSupport.isNpc(shooter)) {
+	public void onHit(Player shooter, UUID bodyId, UUID source, double damage) {
+		if (!(damage > 0) || NpcSupport.isNpc(shooter)) {
 			return;
 		}
 
-		for (Chase chase : chases.values()) {
-			for (ChopperUnit unit : chase.slots) {
-				ChopperBody body = unit.body();
-				if (body != null && !unit.crashing() && body.id().equals(bodyId)) {
-					if (firstHitThisTick(shooter, bodyId, source)) {
-						hit(chase, unit, body, shooter);
-					}
-					return;
-				}
-			}
+		double increase = damage - takenThisTick(shooter, bodyId, source, damage);
+		if (increase > 0) {
+			hitBody(shooter, bodyId, increase);
 		}
 	}
 
-	/** A shooter with no world cannot be placed in a tick, so every hit counts. */
-	private boolean firstHitThisTick(Player shooter, UUID bodyId, UUID source) {
+	/**
+	 * The largest damage {@code source} dealt {@code bodyId} earlier in this game tick (0 for none), and records
+	 * {@code damage} when it is larger. A shooter with no world cannot be placed in a tick, so every hit counts.
+	 */
+	private double takenThisTick(Player shooter, UUID bodyId, UUID source, double damage) {
 		World world = shooter.getWorld();
 		if (world == null) {
-			return true;
+			return 0.0;
 		}
 
 		long tick = world.getGameTime();
@@ -336,12 +336,30 @@ public class ChopperController {
 			hitsThisTick.clear();
 			lastHitTick = tick;
 		}
-		return hitsThisTick.add(List.of(source, bodyId));
+		Double before = hitsThisTick.get(List.of(source, bodyId));
+		if (before == null || damage > before) {
+			hitsThisTick.put(List.of(source, bodyId), damage);
+		}
+		return before == null ? 0.0 : before;
 	}
 
-	private void hit(Chase chase, ChopperUnit unit, ChopperBody body, Player shooter) {
-		boolean down = unit.hit(clock.getAsLong(), settings().searchTimeBought() * 1000L);
-		log.debug("CHOPPER {} hit by={} hp={}", chase.target.getName(), shooter.getName(), unit.hp());
+	/** Takes {@code damage} off the live, not crashing body {@code bodyId}; an unknown body is ignored. */
+	private void hitBody(Player shooter, UUID bodyId, double damage) {
+		for (Chase chase : chases.values()) {
+			for (ChopperUnit unit : chase.slots) {
+				ChopperBody body = unit.body();
+				if (body != null && !unit.crashing() && body.id().equals(bodyId)) {
+					hit(chase, unit, body, shooter, damage);
+					return;
+				}
+			}
+		}
+	}
+
+	private void hit(Chase chase, ChopperUnit unit, ChopperBody body, Player shooter, double damage) {
+		boolean down = unit.hit(damage, clock.getAsLong(), settings().searchTimeBought() * 1000L);
+		log.debug("CHOPPER {} hit by={} damage={} hp={}", chase.target.getName(), shooter.getName(), damage,
+		          unit.health());
 		if (!down) {
 			return;
 		}
@@ -387,10 +405,13 @@ public class ChopperController {
 		this.rayTargetsRegistered = registered;
 	}
 
-	/** A gun shot: counts one hit on the nearest live body the eye ray reaches with no block in between. */
-	public void onShot(Player shooter, Location eye, Vector dir) {
+	/**
+	 * A gun shot before Bartizan 0.6.3 (no ray targets): the nearest live body the eye ray reaches with no block in
+	 * between takes {@code damage}, the weapon's base damage, once per shot (no pellets, no distance drop).
+	 */
+	public void onShot(Player shooter, Location eye, Vector dir, double damage) {
 		World world = eye.getWorld();
-		if (world == null || NpcSupport.isNpc(shooter)) {
+		if (world == null || !(damage > 0) || NpcSupport.isNpc(shooter)) {
 			return;
 		}
 
@@ -398,7 +419,7 @@ public class ChopperController {
 		if (best.isEmpty() || world.rayTraceBlocks(eye, dir, best.get().distance(), FluidCollisionMode.NEVER, true) != null) {
 			return;
 		}
-		onHit(shooter, best.get().bodyId());
+		onHit(shooter, best.get().bodyId(), damage);
 	}
 
 	/** Starts the 1 Hz sweep (idempotent); the task is never cancelled. */

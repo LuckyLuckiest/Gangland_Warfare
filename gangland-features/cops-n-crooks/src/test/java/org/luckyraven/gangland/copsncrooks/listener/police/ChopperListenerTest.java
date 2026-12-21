@@ -18,7 +18,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.bartizan.api.event.WeaponShootEvent;
 import org.luckyraven.bartizan.api.weapon.Weapon;
+import org.luckyraven.bartizan.api.weapon.GunWeapon;
 import org.luckyraven.bartizan.api.weapon.WeaponType;
+import org.luckyraven.bartizan.api.weapon.dto.ProjectileData;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperController;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.flight.FlightBody;
@@ -79,6 +81,7 @@ class ChopperListenerTest {
 		FlightBodyHitEvent event = mock(FlightBodyHitEvent.class);
 		when(event.getBody()).thenReturn(body);
 		when(event.getDamager()).thenReturn(damager);
+		when(event.getDamage()).thenReturn(4.0);
 		return event;
 	}
 
@@ -94,6 +97,16 @@ class ChopperListenerTest {
 		return new WeaponShootEvent(weapon, shooter);
 	}
 
+	/** A gun whose projectile does {@code damage} before any distance drop or pellet split. */
+	private static WeaponShootEvent gunShot(LivingEntity shooter, double damage) {
+		ProjectileData projectile = mock(ProjectileData.class);
+		when(projectile.getDamage()).thenReturn(damage);
+		GunWeapon gun = mock(GunWeapon.class);
+		when(gun.getCategory()).thenReturn(WeaponType.GUN);
+		when(gun.getProjectileData()).thenReturn(projectile);
+		return new WeaponShootEvent(gun, shooter);
+	}
+
 	private static Player playerAt(Location eye) {
 		Player player = mock(Player.class);
 		when(player.getEyeLocation()).thenReturn(eye);
@@ -107,7 +120,7 @@ class ChopperListenerTest {
 
 		listener.onHit(hit(arrowFrom(player)));
 
-		verify(controller).onHit(eq(player), eq(bodyId), any());
+		verify(controller).onHit(eq(player), eq(bodyId), any(), eq(4.0));
 	}
 
 	@Test
@@ -117,7 +130,7 @@ class ChopperListenerTest {
 
 		listener.onHit(hit(player));
 
-		verify(controller).onHit(eq(player), eq(bodyId), any());
+		verify(controller).onHit(eq(player), eq(bodyId), any(), eq(4.0));
 	}
 
 	@Test
@@ -146,11 +159,11 @@ class ChopperListenerTest {
 
 		listener.onHit(hit(projectile));
 
-		verify(controller).onHit(eq(player), eq(bodyId), any());
+		verify(controller).onHit(eq(player), eq(bodyId), any(), eq(4.0));
 	}
 
 	@Test
-	@DisplayName("hitEvent_isMocked: the event reads only getBody().id() and getDamager()")
+	@DisplayName("hitEvent_isMocked: the event reads only getBody().id(), getDamager() and getDamage()")
 	void hitEvent_isMocked() {
 		Player             player = mock(Player.class);
 		FlightBodyHitEvent event  = hit(player);
@@ -159,11 +172,12 @@ class ChopperListenerTest {
 
 		verify(event, atLeastOnce()).getBody();
 		verify(event).getDamager();
+		verify(event).getDamage();
 	}
 
 	@Test
-	@DisplayName("GL-CH-1: every hit is forwarded with its damage source; the controller keeps the one per-tick dedupe "
-				 + "both hit paths share (W7F-4: an arrow is its own source)")
+	@DisplayName("every hit is forwarded with its damage source and its Bukkit damage; the controller takes the largest "
+				 + "damage once per source and body per tick (an arrow is its own source)")
 	void sameTickHits_forwardedToTheControllerDedupe() {
 		World    w  = mock(World.class);
 		Location at = new Location(w, 0, 90, 0);
@@ -178,8 +192,8 @@ class ChopperListenerTest {
 		listener.onHit(hitOn(bodyId, at, p));
 		listener.onHit(hitOn(bodyId, at, arrow));
 
-		verify(controller, times(2)).onHit(p, bodyId, id);
-		verify(controller).onHit(p, bodyId, arrowId);
+		verify(controller, times(2)).onHit(p, bodyId, id, 4.0);
+		verify(controller).onHit(p, bodyId, arrowId, 4.0);
 	}
 
 	@Test
@@ -191,21 +205,21 @@ class ChopperListenerTest {
 
 		listener.onShot(shot(player, WeaponType.GUN));
 
-		verify(controller, Mockito.never()).onShot(Mockito.any(), Mockito.any(), Mockito.any());
+		verify(controller, Mockito.never()).onShot(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyDouble());
 	}
 
 	@Test
-	@DisplayName("gunShot_onlyPlayerGun: a player's GUN shot -> onShot(player, eye, direction)")
+	@DisplayName("gunShot_onlyPlayerGun: a player's GUN shot -> onShot(player, eye, direction, the gun's base damage)")
 	void gunShot_playerGun() {
 		Location eye = new Location(mock(World.class), 1, 70, 2);
 		eye.setDirection(new Vector(0, 0, 1));
 		Player player = playerAt(eye);
 
-		listener.onShot(shot(player, WeaponType.GUN));
+		listener.onShot(gunShot(player, 7.0));
 
 		ArgumentCaptor<Location> where = ArgumentCaptor.forClass(Location.class);
 		ArgumentCaptor<Vector>   dir   = ArgumentCaptor.forClass(Vector.class);
-		verify(controller).onShot(Mockito.eq(player), where.capture(), dir.capture());
+		verify(controller).onShot(Mockito.eq(player), where.capture(), dir.capture(), eq(7.0));
 		assertEquals(1.0, where.getValue().getX(), 1e-9);
 		assertEquals(0.0, dir.getValue().getX(), 1e-6);
 		assertEquals(1.0, dir.getValue().getZ(), 1e-6);

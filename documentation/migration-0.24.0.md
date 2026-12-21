@@ -33,6 +33,19 @@ jars are refused by an older Gangland.
   | an id that is not in `models.yml` | the Parts, with one warning |
 
   Below Minecraft 1.19.4 the Parts are always used.
+- **`copsncrooks/cops.yml`**: `Cops.Chopper.Hit_Points` is replaced by `Cops.Chopper.Health`. `Hit_Points` counted hits
+  (15). `Health` counts weapon damage, default 100. An old `Hit_Points` is not read: the helicopter gets the default
+  health, and the console shows one warning per load that names both keys. To keep your own number, replace the line:
+
+  ```yaml
+  Cops:
+     Chopper:
+        # was: Hit_Points: 15
+        Health: 100.0
+  ```
+
+  At 100 it takes about 14 close rifle bullets of 7, about 4 full close shotgun blasts of 8 pellets of 3, or 3 to 4
+  direct rockets of 30. Distance lowers a gun's damage, so from far away it takes more shots.
 - **`items/cars.yml`**: a car entry gains two optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 
@@ -55,9 +68,11 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 
 ## 4. Behaviour changes to read first
 - **Helicopter hits.** With Bartizan 0.6.3 a shot is tested against the helicopter's hitboxes, so `Cops.Chopper.Gun_Range`
-  no longer applies; the gun's own range decides. One shooter costs one helicopter at most one hit per game tick: a shotgun
-  blast is one hit, and a rocket and its blast are one hit. Each vanilla arrow counts on its own. A rocket with
-  `Delay_After_Impact` above 0 costs two (known limit).
+  no longer applies; the gun's own range decides. A hit takes away the damage of that bullet, not one point. Every bullet
+  and every shotgun pellet that reaches the helicopter deals its own damage, the gun's distance drop included, as on a
+  player. Arrows, melee and blasts take away their damage; one blast on several parts in one tick counts once, with its
+  largest damage. A rocket's direct hit and its blast both count, as on a player hit directly. With an older Bartizan a
+  shot takes the gun's base damage once per trigger pull, with no pellets and no distance drop.
 - **Cars on the sports car model.** A bullet stops on the car's zones. A gun hit on a tyre hides it and slows the car. On a
   car model every part group whose name contains `Tyre` is a tyre. A car that ran over a spike strip stays without
   tyres. The driver stays shootable. A parked car keeps its heading and its missing tyres over a restart.
@@ -89,4 +104,5 @@ The English text is shown; the Spanish file carries the same keys.
 1. Stop the server. Replace Keystone, the core jar and every module jar together.
 2. Update Bartizan to 0.6.3 if you want shootable tyres and helicopter hitboxes.
 3. Add `Model: sports_car` to the sports car in `items/cars.yml` if you keep your own copy.
-4. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.
+4. Replace `Hit_Points` with `Health` under `Cops.Chopper` in `copsncrooks/cops.yml` if you keep your own copy.
+5. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.

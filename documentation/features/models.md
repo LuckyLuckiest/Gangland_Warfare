@@ -101,12 +101,19 @@ Furniture is a placed model that is saved and that players sit on. Staff need `g
 `Cops.Chopper.Parts` are the three shipped parts. `Model: ""` keeps the Parts. An unknown id uses the Parts with one warning.
 Below Minecraft 1.19.4 the Parts are always used. The rest of the helicopter is in [cops-n-crooks.md](./cops-n-crooks.md).
 
-**The hit rule.** A helicopter has 15 hit points (`Cops.Chopper.Hit_Points`). With Bartizan 0.6.3 a bullet stops on the
-helicopter's hitboxes, and the gun's own range decides how far it flies. Without it, `Cops.Chopper.Gun_Range` decides and the
-helicopter is hit as before.
-- A shooter costs a helicopter at most one hit per game tick. A shotgun blast is one hit. A rocket and its blast are one hit.
-- Each vanilla arrow counts on its own.
-- A rocket with `Delay_After_Impact` above 0 costs two hits: the blast lands in a later tick. This is a known limit.
+**The hit rule.** A helicopter has a health of 100 (`Cops.Chopper.Health`), counted in weapon damage. With Bartizan 0.6.3 a
+bullet stops on the helicopter's hitboxes, and the gun's own range decides how far it flies. Without it,
+`Cops.Chopper.Gun_Range` decides.
+- Every bullet and every shotgun pellet that reaches the helicopter takes away its own damage. Eight pellets of 3 take 24.
+- The damage is the one Bartizan gives the bullet where it stops, the gun's distance drop included. A far shot takes away less.
+- Damage on a part (an arrow, melee, a blast) takes away its Bukkit damage. One blast on several parts in one tick counts once,
+  with its largest damage. Each arrow counts on its own.
+- A rocket that hits the helicopter directly also blasts it. Both count, as they do on a player hit directly.
+- A Bartizan bullet never reaches the helicopter twice: Bartizan's bullets skip armor stands, so a bullet meets the helicopter
+  only as a ray target.
+- Before Bartizan 0.6.3 a shot takes the gun's base damage once per trigger pull, with no pellets and no distance drop.
+- `Cops.Chopper.Hit_Points` (a count of hits) is no longer read. A server that still has it gets the default health and one
+  warning per load.
 
 ## The sports car
 `Model: sports_car` in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,

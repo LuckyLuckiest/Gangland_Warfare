@@ -75,7 +75,7 @@ public final class ChopperRayTargets implements RayTargetProvider, Listener {
 			return;
 		}
 
-		// the controller counts one hit per shooter and body per tick, shared with the FlightBodyHitEvent path
-		controller.onHit(shooter, target.bodyId());
+		// one event per ray: every bullet and pellet deals its own damage, which already carries the gun's distance drop
+		controller.onHit(shooter, target.bodyId(), event.getDamage());
 	}
 }
