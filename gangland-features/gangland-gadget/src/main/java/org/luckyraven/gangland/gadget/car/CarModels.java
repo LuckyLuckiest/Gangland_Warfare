@@ -48,9 +48,6 @@ public final class CarModels implements BeanLifecycle {
 	/** How far past a zone hit the rider test reaches: a zone is at most 16 blocks long. */
 	private static final double RIDER_REACH = 16;
 
-	/** The end of keystone-model's model.spawn.failed message when a footprint chunk is not loaded. */
-	private static final String UNLOADED_CHUNK = "a chunk of the model is not loaded";
-
 	public record ZoneHit(UUID cart, String zone, double distance) {
 
 	}
@@ -154,8 +151,7 @@ public final class CarModels implements BeanLifecycle {
 			Optional<Fault>       fault = spawn.faultOpt();
 			if (fault.isPresent()) {
 				// a footprint chunk not loaded yet is no fault: the car stays plain and is tried again next second.
-				// ponytail: matches keystone-model's message text; use a dedicated code once keystone-model gives one
-				if (fault.get().message().endsWith(UNLOADED_CHUNK)) continue;
+				if ("unloaded".equals(fault.get().context().get("chunk"))) continue;
 				// once per model id until a spawn of it succeeds; the car stays a plain minecart and is tried again
 				if (failed.add(modelId)) {
 					Diagnostics hub = Diagnostics.activeFor(plugin.getClass());

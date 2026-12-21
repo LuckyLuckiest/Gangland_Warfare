@@ -413,8 +413,7 @@ class CarModelsTest {
 	@DisplayName("spawnFailure_unloadedChunk_notReported: a footprint chunk that is not loaded is no fault (W7F-3)")
 	void spawnFailure_unloadedChunk_notReported() {
 		Diagnostics hub      = mock(Diagnostics.class);
-		Fault       unloaded = Fault.internal("model.spawn.failed", "model sports_car could not be spawned: a chunk "
-		                                                            + "of the model is not loaded").build();
+		Fault       unloaded = Fault.internal("model.spawn.failed", "not spawned").with("chunk", "unloaded").build();
 		Fault       real     = Fault.internal("model.spawn.failed", "the display did not spawn").build();
 		try (MockedStatic<Diagnostics> diagnostics = mockStatic(Diagnostics.class)) {
 			diagnostics.when(() -> Diagnostics.activeFor(any())).thenReturn(hub);
