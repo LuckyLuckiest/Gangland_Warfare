@@ -78,6 +78,11 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 - **Cars on the sports car model.** A bullet stops on the car's zones. A gun hit on a tyre hides it and slows the car. On a
   car model every part group whose name contains `Tyre` is a tyre. A car that ran over a spike strip stays without
   tyres. The driver stays shootable. A parked car keeps its heading and its missing tyres over a restart.
+- **Blasts and range on cars (Bartizan 0.6.3).** A rocket or grenade blast now takes durability from a car in range,
+  with the falloff and cover rules a player gets; a direct rocket takes its hit plus its blast. A grenade no longer takes
+  its full `Explosion_Damage` from every car in range. A driver's own blast damages their car. A gun with
+  `Damage.Dropoff` takes less from a car at range; no shipped weapon has one. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
+  against your explosives.
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is a planned feature and is not built.
 - **Furniture.** Staff place it with `/glw furniture place <model>`, see every saved piece with `/glw furniture list` and
   remove one with `/glw furniture remove` (the nearest) or `/glw furniture remove <id>` (any piece, from anywhere, console
