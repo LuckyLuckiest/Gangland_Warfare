@@ -11,6 +11,9 @@ import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
 
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -122,5 +125,37 @@ class CarAddonLoadTest {
 		assertEquals("sports_car", addon.getCar("modelled_car").getModel());
 		assertNull(addon.getCar("plain_car").getModel());
 		assertNull(addon.getCar("slow_car").getModel());
+	}
+
+	@Test
+	@DisplayName("Flat_Tyre_Speed: .nan and .inf are not a speed and give 0.5 (G-4, GC-4)")
+	void flatTyreSpeed_notFinite_givesHalf() throws InvalidConfigurationException {
+		CarAddon addon = loadedAddon("""
+				nan_car:
+				   Material: MINECART
+				   Display_Name: "&bNaN"
+				   Vehicle:
+				      Flat_Tyre_Speed: .nan
+				inf_car:
+				   Material: MINECART
+				   Display_Name: "&bInf"
+				   Vehicle:
+				      Flat_Tyre_Speed: .inf
+				""");
+
+		assertEquals(0.5, addon.getCar("nan_car").getFlatTyreSpeed(), 1e-9);
+		assertEquals(0.5, addon.getCar("inf_car").getFlatTyreSpeed(), 1e-9);
+	}
+
+	@Test
+	@DisplayName("bundledCarsYml: the shipped items/cars.yml draws sports_car with the sports_car model (SC-7)")
+	void bundledCarsYml_sportsCarHasItsModel() throws Exception {
+		String yaml;
+		try (InputStream in = CarAddonLoadTest.class.getResourceAsStream("/items/cars.yml")) {
+			assertNotNull(in, "items/cars.yml is not on the classpath");
+			yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
+
+		assertEquals("sports_car", loadedAddon(yaml).getCar("sports_car").getModel());
 	}
 }

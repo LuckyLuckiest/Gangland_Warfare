@@ -2,8 +2,11 @@ package org.luckyraven.gangland.gadget.listener.car;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
@@ -12,10 +15,12 @@ import org.bukkit.plugin.ServicesManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.bartizan.api.combat.CombatEligibility;
 import org.luckyraven.bartizan.api.event.WeaponRayTargetHitEvent;
 import org.luckyraven.bartizan.api.raytrace.RayTarget;
 import org.luckyraven.bartizan.api.raytrace.RayTargetProvider;
 import org.luckyraven.bartizan.api.raytrace.RaytraceRequest;
+import org.luckyraven.bartizan.api.weapon.GunWeapon;
 import org.luckyraven.bartizan.api.weapon.WeaponType;
 import org.luckyraven.gangland.gadget.car.CarModels;
 import org.luckyraven.gangland.gadget.car.CarService;
@@ -76,9 +81,25 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 	public @Nullable RayTarget trace(RaytraceRequest request, Location origin, Vector direction, double max) {
 		LivingEntity shooter = request.getShooter();
 		Entity       ride    = shooter == null ? null : shooter.getVehicle();
-		return models.zoneHit(origin, direction, max, ride == null ? null : ride.getUniqueId())
+		return models.zoneHit(origin, direction, max, ride == null ? null : ride.getUniqueId(), request.getOrigin(),
+		                      rider -> hittable(rider, shooter, request))
 		             .map(hit -> new RayTarget(new CarTarget(hit.cart(), hit.zone()), hit.distance()))
 		             .orElse(null);
+	}
+
+	/**
+	 * Whether Bartizan would hit this rider with this shot, as far as its API shows its target rules; only then does the
+	 * car body let the shot through to the rider. Ignore_Teams is decided inside Bartizan, so a gun that has it stops
+	 * on the body: in doubt, the car.
+	 */
+	private static boolean hittable(Entity rider, @Nullable LivingEntity shooter, RaytraceRequest request) {
+		if (rider == shooter || rider instanceof ItemFrame || rider instanceof ArmorStand) return false;
+		if (rider instanceof LivingEntity && request.getWeapon() instanceof GunWeapon gun &&
+		    gun.getDamageData().isIgnoreTeams()) {
+			return false;
+		}
+		if (rider instanceof Player player && !CombatEligibility.resolve().canBeHit(player)) return false;
+		return request.getEntityFilter().test(rider);
 	}
 
 	@EventHandler(ignoreCancelled = true)
@@ -105,7 +126,7 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 		ParkedVehicle parked = cars.getParkedVehicle(cart);
 		if (parked == null) return;
 		ParkedCar record  = cars.getParkedCarRecords().get(cart);
-		double    current = record == null ? 1.0 : record.getTyreMultiplier();
+		double    current = record == null ? parked.getTyreMultiplier() : record.getTyreMultiplier();
 		cars.markFlat(parked.getEntity().getBukkitEntity(), Math.min(parked.getCar().getFlatTyreSpeed(), current));
 	}
 }

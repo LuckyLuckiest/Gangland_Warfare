@@ -5,8 +5,8 @@ import org.luckyraven.keystone.persistence.database.component.Attribute;
 import org.luckyraven.keystone.persistence.database.component.Table;
 
 import java.sql.Types;
+import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 public class ParkedCarTable extends Table<ParkedCar> {
 
@@ -61,13 +61,14 @@ public class ParkedCarTable extends Table<ParkedCar> {
 
 	@Override
 	public Object[] getData(ParkedCar data) {
+		// runs on the async write: the snapshot, never the live set the main thread changes
+		List<String> hidden = data.getHiddenPartsSnapshot();
 		return new Object[]{data.getDbId(), data.getCarId(), data.getWorld(), data.getX(), data.getY(), data.getZ(),
 		                    (double) data.getYaw(), data.getFuel(), data.getMaxFuel(), data.getDurability(),
 		                    data.getPlacerUUID() != null ? data.getPlacerUUID().toString() : null,
 		                    data.getExhaustSide() != null ? data.getExhaustSide().name() : null,
 		                    data.getTyreMultiplier(),
-		                    data.getHiddenParts().isEmpty() ? null
-		                                                    : String.join(",", new TreeSet<>(data.getHiddenParts()))};
+		                    hidden.isEmpty() ? null : String.join(",", hidden)};
 	}
 
 	@Override

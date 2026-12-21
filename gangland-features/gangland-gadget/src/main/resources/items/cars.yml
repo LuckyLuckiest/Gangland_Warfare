@@ -21,7 +21,9 @@
 #   Custom_Model_Data   - integer for resource pack model
 #   Lore                - list of lore lines
 #   Model               - optional id of a model in models.yml drawn on the minecart (Minecraft 1.19.4+);
-#                         absent, or an unknown id, means the plain minecart
+#                         absent, or an unknown id, means the plain minecart. On a car model every group
+#                         whose name contains "Tyre" is a tyre: shown on a healthy car and hidden on a bare
+#                         one, so no other group of a car model may carry that word
 #
 # Permission nodes are derived automatically as "gangland.cars.<key>"
 # (e.g. sports_car → gangland.cars.sports_car).

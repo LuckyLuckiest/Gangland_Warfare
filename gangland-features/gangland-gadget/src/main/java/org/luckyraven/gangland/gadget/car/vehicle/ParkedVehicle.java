@@ -1,11 +1,15 @@
 package org.luckyraven.gangland.gadget.car.vehicle;
 
 import lombok.Getter;
+import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,6 +27,17 @@ public class ParkedVehicle {
 	private final int           maxFuel;
 	private       int           fuel;
 	private       int           durability;
+	/**
+	 * The flat-tyre multiplier (1.0 = fresh tyres), the hidden model groups and the heading of a car with no
+	 * {@code ParkedCar} record (a transient car): in memory only, read when there is no record. A NaN yaw = unknown.
+	 *
+	 * @since 0.25.0
+	 */
+	@Setter
+	private       double        tyreMultiplier = 1.0;
+	private final Set<String>   hiddenParts    = new LinkedHashSet<>();
+	@Setter
+	private       float         yaw            = Float.NaN;
 
 	public ParkedVehicle(VehicleEntity entity, Car car, UUID placerUUID, int fuel, int maxFuel, int durability,
 	                     @Nullable ExhaustSide exhaustSide) {
@@ -45,5 +60,18 @@ public class ParkedVehicle {
 
 	public boolean isDestroyed() {
 		return durability <= 0;
+	}
+
+	/** Replaces the hidden parts with a copy of {@code parts}. */
+	public void setHiddenParts(Collection<String> parts) {
+		hiddenParts.clear();
+		hiddenParts.addAll(parts);
+	}
+
+	/** Copies the in-memory tyre state and heading of {@code from}, for a rebuilt entry of the same car. */
+	public void keepStateOf(ParkedVehicle from) {
+		tyreMultiplier = from.tyreMultiplier;
+		yaw            = from.yaw;
+		setHiddenParts(from.hiddenParts);
 	}
 }

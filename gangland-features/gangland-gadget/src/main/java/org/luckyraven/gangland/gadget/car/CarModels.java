@@ -12,9 +12,12 @@ import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleMovementTask;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.keystone.bean.BeanLifecycle;
+import org.luckyraven.keystone.diagnostics.Diagnostics;
+import org.luckyraven.keystone.diagnostics.Fault;
 import org.luckyraven.keystone.model.ModelHit;
 import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
+import org.luckyraven.keystone.result.Result;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,13 +28,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Every car model, keyed by its minecart's UUID. The minecart stays the physics, seat, hit target and saved entity; the
  * model is drawn on it. Each tick drops the models whose cart or drawing is no longer valid (so every despawn path,
  * {@code /kill}, entity cleaners and chunk unloads are covered with no hook in any of them) and poses the rest; once a
  * second it draws the cars that have none and redraws the ones a reload replaced. The hidden parts live on the car
- * (session or record), never here.
+ * (session, record, or the parked car when it has no record), never here.
  *
  * @since 0.25.0
  */
@@ -56,6 +60,8 @@ public final class CarModels implements BeanLifecycle {
 	private final Map<UUID, Double>        yaws    = new HashMap<>();
 	private final Map<UUID, Double>        spins   = new HashMap<>();
 	private final Set<String>              unknown = new HashSet<>();
+	/** Model ids whose last spawn failed and was reported; cleared by a spawn of that id that succeeds, and on clear. */
+	private final Set<String>              failed  = new HashSet<>();
 
 	private @Nullable BukkitTask task;
 	private long                 ticks;
@@ -68,6 +74,10 @@ public final class CarModels implements BeanLifecycle {
 		this.cars   = cars;
 		this.models = models;
 		cars.setDrawable(car -> car.getModel() != null && models.available() && models.has(car.getModel()));
+		cars.setDrawnYaw(cart -> {
+			Double yaw = yaws.get(cart);
+			return yaw == null ? null : yaw.floatValue();
+		});
 	}
 
 	/** Starts the tick; once per enable. */
@@ -137,7 +147,18 @@ public final class CarModels implements BeanLifecycle {
 				continue;
 			}
 
-			ModelInstance model = models.spawn(modelId, entity.getLocation()).orElse(null);
+			Result<ModelInstance> spawn = models.spawn(modelId, entity.getLocation());
+			Optional<Fault>       fault = spawn.faultOpt();
+			if (fault.isPresent()) {
+				// once per model id until a spawn of it succeeds; the car stays a plain minecart and is tried again
+				if (failed.add(modelId)) {
+					Diagnostics hub = Diagnostics.activeFor(plugin.getClass());
+					if (hub != null) hub.report(fault.get());
+				}
+				continue;
+			}
+			failed.remove(modelId);
+			ModelInstance model = spawn.orElse(null);
 			if (model == null) continue;
 			drawn.put(cart, model);
 			pose(cart, entity, model);
@@ -157,8 +178,11 @@ public final class CarModels implements BeanLifecycle {
 		} else if (yaws.containsKey(cart)) {
 			yaw = yaws.get(cart);
 		} else {
-			ParkedCar record = cars.getParkedCarRecords().get(cart);
-			yaw = record != null ? record.getYaw() : at.getYaw();
+			// a car with no record (a transient car) keeps its heading on the parked car, also across a reload
+			ParkedCar     record = cars.getParkedCarRecords().get(cart);
+			ParkedVehicle parked = record == null ? cars.getParkedVehicles().get(cart) : null;
+			yaw = record != null ? record.getYaw()
+			    : parked != null && !Float.isNaN(parked.getYaw()) ? parked.getYaw() : at.getYaw();
 		}
 		model.pose(at.getX(), at.getY() + CART_LIFT, at.getZ(), yaw, 0, 0);
 
@@ -175,9 +199,14 @@ public final class CarModels implements BeanLifecycle {
 	private void applyParts(UUID cart, ModelInstance model) {
 		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
 		ParkedCar      record  = session == null ? cars.getParkedCarRecords().get(cart) : null;
+		// a parked car with no record (a transient car) keeps its tyre state on the parked car
+		ParkedVehicle  parked  = session == null && record == null ? cars.getParkedVehicles().get(cart) : null;
 		Set<String>    stored  = session != null ? session.getHiddenParts()
-		                                         : record != null ? record.getHiddenParts() : Set.of();
-		boolean        flat    = session != null ? session.isFlat() : record != null && record.getTyreMultiplier() < 1.0;
+		                         : record != null ? record.getHiddenParts()
+		                         : parked != null ? parked.getHiddenParts() : Set.of();
+		boolean        flat    = session != null ? session.isFlat()
+		                         : record != null ? record.getTyreMultiplier() < 1.0
+		                         : parked != null && parked.getTyreMultiplier() < 1.0;
 		Set<String>    tyres   = tyres(model);
 
 		if (!flat) {
@@ -227,13 +256,26 @@ public final class CarModels implements BeanLifecycle {
 	 * scan finds the rider; that test reaches 16 blocks past the zone, never capped at max.
 	 */
 	public Optional<ZoneHit> zoneHit(Location origin, Vector direction, double max, @Nullable UUID except) {
+		return zoneHit(origin, direction, max, except, null, rider -> true);
+	}
+
+	/**
+	 * As {@link #zoneHit(Location, Vector, double, UUID)}, for one shot: a car with a zone holding {@code shotFrom}
+	 * (the shot's own origin, a shooter standing inside the body) gives nothing for the whole shot, and only a rider
+	 * {@code hittable} accepts lets a non-tyre hit through to it.
+	 */
+	public Optional<ZoneHit> zoneHit(Location origin, Vector direction, double max, @Nullable UUID except,
+	                                 @Nullable Location shotFrom, Predicate<Entity> hittable) {
 		ZoneHit nearest = null;
 		for (Map.Entry<UUID, ModelInstance> entry : drawn.entrySet()) {
 			UUID cart = entry.getKey();
 			if (cart.equals(except)) continue;
+			// a max of 0 finds only a zone the point is inside
+			if (shotFrom != null && entry.getValue().rayHit(shotFrom, direction, 0).isPresent()) continue;
 			Optional<ModelHit> hit = entry.getValue().rayHit(origin, direction, max);
 			if (hit.isEmpty() || nearest != null && hit.get().distance() >= nearest.distance()) continue;
-			if (!isTyre(cart, hit.get().zone()) && crossesRider(cart, origin, direction, hit.get().distance())) {
+			if (!isTyre(cart, hit.get().zone()) &&
+			    crossesRider(cart, origin, direction, hit.get().distance(), hittable)) {
 				continue;
 			}
 			nearest = new ZoneHit(cart, hit.get().zone(), hit.get().distance());
@@ -241,12 +283,15 @@ public final class CarModels implements BeanLifecycle {
 		return Optional.ofNullable(nearest);
 	}
 
-	private boolean crossesRider(UUID cart, Location origin, Vector direction, double zoneDistance) {
+	private boolean crossesRider(UUID cart, Location origin, Vector direction, double zoneDistance,
+	                             Predicate<Entity> hittable) {
 		Entity entity = cartOf(cart);
 		if (entity == null || direction.lengthSquared() == 0) return false;
 		Vector start = origin.toVector();
 		Vector dir   = direction.clone().normalize();
 		for (Entity rider : new ArrayList<>(entity.getPassengers())) {
+			// a rider this shot cannot hit would let the bullet through the car to whatever stands behind it
+			if (!hittable.test(rider)) continue;
 			RayTraceResult crossed = rider.getBoundingBox().rayTrace(start, dir, zoneDistance + RIDER_REACH);
 			if (crossed != null) return true;
 		}
@@ -260,10 +305,10 @@ public final class CarModels implements BeanLifecycle {
 	}
 
 	/**
-	 * Stores the part on the car (the driven car's session or the parked car's record) and hides it; it stays hidden
-	 * for as long as the car stays flat. A car already flat with no stored name the model has (a spike strip took every
-	 * tyre) stores nothing, so every tyre stays hidden; the shot still counts. False = no drawn model for the cart, no
-	 * such group, or no session or record to store it on (a parked transient car).
+	 * Stores the part on the car (the driven car's session, the parked car's record, or for a parked car with no record
+	 * the parked car itself) and hides it; it stays hidden for as long as the car stays flat. A car already flat with no
+	 * stored name the model has (a spike strip took every tyre) stores nothing, so every tyre stays hidden; the shot
+	 * still counts. False = no drawn model for the cart, no such group, or a cart that is neither driven nor parked.
 	 */
 	public boolean puncture(UUID cart, String zone) {
 		ModelInstance model = drawn.get(cart);
@@ -278,7 +323,12 @@ public final class CarModels implements BeanLifecycle {
 		} else if (record != null) {
 			stored = record.getHiddenParts();
 			flat   = record.getTyreMultiplier() < 1.0;
-		} else return false;
+		} else {
+			ParkedVehicle parked = cars.getParkedVehicles().get(cart);
+			if (parked == null) return false;
+			stored = parked.getHiddenParts();
+			flat   = parked.getTyreMultiplier() < 1.0;
+		}
 		boolean bare = flat && stored.stream().noneMatch(model.groups()::contains);
 		if (!bare) stored.add(zone);
 		model.show(zone, false);
@@ -309,6 +359,7 @@ public final class CarModels implements BeanLifecycle {
 	@Override
 	public void onClear() {
 		removeAll();
+		failed.clear();
 		unregisterTargets();
 	}
 

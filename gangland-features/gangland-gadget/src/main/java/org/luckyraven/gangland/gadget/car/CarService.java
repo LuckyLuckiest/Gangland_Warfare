@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -90,6 +91,9 @@ public class CarService implements BeanLifecycle {
 	 * and is saved as one. False until set.
 	 */
 	private Predicate<Car> drawable = car -> false;
+
+	/** The yaw {@code CarModels} last drew a car's model with, null for none (it sets it). */
+	private Function<UUID, Float> drawnYaw = cart -> null;
 
 	// PersistentDataContainer keys stored on the Minecart entity
 	private final NamespacedKey pdcCarId;
@@ -234,8 +238,9 @@ public class CarService implements BeanLifecycle {
 		VehicleSession session = new VehicleSession(entity, car, player, parked.getPlacerUUID(),
 		                                            parked.getDurability(), parked.getFuel(), maxFuel,
 		                                            parked.getExhaustSide());
-		applyStoredTyres(session);
+		applyStoredTyres(session, parked);
 		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
+		seedHeading(task, parked);
 		session.setTask(task);
 
 		// Register before mounting so CarDismountListener can find the session if Minecraft
@@ -286,6 +291,10 @@ public class CarService implements BeanLifecycle {
 
 		ParkedVehicle pv = new ParkedVehicle(session.getEntity(), session.getCar(), placerUUID, currentFuel, maxFuel,
 		                                     durability, session.getExhaustSide());
+		// what a car with no record (a transient car) is drawn and re-seated from; in memory only
+		pv.setTyreMultiplier(tyreMultiplierOf(session));
+		pv.setHiddenParts(hiddenPartsOf(session));
+		pv.setYaw(savedYaw(session.getCar(), driveYaw, Float.NaN));
 		parkedVehicles.put(entityUUID, pv);
 		vehicleRegistry.unregister(entityUUID);
 
@@ -605,6 +614,7 @@ public class CarService implements BeanLifecycle {
 			ParkedVehicle parkedVehicle = new ParkedVehicle(old.getEntity(), freshCar, old.getPlacerUUID(),
 			                                                old.getFuel(), old.getMaxFuel(), old.getDurability(),
 			                                                old.getExhaustSide());
+			parkedVehicle.keepStateOf(old);
 			parkedVehicles.put(entityUUID, parkedVehicle);
 		}
 
@@ -741,6 +751,10 @@ public class CarService implements BeanLifecycle {
 		if (record != null) {
 			record.setTyreMultiplier(multiplier);
 		}
+		ParkedVehicle parked = uuid == null ? null : parkedVehicles.get(uuid);
+		if (parked != null) {
+			parked.setTyreMultiplier(multiplier);
+		}
 	}
 
 	private void clearFlat(@Nullable Entity entity) {
@@ -792,6 +806,11 @@ public class CarService implements BeanLifecycle {
 	 * Re-applies the flat-tyre multiplier stored on the session's entity PDC (no flag = fresh tyres).
 	 */
 	public void applyStoredTyres(VehicleSession session) {
+		applyStoredTyres(session, null);
+	}
+
+	/** As {@link #applyStoredTyres(VehicleSession)}; a car with no record takes its hidden parts from {@code parked}. */
+	private void applyStoredTyres(VehicleSession session, @Nullable ParkedVehicle parked) {
 		Entity entity = session.getEntity().getBukkitEntity();
 		if (entity == null) return;
 		Double stored = entity.getPersistentDataContainer().get(pdcFlat, PersistentDataType.DOUBLE);
@@ -801,7 +820,32 @@ public class CarService implements BeanLifecycle {
 		UUID      entityUUID = session.getEntity().getEntityUUID();
 		ParkedCar record     = entityUUID == null ? null : parkedCarRecords.get(entityUUID);
 		if (record != null) session.setHiddenParts(record.getHiddenParts());
+		else if (parked != null) session.setHiddenParts(parked.getHiddenParts());
 		log.info("CAR flat restored {} mult={}", session.getBody().getName(), stored);
+	}
+
+	/**
+	 * A car this server draws starts its task at the yaw its model already shows (the last drawn yaw, then the record's,
+	 * then the parked car's own, then the cart's), so entering does not turn the body and getting out without driving
+	 * saves the same yaw. A car without a model starts at the seat's look yaw, as before.
+	 */
+	private void seedHeading(VehicleMovementTask task, ParkedVehicle parked) {
+		if (!drawable.test(parked.getCar())) return;
+		UUID   id   = parked.getEntity().getEntityUUID();
+		Entity cart = parked.getEntity().getBukkitEntity();
+		Float  yaw  = id == null ? null : drawnYaw.apply(id);
+		if (yaw == null) {
+			ParkedCar record = id == null ? null : parkedCarRecords.get(id);
+			if (record != null) yaw = record.getYaw();
+			else if (!Float.isNaN(parked.getYaw())) yaw = parked.getYaw();
+			else if (cart != null) yaw = cart.getLocation().getYaw();
+		}
+		if (yaw != null) task.seedYaw(yaw);
+	}
+
+	/** Set by {@code CarModels}: the yaw it last drew a car's model with, null for none. */
+	public void setDrawnYaw(Function<UUID, Float> drawnYaw) {
+		this.drawnYaw = drawnYaw;
 	}
 
 	/**
@@ -898,8 +942,9 @@ public class CarService implements BeanLifecycle {
 		VehicleSession session = VehicleSession.npcDriven(entity, parked.getCar(), body, parked.getPlacerUUID(),
 		                                                  parked.getDurability(), parked.getFuel(), parked.getMaxFuel(),
 		                                                  parked.getExhaustSide());
-		applyStoredTyres(session);
+		applyStoredTyres(session, parked);
 		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
+		seedHeading(task, parked);
 		session.setTask(task);
 
 		// Register before mounting so the enter/dismount listeners can find the session.

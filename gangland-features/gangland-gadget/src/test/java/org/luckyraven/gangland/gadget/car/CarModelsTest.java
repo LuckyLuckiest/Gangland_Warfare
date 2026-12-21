@@ -21,10 +21,13 @@ import org.luckyraven.gangland.gadget.car.vehicle.VehicleMovementTask;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.keystone.diagnostics.Diagnostics;
+import org.luckyraven.keystone.diagnostics.Fault;
 import org.luckyraven.keystone.model.ModelHit;
 import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.result.Result;
+import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,6 +50,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -379,6 +383,33 @@ class CarModelsTest {
 	}
 
 	@Test
+	@DisplayName("spawnFailure_reportedOncePerModel: a failed spawn is reported once per model id until a spawn of that "
+				 + "id succeeds (SC-2)")
+	void spawnFailure_reportedOncePerModel() {
+		Diagnostics hub   = mock(Diagnostics.class);
+		Fault       fault = Fault.internal("model.spawn.failed", "the display did not spawn").build();
+		try (MockedStatic<Diagnostics> diagnostics = mockStatic(Diagnostics.class)) {
+			diagnostics.when(() -> Diagnostics.activeFor(any())).thenReturn(hub);
+			when(models.spawn(anyString(), any(Location.class))).thenReturn(Result.fail(fault));
+			parkedCar(UUID.randomUUID(), 10, "sports_car");
+			parkedCar(UUID.randomUUID(), 20, "sports_car");
+
+			ticks(60);
+			verify(hub, times(1)).report(fault);
+
+			when(models.spawn(anyString(), any(Location.class))).thenAnswer(a -> Result.ok(instance()));
+			ticks(20);
+			assertEquals(2, spawned.size());
+
+			// a reload redraws; the id spawned since, so its next failure is reported again
+			when(spawned.get(0).current()).thenReturn(false);
+			when(models.spawn(anyString(), any(Location.class))).thenReturn(Result.fail(fault));
+			ticks(20);
+			verify(hub, times(2)).report(fault);
+		}
+	}
+
+	@Test
 	@DisplayName("unavailable_doesNothing: no spawn and no lookup when the model service is unavailable")
 	void unavailable_doesNothing() {
 		when(models.available()).thenReturn(false);
@@ -529,6 +560,38 @@ class CarModelsTest {
 	}
 
 	@Test
+	@DisplayName("zoneHit_unhittableRider_stopsOnBody: a rider the shot cannot hit leaves Body; one it can hit gives nothing (GC-5)")
+	void zoneHit_unhittableRider_stopsOnBody() {
+		UUID id = UUID.randomUUID();
+		drawnAt(id, 10, new ModelHit("Body", 9));
+		Player driver = rider(10, 64.2);
+		seat(id, driver);
+
+		assertEquals(new CarModels.ZoneHit(id, "Body", 9),
+		             carModels.zoneHit(origin(0), EAST, 64, null, null, rider -> rider != driver).orElseThrow());
+		assertTrue(carModels.zoneHit(origin(0), EAST, 64, null, null, rider -> true).isEmpty());
+	}
+
+	@Test
+	@DisplayName("zoneHit_shooterInsideBody_passesThatCar: a car whose zone holds the shot's origin gives nothing for the "
+				 + "whole shot; the next car still stops it (GC-6)")
+	void zoneHit_shooterInsideBody_passesThatCar() {
+		UUID     own  = UUID.randomUUID();
+		UUID     next = UUID.randomUUID();
+		Location eye  = origin(10);
+		drawnAt(own, 10, new ModelHit("Body", 0));
+		ModelInstance nextModel = drawnAt(next, 20, new ModelHit("Body", 9.5));
+		when(nextModel.rayHit(eye, EAST, 0)).thenReturn(Optional.empty());
+
+		assertEquals(new CarModels.ZoneHit(next, "Body", 9.5),
+		             carModels.zoneHit(eye, EAST, 64, null, eye, rider -> true).orElseThrow());
+		// a stepped bullet's later step, still inside the shooter's car body
+		assertEquals(next, carModels.zoneHit(origin(10.5), EAST, 64, null, eye, rider -> true).orElseThrow().cart());
+		// without the shot's origin (an older caller) the car the ray starts in still gives Body at 0
+		assertEquals(own, carModels.zoneHit(eye, EAST, 64, null).orElseThrow().cart());
+	}
+
+	@Test
 	@DisplayName("isTyre_needsNameAndGroup: Front_Tyre_Left yes; Body no; Tyre_Rack without a group no")
 	void isTyre_needsNameAndGroup() {
 		UUID id = UUID.randomUUID();
@@ -659,6 +722,18 @@ class CarModelsTest {
 
 		assertEquals(Set.of("Spoiler"), records.get(spoiler).getHiddenParts());
 		assertEquals(TYRES, hiddenOfLast());
+	}
+
+	@Test
+	@DisplayName("secondShot_onAShotCar_isStored: flat from Front_Tyre_Left, a shot on Rear_Tyre_Right hides both (G-2)")
+	void secondShot_onAShotCar_isStored() {
+		UUID id = flatParked(0.5, "Front_Tyre_Left");
+
+		assertTrue(carModels.puncture(id, "Rear_Tyre_Right"));
+		ticks(1);
+
+		assertEquals(Set.of("Front_Tyre_Left", "Rear_Tyre_Right"), records.get(id).getHiddenParts());
+		assertEquals(Set.of("Front_Tyre_Left", "Rear_Tyre_Right"), hiddenOfLast());
 	}
 
 	@Test

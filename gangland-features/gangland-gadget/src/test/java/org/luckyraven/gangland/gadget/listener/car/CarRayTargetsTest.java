@@ -3,8 +3,11 @@ package org.luckyraven.gangland.gadget.listener.car;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.bartizan.api.event.WeaponRayTargetHitEvent;
 import org.luckyraven.bartizan.api.raytrace.RayTarget;
 import org.luckyraven.bartizan.api.raytrace.RaytraceRequest;
+import org.luckyraven.bartizan.api.weapon.GunWeapon;
 import org.luckyraven.bartizan.api.weapon.Weapon;
 import org.luckyraven.bartizan.api.weapon.WeaponType;
+import org.luckyraven.bartizan.api.weapon.dto.DamageData;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarModels;
 import org.luckyraven.gangland.gadget.car.CarService;
@@ -22,19 +27,26 @@ import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.keystone.testkit.BukkitStatics;
+import org.mockito.ArgumentCaptor;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -122,7 +134,7 @@ class CarRayTargetsTest {
 		when(ownCart.getUniqueId()).thenReturn(own);
 		when(shooter.getVehicle()).thenReturn(ownCart);
 		when(request.getShooter()).thenReturn(shooter);
-		when(models.zoneHit(origin, direction, 40, own))
+		when(models.zoneHit(eq(origin), eq(direction), eq(40.0), eq(own), any(), any()))
 				.thenReturn(Optional.of(new CarModels.ZoneHit(cartId, "Body", 6.5)));
 
 		RayTarget target = targets.trace(request, origin, direction, 40);
@@ -139,6 +151,46 @@ class CarRayTargetsTest {
 		when(models.zoneHit(any(), any(), anyDouble(), any())).thenReturn(Optional.empty());
 
 		assertNull(targets.trace(request, new Location(mock(World.class), 0, 0, 0), new Vector(1, 0, 0), 40));
+	}
+
+	@Test
+	@DisplayName("trace_riderRule: the shot's origin goes along; only a rider Bartizan would hit lets Body through "
+				 + "(GC-5, GC-6)")
+	void trace_riderRule() {
+		try (BukkitStatics ignored = BukkitStatics.install()) {
+			Location        origin    = new Location(mock(World.class), 0, 0, 0);
+			Location        eye       = new Location(mock(World.class), 0, 1.6, 0);
+			Vector          direction = new Vector(1, 0, 0);
+			RaytraceRequest request   = mock(RaytraceRequest.class);
+			Zombie          filtered  = mock(Zombie.class);
+			when(request.getShooter()).thenReturn(shooter);
+			when(request.getOrigin()).thenReturn(eye);
+			when(request.getEntityFilter()).thenReturn(entity -> entity != filtered);
+
+			targets.trace(request, origin, direction, 40);
+
+			@SuppressWarnings("unchecked")
+			ArgumentCaptor<Predicate<Entity>> rule = ArgumentCaptor.forClass(Predicate.class);
+			verify(models).zoneHit(eq(origin), eq(direction), eq(40.0), isNull(), eq(eye), rule.capture());
+			Predicate<Entity> hittable = rule.getValue();
+
+			assertTrue(hittable.test(mock(Zombie.class)));
+			assertTrue(hittable.test(mock(Player.class)));
+			assertFalse(hittable.test(filtered), "the request's entity filter");
+			assertFalse(hittable.test(shooter), "the shooter himself");
+			assertFalse(hittable.test(mock(ArmorStand.class)));
+			Player downed = mock(Player.class);
+			when(downed.isDead()).thenReturn(true);
+			assertFalse(hittable.test(downed), "a player CombatEligibility rules out");
+
+			GunWeapon  teamGun = mock(GunWeapon.class);
+			DamageData data    = mock(DamageData.class);
+			when(teamGun.getDamageData()).thenReturn(data);
+			when(request.getWeapon()).thenReturn(teamGun);
+			assertTrue(hittable.test(mock(Zombie.class)));
+			when(data.isIgnoreTeams()).thenReturn(true);
+			assertFalse(hittable.test(mock(Zombie.class)), "Ignore_Teams is Bartizan's call: in doubt, the body");
+		}
 	}
 
 	@Test

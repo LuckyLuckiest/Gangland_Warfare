@@ -105,6 +105,12 @@ public class VehicleMovementTask extends BukkitRunnable {
 		this.approachYaw   = currentYaw;
 	}
 
+	/** Starts the task at {@code yaw} instead of the seat's look yaw: the heading a drawn car already shows. */
+	public void seedYaw(float yaw) {
+		this.currentYaw  = yaw;
+		this.approachYaw = yaw;
+	}
+
 	@Override
 	public void run() {
 		VehicleEntity entity = session.getEntity();
