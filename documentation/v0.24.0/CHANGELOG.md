@@ -38,12 +38,17 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 ## Changed
 - **Resource pack status.** A pack that fails to reload, has an invalid URL or is discarded counts as not loaded for the models. A failed second download no longer keeps the pack look.
 - **`Cops.Chopper.Gun_Range` comment** in `copsncrooks/cops.yml` says it applies only without Bartizan 0.6.3.
+- **A destroyed car stays destroyed.** Damage to a car with no player behind it (a mob, lava, an explosion with no source, the console's `/damage`) was left to vanilla, which removed the minecart but not the saved car, so the car came back at the next start. That damage now counts as car damage. The bug was already in 0.23.2.
+- **A tyre shot on a parked car is saved at once**, not only when the server stops cleanly.
+- **One console line says when Bartizan 0.6.3 is missing**: car zones or helicopter hitboxes are off.
+- **Rockets reach their target with Bartizan 0.6.3.** Older Bartizan versions stopped a rocket on its own fireball about two blocks from the shooter. The old crosshair count hid that for the helicopter.
 
 ## Known issues
 - **A rocket with `Delay_After_Impact` above 0 costs a helicopter two hits.** The rocket and its blast land in different ticks.
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.
 - **Models are not solid.** Players walk through a sofa.
 - **A furniture piece whose world is gone stays in the table.** Stop the server and delete the row to remove it.
+- **`/kill` on a car's minecart does not remove the saved car.** It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 
 ## Not in this release
 - A resource pack. Keystone can draw a pack look; Gangland uses none.

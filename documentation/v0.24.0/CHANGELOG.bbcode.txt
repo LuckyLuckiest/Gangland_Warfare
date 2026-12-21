@@ -44,6 +44,10 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*][B]Resource pack status.[/B] A pack that fails to reload, has an invalid URL or is discarded counts as not loaded for the models. A failed second download no longer keeps the pack look.
 [*][B][ICODE]Cops.Chopper.Gun_Range[/ICODE] comment[/B] in [ICODE]copsncrooks/cops.yml[/ICODE] says it applies only without Bartizan 0.6.3.
+[*][B]A destroyed car stays destroyed.[/B] Damage to a car with no player behind it (a mob, lava, an explosion with no source, the console's [ICODE]/damage[/ICODE]) was left to vanilla, which removed the minecart but not the saved car, so the car came back at the next start. That damage now counts as car damage. The bug was already in 0.23.2.
+[*][B]A tyre shot on a parked car is saved at once[/B], not only when the server stops cleanly.
+[*][B]One console line says when Bartizan 0.6.3 is missing[/B]: car zones or helicopter hitboxes are off.
+[*][B]Rockets reach their target with Bartizan 0.6.3.[/B] Older Bartizan versions stopped a rocket on its own fireball about two blocks from the shooter. The old crosshair count hid that for the helicopter.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Known issues[/B][/SIZE]
@@ -52,6 +56,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]No tyre repair.[/B] Pick the car up and place it again for a new car. A garage is planned and not built.
 [*][B]Models are not solid.[/B] Players walk through a sofa.
 [*][B]A furniture piece whose world is gone stays in the table.[/B] Stop the server and delete the row to remove it.
+[*][B][ICODE]/kill[/ICODE] on a car's minecart does not remove the saved car.[/B] It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Not in this release[/B][/SIZE]
