@@ -293,10 +293,20 @@ public class ChopperController {
 
 	/**
 	 * A player hit {@code bodyId} (vanilla damage on a part, a Bartizan ray target or a look-ray shot); NPC shooters,
-	 * unknown and crashing bodies are ignored. One hit per shooter and body per game tick, whichever path it came by: a
-	 * rocket that ends on the ray target and then blasts a hitbox stand is one hit, a shotgun blast is one hit.
+	 * unknown and crashing bodies are ignored. The damage source is the shooter: one hit per shooter and body per game
+	 * tick, whichever path it came by, so a rocket that ends on the ray target and then blasts a hitbox stand in the same
+	 * tick is one hit, and a shotgun blast is one hit. A blast that Bartizan delays ({@code Delay_After_Impact}) lands in
+	 * a later tick and counts as a second hit.
 	 */
 	public void onHit(Player shooter, UUID bodyId) {
+		onHit(shooter, bodyId, shooter.getUniqueId());
+	}
+
+	/**
+	 * As {@link #onHit(Player, UUID)} with the damage source named: one hit per source and body per game tick. A
+	 * vanilla projectile is its own source, so each arrow of a multishot counts once, however many parts it touches.
+	 */
+	public void onHit(Player shooter, UUID bodyId, UUID source) {
 		if (NpcSupport.isNpc(shooter)) {
 			return;
 		}
@@ -305,7 +315,7 @@ public class ChopperController {
 			for (ChopperUnit unit : chase.slots) {
 				ChopperBody body = unit.body();
 				if (body != null && !unit.crashing() && body.id().equals(bodyId)) {
-					if (firstHitThisTick(shooter, bodyId)) {
+					if (firstHitThisTick(shooter, bodyId, source)) {
 						hit(chase, unit, body, shooter);
 					}
 					return;
@@ -315,7 +325,7 @@ public class ChopperController {
 	}
 
 	/** A shooter with no world cannot be placed in a tick, so every hit counts. */
-	private boolean firstHitThisTick(Player shooter, UUID bodyId) {
+	private boolean firstHitThisTick(Player shooter, UUID bodyId, UUID source) {
 		World world = shooter.getWorld();
 		if (world == null) {
 			return true;
@@ -326,7 +336,7 @@ public class ChopperController {
 			hitsThisTick.clear();
 			lastHitTick = tick;
 		}
-		return hitsThisTick.add(List.of(shooter.getUniqueId(), bodyId));
+		return hitsThisTick.add(List.of(source, bodyId));
 	}
 
 	private void hit(Chase chase, ChopperUnit unit, ChopperBody body, Player shooter) {

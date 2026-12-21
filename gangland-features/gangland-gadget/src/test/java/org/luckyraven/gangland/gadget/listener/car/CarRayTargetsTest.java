@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -8,6 +9,9 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.ScoreboardManager;
+import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -189,7 +193,31 @@ class CarRayTargetsTest {
 			when(request.getWeapon()).thenReturn(teamGun);
 			assertTrue(hittable.test(mock(Zombie.class)));
 			when(data.isIgnoreTeams()).thenReturn(true);
-			assertFalse(hittable.test(mock(Zombie.class)), "Ignore_Teams is Bartizan's call: in doubt, the body");
+
+			// Ignore_Teams spares only a rider on the shooter's main-scoreboard team, as Bartizan's DamageRules does
+			ScoreboardManager manager = mock(ScoreboardManager.class);
+			Scoreboard        board   = mock(Scoreboard.class);
+			Team              own     = mock(Team.class);
+			Team              enemy   = mock(Team.class);
+			ignored.statics().when(Bukkit::getScoreboardManager).thenReturn(manager);
+			when(manager.getMainScoreboard()).thenReturn(board);
+			when(shooter.getName()).thenReturn("Shooter");
+			when(board.getEntryTeam("Shooter")).thenReturn(own);
+			Zombie mate  = mock(Zombie.class);
+			Zombie other = mock(Zombie.class);
+			Player rival = mock(Player.class);
+			when(mate.getUniqueId()).thenReturn(UUID.randomUUID());
+			when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+			when(rival.getName()).thenReturn("Rival");
+			when(board.getEntryTeam(mate.getUniqueId().toString())).thenReturn(own);
+			when(board.getEntryTeam(other.getUniqueId().toString())).thenReturn(enemy);
+			when(board.getEntryTeam("Rival")).thenReturn(enemy);
+			assertFalse(hittable.test(mate), "a rider on the shooter's team: the body");
+			assertTrue(hittable.test(other), "a rider on another team stays hittable");
+			assertTrue(hittable.test(rival), "a player on another team stays hittable");
+			Zombie loner = mock(Zombie.class);
+			when(loner.getUniqueId()).thenReturn(UUID.randomUUID());
+			assertTrue(hittable.test(loner), "a rider on no team stays hittable");
 		}
 	}
 

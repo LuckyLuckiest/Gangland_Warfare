@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 @CustomLog
 @CommandHandler
@@ -62,7 +63,7 @@ public final class ReloadCommand extends Command {
 		});
 
 		Argument models = new Argument(getPlugin(), "models", getArgumentTree(), (argument, sender, args) -> {
-			reloadProcess("models", () -> reloadModels(context), false);
+			reloadProcess("models", (BooleanSupplier) () -> reloadModels(context), false);
 		});
 
 		Argument cleanup = new Argument(getPlugin(), "cleanup", getArgumentTree(), (argument, sender, args) -> {
@@ -86,8 +87,11 @@ public final class ReloadCommand extends Command {
 		getHelpInfo().displayHelp(sender, page, "Reload");
 	}
 
-	/** Re-reads models.yml, says how many models are loaded, then one line per fault with its severity, source line, path and message. */
-	private void reloadModels(GanglandContext context) {
+	/**
+	 * Re-reads models.yml, says how many models are loaded, then one line per fault with its severity, source line, path
+	 * and message. False when models.yml did not parse and the old definitions stay in use.
+	 */
+	private boolean reloadModels(GanglandContext context) {
 		String      permission = getPermission();
 		ModelsFile  file       = context.get(ModelsFile.class);
 		List<Fault> faults;
@@ -104,12 +108,14 @@ public final class ReloadCommand extends Command {
 			Diagnostics hub = Diagnostics.activeFor(ReloadCommand.class);
 			if (hub != null) hub.report(fault);
 			GanglandChatUtil.sendToOperators(permission, formatFault(fault));
-			return;
+			GanglandChatUtil.sendToOperators(permission, "&cmodels.yml was not reloaded; the old models stay in use.");
+			return false;
 		}
 
 		GanglandChatUtil.sendToOperators(permission, String.format("&7Models loaded: &a%d", file.loadedCount()));
 
 		for (Fault fault : faults) GanglandChatUtil.sendToOperators(permission, formatFault(fault));
+		return true;
 	}
 
 	/** One chat line: severity, then the models.yml line and column when known, then the path and the message. */
@@ -124,6 +130,14 @@ public final class ReloadCommand extends Command {
 	}
 
 	private void reloadProcess(String process, Runnable runnable, boolean forceUpdate) {
+		reloadProcess(process, () -> {
+			runnable.run();
+			return true;
+		}, forceUpdate);
+	}
+
+	/** As above; a body that returns false said why itself, so the completion line is not sent. */
+	private void reloadProcess(String process, BooleanSupplier body, boolean forceUpdate) {
 		String permission = getPermission();
 		String reloading  = String.format("&bReloading&7 the plugin%s%s...", process.isEmpty() ? "" : " ", process);
 
@@ -134,7 +148,7 @@ public final class ReloadCommand extends Command {
 		                            : null;
 
 		if (updates == null) {
-			runReloadBody(permission, runnable);
+			runReloadBody(permission, body);
 			return;
 		}
 
@@ -142,12 +156,12 @@ public final class ReloadCommand extends Command {
 		// loadAll() in the reload pass can race the pending writes, repopulate caches from stale DB state,
 		// and the next auto-save tick then overwrites the fresh DB rows with that stale cache.
 		updates.forceUpdate(
-				() -> Bukkit.getScheduler().runTask(getPlugin(), () -> runReloadBody(permission, runnable)));
+				() -> Bukkit.getScheduler().runTask(getPlugin(), () -> runReloadBody(permission, body)));
 	}
 
-	private void runReloadBody(String permission, Runnable runnable) {
+	private void runReloadBody(String permission, BooleanSupplier body) {
 		try {
-			runnable.run();
+			if (!body.getAsBoolean()) return;
 
 			String reloadComplete = "&aReload has been completed.";
 

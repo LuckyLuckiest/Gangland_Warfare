@@ -1432,8 +1432,10 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   A chopper level with or below your eye never lights you. While lit you glow for everyone (`setGlowing`); the glow is
   cleared when the light goes, on stand-down, reload and quit, and never clears a glow the chopper did not set.
 - **Shoot it down.** Each player gun hit (Bartizan `WeaponShootEvent`, one per shot) or vanilla hit on one of its parts
-  removes one of `Hit_Points` (15). Gun range is `Gun_Range` (96). A downed chopper crashes after `Crash_Seconds` (8) and
-  books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
+  removes one of `Hit_Points` (15). Within one game tick a shooter costs a helicopter at most one point (a Bartizan
+  rocket and the blast of that player's weapon are one hit, a shotgun blast is one hit), and each vanilla arrow at most
+  one more; a rocket whose blast is delayed (`Delay_After_Impact`) lands in a later tick and costs two. Gun range is
+  `Gun_Range` (96). A downed chopper crashes after `Crash_Seconds` (8) and books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
   `Search_Time_Bought` (30) seconds.
 - **Lost body.** A body removed without a shoot-down (chunk unload, reload) frees its slot. It is not a crime.
 - **Model.** Three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box

@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -106,7 +107,7 @@ class ChopperListenerTest {
 
 		listener.onHit(hit(arrowFrom(player)));
 
-		verify(controller).onHit(player, bodyId);
+		verify(controller).onHit(eq(player), eq(bodyId), any());
 	}
 
 	@Test
@@ -116,7 +117,7 @@ class ChopperListenerTest {
 
 		listener.onHit(hit(player));
 
-		verify(controller).onHit(player, bodyId);
+		verify(controller).onHit(eq(player), eq(bodyId), any());
 	}
 
 	@Test
@@ -145,7 +146,7 @@ class ChopperListenerTest {
 
 		listener.onHit(hit(projectile));
 
-		verify(controller).onHit(player, bodyId);
+		verify(controller).onHit(eq(player), eq(bodyId), any());
 	}
 
 	@Test
@@ -161,18 +162,24 @@ class ChopperListenerTest {
 	}
 
 	@Test
-	@DisplayName("GL-CH-1: every hit is forwarded; the controller keeps the one per-tick dedupe both hit paths share")
+	@DisplayName("GL-CH-1: every hit is forwarded with its damage source; the controller keeps the one per-tick dedupe "
+				 + "both hit paths share (W7F-4: an arrow is its own source)")
 	void sameTickHits_forwardedToTheControllerDedupe() {
 		World    w  = mock(World.class);
 		Location at = new Location(w, 0, 90, 0);
 		Player   p  = mock(Player.class);
-		when(p.getUniqueId()).thenReturn(UUID.randomUUID());
+		UUID     id = UUID.randomUUID();
+		when(p.getUniqueId()).thenReturn(id);
+		Arrow arrow   = arrowFrom(p);
+		UUID  arrowId = UUID.randomUUID();
+		when(arrow.getUniqueId()).thenReturn(arrowId);
 
 		listener.onHit(hitOn(bodyId, at, p));
 		listener.onHit(hitOn(bodyId, at, p));
-		listener.onHit(hitOn(bodyId, at, arrowFrom(p)));
+		listener.onHit(hitOn(bodyId, at, arrow));
 
-		verify(controller, times(3)).onHit(p, bodyId);
+		verify(controller, times(2)).onHit(p, bodyId, id);
+		verify(controller).onHit(p, bodyId, arrowId);
 	}
 
 	@Test

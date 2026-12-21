@@ -235,6 +235,24 @@ class CarModelsTransientTest {
 	}
 
 	@Test
+	@DisplayName("transientCar_playerReentry_keepsTheShotTyre: a player taking the parked flat car sees one tyre gone (W7F-5)")
+	void transientCar_playerReentry_keepsTheShotTyre() {
+		UUID id = placeTransient("car", 0f);
+		assertTrue(carService.mountCar(player(0f), id));
+		ticks(20);
+		assertTrue(carModels.puncture(id, "Front_Tyre_Left"));
+		sessionOf(id).setSpeedMultiplier(0.5);
+		sessionOf(id).setFlat(true);
+		carService.parkCar(id);
+		ticks(1);
+
+		assertTrue(carService.mountCar(player(0f), id));
+		ticks(1);
+		assertTrue(sessionOf(id).isFlat());
+		assertEquals(Set.of("Front_Tyre_Left"), hidden.get(last()), "re-entered: still the one tyre");
+	}
+
+	@Test
 	@DisplayName("parkedTransient_isPuncturable: a tyre shot on a parked transient car hides it and keeps it hidden")
 	void parkedTransient_isPuncturable() {
 		UUID id = placeTransient("car", 0f);
@@ -318,6 +336,22 @@ class CarModelsTransientTest {
 		ticks(1);
 		assertEquals(90.0, lastYaw.get(last()), 1e-6);
 		assertEquals(90f, carService.getParkedVehicle(id).getYaw(), 1e-6);
+	}
+
+	@Test
+	@DisplayName("copMount_keepsTheBodyYaw: seating a cop looking at 0 keeps a car drawn at 90 at 90 (W7F-5)")
+	void copMount_keepsTheBodyYaw() {
+		UUID id = placeTransient("car", 90f);
+		ticks(20);
+		assertEquals(90.0, lastYaw.get(last()), 1e-6);
+
+		LivingEntity cop = mock(LivingEntity.class);
+		when(cop.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(cop.getLocation()).thenAnswer(a -> new Location(world, 1, 65, 1, 0f, 0));
+		when(cop.getVehicle()).thenReturn(carService.getParkedVehicle(id).getEntity().getBukkitEntity());
+		assertTrue(carService.mountNpc(cop, id));
+		ticks(1);
+		assertEquals(90.0, lastYaw.get(last()), 1e-6, "the cop looking at 0 keeps the body at 90");
 	}
 
 	@Test

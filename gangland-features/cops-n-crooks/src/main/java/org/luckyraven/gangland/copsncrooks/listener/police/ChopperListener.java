@@ -42,8 +42,9 @@ public class ChopperListener implements Listener {
 			return;
 		}
 
-		// the controller counts one hit per shooter and body per tick, shared with the ray-target path
-		controller.onHit(shooter, event.getBody().id());
+		// the controller counts one hit per damage source and body per tick, shared with the ray-target path: a
+		// player damager (a Bartizan blast, melee) is the shooter's source, an arrow is its own
+		controller.onHit(shooter, event.getBody().id(), damager.getUniqueId());
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

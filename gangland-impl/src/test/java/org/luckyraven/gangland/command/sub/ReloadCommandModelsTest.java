@@ -92,6 +92,7 @@ class ReloadCommandModelsTest {
 		verify(modelsFile).reload();
 		assertTrue(sent.contains("&7Models loaded: &a3"), sent::toString);
 		assertTrue(sent.contains(ReloadCommand.formatFault(fault)), sent::toString);
+		assertTrue(sent.contains("&aReload has been completed."), sent::toString);
 	}
 
 	@Test
@@ -110,6 +111,7 @@ class ReloadCommandModelsTest {
 		run();
 
 		assertFalse(sent.contains("&cThere was a problem reloading the plugin!"), sent::toString);
+		assertFalse(sent.contains("&aReload has been completed."), "nothing was reloaded (W7F-6): " + sent);
 		List<String> faultLines = sent.stream().filter(line -> line.startsWith("&c[ERROR]")).toList();
 		assertEquals(1, faultLines.size(), sent::toString);
 		String line = faultLines.get(0);

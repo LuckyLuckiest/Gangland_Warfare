@@ -812,19 +812,25 @@ class ChopperControllerTest {
 			                                                   new RayTarget(new ChopperRayTargets.ChopperTarget(body.id), 5.0),
 			                                                   eye, 3.0));
 			listener.onHit(flightHit(body.id, shooter));
-			listener.onHit(flightHit(body.id, arrowFrom(shooter)));
 			assertEquals(1, countLines("hit by=Shooter"), lines.toString());
+
+			// a separate arrow (multishot) is its own damage source and counts, once however many parts it touches
+			Arrow arrow = arrowFrom(shooter);
+			listener.onHit(flightHit(body.id, arrow));
+			listener.onHit(flightHit(body.id, arrow));
+			listener.onHit(flightHit(body.id, arrowFrom(shooter)));
+			assertEquals(3, countLines("hit by=Shooter"), lines.toString());
 
 			// another shooter, and the same shooter on another body, count on their own
 			listener.onHit(flightHit(body.id, other));
 			listener.onHit(flightHit(second.id, shooter));
 			assertEquals(1, countLines("hit by=Other"), lines.toString());
-			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
+			assertEquals(4, countLines("hit by=Shooter"), lines.toString());
 
 			// the next tick counts again
 			gameTime.set(101L);
 			controller.onHit(shooter, body.id);
-			assertEquals(3, countLines("hit by=Shooter"), lines.toString());
+			assertEquals(5, countLines("hit by=Shooter"), lines.toString());
 		}
 
 		@Test
