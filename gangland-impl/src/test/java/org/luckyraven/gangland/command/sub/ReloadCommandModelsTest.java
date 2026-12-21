@@ -80,17 +80,17 @@ class ReloadCommandModelsTest {
 	@DisplayName("SC-8: the models argument calls ModelsFile.reload, then the count line, then one line per fault")
 	void modelsArgument_reloadsAndPrintsFaults() throws IOException {
 		Fault fault = Fault.userError("config.invalid", "must be positive")
-		                   .with("path", "Models.sofa.Built.Base.Width")
+		                   .with("path", "Models.sports_car.Built.Body.Width")
 		                   .with("severity", "ERROR")
 		                   .source("models.yml:12:5")
 		                   .build();
 		when(modelsFile.reload()).thenReturn(List.of(fault));
-		when(modelsFile.loadedCount()).thenReturn(3);
+		when(modelsFile.loadedCount()).thenReturn(2);
 
 		run();
 
 		verify(modelsFile).reload();
-		assertTrue(sent.contains("&7Models loaded: &a3"), sent::toString);
+		assertTrue(sent.contains("&7Models loaded: &a2"), sent::toString);
 		assertTrue(sent.contains(ReloadCommand.formatFault(fault)), sent::toString);
 		assertTrue(sent.contains("&aReload has been completed."), sent::toString);
 	}
@@ -100,7 +100,7 @@ class ReloadCommandModelsTest {
 	void yamlSyntaxError_printsOneFaultLine() throws IOException {
 		IOException parse;
 		try {
-			new YamlConfiguration().loadFromString("Models:\n  sofa:\n    Built:\n   Base: [\n");
+			new YamlConfiguration().loadFromString("Models:\n  sports_car:\n    Built:\n   Base: [\n");
 			throw new AssertionError("the YAML should not parse");
 		} catch (InvalidConfigurationException exception) {
 			// what FileHandler.reload throws on a syntax error

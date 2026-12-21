@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 class BundledModelsYmlTest {
 
 	@Test
-	@DisplayName("a real ModelService reads police_chopper, sports_car and sofa without an error or a warning")
+	@DisplayName("a real ModelService reads police_chopper and sports_car without an error or a warning")
 	void shippedFile_loadsClean() throws Exception {
 		FileHandler file = mock(FileHandler.class);
 		try (Reader reader = new InputStreamReader(BundledModelsYmlTest.class.getResourceAsStream("/models.yml"),
@@ -51,7 +51,9 @@ class BundledModelsYmlTest {
 		assertEquals(List.of(), second);
 		assertTrue(service.has("police_chopper"));
 		assertTrue(service.has("sports_car"));
-		assertTrue(service.has("sofa"));
+		// the sofa was only ever furniture, which Gangland does not offer
+		assertFalse(service.has("sofa"));
+		assertEquals(Set.of("police_chopper", "sports_car"), shippedModels().getKeys(false));
 	}
 
 	private static ConfigurationSection shippedModels() throws Exception {
