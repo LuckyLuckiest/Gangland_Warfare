@@ -218,6 +218,7 @@ public class ChopperModuleConfig {
 		try {
 			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
 		} catch (ClassNotFoundException | LinkageError exception) {
+			log.info("Helicopter hitboxes are off: Bartizan 0.6.3 or newer was not found");
 			return;
 		}
 

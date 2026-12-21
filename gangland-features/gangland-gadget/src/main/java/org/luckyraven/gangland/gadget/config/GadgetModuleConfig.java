@@ -137,6 +137,7 @@ public class GadgetModuleConfig {
 		try {
 			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
 		} catch (ClassNotFoundException | LinkageError exception) {
+			log.info("Shootable car zones are off: Bartizan 0.6.3 or newer was not found");
 			return;
 		}
 		CarRayTargets.install(plugin, carService, carModels, new CarWeaponDamageListener(carService, carDamageState));
