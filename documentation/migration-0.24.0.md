@@ -5,7 +5,8 @@ Upgrade from 0.23.2. Read section 1 before you start the server: this release ne
 jars are refused by an older Gangland.
 
 ## 1. Dependencies
-- **Keystone 1.18.0.** Older Keystone stops Gangland at start. Replace the Keystone jar first.
+- **Keystone 1.18.0.** Older Keystone stops Gangland at start. Put the Keystone jar in with the Gangland jar, in the
+  same restart (see the checklist).
 - **gangland-api 3.2.** The cops-n-crooks and gadget modules declare `Host_Api: 3.2`, so an older Gangland refuses those
   two 0.24.0 module jars. Replace the core jar and every module jar together. Do not mix 0.23.2 and 0.24.0 jars. The other
   modules keep `Host_Api: 3.0` and load on a 3.2 host.
@@ -81,7 +82,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   tyres. The driver stays shootable. A parked car keeps its heading and its missing tyres over a restart.
 - **Blasts and range on cars (Bartizan 0.6.3).** A rocket or grenade blast now takes durability from a car in range,
   with the falloff and cover rules a player gets; a direct rocket takes its hit plus its blast. A grenade no longer takes
-  its full `Explosion_Damage` from every car in range. A driver's own blast damages their car. A gun with
+  its full `Explosion_Damage` from every car in range. A driver's own rocket or grenade damages their own car; their own bullets do not. A gun with
   `Damage.Dropoff` takes less from a car at range; of the shipped weapons only the pistol has one (Bartizan 0.6.3
   `weapon/pistol.yml`), the others are unchanged. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
   against your explosives.
@@ -96,7 +97,10 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 None. The message files are unchanged from 0.23.2.
 
 ## 7. Checklist
-1. Stop the server. Replace Keystone, the core jar and every module jar together.
+1. Stop the server. Replace Keystone, the core jar and every module jar together, and start once. The Gangland jar and
+   the Keystone 1.18.0 jar go in together in one restart: the gadget module's `CarModels` calls Keystone's
+   `ModelInstance.rayHit` with a zone filter, and an earlier 1.18.0 test build lacks it. Use a Keystone 1.18.0 jar
+   built from commit 83bf038 or later.
 2. Update Bartizan to 0.6.3 if you want shootable tyres and helicopter hitboxes.
 3. Add `Model: sports_car` to the sports car in `items/cars.yml` if you keep your own copy.
 4. Replace `Hit_Points` with `Health` under `Cops.Chopper` in `copsncrooks/cops.yml` if you keep your own copy.

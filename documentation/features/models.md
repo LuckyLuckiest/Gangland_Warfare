@@ -109,6 +109,8 @@ stays the plain minecart.
 - **Flat tyre.** `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre is shot. Default 0.5, range 0.05 to 0.95. A car
   that is already slower stays slower.
 - **Spike strips.** A car that ran over a spike strip stays without tyres.
+- **Blasts.** With Bartizan 0.6.3 a rocket or grenade blast takes durability from a car in range, with the falloff and cover
+  rules a player gets. A driver's own rocket or grenade damages their own car; their own bullets do not.
 - **Driver.** The driver of a modelled car stays shootable.
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart (`hidden_parts` column of `parked_car`).
 - **No repair.** There is no tyre repair in this release. Pick the car up and place it again for a new car. A garage is a
