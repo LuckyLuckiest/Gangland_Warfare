@@ -383,26 +383,6 @@
 		"usage": "/glw fuel defuel <amount>",
 		"description": "Drains the specified amount of fuel from the item in hand without changing max capacity."
 	},
-	"furniture": {
-		"usage": "/glw furniture",
-		"description": "Shows furniture help page."
-	},
-	"furniture_help": {
-		"usage": "/glw furniture help <page>",
-		"description": "Shows the specified page in furniture menu."
-	},
-	"furniture_place": {
-		"usage": "/glw furniture place <model>",
-		"description": "Places a model as furniture on the block you look at."
-	},
-	"furniture_list": {
-		"usage": "/glw furniture list [page]",
-		"description": "Lists every saved piece of furniture with its id, world, coordinates and state."
-	},
-	"furniture_remove": {
-		"usage": "/glw furniture remove [id]",
-		"description": "Removes the furniture nearest to you, or the piece with that id from anywhere."
-	},
 	"item": {
 		"usage": "/glw item",
 		"description": "Shows item help page."

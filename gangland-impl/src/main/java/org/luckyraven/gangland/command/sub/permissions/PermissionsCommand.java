@@ -17,7 +17,7 @@ import java.util.Map;
 @CommandHandler
 public final class PermissionsCommand extends Command {
 
-	public static final int PAGE_SIZE = 7;
+	static final int PAGE_SIZE = 7;
 
 	private final PermissionManager permissionManager;
 
@@ -51,7 +51,7 @@ public final class PermissionsCommand extends Command {
 		}
 	}
 
-	public static void sendHeader(CommandSender sender, String title, int page, int maxPages) {
+	static void sendHeader(CommandSender sender, String title, int page, int maxPages) {
 		String header = GanglandChatUtil.color(
 				"&3Oo&3&m------&r &8&l[&bG&fL&bW&8&l]&7 " + title + " &8[&7" + page + "&5/&7" + maxPages +
 				"&8] &3&m------&3oO");
@@ -61,7 +61,7 @@ public final class PermissionsCommand extends Command {
 		sender.sendMessage("");
 	}
 
-	public static int parsePage(String raw) {
+	static int parsePage(String raw) {
 		try {
 			return Integer.parseInt(raw);
 		} catch (NumberFormatException ignored) {

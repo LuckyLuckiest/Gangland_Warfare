@@ -16,8 +16,6 @@ import org.luckyraven.keystone.persistence.database.backend.DatabaseBackend;
 import org.luckyraven.keystone.persistence.database.diagnostics.DatabaseFaultSink;
 import org.luckyraven.keystone.module.LoadedModule;
 import org.luckyraven.keystone.module.ModuleLoader;
-import org.luckyraven.keystone.model.furniture.Furniture;
-import org.luckyraven.keystone.model.furniture.FurnitureRepository;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
 import java.io.IOException;
@@ -89,11 +87,6 @@ public class DatabaseConfig {
 				                                                             moduleLoader.classLoader());
 			}
 		}
-
-		// Keystone's furniture table has no @Repository annotation (the consumer names it), so it joins the same
-		// schema pass by hand; ModelConfig builds the FurnitureService from this registration.
-		database.getRepositoryRegistry().registerRepository(
-				new FurnitureRepository(gangland, database, database.getBackend(), "furniture"), Furniture.class);
 
 		databaseManager.addDatabase(database);
 		databaseManager.initializeDatabases();

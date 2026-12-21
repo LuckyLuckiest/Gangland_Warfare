@@ -38,7 +38,7 @@ class InformationManagerTest {
 
 		manager.processCommands();
 
-		assertEquals(127, manager.getCommands().size(),
+		assertEquals(122, manager.getCommands().size(),
 				"pins the current entry count (225 minus the 43 cops/banker/trader/civilian/jail/cuff keys that "
 				+ "moved to the cops-n-crooks module's own commands.json in 0.8.4, minus the 5 car* keys that moved "
 				+ "to the gadget module's own commands.json in 0.8.4, minus the 16 turf entries that moved to the "
@@ -48,7 +48,7 @@ class InformationManagerTest {
 				+ "to the standalone Plaque plugin), minus the 4 lootchest* keys that moved to the gangland-lootchest "
 				+ "module's own commands.json in WS3 G4 (0.10.0), minus the 32 gang/rank keys that moved to the gang "
 				+ "module's own commands.json in WS5 G2 (0.10.0), plus the reload_cleanup key added for the "
-				+ "gi=83 reload help/dispatch drift fix, plus the contact key added in 0.16.0; update this alongside any deliberate commands.json edit, plus bounty_pay in 0.21.4, plus reload_models and the 4 furniture* keys in 0.24.0, plus furniture_list for the owner ruling of 21 Dec 2026");
+				+ "gi=83 reload help/dispatch drift fix, plus the contact key added in 0.16.0; update this alongside any deliberate commands.json edit, plus bounty_pay in 0.21.4, plus reload_models in 0.24.0 (the 5 furniture* keys of the 0.24.0 test builds are gone: Gangland offers no furniture)");
 		assertTrue(manager.getCommands().containsKey("general"));
 		assertTrue(manager.getCommands().containsKey("general_page"));
 	}

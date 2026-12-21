@@ -331,15 +331,6 @@ Commands:
       Refueled_Amount: "Añadido &b%added%&7 de combustible. Actual: &b%current%&7/&b%max%&7."
       Defueled_Full: "Objeto totalmente vaciado de combustible."
       Defueled_Amount: "Eliminado &b%removed%&7 de combustible. Actual: &b%current%&7/&b%max%&7."
-   Furniture:
-      Placed: "Mueble &b%model%&7 colocado."
-      Removed: "Mueble &b%model%&7 eliminado en &b%world%&7, en &b%x% %y% %z%&7."
-      List_Line: "&7- &b%id% &f%model% &7en &f%world% &7en &f%x% %y% %z% &8(%state%&8)"
-      State:
-         Drawn: "&avisible"
-         Model_Missing: "&cfalta el modelo"
-         World_Not_Loaded: "&cmundo no cargado"
-         Not_Drawn: "&eno visible, su chunk no está cargado"
    Cuff:
       Handcuffed: "&aEsposaste a &e%target%&a."
       Released: "&aLiberaste a &e%target%&a de las esposas."
@@ -464,16 +455,6 @@ Errors:
       Name_Empty: "&cEl nombre no puede estar vacío."
       Look_At: "&cMira a un comerciante dentro de %range% bloques."
       Not_Trader: "&cEsa entidad no es un comerciante."
-   Furniture:
-      Unknown_Model: "No hay ningún modelo llamado &c%model%&7."
-      Look_At_Block: "Mira el bloque donde quieres colocarlo."
-      Unsupported: "Los muebles no son compatibles con esta versión del servidor."
-      Place_Failed: "No se pudo colocar el mueble &c%model%&7."
-      Nothing_Near: "No hay muebles a menos de 3 bloques."
-      List_Empty: "No hay muebles guardados."
-      Id_Too_Short: "Escribe al menos 4 caracteres del id del mueble."
-      Id_Unknown: "Ningún mueble tiene un id que empiece por &c%id%&7."
-      Id_Ambiguous: "&c%id%&7 coincide con más de un mueble, no se eliminó nada. Escribe más del id:"
    Cuff:
       Already_Cuffed: "¡Este jugador ya está esposado!"
       Not_Cuffed: "¡Este jugador no está esposado!"

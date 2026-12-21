@@ -71,7 +71,7 @@ class ModelsFileTest {
 	}
 
 	@Test
-	@DisplayName("a second initialize does not load again: the furniture bean and initializeAll both call it")
+	@DisplayName("a second initialize does not load again until clear")
 	void initialize_twice_loadsOnce() {
 		settings.when(Settings::isResourcePackEnabled).thenReturn(false);
 

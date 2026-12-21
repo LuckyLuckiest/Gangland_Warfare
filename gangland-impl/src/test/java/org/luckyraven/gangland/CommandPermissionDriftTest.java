@@ -48,7 +48,7 @@ class CommandPermissionDriftTest {
 			"gangland.command.waypoint.gangid", "gangland.command.waypoint.timer",
 			"gangland.command.waypoint.cooldown", "gangland.command.waypoint.shield",
 			"gangland.command.waypoint.cost", "gangland.command.waypoint.radius",
-			"gangland.command.fuel", "gangland.command.furniture", "gangland.command.update", "gangland.command.lootchest",
+			"gangland.command.fuel", "gangland.command.update", "gangland.command.lootchest",
 			"gangland.command.spawn", "gangland.command.arena",
 			// help entries that name an alias (tp, desc), an unchecked ConfirmArgument-style child, or no longer
 			// registered command (dealer, kit, warp, safewand): they carry no node of their own

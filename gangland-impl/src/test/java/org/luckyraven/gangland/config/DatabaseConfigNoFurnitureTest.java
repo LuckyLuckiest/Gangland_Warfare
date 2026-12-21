@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -29,8 +29,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-@DisplayName("DatabaseConfig registers the furniture repository before the tables are created")
-class DatabaseConfigFurnitureTest {
+@DisplayName("DatabaseConfig declares no furniture table: Gangland offers no furniture")
+class DatabaseConfigNoFurnitureTest {
 
 	@TempDir(cleanup = CleanupMode.NEVER) // Windows: Hikari holds the .db handle past the test
 	Path tempDir;
@@ -49,8 +49,8 @@ class DatabaseConfigFurnitureTest {
 	}
 
 	@Test
-	@DisplayName("SC-8: the registry holds a Furniture repository when the manager initializes the databases")
-	void furnitureRepository_registeredBeforeTheSchemaPass() {
+	@DisplayName("the registry holds no Furniture repository when the manager initializes the databases")
+	void noFurnitureRepository_atTheSchemaPass() {
 		Gangland gangland = mock(Gangland.class);
 		when(gangland.getDataFolder()).thenReturn(tempDir.toFile());
 		when(gangland.getName()).thenReturn("Gangland");
@@ -77,6 +77,7 @@ class DatabaseConfigFurnitureTest {
 			                                                         mock(Settings.class), modules);
 		}
 
-		assertTrue(furnitureAtInit.get(), "the furniture table must join the schema pass initializeDatabases runs");
+		// an old test build's "furniture" table may still be in the file: Gangland neither reads nor drops it
+		assertFalse(furnitureAtInit.get(), "Gangland must not declare Keystone's furniture table");
 	}
 }

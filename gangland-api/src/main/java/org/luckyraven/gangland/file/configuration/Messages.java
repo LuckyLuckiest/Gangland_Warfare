@@ -478,24 +478,6 @@ public enum Messages {
 	FUEL_NO_CAPACITY("Fuel.No_Capacity", Type.PREFIX),
 	FUEL_AMOUNT_INVALID("Fuel.Amount_Invalid", Type.PREFIX),
 
-	// commands - furniture
-	FURNITURE_PLACED("Commands.Furniture.Placed", Type.COMMAND),
-	FURNITURE_REMOVED("Commands.Furniture.Removed", Type.COMMAND),
-	FURNITURE_UNKNOWN_MODEL("Errors.Furniture.Unknown_Model", Type.ERROR),
-	FURNITURE_LOOK_AT_BLOCK("Errors.Furniture.Look_At_Block", Type.ERROR),
-	FURNITURE_UNSUPPORTED("Errors.Furniture.Unsupported", Type.ERROR),
-	FURNITURE_PLACE_FAILED("Errors.Furniture.Place_Failed", Type.ERROR),
-	FURNITURE_NOTHING_NEAR("Errors.Furniture.Nothing_Near", Type.ERROR),
-	FURNITURE_LIST_LINE("Commands.Furniture.List_Line", Type.OTHER),
-	FURNITURE_STATE_DRAWN("Commands.Furniture.State.Drawn", Type.OTHER),
-	FURNITURE_STATE_MODEL_MISSING("Commands.Furniture.State.Model_Missing", Type.OTHER),
-	FURNITURE_STATE_WORLD_NOT_LOADED("Commands.Furniture.State.World_Not_Loaded", Type.OTHER),
-	FURNITURE_STATE_NOT_DRAWN("Commands.Furniture.State.Not_Drawn", Type.OTHER),
-	FURNITURE_LIST_EMPTY("Errors.Furniture.List_Empty", Type.ERROR),
-	FURNITURE_ID_TOO_SHORT("Errors.Furniture.Id_Too_Short", Type.ERROR),
-	FURNITURE_ID_UNKNOWN("Errors.Furniture.Id_Unknown", Type.ERROR),
-	FURNITURE_ID_AMBIGUOUS("Errors.Furniture.Id_Ambiguous", Type.ERROR),
-
 	// commands - cuff
 	CUFF_HANDCUFFED("Commands.Cuff.Handcuffed", Type.COMMAND),
 	CUFF_RELEASED("Commands.Cuff.Released", Type.COMMAND),
