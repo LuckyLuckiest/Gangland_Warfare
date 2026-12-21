@@ -28,6 +28,7 @@ import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.result.Result;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -742,6 +743,62 @@ class CarModelsTest {
 
 		assertEquals(Set.of("Spoiler"), records.get(spoiler).getHiddenParts());
 		assertEquals(TYRES, hiddenOfLast());
+	}
+
+	/**
+	 * Zones laid out on x for a ray going EAST, as {name, from, to} triples: a point inside a zone hits it at 0, a zone
+	 * ahead at its near edge, a tie goes to the zone listed first (as keystone-model's rayHit, hidden zones included).
+	 */
+	private static void zonesOnX(ModelInstance model, Object... nameFromTo) {
+		Mockito.doAnswer(a -> {
+			double   x    = a.<Location>getArgument(0).getX();
+			double   max  = a.<Double>getArgument(2);
+			ModelHit best = null;
+			for (int i = 0; i < nameFromTo.length; i += 3) {
+				double from = (Double) nameFromTo[i + 1];
+				double to   = (Double) nameFromTo[i + 2];
+				double at   = Math.max(0, from - x);
+				if (x > to || at > max || best != null && at >= best.distance()) continue;
+				best = new ModelHit((String) nameFromTo[i], at);
+			}
+			return Optional.ofNullable(best);
+		}).when(model).rayHit(any(), any(), anyDouble());
+	}
+
+	@Test
+	@DisplayName("zoneHit_shotTyre_letsTheRayThrough: a hidden tyre's zone stops nothing; the next zone or nothing is hit")
+	void zoneHit_shotTyre_letsTheRayThrough() {
+		UUID          id    = UUID.randomUUID();
+		ModelInstance model = drawnAt(id, 10, null);
+		zonesOnX(model, "Front_Tyre_Right", 8.5, 8.85, "Front_Tyre_Left", 11.15, 11.5);
+		assertTrue(carModels.puncture(id, "Front_Tyre_Right"));
+
+		CarModels.ZoneHit hit = carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow();
+		assertEquals("Front_Tyre_Left", hit.zone());
+		assertEquals(11.15, hit.distance(), 0.06);
+
+		assertTrue(carModels.puncture(id, "Front_Tyre_Left"));
+		assertTrue(carModels.zoneHit(origin(0), EAST, 64, null).isEmpty(), "both tyres gone: the ray goes on");
+
+		zonesOnX(model, "Front_Tyre_Right", 8.5, 8.85, "Body", 9.0, 11.0);
+		hit = carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow();
+		assertEquals("Body", hit.zone());
+		assertEquals(9.0, hit.distance(), 0.06);
+		assertTrue(carModels.zoneHit(origin(0), EAST, 8.95, null).isEmpty(), "max ends before the body");
+	}
+
+	@Test
+	@DisplayName("zoneHit_spikedCar_tyresStopNothing: a car flat with no stored name hides every tyre; none stops a ray")
+	void zoneHit_spikedCar_tyresStopNothing() {
+		UUID          id    = flatParked(0.5);
+		ModelInstance model = spawned.get(spawned.size() - 1);
+		zonesOnX(model, "Front_Tyre_Right", 8.5, 8.85, "Front_Tyre_Left", 11.15, 11.5);
+
+		assertTrue(carModels.zoneHit(origin(0), EAST, 64, null).isEmpty());
+		assertTrue(records.get(id).getHiddenParts().isEmpty(), "the saved state stays as it was");
+
+		zonesOnX(model, "Front_Tyre_Right", 8.5, 8.85, "Body", 9.0, 11.0);
+		assertEquals("Body", carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow().zone());
 	}
 
 	@Test
