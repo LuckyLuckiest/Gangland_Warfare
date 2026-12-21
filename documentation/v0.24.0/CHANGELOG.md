@@ -13,9 +13,9 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ## New
 ### Models
-- **A model** is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new `models.yml`. Three models ship: `police_chopper`, `sports_car` and `sofa`. See [models.md](../features/models.md).
-- **`/glw reload models`** reads `models.yml` again and redraws the placed models. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
-- **No resource pack.** The three models are built from vanilla items. Nothing is downloaded and no pack is shipped.
+- **A model** is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new `models.yml`. Two models ship: `police_chopper` and `sports_car`. See [models.md](../features/models.md).
+- **`/glw reload models`** reads `models.yml` again and redraws the models in use. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
+- **No resource pack.** The two models are built from vanilla items. Nothing is downloaded and no pack is shipped.
 
 ### Police helicopter
 - **Model.** `Cops.Chopper.Model` in `copsncrooks/cops.yml` names the helicopter's model. Left out, the helicopter uses `police_chopper` while `Cops.Chopper.Parts` are the three shipped parts, and uses the Parts otherwise. `Model: ""` keeps the Parts. An unknown id uses the Parts and logs one warning.
@@ -29,14 +29,6 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **Spike strips.** A car that ran over a spike strip stays without tyres.
 - **The driver stays shootable.**
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
-
-### Furniture
-- **`/glw furniture place <model>`** puts a model on the block you look at (within 5 blocks), facing you. The model is saved.
-- **`/glw furniture list [page]`** lists every saved piece: its short id (the first 8 characters of its UUID), model, world or "world not loaded", block coordinates and state (drawn, model missing, world not loaded, or not drawn while its chunk is not loaded). The console may use it.
-- **`/glw furniture remove [id]`** with no id removes the piece of furniture nearest to you, within 3 blocks. With an id (the full UUID or a prefix of at least 4 characters) it removes that piece from anywhere, console included, even in a world that is not loaded. A prefix that matches more than one piece removes nothing and lists the matches. Tab completes the short ids. The reply names the model, the world and the coordinates.
-- **Safe removal.** A player sitting on a piece that is removed is stood up first; nothing is left riding and no seat entity stays behind.
-- **Sit.** A main-hand click on a piece seats the player on the nearest free seat. A sneaking player or a player in a vehicle is left alone. The `sofa` has two seats.
-- Furniture is saved in the new `furniture` table and drawn again after a restart and after a reload.
 
 ## Changed
 - **Resource pack status.** A pack that fails to reload, has an invalid URL or is discarded counts as not loaded for the models. A failed second download no longer keeps the pack look.
@@ -54,8 +46,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ## Known issues
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.
-- **Models are not solid.** Players walk through a sofa.
-- **A furniture piece whose world is gone stays in the table** until staff remove it. `/glw furniture list` shows it as `world not loaded`; `/glw furniture remove <id>` deletes it, no server stop needed.
+- **Models are not solid.** Players walk through them.
 - **`/kill` on a car's minecart does not remove the saved car.** It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 
 ## Not in this release
@@ -63,9 +54,10 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - Tyre repair and a garage.
 - A player-flown helicopter and seats on the chopper.
 - Drawn models on servers below Minecraft 1.19.4.
+- Furniture. Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer.
 
 ## Docket
 - Bugs found while building 0.24.0 are in the bug docket with their status.
 
 ## API
-- **`gangland-api` 3.2.** Additive. The host provides a `ModelService` bean (Keystone `keystone-model`), and the gadget and cops-n-crooks modules inject it. Both declare `Host_Api: 3.2`; the other modules keep `Host_Api: 3.0` and load on a 3.2 host. New command `/glw furniture` (permission `gangland.command.furniture`) and subcommand `/glw reload models`.
+- **`gangland-api` 3.2.** Additive. The host provides a `ModelService` bean (Keystone `keystone-model`), and the gadget and cops-n-crooks modules inject it. Both declare `Host_Api: 3.2`; the other modules keep `Host_Api: 3.0` and load on a 3.2 host. New subcommand `/glw reload models`.

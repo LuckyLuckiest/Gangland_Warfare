@@ -14,14 +14,13 @@ jars are refused by an older Gangland.
   shot.
 - **Citizens 2.0.41** or newer, unchanged.
 - **Minecraft 1.19.4 or newer** to see drawn models (they are item displays). On an older server the helicopter stays the
-  armor-stand body and the cars stay plain minecarts. `/glw furniture place` tells the player that furniture is not
-  supported on this server version.
-- **No resource pack** is needed or shipped. The three models are built from vanilla items. Keystone can draw a pack look,
+  armor-stand body and the cars stay plain minecarts.
+- **No resource pack** is needed or shipped. The two models are built from vanilla items. Keystone can draw a pack look,
   and this release does not use it.
 
 ## 2. New and changed files
-- **`models.yml`** (new, in the plugin folder). It is copied on the first start. It holds the three models:
-  `police_chopper`, `sports_car` and `sofa`. See [models.md](./features/models.md) for the format. Edit it and run
+- **`models.yml`** (new, in the plugin folder). It is copied on the first start. It holds the two models:
+  `police_chopper` and `sports_car`. See [models.md](./features/models.md) for the format. Edit it and run
   `/glw reload models`.
 - **`copsncrooks/cops.yml`**: the `Cops.Chopper` block gains an optional `Model` key. It is not in the shipped file; the
   shipped file only carries a comment for it. Left out, the helicopter uses `police_chopper` while `Cops.Chopper.Parts` are
@@ -67,7 +66,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 - **Parked cars** (table `parked_car`): a new nullable column `hidden_parts` holds the names of the hidden part groups,
   that is the missing tyres. A parked car with no value loads with all its tyres. Its heading (`yaw`) and its
   `tyre_multiplier` were already saved.
-- **Furniture** (new table `furniture`): `id`, `model_id`, `world_uid`, `x`, `y`, `z`, `yaw`. Empty until a piece is placed.
+- **No furniture table.** Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer. A `furniture` table left by a 0.24.0 test build
+  stays as it is: Gangland neither reads nor drops it.
 
 ## 4. Behaviour changes to read first
 - **Helicopter hits.** With Bartizan 0.6.3 a shot is tested against the helicopter's hitboxes, so `Cops.Chopper.Gun_Range`
@@ -86,42 +86,14 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   `weapon/pistol.yml`), the others are unchanged. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
   against your explosives.
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is a planned feature and is not built.
-- **Furniture.** Staff place it with `/glw furniture place <model>`, see every saved piece with `/glw furniture list` and
-  remove one with `/glw furniture remove` (the nearest) or `/glw furniture remove <id>` (any piece, from anywhere, console
-  included). Players sit with a main-hand click; a player sitting on a removed piece is stood up. Models are not solid.
-- **A piece whose world is gone** stays in the `furniture` table, shown as `world not loaded` in the list. Remove it with
-  `/glw furniture remove <id>`; there is no need to stop the server and delete the row.
 
 ## 5. Commands and permissions
 | Command | Permission | Does |
 |---------|------------|------|
-| `/glw furniture` | `gangland.command.furniture` | Furniture help page. |
-| `/glw furniture place <model>` | `gangland.command.furniture` | Places a model as furniture on the block you look at. |
-| `/glw furniture list [page]` | `gangland.command.furniture` | Lists every saved piece: short id, model, world, coordinates, state. |
-| `/glw furniture remove [id]` | `gangland.command.furniture` | No id: the piece nearest to you, within 3 blocks. An id (full UUID or 4+ characters): that piece, from anywhere. |
-| `/glw reload models` | `gangland.command.reload` | Reloads `models.yml` and redraws placed models. |
+| `/glw reload models` | `gangland.command.reload` | Reloads `models.yml` and redraws the models in use. |
 
 ## 6. New message keys
-In `message/message_en.yml` and `message/message_es.yml`. Each key has a code fallback.
-- `Commands.Furniture.Placed` = `Placed furniture &b%model%&7.`
-- `Commands.Furniture.Removed` = `Removed furniture &b%model%&7 in &b%world%&7 at &b%x% %y% %z%&7.`
-- `Commands.Furniture.List_Line` = `&7- &b%id% &f%model% &7in &f%world% &7at &f%x% %y% %z% &8(%state%&8)`
-- `Commands.Furniture.State.Drawn` = `&adrawn`
-- `Commands.Furniture.State.Model_Missing` = `&cmodel missing`
-- `Commands.Furniture.State.World_Not_Loaded` = `&cworld not loaded` (also stands in for the world name)
-- `Commands.Furniture.State.Not_Drawn` = `&enot drawn, its chunk is not loaded`
-- `Errors.Furniture.Unknown_Model` = `There is no model named &c%model%&7.`
-- `Errors.Furniture.Look_At_Block` = `Look at the block you want to place it on.`
-- `Errors.Furniture.Unsupported` = `Furniture is not supported on this server version.`
-- `Errors.Furniture.Place_Failed` = `Furniture &c%model%&7 could not be placed.`
-- `Errors.Furniture.Nothing_Near` = `There is no furniture within 3 blocks.`
-- `Errors.Furniture.List_Empty` = `There is no saved furniture.`
-- `Errors.Furniture.Id_Too_Short` = `Give at least 4 characters of the furniture id.`
-- `Errors.Furniture.Id_Unknown` = `No furniture has an id starting with &c%id%&7.`
-- `Errors.Furniture.Id_Ambiguous` = `&c%id%&7 matches more than one piece, nothing removed. Give more of the id:`
-- A page past the end of the list reuses `Errors.Permissions.Page_Out_Of_Range`.
-
-The English text is shown; the Spanish file carries the same keys.
+None. The message files are unchanged from 0.23.2.
 
 ## 7. Checklist
 1. Stop the server. Replace Keystone, the core jar and every module jar together.

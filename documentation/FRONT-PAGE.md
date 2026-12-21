@@ -153,7 +153,7 @@ bail all land in this release.
 - 0.23.0 "Heavy units": a K9 dog with its handler, a police helicopter that flies over the chase, and mounted police on horses
 - 0.23.1 "Police cars": a cop chases you in his own car from wanted level 2, gets out to walk when you stop, and the car goes when the chase ends
 - 0.23.2 "Nothing lost, every arrest counts": no-cell arrests are a fine and a release, items are never lost or duplicated, quickstart jail setup, and the cuffed countdown with Paperwork in hand
-- 0.24.0 "Models": a drawn police helicopter and sports car with shootable tyres, a sofa you can place and sit on, and `models.yml` to change them
+- 0.24.0 "Models": a drawn police helicopter and sports car with shootable tyres, and `models.yml` to change them
 
 ---
 

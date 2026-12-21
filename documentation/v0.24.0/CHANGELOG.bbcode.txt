@@ -14,9 +14,9 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=6][B]New[/B][/SIZE]
 [SIZE=5][B]Models[/B][/SIZE]
 [LIST]
-[*][B]A model[/B] is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new [ICODE]models.yml[/ICODE]. Three models ship: [ICODE]police_chopper[/ICODE], [ICODE]sports_car[/ICODE] and [ICODE]sofa[/ICODE].
-[*][B][ICODE]/glw reload models[/ICODE][/B] reads [ICODE]models.yml[/ICODE] again and redraws the placed models. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
-[*][B]No resource pack.[/B] The three models are built from vanilla items. Nothing is downloaded and no pack is shipped.
+[*][B]A model[/B] is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new [ICODE]models.yml[/ICODE]. Two models ship: [ICODE]police_chopper[/ICODE] and [ICODE]sports_car[/ICODE].
+[*][B][ICODE]/glw reload models[/ICODE][/B] reads [ICODE]models.yml[/ICODE] again and redraws the models in use. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
+[*][B]No resource pack.[/B] The two models are built from vanilla items. Nothing is downloaded and no pack is shipped.
 [/LIST]
 [SIZE=5][B]Police helicopter[/B][/SIZE]
 [LIST]
@@ -32,15 +32,6 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Spike strips.[/B] A car that ran over a spike strip stays without tyres.
 [*][B]The driver stays shootable.[/B]
 [*][B]Parked cars.[/B] A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
-[/LIST]
-[SIZE=5][B]Furniture[/B][/SIZE]
-[LIST]
-[*][B][ICODE]/glw furniture place <model>[/ICODE][/B] puts a model on the block you look at (within 5 blocks), facing you. The model is saved.
-[*][B][ICODE]/glw furniture list [page][/ICODE][/B] lists every saved piece: its short id (the first 8 characters of its UUID), model, world or "world not loaded", block coordinates and state (drawn, model missing, world not loaded, or not drawn while its chunk is not loaded). The console may use it.
-[*][B][ICODE]/glw furniture remove [id][/ICODE][/B] with no id removes the piece of furniture nearest to you, within 3 blocks. With an id (the full UUID or a prefix of at least 4 characters) it removes that piece from anywhere, console included, even in a world that is not loaded. A prefix that matches more than one piece removes nothing and lists the matches. Tab completes the short ids. The reply names the model, the world and the coordinates.
-[*][B]Safe removal.[/B] A player sitting on a piece that is removed is stood up first; nothing is left riding and no seat entity stays behind.
-[*][B]Sit.[/B] A main-hand click on a piece seats the player on the nearest free seat. A sneaking player or a player in a vehicle is left alone. The [ICODE]sofa[/ICODE] has two seats.
-[*]Furniture is saved in the new [ICODE]furniture[/ICODE] table and drawn again after a restart and after a reload.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Changed[/B][/SIZE]
@@ -62,8 +53,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=6][B]Known issues[/B][/SIZE]
 [LIST]
 [*][B]No tyre repair.[/B] Pick the car up and place it again for a new car. A garage is planned and not built.
-[*][B]Models are not solid.[/B] Players walk through a sofa.
-[*][B]A furniture piece whose world is gone stays in the table[/B] until staff remove it. [ICODE]/glw furniture list[/ICODE] shows it as [ICODE]world not loaded[/ICODE]; [ICODE]/glw furniture remove <id>[/ICODE] deletes it, no server stop needed.
+[*][B]Models are not solid.[/B] Players walk through them.
 [*][B][ICODE]/kill[/ICODE] on a car's minecart does not remove the saved car.[/B] It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
@@ -73,6 +63,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*]Tyre repair and a garage.
 [*]A player-flown helicopter and seats on the chopper.
 [*]Drawn models on servers below Minecraft 1.19.4.
+[*][B]Furniture.[/B] Furniture is a Keystone mechanism ([ICODE]keystone-model[/ICODE] [ICODE]FurnitureService[/ICODE]) that Gangland does not offer.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Docket[/B][/SIZE]
@@ -82,5 +73,5 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]API[/B][/SIZE]
 [LIST]
-[*][B]gangland-api 3.2.[/B] Additive. The host provides a [ICODE]ModelService[/ICODE] bean (Keystone [ICODE]keystone-model[/ICODE]), and the gadget and cops-n-crooks modules inject it. Both declare [ICODE]Host_Api: 3.2[/ICODE]; the other modules keep [ICODE]Host_Api: 3.0[/ICODE] and load on a 3.2 host. New command [ICODE]/glw furniture[/ICODE] (permission [ICODE]gangland.command.furniture[/ICODE]) and subcommand [ICODE]/glw reload models[/ICODE].
+[*][B]gangland-api 3.2.[/B] Additive. The host provides a [ICODE]ModelService[/ICODE] bean (Keystone [ICODE]keystone-model[/ICODE]), and the gadget and cops-n-crooks modules inject it. Both declare [ICODE]Host_Api: 3.2[/ICODE]; the other modules keep [ICODE]Host_Api: 3.0[/ICODE] and load on a 3.2 host. New subcommand [ICODE]/glw reload models[/ICODE].
 [/LIST]
