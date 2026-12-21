@@ -19,10 +19,7 @@ import org.luckyraven.bartizan.api.raytrace.RaytraceRequest;
 import org.luckyraven.bartizan.api.weapon.WeaponType;
 import org.luckyraven.keystone.npc.NpcSupport;
 
-import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -40,10 +37,6 @@ public final class ChopperRayTargets implements RayTargetProvider, Listener {
 	}
 
 	private final ChopperController controller;
-
-	// one hit per shooter and body per server tick: a shotgun blast is one hit
-	private long                  lastTick = Long.MIN_VALUE;
-	private final Set<List<UUID>> seen     = new HashSet<>();
 
 	public ChopperRayTargets(ChopperController controller) {
 		this.controller = controller;
@@ -82,13 +75,7 @@ public final class ChopperRayTargets implements RayTargetProvider, Listener {
 			return;
 		}
 
-		long tick = shooter.getWorld().getGameTime();
-		if (tick != lastTick) {
-			seen.clear();
-			lastTick = tick;
-		}
-		if (seen.add(List.of(shooter.getUniqueId(), target.bodyId()))) {
-			controller.onHit(shooter, target.bodyId());
-		}
+		// the controller counts one hit per shooter and body per tick, shared with the FlightBodyHitEvent path
+		controller.onHit(shooter, target.bodyId());
 	}
 }

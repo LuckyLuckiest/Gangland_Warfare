@@ -34,7 +34,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * {@link ChopperRayTargets}: Bartizan's bullet steps find the chopper; a hit counts once per shooter and body per tick.
+ * {@link ChopperRayTargets}: Bartizan's bullet steps find the chopper; each hit goes to the controller, which counts
+ * it once per shooter and body per tick.
  */
 @DisplayName("ChopperRayTargets")
 class ChopperRayTargetsTest {
@@ -112,32 +113,17 @@ class ChopperRayTargetsTest {
 	}
 
 	@Test
-	@DisplayName("hit_countsOncePerTick: five events in one tick are one onHit; one more the next tick")
-	void hit_countsOncePerTick() {
-		Player shooter = player();
-		when(world.getGameTime()).thenReturn(100L);
-
-		for (int i = 0; i < 5; i++) {
-			targets.onTargetHit(hit(shooter, new ChopperTarget(bodyId)));
-		}
-		verify(controller, times(1)).onHit(shooter, bodyId);
-
-		when(world.getGameTime()).thenReturn(101L);
-		targets.onTargetHit(hit(shooter, new ChopperTarget(bodyId)));
-		verify(controller, times(2)).onHit(shooter, bodyId);
-	}
-
-	@Test
-	@DisplayName("hit_countsOncePerTick: two shooters in one tick count once each")
-	void hit_perShooter() {
+	@DisplayName("GL-CH-1: every hit is forwarded; the controller keeps the one per-tick dedupe both hit paths share")
+	void hit_forwardedToTheControllerDedupe() {
 		Player a = player();
 		Player b = player();
-		when(world.getGameTime()).thenReturn(100L);
 
-		targets.onTargetHit(hit(a, new ChopperTarget(bodyId)));
+		for (int i = 0; i < 3; i++) {
+			targets.onTargetHit(hit(a, new ChopperTarget(bodyId)));
+		}
 		targets.onTargetHit(hit(b, new ChopperTarget(bodyId)));
 
-		verify(controller).onHit(a, bodyId);
+		verify(controller, times(3)).onHit(a, bodyId);
 		verify(controller).onHit(b, bodyId);
 	}
 

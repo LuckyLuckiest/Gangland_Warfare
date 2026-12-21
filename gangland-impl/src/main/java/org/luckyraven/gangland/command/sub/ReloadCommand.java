@@ -9,6 +9,7 @@ import org.luckyraven.gangland.bootstrap.PeriodicalUpdates;
 import org.luckyraven.gangland.command.Command;
 import org.luckyraven.gangland.file.configuration.ModelsFile;
 import org.luckyraven.keystone.command.argument.Argument;
+import org.luckyraven.keystone.diagnostics.Diagnostics;
 import org.luckyraven.keystone.diagnostics.Fault;
 import org.luckyraven.keystone.bean.command.CommandHandler;
 import org.luckyraven.gangland.util.GanglandChatUtil;
@@ -94,7 +95,16 @@ public final class ReloadCommand extends Command {
 		try {
 			faults = file.reload();
 		} catch (IOException exception) {
-			throw new IllegalStateException("Could not read models.yml", exception);
+			// A YAML syntax error: the old definitions stay loaded; snakeyaml's text names the line and column.
+			Fault fault = Fault.userError("yaml.parse", exception.getMessage().replaceAll("\\s+", " ").trim())
+			                   .cause(exception)
+			                   .with("severity", "ERROR")
+			                   .with("path", "models.yml")
+			                   .build();
+			Diagnostics hub = Diagnostics.activeFor(ReloadCommand.class);
+			if (hub != null) hub.report(fault);
+			GanglandChatUtil.sendToOperators(permission, formatFault(fault));
+			return;
 		}
 
 		GanglandChatUtil.sendToOperators(permission, String.format("&7Models loaded: &a%d", file.loadedCount()));

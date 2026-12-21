@@ -9,12 +9,19 @@ import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.config.ConfigParser;
 import org.luckyraven.keystone.persistence.config.ConfigReport;
 
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -45,5 +52,57 @@ class BundledModelsYmlTest {
 		assertTrue(service.has("police_chopper"));
 		assertTrue(service.has("sports_car"));
 		assertTrue(service.has("sofa"));
+	}
+
+	private static ConfigurationSection shippedModels() throws Exception {
+		try (Reader reader = new InputStreamReader(BundledModelsYmlTest.class.getResourceAsStream("/models.yml"),
+		                                           StandardCharsets.UTF_8)) {
+			ConfigurationSection models = YamlConfiguration.loadConfiguration(reader).getConfigurationSection("Models");
+			assertNotNull(models, "models.yml has a Models section");
+			return models;
+		}
+	}
+
+	/** The names a section's entries end up with: Mirror: true turns one name into name_Right and name_Left. */
+	private static Set<String> mirrored(ConfigurationSection entries, String nameKey) {
+		Set<String> names = new HashSet<>();
+		for (String key : entries.getKeys(false)) {
+			ConfigurationSection entry = entries.getConfigurationSection(key);
+			String name = nameKey == null ? key : entry.getString(nameKey);
+			if (name == null) {
+				continue;
+			}
+			if (entry.getBoolean("Mirror")) {
+				names.add(name + "_Right");
+				names.add(name + "_Left");
+			} else {
+				names.add(name);
+			}
+		}
+		return names;
+	}
+
+	@Test
+	@DisplayName("SC-7: no shipped model has a Pack section, so nobody with the pack is shown carrier items")
+	void shippedFile_hasNoPack() throws Exception {
+		ConfigurationSection models = shippedModels();
+		for (String id : models.getKeys(false)) {
+			assertFalse(models.isSet(id + ".Pack"), id + " has a Pack section");
+		}
+	}
+
+	@Test
+	@DisplayName("SC-7: sports_car has a Body zone and every Tyre zone is one of its groups (CarModels.isTyre, the rider rule)")
+	void sportsCar_zonesMatchTheCarRules() throws Exception {
+		ConfigurationSection car   = shippedModels().getConfigurationSection("sports_car");
+		Set<String>          zones = mirrored(car.getConfigurationSection("Zones"), null);
+		Set<String>          groups = mirrored(car.getConfigurationSection("Built"), "Group");
+
+		assertTrue(zones.contains("Body"), zones::toString);
+		List<String> tyres = zones.stream().filter(zone -> zone.contains("Tyre")).sorted().toList();
+		assertFalse(tyres.isEmpty(), zones::toString);
+		for (String tyre : tyres) {
+			assertTrue(groups.contains(tyre), () -> tyre + " is a zone but not a group: " + groups);
+		}
 	}
 }

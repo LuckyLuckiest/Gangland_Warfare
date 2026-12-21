@@ -14,8 +14,12 @@ import org.luckyraven.keystone.sound.ResourcePackTracker;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.util.GanglandChatUtil;
 
+import java.util.Set;
+
 @ListenerHandler
 public class LoadResourcePackListener implements Listener {
+
+	private static final Set<String> NEWER_FAILURES = Set.of("FAILED_RELOAD", "INVALID_URL", "DISCARDED");
 
 	private final ResourcePackTracker resourcePackTracker;
 	private final ModelService        models;
@@ -30,6 +34,12 @@ public class LoadResourcePackListener implements Listener {
 		if (!Settings.isResourcePackEnabled()) return;
 
 		Player player = event.getPlayer();
+
+		// Statuses added after 1.16.5 (1.20.3+), compared by name: a failed or dropped pack shows the built look again.
+		if (NEWER_FAILURES.contains(event.getStatus().name())) {
+			models.setPackLoaded(player, false);
+			return;
+		}
 
 		switch (event.getStatus()) {
 			case ACCEPTED -> {

@@ -45,4 +45,20 @@ class ModelConfigFurnitureTest {
 			                               org.mockito.ArgumentMatchers.eq(plugin));
 		}
 	}
+
+	@Test
+	@DisplayName("SC-8: the ModelService bean registers its listeners (hitbox protection, chunk unloads) once")
+	void modelService_registersItsListeners() {
+		JavaPlugin    plugin  = mock(JavaPlugin.class);
+		PluginManager manager = mock(PluginManager.class);
+
+		try (var bukkit = mockStatic(Bukkit.class)) {
+			bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+
+			assertNotNull(new ModelConfig().modelService(plugin));
+
+			verify(manager).registerEvents(org.mockito.ArgumentMatchers.any(org.bukkit.event.Listener.class),
+			                               org.mockito.ArgumentMatchers.eq(plugin));
+		}
+	}
 }

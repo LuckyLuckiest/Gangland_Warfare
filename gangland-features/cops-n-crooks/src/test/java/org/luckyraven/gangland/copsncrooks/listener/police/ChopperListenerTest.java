@@ -29,7 +29,6 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -162,47 +161,18 @@ class ChopperListenerTest {
 	}
 
 	@Test
-	@DisplayName("sameTickHits_countOncePerDamager: C-63 / D-23-42, one damage source sweeping N parts in one game tick is one hit point per body")
-	void sameTickHits_countOncePerDamager() {
-		AtomicLong tick = new AtomicLong(100);
-		World      w    = mock(World.class);
-		when(w.getGameTime()).thenAnswer(invocation -> tick.get());
-		Location at    = new Location(w, 0, 90, 0);
-		UUID     bodyB = UUID.randomUUID();
-		Player   p     = mock(Player.class);
+	@DisplayName("GL-CH-1: every hit is forwarded; the controller keeps the one per-tick dedupe both hit paths share")
+	void sameTickHits_forwardedToTheControllerDedupe() {
+		World    w  = mock(World.class);
+		Location at = new Location(w, 0, 90, 0);
+		Player   p  = mock(Player.class);
 		when(p.getUniqueId()).thenReturn(UUID.randomUUID());
-		Arrow a = arrowFrom(p);
-		when(a.getUniqueId()).thenReturn(UUID.randomUUID());
 
-		// one sweep over three parts: three events, one point
 		listener.onHit(hitOn(bodyId, at, p));
 		listener.onHit(hitOn(bodyId, at, p));
-		listener.onHit(hitOn(bodyId, at, p));
-		// a different damager (a separate arrow, multishot) in the same tick still counts
-		listener.onHit(hitOn(bodyId, at, a));
-		// the next tick counts the same damager again
-		tick.set(101);
-		listener.onHit(hitOn(bodyId, at, p));
-		// another body in the same tick counts on its own
-		listener.onHit(hitOn(bodyB, at, p));
-		listener.onHit(hitOn(bodyB, at, p));
+		listener.onHit(hitOn(bodyId, at, arrowFrom(p)));
 
 		verify(controller, times(3)).onHit(p, bodyId);
-		verify(controller, times(1)).onHit(p, bodyB);
-	}
-
-	@Test
-	@DisplayName("sameTickHits_countOncePerDamager: a body with no location or no world cannot be deduped, so every hit counts")
-	void sameTickHits_noWorldCountsEach() {
-		Player p = mock(Player.class);
-		when(p.getUniqueId()).thenReturn(UUID.randomUUID());
-
-		listener.onHit(hitOn(bodyId, new Location(null, 0, 90, 0), p));
-		listener.onHit(hitOn(bodyId, new Location(null, 0, 90, 0), p));
-		listener.onHit(hitOn(bodyId, null, p));
-		listener.onHit(hitOn(bodyId, null, p));
-
-		verify(controller, times(4)).onHit(p, bodyId);
 	}
 
 	@Test

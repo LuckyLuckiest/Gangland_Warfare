@@ -10,7 +10,8 @@
 #   Group                 - a name; ModelInstance.show(group, false) hides every part with it (a shot-off tyre or rotor)
 #   Hidden                - true = the group starts hidden (a wreck look to swap in). Needs Group.
 # With Mirror: true, a part's Group and a zone's name get _Right and _Left: Front_Tyre becomes Front_Tyre_Right, Front_Tyre_Left.
-# Two zones may not end up with the same name. LEGACY_ materials and AIR are refused. A key with nothing under it is ignored.
+# Two zones may not end up with the same name. LEGACY_ materials and AIR are refused.
+# A zone, hitbox or seat with nothing under it uses all defaults; a part with nothing under it is an error (Material is required).
 Models:
    police_chopper:
       Built:

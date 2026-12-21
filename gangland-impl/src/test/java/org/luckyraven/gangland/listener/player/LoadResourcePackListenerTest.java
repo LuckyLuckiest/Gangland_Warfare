@@ -74,4 +74,19 @@ class LoadResourcePackListenerTest {
 		verify(models, times(1)).setPackLoaded(player, true);
 		verify(models, times(2)).setPackLoaded(player, false);
 	}
+
+	@Test
+	@DisplayName("SC-1: FAILED_RELOAD, INVALID_URL and DISCARDED (added after 1.16.5) put the player back on the built look")
+	void newerFailureStatuses_switchToTheBuiltLook() {
+		status(Status.SUCCESSFULLY_LOADED);
+		for (String name : new String[]{"FAILED_RELOAD", "INVALID_URL", "DISCARDED"}) {
+			// The 1.16.5 enum has no such constant: a mock answers its name, as the newer server's constant would.
+			Status newer = mock(Status.class);
+			when(newer.name()).thenReturn(name);
+			status(newer);
+		}
+
+		verify(models, times(1)).setPackLoaded(player, true);
+		verify(models, times(3)).setPackLoaded(player, false);
+	}
 }

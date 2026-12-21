@@ -95,6 +95,14 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 3.2 (0.25.0)
+
+`GanglandApi.VERSION` is `"3.2"`. Additive only: nothing in 3.1 changed. The host now provides a `ModelService` bean (Keystone 1.18.0 `keystone-model`, built in `ModelConfig`), and the gadget and cops-n-crooks modules inject it, so they declare `Host_Api: 3.2`. A 3.2 module is refused by a 0.23.x host (api 3.1) with `module.host.incompatible` instead of failing the whole boot on a missing bean. The other modules keep `Host_Api: 3.0` and load on a 3.2 host.
+
+| Addition | Where | Kind |
+|---|---|---|
+| `ModelService` bean | `org.luckyraven.keystone.model` (Keystone), provided by gangland-impl `ModelConfig` | Container bean: one per plugin, fed by `models.yml`. Inject it as a `@Bean` parameter. |
+
 ## Api 3.1 (0.23.1)
 
 `GanglandApi.VERSION` is `"3.1"`. Additive only: nothing in 3.0 changed. The gadget and cops-n-crooks modules declare `Host_Api: 3.1`; a 3.0 module still loads on a 3.1 host, but a 3.1 module is refused by a 3.0 host with `module.host.incompatible`.

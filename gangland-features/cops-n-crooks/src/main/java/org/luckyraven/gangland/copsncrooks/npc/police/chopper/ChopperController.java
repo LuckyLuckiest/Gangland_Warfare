@@ -23,11 +23,13 @@ import org.luckyraven.keystone.util.ActionBarManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.LongSupplier;
@@ -74,6 +76,10 @@ public class ChopperController {
 	private final Map<UUID, Chase> chases = new HashMap<>();
 	private @Nullable BukkitTask   task;
 	private volatile boolean      rayTargetsRegistered;
+
+	// ponytail: per-tick dedupe set, cleared on the first hit of each game tick; no cross-tick state kept
+	private long                  lastHitTick  = Long.MIN_VALUE;
+	private final Set<List<UUID>> hitsThisTick = new HashSet<>();
 
 	/**
 	 * @param launcher builds a body at the centre; the supplier is its anchor (the squad's last-known location, null in
@@ -285,7 +291,11 @@ public class ChopperController {
 		}
 	}
 
-	/** A player hit {@code bodyId} (vanilla damage on a part); NPC shooters, unknown and crashing bodies are ignored. */
+	/**
+	 * A player hit {@code bodyId} (vanilla damage on a part, a Bartizan ray target or a look-ray shot); NPC shooters,
+	 * unknown and crashing bodies are ignored. One hit per shooter and body per game tick, whichever path it came by: a
+	 * rocket that ends on the ray target and then blasts a hitbox stand is one hit, a shotgun blast is one hit.
+	 */
 	public void onHit(Player shooter, UUID bodyId) {
 		if (NpcSupport.isNpc(shooter)) {
 			return;
@@ -295,11 +305,28 @@ public class ChopperController {
 			for (ChopperUnit unit : chase.slots) {
 				ChopperBody body = unit.body();
 				if (body != null && !unit.crashing() && body.id().equals(bodyId)) {
-					hit(chase, unit, body, shooter);
+					if (firstHitThisTick(shooter, bodyId)) {
+						hit(chase, unit, body, shooter);
+					}
 					return;
 				}
 			}
 		}
+	}
+
+	/** A shooter with no world cannot be placed in a tick, so every hit counts. */
+	private boolean firstHitThisTick(Player shooter, UUID bodyId) {
+		World world = shooter.getWorld();
+		if (world == null) {
+			return true;
+		}
+
+		long tick = world.getGameTime();
+		if (tick != lastHitTick) {
+			hitsThisTick.clear();
+			lastHitTick = tick;
+		}
+		return hitsThisTick.add(List.of(shooter.getUniqueId(), bodyId));
 	}
 
 	private void hit(Chase chase, ChopperUnit unit, ChopperBody body, Player shooter) {

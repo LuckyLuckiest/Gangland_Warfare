@@ -1009,7 +1009,8 @@ Cops:
       Beam_Radius: 24.0
       # Hit points before the chopper goes down (>= 1).
       Hit_Points: 15
-      # How far a player's Bartizan gun shot can hit the chopper, in blocks (>= 8).
+      # How far a player's Bartizan gun shot can hit the chopper, in blocks (>= 8). Applies only without
+      # Bartizan 0.6.3 or newer; with it, the gun's own range decides.
       Gun_Range: 96.0
       # Seconds of search time bought when a chopper goes down (>= 0).
       Search_Time_Bought: 30

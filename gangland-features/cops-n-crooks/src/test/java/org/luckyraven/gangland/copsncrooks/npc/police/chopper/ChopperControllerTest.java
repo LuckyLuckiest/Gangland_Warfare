@@ -8,6 +8,8 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -19,6 +21,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.bartizan.api.event.WeaponRayTargetHitEvent;
+import org.luckyraven.bartizan.api.raytrace.RayTarget;
+import org.luckyraven.bartizan.api.weapon.Weapon;
+import org.luckyraven.gangland.copsncrooks.listener.police.ChopperListener;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
@@ -27,6 +33,8 @@ import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.crime.CrimeService;
+import org.luckyraven.keystone.flight.FlightBody;
+import org.luckyraven.keystone.flight.FlightBodyHitEvent;
 import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.npc.NpcSquad;
 import org.luckyraven.keystone.npc.NpcSupport;
@@ -305,6 +313,22 @@ class ChopperControllerTest {
 
 	private long countLines(String contains) {
 		return lines.stream().filter(l -> l.contains(contains)).count();
+	}
+
+	private static FlightBodyHitEvent flightHit(UUID bodyId, Entity damager) {
+		FlightBody body = mock(FlightBody.class);
+		when(body.id()).thenReturn(bodyId);
+		FlightBodyHitEvent event = mock(FlightBodyHitEvent.class);
+		when(event.getBody()).thenReturn(body);
+		when(event.getDamager()).thenReturn(damager);
+		return event;
+	}
+
+	private static Arrow arrowFrom(Player shooter) {
+		Arrow arrow = mock(Arrow.class);
+		when(arrow.getShooter()).thenReturn(shooter);
+		when(arrow.getUniqueId()).thenReturn(UUID.randomUUID());
+		return arrow;
 	}
 
 	/** D-23-34: no Chopper_Lost when the last live body went (it would follow Air One is down / stand-down). */
@@ -764,6 +788,43 @@ class ChopperControllerTest {
 			controller.onHit(shooter, UUID.randomUUID());
 
 			assertEquals(0, countLines("hit by="));
+		}
+
+		@Test
+		@DisplayName("GL-CH-1: one hit per shooter and body per tick, whether it comes as a ray-target hit or a FlightBodyHitEvent")
+		void oneHitPerShooterAndBodyPerTick_eitherPath() {
+			AtomicLong gameTime = new AtomicLong(100L);
+			when(world.getGameTime()).thenAnswer(i -> gameTime.get());
+			when(shooter.getWorld()).thenReturn(world);
+			Player other = mock(Player.class);
+			when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+			when(other.getName()).thenReturn("Other");
+			when(other.getWorld()).thenReturn(world);
+			FakeBody body = overhead();
+			FakeBody second = bodyAt(100.0, 89.0, 110.0);
+			level.set(5);
+			tick();
+
+			ChopperRayTargets rayTargets = new ChopperRayTargets(controller);
+			ChopperListener   listener   = new ChopperListener(controller);
+			// a rocket: its step ends on the ray target, then its blast damages a hitbox stand in the same tick
+			rayTargets.onTargetHit(new WeaponRayTargetHitEvent(mock(Weapon.class), shooter,
+			                                                   new RayTarget(new ChopperRayTargets.ChopperTarget(body.id), 5.0),
+			                                                   eye, 3.0));
+			listener.onHit(flightHit(body.id, shooter));
+			listener.onHit(flightHit(body.id, arrowFrom(shooter)));
+			assertEquals(1, countLines("hit by=Shooter"), lines.toString());
+
+			// another shooter, and the same shooter on another body, count on their own
+			listener.onHit(flightHit(body.id, other));
+			listener.onHit(flightHit(second.id, shooter));
+			assertEquals(1, countLines("hit by=Other"), lines.toString());
+			assertEquals(2, countLines("hit by=Shooter"), lines.toString());
+
+			// the next tick counts again
+			gameTime.set(101L);
+			controller.onHit(shooter, body.id);
+			assertEquals(3, countLines("hit by=Shooter"), lines.toString());
 		}
 
 		@Test
