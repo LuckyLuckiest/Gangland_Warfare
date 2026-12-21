@@ -20,7 +20,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 ### Police helicopter
 - **Model.** `Cops.Chopper.Model` in `copsncrooks/cops.yml` names the helicopter's model. Left out, the helicopter uses `police_chopper` while `Cops.Chopper.Parts` are the three shipped parts, and uses the Parts otherwise. `Model: ""` keeps the Parts. An unknown id uses the Parts and logs one warning.
 - **Hit rule.** With Bartizan 0.6.3 a bullet stops on the helicopter's hitboxes.
-- **Health in weapon damage.** The helicopter has `Cops.Chopper.Health` (default 100). Every bullet and every shotgun pellet that reaches it takes away its own damage, the gun's distance drop included, so a far shot takes away less. Eight pellets of 3 take 24. Arrows, melee and blasts take away their damage; one blast on several parts in one tick counts once, with its largest damage. A rocket's direct hit and its blast both count, as on a player. Before Bartizan 0.6.3 a shot takes the gun's base damage once per trigger pull.
+- **Health in weapon damage.** The helicopter has `Cops.Chopper.Health` (default 100). Every bullet and every shotgun pellet that reaches it takes away its own damage, the gun's distance drop included, so a far shot from a gun with `Damage.Dropoff` takes away less (the shipped weapons have none). Eight pellets of 3 take 24. Arrows, melee and blasts take away their damage; one blast on several parts in one tick counts once, with its largest damage. A rocket's direct hit and its blast both count, as on a player. Before Bartizan 0.6.3 a shot takes the gun's base damage once per trigger pull.
 - **`Gun_Range`** now applies only without Bartizan 0.6.3. With it, the gun's own range decides.
 
 ### Sports car

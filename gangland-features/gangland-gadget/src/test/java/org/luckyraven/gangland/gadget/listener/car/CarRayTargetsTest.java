@@ -300,6 +300,20 @@ class CarRayTargetsTest {
 	}
 
 	@Test
+	@DisplayName("zeroDamageOnTyre: a gun hit Bartizan gives no damage leaves the tyre whole and deals nothing")
+	void zeroDamageOnTyre() {
+		VehicleSession session = driven(1.0);
+
+		targets.onTargetHit(new WeaponRayTargetHitEvent(weapon(WeaponType.GUN), shooter, new RayTarget(
+				new CarRayTargets.CarTarget(cartId, "Front_Tyre_Left"), 3), new Location(mock(World.class), 0, 0, 0),
+		                                                0.0));
+
+		verify(models, never()).puncture(any(), anyString());
+		verify(session, never()).setFlat(anyBoolean());
+		verify(damage, never()).applyShot(any(), any(), any(), anyDouble());
+	}
+
+	@Test
 	@DisplayName("punctureRefused: a tyre the car cannot store is damage, not a flat")
 	void punctureRefused() {
 		VehicleSession session = driven(1.0);

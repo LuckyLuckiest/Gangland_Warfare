@@ -112,7 +112,7 @@ Below Minecraft 1.19.4 the Parts are always used. The rest of the helicopter is 
 bullet stops on the helicopter's hitboxes, and the gun's own range decides how far it flies. Without it,
 `Cops.Chopper.Gun_Range` decides.
 - Every bullet and every shotgun pellet that reaches the helicopter takes away its own damage. Eight pellets of 3 take 24.
-- The damage is the one Bartizan gives the bullet where it stops, the gun's distance drop included. A far shot takes away less.
+- The damage is the one Bartizan gives the bullet where it stops, the gun's distance drop included. A gun with `Damage.Dropoff` takes away less from far away; the shipped weapons have none.
 - Damage on a part (an arrow, melee, a blast) takes away its Bukkit damage. One blast on several parts in one tick counts once,
   with its largest damage. Each arrow counts on its own.
 - A rocket that hits the helicopter directly also blasts it. Both count, as they do on a player hit directly.

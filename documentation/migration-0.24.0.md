@@ -45,8 +45,9 @@ jars are refused by an older Gangland.
         Health: 100.0
   ```
 
-  At 100 it takes about 14 close rifle bullets of 7, about 4 full close shotgun blasts of 8 pellets of 3, or 3 to 4
-  direct rockets of 30 (fewer when the blast catches it too). Distance lowers a gun's damage, so from far away it takes more shots.
+  At 100 it takes 15 rifle bullets of 7, 5 full shotgun blasts of 8 pellets of 3, or about 2 direct rockets (30 plus
+  its blast, usually 23 to 45). A gun with `Damage.Dropoff` loses damage with distance, so from far away it takes more
+  shots; the shipped weapons have no Dropoff, so with them range makes no difference.
 - **`items/cars.yml`**: a car entry gains two optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 

@@ -66,6 +66,9 @@ public class CarWeaponDamageListener implements Listener {
 	 * @since 0.24.0
 	 */
 	void applyShot(UUID entityUUID, @Nullable LivingEntity shooter, @Nullable Weapon weapon, double damage) {
+		// a shot Bartizan gives no damage (a Dropoff past its base) deals nothing; a fraction still takes 1
+		if (!(damage > 0)) return;
+
 		VehicleSession session = carService.getVehicleRegistry().getByEntity(entityUUID);
 		ParkedVehicle  parked  = carService.getParkedVehicle(entityUUID);
 		if (session == null && parked == null) return;

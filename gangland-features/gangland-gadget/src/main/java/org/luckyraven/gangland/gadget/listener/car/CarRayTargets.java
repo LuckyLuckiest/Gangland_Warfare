@@ -121,6 +121,8 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 	@EventHandler(ignoreCancelled = true)
 	public void onTargetHit(WeaponRayTargetHitEvent event) {
 		if (event.isCancelled() || !(event.getTarget().handle() instanceof CarTarget target)) return;
+		// a hit Bartizan gives no damage (a Dropoff past its base) neither punctures nor damages, as on the helicopter
+		if (!(event.getDamage() > 0)) return;
 
 		boolean gun = event.getWeapon() != null && event.getWeapon().getCategory() == WeaponType.GUN;
 		if (gun && models.isTyre(target.cart(), target.zone()) && models.puncture(target.cart(), target.zone())) {

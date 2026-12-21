@@ -57,6 +57,16 @@ class CarWeaponDamageApplyShotTest {
 	}
 
 	@Test
+	@DisplayName("a shot Bartizan gives no damage (a Dropoff past the base) does nothing; a fraction still takes 1")
+	void zeroDamage_nothing() {
+		listener.applyShot(cartId, shooter, null, 0.0);
+		verify(cars, never()).damageParkedCar(any(), anyInt());
+
+		listener.applyShot(cartId, shooter, null, 0.4);
+		verify(cars).damageParkedCar(cartId, 1);
+	}
+
+	@Test
 	@DisplayName("a shot at the shooter's own ride does nothing")
 	void ownRide_nothing() {
 		Minecart ride = mock(Minecart.class);

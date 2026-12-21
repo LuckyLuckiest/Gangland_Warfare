@@ -1433,12 +1433,16 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   A chopper level with or below your eye never lights you. While lit you glow for everyone (`setGlowing`); the glow is
   cleared when the light goes, on stand-down, reload and quit, and never clears a glow the chopper did not set.
 - **Shoot it down.** The chopper has `Health` (100), counted in weapon damage. Every player bullet, shotgun pellet,
-  arrow and blast that reaches it takes away its own damage, and it goes down at 0 or below. Nothing is merged or
-  dropped: eight pellets of 3 that land in one tick take 24.
+  arrow and blast that reaches it takes away its own damage, and it goes down at 0 or below. No bullet or pellet is
+  merged or dropped: eight pellets of 3 that land in one tick take 24.
   - **Distance.** With Bartizan 0.6.3 or newer a bullet stops on the helicopter's hitboxes and its damage is the one
-    Bartizan gives it there, the gun's distance drop included, as on a player. A far shot takes away less.
+    Bartizan gives it there, the gun's distance drop included, as on a player. A gun with `Damage.Dropoff` takes away
+    less from far away; the shipped weapons have no Dropoff, so with them range makes no difference.
   - **Blasts and vanilla hits.** Damage on a part (an arrow, melee, a Bartizan blast) takes away its Bukkit damage. One
-    blast that damages several parts in one tick counts once, with its largest damage. Each arrow is its own hit. A
+    blast that damages several parts in one tick counts once, with its largest damage. A limit: two separate blasts
+    of one player that reach the helicopter in the same game tick count as the larger one, because the hit event
+    does not say which part was hit. No shipped weapon does this (no Cluster or Airstrike, rocket cooldown 10). Each
+    arrow is its own hit. A
     rocket that hits the helicopter directly also blasts it, and both count, as on a player hit directly. Vanilla
     explosions (TNT, creepers) do not reach the chopper (Keystone KS-FL-12).
   - **Older Bartizan.** Before 0.6.3 there is one hit per trigger pull, with the gun's base damage, when the crosshair
