@@ -61,6 +61,8 @@ public class MinecartVehicle implements VehicleEntity {
 		// We manage speed entirely via setVelocity each tick.
 		minecart.setMaxSpeed(10.0);
 		minecart.setSlowWhenEmpty(false);
+		// Spigot 1.16.5 builds a minecart from x, y, z only and drops the location's yaw.
+		setFacing(location.getYaw());
 	}
 
 	@Override
