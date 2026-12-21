@@ -47,7 +47,8 @@ jars are refused by an older Gangland.
 
   At 100 it takes 15 rifle bullets of 7, 5 full shotgun blasts of 8 pellets of 3, or about 2 direct rockets (30 plus
   its blast, usually 23 to 45). A gun with `Damage.Dropoff` loses damage with distance, so from far away it takes more
-  shots; the shipped weapons have no Dropoff, so with them range makes no difference.
+  shots. Of the shipped weapons only the pistol has a Dropoff (Bartizan 0.6.3 `weapon/pistol.yml`), so pistol shots
+  take away less at range; with the other shipped weapons range makes no difference.
 - **`items/cars.yml`**: a car entry gains two optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 
@@ -81,7 +82,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 - **Blasts and range on cars (Bartizan 0.6.3).** A rocket or grenade blast now takes durability from a car in range,
   with the falloff and cover rules a player gets; a direct rocket takes its hit plus its blast. A grenade no longer takes
   its full `Explosion_Damage` from every car in range. A driver's own blast damages their car. A gun with
-  `Damage.Dropoff` takes less from a car at range; no shipped weapon has one. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
+  `Damage.Dropoff` takes less from a car at range; of the shipped weapons only the pistol has one (Bartizan 0.6.3
+  `weapon/pistol.yml`), the others are unchanged. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
   against your explosives.
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is a planned feature and is not built.
 - **Furniture.** Staff place it with `/glw furniture place <model>`, see every saved piece with `/glw furniture list` and

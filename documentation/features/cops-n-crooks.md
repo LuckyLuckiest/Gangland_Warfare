@@ -1437,7 +1437,8 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   merged or dropped: eight pellets of 3 that land in one tick take 24.
   - **Distance.** With Bartizan 0.6.3 or newer a bullet stops on the helicopter's hitboxes and its damage is the one
     Bartizan gives it there, the gun's distance drop included, as on a player. A gun with `Damage.Dropoff` takes away
-    less from far away; the shipped weapons have no Dropoff, so with them range makes no difference.
+    less from far away. Of the shipped weapons only the pistol has a Dropoff (Bartizan 0.6.3 `weapon/pistol.yml`), so
+    pistol shots take away less at range; with the other shipped weapons range makes no difference.
   - **Blasts and vanilla hits.** Damage on a part (an arrow, melee, a Bartizan blast) takes away its Bukkit damage. One
     blast that damages several parts in one tick counts once, with its largest damage. A limit: two separate blasts
     of one player that reach the helicopter in the same game tick count as the larger one, because the hit event
