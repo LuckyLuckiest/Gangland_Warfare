@@ -15,7 +15,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=5][B]Models[/B][/SIZE]
 [LIST]
 [*][B]A model[/B] is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new [ICODE]models.yml[/ICODE]. Two models ship: [ICODE]police_chopper[/ICODE] and [ICODE]sports_car[/ICODE].
-[*][B][ICODE]/glw reload models[/ICODE][/B] reads [ICODE]models.yml[/ICODE] again and redraws the models in use. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
+[*][B][ICODE]/glw reload models[/ICODE][/B] reads [ICODE]models.yml[/ICODE] again. Cars are redrawn within a second. A helicopter in flight keeps its look until it leaves; the next one uses the new model. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
 [*][B]No resource pack.[/B] The two models are built from vanilla items. Nothing is downloaded and no pack is shipped.
 [/LIST]
 [SIZE=5][B]Police helicopter[/B][/SIZE]

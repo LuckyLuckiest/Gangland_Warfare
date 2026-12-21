@@ -14,7 +14,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 ## New
 ### Models
 - **A model** is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new `models.yml`. Two models ship: `police_chopper` and `sports_car`. See [models.md](../features/models.md).
-- **`/glw reload models`** reads `models.yml` again and redraws the models in use. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
+- **`/glw reload models`** reads `models.yml` again. Cars are redrawn within a second. A helicopter in flight keeps its look until it leaves; the next one uses the new model. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
 - **No resource pack.** The two models are built from vanilla items. Nothing is downloaded and no pack is shipped.
 
 ### Police helicopter

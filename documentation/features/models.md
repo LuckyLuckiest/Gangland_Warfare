@@ -78,7 +78,7 @@ loads. The `Pack` look (a second set of parts for players who loaded a resource 
 model uses it.
 
 ### Reloading
-`/glw reload models` reads `models.yml` again and redraws the models in use. It prints how many models are loaded, then one line
+`/glw reload models` reads `models.yml` again. Cars are redrawn within a second. A helicopter in flight keeps its look until it leaves; the next one uses the new model. It prints how many models are loaded, then one line
 per problem. A file that does not parse is not loaded, and the old models stay in use.
 
 ## The police helicopter

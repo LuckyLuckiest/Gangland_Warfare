@@ -45,7 +45,7 @@
 	},
 	"reload_models": {
 		"usage": "/glw reload models",
-		"description": "Reloads models.yml and redraws placed models."
+		"description": "Reloads models.yml; cars are redrawn."
 	},
 	"reload_cleanup": {
 		"usage": "/glw reload cleanup",

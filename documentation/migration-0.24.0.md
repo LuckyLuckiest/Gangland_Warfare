@@ -91,7 +91,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 ## 5. Commands and permissions
 | Command | Permission | Does |
 |---------|------------|------|
-| `/glw reload models` | `gangland.command.reload` | Reloads `models.yml` and redraws the models in use. |
+| `/glw reload models` | `gangland.command.reload` | Reloads `models.yml`. Cars are redrawn within a second; a helicopter in flight keeps its look until it leaves. |
 
 ## 6. New message keys
 None.
