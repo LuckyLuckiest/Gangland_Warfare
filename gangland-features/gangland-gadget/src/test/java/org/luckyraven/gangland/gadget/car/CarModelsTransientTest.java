@@ -253,6 +253,24 @@ class CarModelsTransientTest {
 		assertEquals(Set.of("Front_Tyre_Left", "Rear_Tyre_Right"), hidden.get(last()));
 	}
 
+	@Test
+	@DisplayName("spikedParkedTransient_staysBareAndSlow: a spike strip leaves it bare; a tyre shot keeps 0.3 and the look")
+	void spikedParkedTransient_staysBareAndSlow() {
+		UUID id = placeTransient("car", 0f);
+		ticks(20);
+
+		carService.markFlat(carService.getParkedVehicle(id).getEntity().getBukkitEntity(), 0.3);
+		ticks(1);
+		assertEquals(TYRES, hidden.get(last()));
+
+		new CarRayTargets(carService, carModels, mock(CarWeaponDamageListener.class))
+				.onTargetHit(gunHit(id, "Front_Tyre_Left"));
+		ticks(1);
+
+		assertEquals(0.3, carService.getParkedVehicle(id).getTyreMultiplier(), 1e-9);
+		assertEquals(TYRES, hidden.get(last()));
+	}
+
 	private static WeaponRayTargetHitEvent gunHit(UUID cart, String zone) {
 		Weapon gun = mock(Weapon.class);
 		when(gun.getCategory()).thenReturn(WeaponType.GUN);

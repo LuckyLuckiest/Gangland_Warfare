@@ -148,7 +148,7 @@ class CarRayTargetsTest {
 	void trace_noHit() {
 		RaytraceRequest request = mock(RaytraceRequest.class);
 		when(request.getShooter()).thenReturn(shooter);
-		when(models.zoneHit(any(), any(), anyDouble(), any())).thenReturn(Optional.empty());
+		when(models.zoneHit(any(), any(), anyDouble(), any(), any(), any())).thenReturn(Optional.empty());
 
 		assertNull(targets.trace(request, new Location(mock(World.class), 0, 0, 0), new Vector(1, 0, 0), 40));
 	}
