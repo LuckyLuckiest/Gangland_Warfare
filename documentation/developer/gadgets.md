@@ -141,6 +141,7 @@ sports_car:
    Material: "MINECART"
    Display_Name: "&6Sports Car"
    Custom_Model_Data: 100
+   Model: sports_car          # optional id from models.yml, drawn on the minecart (1.19.4+)
    Permission: "gangland.car.sports"
    Drop_On_Death: false
    Droppable: true
@@ -152,6 +153,7 @@ sports_car:
       Deceleration: 0.02      # blocks/tick^2
       Turn_Speed: 4.0          # degrees/tick
       Max_Health: 100.0
+      Flat_Tyre_Speed: 0.5    # speed multiplier after a tyre of the model is shot (0.05 to 0.95)
    Fuel:
       Enabled: true
       Fuel_Key: "gasoline"

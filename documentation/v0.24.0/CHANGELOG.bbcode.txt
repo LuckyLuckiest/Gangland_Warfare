@@ -1,0 +1,73 @@
+[SIZE=7][B]0.24.0 Changelog - Models[/B][/SIZE]
+━━━━━━━━━━━━━━━━━━━━━━━━
+Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/migration-0.24.0.md'][B]migration-0.24.0.md[/B][/URL] before you start the server. It lists the new file, the new keys, the database change and the jars to replace. Upgrade from 0.23.2. The feature guide is [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documentation/features/models.md'][B]models.md[/B][/URL].
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Requires[/B][/SIZE]
+[LIST]
+[*][B]Keystone 1.18.0.[/B] Older Keystone stops Gangland at start. It adds the [ICODE]keystone-model[/ICODE] module this release draws with.
+[*][B]gangland-api 3.2 and [ICODE]Host_Api: 3.2[/ICODE][/B] in the cops-n-crooks and gadget modules. An older Gangland refuses those two module jars. Update all the jars together.
+[*][B]Bartizan 0.6.3[/B] (soft) for bullets that stop on car zones and helicopter hitboxes. With an older Bartizan Gangland still loads, the helicopter is hit as before, and tyres cannot be shot.
+[*][B]Minecraft 1.19.4 or newer[/B] for drawn models (they use item displays). An older server keeps the armor-stand helicopter and the plain minecart.
+[*][B]Citizens[/B] is unchanged: needed for the K9 dogs, the mounted police and the cops.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]New[/B][/SIZE]
+[SIZE=5][B]Models[/B][/SIZE]
+[LIST]
+[*][B]A model[/B] is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new [ICODE]models.yml[/ICODE]. Three models ship: [ICODE]police_chopper[/ICODE], [ICODE]sports_car[/ICODE] and [ICODE]sofa[/ICODE].
+[*][B][ICODE]/glw reload models[/ICODE][/B] reads [ICODE]models.yml[/ICODE] again and redraws the placed models. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
+[*][B]No resource pack.[/B] The three models are built from vanilla items. Nothing is downloaded and no pack is shipped.
+[/LIST]
+[SIZE=5][B]Police helicopter[/B][/SIZE]
+[LIST]
+[*][B]Model.[/B] [ICODE]Cops.Chopper.Model[/ICODE] in [ICODE]copsncrooks/cops.yml[/ICODE] names the helicopter's model. Left out, the helicopter uses [ICODE]police_chopper[/ICODE] while [ICODE]Cops.Chopper.Parts[/ICODE] are the three shipped parts, and uses the Parts otherwise. [ICODE]Model: ""[/ICODE] keeps the Parts. An unknown id uses the Parts and logs one warning.
+[*][B]Hit rule.[/B] With Bartizan 0.6.3 a bullet stops on the helicopter's hitboxes. One shooter costs one helicopter at most one hit per game tick: a shotgun blast is one hit, and a rocket and its blast are one hit. Each vanilla arrow counts on its own.
+[*][B][ICODE]Gun_Range[/ICODE][/B] now applies only without Bartizan 0.6.3. With it, the gun's own range decides.
+[/LIST]
+[SIZE=5][B]Sports car[/B][/SIZE]
+[LIST]
+[*][B]Model.[/B] [ICODE]Model: sports_car[/ICODE] in [ICODE]items/cars.yml[/ICODE] draws the car on its minecart. A car entry with no [ICODE]Model[/ICODE], or an unknown id, stays the plain minecart.
+[*][B]Shoot the tyres.[/B] A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by [ICODE]Vehicle.Flat_Tyre_Speed[/ICODE] (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains [ICODE]Tyre[/ICODE] is a tyre.
+[*][B]Spike strips.[/B] A car that ran over a spike strip stays without tyres.
+[*][B]The driver stays shootable.[/B]
+[*][B]Parked cars.[/B] A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
+[/LIST]
+[SIZE=5][B]Furniture[/B][/SIZE]
+[LIST]
+[*][B][ICODE]/glw furniture place <model>[/ICODE][/B] puts a model on the block you look at (within 5 blocks), facing you. The model is saved.
+[*][B][ICODE]/glw furniture remove[/ICODE][/B] removes the piece of furniture nearest to you, within 3 blocks.
+[*][B]Sit.[/B] A main-hand click on a piece seats the player on the nearest free seat. A sneaking player or a player in a vehicle is left alone. The [ICODE]sofa[/ICODE] has two seats.
+[*]Furniture is saved in the new [ICODE]furniture[/ICODE] table and drawn again after a restart and after a reload.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Changed[/B][/SIZE]
+[LIST]
+[*][B]Resource pack status.[/B] A pack that fails to reload, has an invalid URL or is discarded counts as not loaded for the models. A failed second download no longer keeps the pack look.
+[*][B][ICODE]Cops.Chopper.Gun_Range[/ICODE] comment[/B] in [ICODE]copsncrooks/cops.yml[/ICODE] says it applies only without Bartizan 0.6.3.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Known issues[/B][/SIZE]
+[LIST]
+[*][B]A rocket with [ICODE]Delay_After_Impact[/ICODE] above 0 costs a helicopter two hits.[/B] The rocket and its blast land in different ticks.
+[*][B]No tyre repair.[/B] Pick the car up and place it again for a new car. A garage is planned and not built.
+[*][B]Models are not solid.[/B] Players walk through a sofa.
+[*][B]A furniture piece whose world is gone stays in the table.[/B] Stop the server and delete the row to remove it.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Not in this release[/B][/SIZE]
+[LIST]
+[*]A resource pack. Keystone can draw a pack look; Gangland uses none.
+[*]Tyre repair and a garage.
+[*]A player-flown helicopter and seats on the chopper.
+[*]Drawn models on servers below Minecraft 1.19.4.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]Docket[/B][/SIZE]
+[LIST]
+[*]Bugs found while building 0.24.0 are in the bug docket with their status.
+[/LIST]
+━━━━━━━━━━━━━━━━━━━━━━━━
+[SIZE=6][B]API[/B][/SIZE]
+[LIST]
+[*][B]gangland-api 3.2.[/B] Additive. The host provides a [ICODE]ModelService[/ICODE] bean (Keystone [ICODE]keystone-model[/ICODE]), and the gadget and cops-n-crooks modules inject it. Both declare [ICODE]Host_Api: 3.2[/ICODE]; the other modules keep [ICODE]Host_Api: 3.0[/ICODE] and load on a 3.2 host. New command [ICODE]/glw furniture[/ICODE] (permission [ICODE]gangland.command.furniture[/ICODE]) and subcommand [ICODE]/glw reload models[/ICODE].
+[/LIST]

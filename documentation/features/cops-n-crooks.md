@@ -1371,7 +1371,8 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
   A spot is taken only if nobody watches it. With no candidate, nothing is placed and no cooldown starts.
 - Restore and travel time are capped at 30 seconds (D-22-51c).
 - At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier, with the same route search and keys under `Spike`.
-  A car crossing it fires `CarSpikedEvent` once per strip.
+  A car crossing it fires `CarSpikedEvent` once per strip. A car drawn from a model (see [models.md](models.md)) that
+  crossed one stays without tyres.
 - Debug line `ROADBLOCK none <player> reason=<disabled|stars|speed|cooldown|no_line|watched|material|empty> d=<distance>` (at most once per 5 s per player).
 
 ### Pursuit breakers (`copsncrooks/breakers.yml`)
@@ -1435,10 +1436,12 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
   removes one of `Hit_Points` (15). Within one game tick a shooter costs a helicopter at most one point (a Bartizan
   rocket and the blast of that player's weapon are one hit, a shotgun blast is one hit), and each vanilla arrow at most
   one more; a rocket whose blast is delayed (`Delay_After_Impact`) lands in a later tick and costs two. Gun range is
-  `Gun_Range` (96). A downed chopper crashes after `Crash_Seconds` (8) and books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
+  `Gun_Range` (96; only without Bartizan 0.6.3, which stops a bullet on the helicopter's hitboxes and lets the gun's own range decide). A downed chopper crashes after `Crash_Seconds` (8) and books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
   `Search_Time_Bought` (30) seconds.
 - **Lost body.** A body removed without a shoot-down (chunk unload, reload) frees its slot. It is not a crime.
-- **Model.** Three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
+- **Model.** With `Cops.Chopper.Model` (an id from `models.yml`, 1.19.4+; see [models.md](models.md)) the helicopter is
+  that drawn model; left out it is `police_chopper` while the Parts are the three shipped ones. Otherwise, and always below
+  1.19.4, three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
   (half width 1.5, half height 1.0); an invalid part is skipped with one warning. Explosives do not hurt the chopper
   (Keystone KS-FL-12).
 - **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a

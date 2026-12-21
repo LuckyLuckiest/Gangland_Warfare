@@ -1,0 +1,58 @@
+# 0.24.0 Changelog - Models
+[← Back to Documentation Index](../README.md)
+
+Read [migration-0.24.0.md](../migration-0.24.0.md) before you start the server. It lists the new file, the new keys, the
+database change and the jars to replace. Upgrade from 0.23.2. The feature guide is [models.md](../features/models.md).
+
+## Requires
+- **Keystone 1.18.0.** Older Keystone stops Gangland at start. It adds the `keystone-model` module this release draws with.
+- **gangland-api 3.2 and `Host_Api: 3.2`** in the cops-n-crooks and gadget modules. An older Gangland refuses those two module jars. Update all the jars together.
+- **Bartizan 0.6.3** (soft) for bullets that stop on car zones and helicopter hitboxes. With an older Bartizan Gangland still loads, the helicopter is hit as before, and tyres cannot be shot.
+- **Minecraft 1.19.4 or newer** for drawn models (they use item displays). An older server keeps the armor-stand helicopter and the plain minecart.
+- **Citizens** is unchanged: needed for the K9 dogs, the mounted police and the cops.
+
+## New
+### Models
+- **A model** is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new `models.yml`. Three models ship: `police_chopper`, `sports_car` and `sofa`. See [models.md](../features/models.md).
+- **`/glw reload models`** reads `models.yml` again and redraws the placed models. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
+- **No resource pack.** The three models are built from vanilla items. Nothing is downloaded and no pack is shipped.
+
+### Police helicopter
+- **Model.** `Cops.Chopper.Model` in `copsncrooks/cops.yml` names the helicopter's model. Left out, the helicopter uses `police_chopper` while `Cops.Chopper.Parts` are the three shipped parts, and uses the Parts otherwise. `Model: ""` keeps the Parts. An unknown id uses the Parts and logs one warning.
+- **Hit rule.** With Bartizan 0.6.3 a bullet stops on the helicopter's hitboxes. One shooter costs one helicopter at most one hit per game tick: a shotgun blast is one hit, and a rocket and its blast are one hit. Each vanilla arrow counts on its own.
+- **`Gun_Range`** now applies only without Bartizan 0.6.3. With it, the gun's own range decides.
+
+### Sports car
+- **Model.** `Model: sports_car` in `items/cars.yml` draws the car on its minecart. A car entry with no `Model`, or an unknown id, stays the plain minecart.
+- **Shoot the tyres.** A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by `Vehicle.Flat_Tyre_Speed` (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains `Tyre` is a tyre.
+- **Spike strips.** A car that ran over a spike strip stays without tyres.
+- **The driver stays shootable.**
+- **Parked cars.** A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
+
+### Furniture
+- **`/glw furniture place <model>`** puts a model on the block you look at (within 5 blocks), facing you. The model is saved.
+- **`/glw furniture remove`** removes the piece of furniture nearest to you, within 3 blocks.
+- **Sit.** A main-hand click on a piece seats the player on the nearest free seat. A sneaking player or a player in a vehicle is left alone. The `sofa` has two seats.
+- Furniture is saved in the new `furniture` table and drawn again after a restart and after a reload.
+
+## Changed
+- **Resource pack status.** A pack that fails to reload, has an invalid URL or is discarded counts as not loaded for the models. A failed second download no longer keeps the pack look.
+- **`Cops.Chopper.Gun_Range` comment** in `copsncrooks/cops.yml` says it applies only without Bartizan 0.6.3.
+
+## Known issues
+- **A rocket with `Delay_After_Impact` above 0 costs a helicopter two hits.** The rocket and its blast land in different ticks.
+- **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.
+- **Models are not solid.** Players walk through a sofa.
+- **A furniture piece whose world is gone stays in the table.** Stop the server and delete the row to remove it.
+
+## Not in this release
+- A resource pack. Keystone can draw a pack look; Gangland uses none.
+- Tyre repair and a garage.
+- A player-flown helicopter and seats on the chopper.
+- Drawn models on servers below Minecraft 1.19.4.
+
+## Docket
+- Bugs found while building 0.24.0 are in the bug docket with their status.
+
+## API
+- **`gangland-api` 3.2.** Additive. The host provides a `ModelService` bean (Keystone `keystone-model`), and the gadget and cops-n-crooks modules inject it. Both declare `Host_Api: 3.2`; the other modules keep `Host_Api: 3.0` and load on a 3.2 host. New command `/glw furniture` (permission `gangland.command.furniture`) and subcommand `/glw reload models`.
