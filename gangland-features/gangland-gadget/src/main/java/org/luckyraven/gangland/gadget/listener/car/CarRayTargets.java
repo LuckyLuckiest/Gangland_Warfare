@@ -40,7 +40,7 @@ import java.util.UUID;
  * {@code RayTargetProvider} resolves. Bartizan does the block check, the range, spread and pellets; this class does
  * none of that.
  *
- * @since 0.25.0
+ * @since 0.24.0
  */
 public final class CarRayTargets implements RayTargetProvider, Listener {
 

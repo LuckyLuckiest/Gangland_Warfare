@@ -37,7 +37,7 @@ import java.util.function.Predicate;
  * second it draws the cars that have none and redraws the ones a reload replaced. The hidden parts live on the car
  * (session, record, or the parked car when it has no record), never here.
  *
- * @since 0.25.0
+ * @since 0.24.0
  */
 @CustomLog
 public final class CarModels implements BeanLifecycle {

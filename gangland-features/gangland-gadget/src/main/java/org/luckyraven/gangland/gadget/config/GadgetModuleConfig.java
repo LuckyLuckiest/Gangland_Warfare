@@ -120,7 +120,7 @@ public class GadgetModuleConfig {
 	}
 
 	/**
-	 * The car models (0.25.0): one per car whose {@code Model} is set, drawn on its minecart. With Bartizan 0.6.3 its
+	 * The car models (0.24.0): one per car whose {@code Model} is set, drawn on its minecart. With Bartizan 0.6.3 its
 	 * zones answer bullets through {@link CarRayTargets}, registered and unregistered with this bean's lifecycle;
 	 * without it a car is hit through its minecart as before and tyres cannot be shot.
 	 */

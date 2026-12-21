@@ -42,7 +42,7 @@ public class Car {
 	/**
 	 * The {@code keystone-model} id drawn on the minecart ({@code Model} in cars.yml); null = a plain minecart.
 	 *
-	 * @since 0.25.0
+	 * @since 0.24.0
 	 */
 	@Nullable
 	private final String model;
@@ -50,7 +50,7 @@ public class Car {
 	/**
 	 * The speed multiplier a shot tyre leaves ({@code Vehicle.Flat_Tyre_Speed}, 0.05..0.95).
 	 *
-	 * @since 0.25.0
+	 * @since 0.24.0
 	 */
 	@Builder.Default
 	private final double flatTyreSpeed = 0.5;

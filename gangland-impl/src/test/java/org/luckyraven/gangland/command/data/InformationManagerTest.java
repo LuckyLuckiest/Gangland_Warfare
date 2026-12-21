@@ -48,7 +48,7 @@ class InformationManagerTest {
 				+ "to the standalone Plaque plugin), minus the 4 lootchest* keys that moved to the gangland-lootchest "
 				+ "module's own commands.json in WS3 G4 (0.10.0), minus the 32 gang/rank keys that moved to the gang "
 				+ "module's own commands.json in WS5 G2 (0.10.0), plus the reload_cleanup key added for the "
-				+ "gi=83 reload help/dispatch drift fix, plus the contact key added in 0.16.0; update this alongside any deliberate commands.json edit, plus bounty_pay in 0.21.4, plus reload_models and the 4 furniture* keys in 0.25.0");
+				+ "gi=83 reload help/dispatch drift fix, plus the contact key added in 0.16.0; update this alongside any deliberate commands.json edit, plus bounty_pay in 0.21.4, plus reload_models and the 4 furniture* keys in 0.24.0");
 		assertTrue(manager.getCommands().containsKey("general"));
 		assertTrue(manager.getCommands().containsKey("general_page"));
 	}

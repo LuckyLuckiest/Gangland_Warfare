@@ -49,7 +49,7 @@ public class ParkedCar {
 	 * The names of the model groups hidden on this car (a shot tyre), in insertion order; the live set, changed on the
 	 * main thread only. Every change replaces {@link #getHiddenPartsSnapshot()}.
 	 *
-	 * @since 0.25.0
+	 * @since 0.24.0
 	 */
 	private final Set<String> hiddenParts     = new AbstractSet<>() {
 		@Override
@@ -94,7 +94,7 @@ public class ParkedCar {
 	/**
 	 * The hidden parts sorted, immutable: what the repository's async write reads, so it never iterates the live set.
 	 *
-	 * @since 0.25.0
+	 * @since 0.24.0
 	 */
 	private volatile List<String> hiddenPartsSnapshot = List.of();
 

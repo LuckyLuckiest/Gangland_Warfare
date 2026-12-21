@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GanglandApiVersionTest {
 
 	@Test
-	@DisplayName("GanglandApi.VERSION is 3.2 (0.25.0: the host provides the ModelService bean)")
+	@DisplayName("GanglandApi.VERSION is 3.2 (0.24.0: the host provides the ModelService bean)")
 	void versionIs32() {
 		assertEquals("3.2", GanglandApi.VERSION);
 	}

@@ -27,7 +27,7 @@ import java.util.UUID;
  * ends on the chopper where it hits. The only class that names a Bartizan 0.6.3 type: the module registers it only when
  * {@code RayTargetProvider} resolves. Bartizan does the block check; this class does none.
  *
- * @since 0.25.0
+ * @since 0.24.0
  */
 public final class ChopperRayTargets implements RayTargetProvider, Listener {
 

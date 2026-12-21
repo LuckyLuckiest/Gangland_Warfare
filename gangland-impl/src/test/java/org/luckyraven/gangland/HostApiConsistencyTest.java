@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every shipped module.yml declares a Host_Api the host satisfies (same major, minor at most the host's), and the
- * modules that use members added in the current api line declare exactly that line. 0.25.0 (api 3.2, the host's
+ * modules that use members added in the current api line declare exactly that line. 0.24.0 (api 3.2, the host's
  * ModelService bean) puts gadget and cops-n-crooks on the 3.2 line and the rest on 3.0 (a 3.0 module loads on a 3.2
  * host), and a 2.x module is refused.
  */
@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HostApiConsistencyTest {
 
 	/**
-	 * Module ids that read host members added in the current VERSION (0.25.0: gadget and cops-n-crooks inject the
+	 * Module ids that read host members added in the current VERSION (0.24.0: gadget and cops-n-crooks inject the
 	 * ModelService bean, api 3.2).
 	 */
 	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget");

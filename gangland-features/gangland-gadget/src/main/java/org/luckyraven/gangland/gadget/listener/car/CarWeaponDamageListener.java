@@ -63,7 +63,7 @@ public class CarWeaponDamageListener implements Listener {
 	 * A bullet's damage to a car, by its cart's UUID: the entity hit above, or a model zone ({@code CarRayTargets}).
 	 * Not a car, the shooter's own ride, or a shooter mid-entry: nothing.
 	 *
-	 * @since 0.25.0
+	 * @since 0.24.0
 	 */
 	void applyShot(UUID entityUUID, @Nullable LivingEntity shooter, @Nullable Weapon weapon, double damage) {
 		VehicleSession session = carService.getVehicleRegistry().getByEntity(entityUUID);

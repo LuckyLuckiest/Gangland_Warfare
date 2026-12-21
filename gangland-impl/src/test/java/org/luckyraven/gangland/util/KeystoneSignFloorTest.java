@@ -33,7 +33,7 @@ class KeystoneSignFloorTest {
 	}
 
 	@Test
-	@DisplayName("Keystone 1.17.x and older are refused, 1.18.0 (keystone-model, 0.25.0) passes")
+	@DisplayName("Keystone 1.17.x and older are refused, 1.18.0 (keystone-model, 0.24.0) passes")
 	void olderKeystoneIsRefused() {
 		String floor = bakedFloor();
 

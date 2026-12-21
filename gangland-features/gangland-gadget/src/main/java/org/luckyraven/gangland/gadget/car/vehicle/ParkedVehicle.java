@@ -31,7 +31,7 @@ public class ParkedVehicle {
 	 * The flat-tyre multiplier (1.0 = fresh tyres), the hidden model groups and the heading of a car with no
 	 * {@code ParkedCar} record (a transient car): in memory only, read when there is no record. A NaN yaw = unknown.
 	 *
-	 * @since 0.25.0
+	 * @since 0.24.0
 	 */
 	@Setter
 	private       double        tyreMultiplier = 1.0;
