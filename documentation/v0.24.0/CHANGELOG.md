@@ -43,7 +43,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **The helicopter's hitbox provider follows `/glw reload` and a stop.** It is taken off on reload and on shutdown and put back after a reload, so exactly one is registered and none outlives the helicopter controller.
 - **A shot-off tyre no longer stops bullets.** A hidden tyre, or every tyre of a car a spike strip flattened, lets a bullet through to the part behind it or out of the car. The saved tyre state is unchanged.
 - **A parked car's cart that survives a crash faces its saved direction again** when the server starts; before, it kept its own facing, which could differ from the model's.
-- **A freshly placed or restored car's minecart faces the way it was placed.** On Spigot 1.16.5 a new cart was built facing yaw 0, so a parked car brought back after a restart could face the wrong way.
+- **A freshly placed or restored car's minecart faces the way it was placed.** A new cart was spawned from its x, y and z only, so it faced yaw 0, and a parked car brought back after a restart could face the wrong way.
 
 ## Known issues
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.

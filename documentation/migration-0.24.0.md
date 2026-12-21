@@ -94,7 +94,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 | `/glw reload models` | `gangland.command.reload` | Reloads `models.yml` and redraws the models in use. |
 
 ## 6. New message keys
-None. The message files are unchanged from 0.23.2.
+None.
 
 ## 7. Checklist
 1. Stop the server. Replace Keystone, the core jar and every module jar together, and start once. The Gangland jar and

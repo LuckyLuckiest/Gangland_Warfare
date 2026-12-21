@@ -18,19 +18,20 @@ Everything sits under the top key `Models`, then one key per model id. A model h
 
 ```yaml
 Models:
-   crate:
+   sports_car:        # an excerpt of the shipped car
       Built:
-         Base:
-            Material: OAK_PLANKS
-            Width: 2.0
-      Hitboxes:
-         Inner:
-            Right: 0.25
-            Up: -1.0
-            Mirror: true
+         Body:
+            Material: RED_CONCRETE
+            Up: 0.625
+            Width: 2.25
+            Height: 0.5
+            Length: 5.55
       Zones:
          Body:
-            Width: 2.0
+            Up: 0.9375
+            Width: 2.25
+            Height: 1.125
+            Length: 5.55
 ```
 
 ### Part keys (under `Built`)
