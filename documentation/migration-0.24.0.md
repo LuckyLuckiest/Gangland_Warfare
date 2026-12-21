@@ -97,7 +97,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 None.
 
 ## 7. Checklist
-1. Stop the server. Replace Keystone, the core jar and every module jar together, and start once. The Gangland jar and
+1. Stop the server. Replace Keystone, the core jar and every module jar together, before the next start. The Gangland jar and
    the Keystone 1.18.0 jar go in together in one restart: the gadget module's `CarModels` calls Keystone's
    `ModelInstance.rayHit` with a zone filter, and an earlier 1.18.0 test build lacks it. Use a Keystone 1.18.0 jar
    built from commit 83bf038 or later.
