@@ -158,6 +158,20 @@ class CarDamageListenerEventTest {
 	}
 
 	@Test
+	@DisplayName("attackerlessVehicleDamageIsCarDamage: a cart gets only VehicleDamageEvent, so a null attacker must not "
+	             + "fall through to the vanilla destroy that leaves the parked record behind")
+	void attackerlessVehicleDamageIsCarDamage() {
+		VehicleDamageEvent event = punch(null, 500.0);
+
+		listener.onVehicleDamage(event);
+
+		verify(event).setCancelled(true);
+		assertEquals(1, carDamageEvents().size());
+		assertNull(carDamageEvents().get(0).getDamager());
+		verify(carService).damageParkedCar(carUuid, 500);
+	}
+
+	@Test
 	@DisplayName("cancelledPunchSkipsDamage")
 	void cancelledPunchSkipsDamage() {
 		cancelCarDamage = true;

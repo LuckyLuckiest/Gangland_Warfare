@@ -79,14 +79,12 @@ public class CarDamageListener implements Listener {
 
 	/**
 	 * {@code EntityDamageEvent} does not fire when a player punches a Minecart; Bukkit fires {@code VehicleDamageEvent}
-	 * instead. This handler applies melee weapon damage or vanilla punch damage. Shift + left-click while the car is
-	 * parked picks it up.
+	 * instead, for every source. This handler applies melee weapon damage or vanilla punch damage, and any non-player
+	 * damage as environmental damage. Shift + left-click while the car is parked picks it up.
 	 */
 	@EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
 	public void onVehicleDamage(VehicleDamageEvent event) {
 		if (!(event.getVehicle() instanceof Minecart)) return;
-		// Projectile/explosion sources produce their own events; only handle direct player punches
-		if (!(event.getAttacker() instanceof Player player)) return;
 
 		UUID           entityUUID = event.getVehicle().getUniqueId();
 		VehicleSession session    = carService.getVehicleRegistry().getByEntity(entityUUID);
@@ -101,6 +99,16 @@ public class CarDamageListener implements Listener {
 		// weapon-configured explosion damage applied by CarWeaponDamageListener.onWeaponEntityDamage was
 		// immediately doubled here as an ordinary punch.
 		if (carDamageState.consumeRecentWeaponExplosionDamage(entityUUID)) return;
+
+		// A cart gets no EntityDamageEvent: every non-player source (console /damage, mobs, lava, a sourceless
+		// explosion) arrives here. Left uncancelled, vanilla destroys the cart behind CarService and the parked
+		// record brings the car back on the next start.
+		if (!(event.getAttacker() instanceof Player player)) {
+			int damage = Math.max(1, (int) Math.ceil(event.getDamage()));
+			if (fireCarDamage(event.getVehicle(), null, damage)) return;
+			CarDamageMath.applyDamage(entityUUID, session, parked, damage, carService);
+			return;
+		}
 
 		// Shift + left-click on a parked car → pick it up.
 		// Guard: if VehicleDamageEvent was caused by a right-click interact (Paper quirk where cancelling
