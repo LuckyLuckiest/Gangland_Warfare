@@ -48,10 +48,6 @@ public final class CarModels implements BeanLifecycle {
 	/** How far past a zone hit the rider test reaches: a zone is at most 16 blocks long. */
 	private static final double RIDER_REACH = 16;
 
-	/** How far a ray steps on inside a hidden part's zone, and at most how many steps it takes through hidden zones. */
-	private static final double HIDDEN_STEP  = 0.05;
-	private static final int    HIDDEN_STEPS = 256;
-
 	public record ZoneHit(UUID cart, String zone, double distance) {
 
 	}
@@ -277,9 +273,11 @@ public final class CarModels implements BeanLifecycle {
 		for (Map.Entry<UUID, ModelInstance> entry : drawn.entrySet()) {
 			UUID cart = entry.getKey();
 			if (cart.equals(except)) continue;
+			ModelInstance     model = entry.getValue();
+			Predicate<String> shown = zone -> !hiddenPart(model, zone);
 			// a max of 0 finds only a zone the point is inside
-			if (shotFrom != null && shownHit(entry.getValue(), shotFrom, direction, 0).isPresent()) continue;
-			Optional<ModelHit> hit = shownHit(entry.getValue(), origin, direction, max);
+			if (shotFrom != null && model.rayHit(shotFrom, direction, 0, shown).isPresent()) continue;
+			Optional<ModelHit> hit = model.rayHit(origin, direction, max, shown);
 			if (hit.isEmpty() || nearest != null && hit.get().distance() >= nearest.distance()) continue;
 			if (!isTyre(cart, hit.get().zone()) &&
 			    crossesRider(cart, origin, direction, hit.get().distance(), hittable)) {
@@ -288,29 +286,6 @@ public final class CarModels implements BeanLifecycle {
 			nearest = new ZoneHit(cart, hit.get().zone(), hit.get().distance());
 		}
 		return Optional.ofNullable(nearest);
-	}
-
-	/**
-	 * The nearest zone of the model the ray enters that is not a hidden part: a shot-off tyre, or every tyre of a car a
-	 * spike strip flattened, lets the ray on to the zone behind it or out of the car.
-	 */
-	private static Optional<ModelHit> shownHit(ModelInstance model, Location origin, Vector direction, double max) {
-		Optional<ModelHit> hit = model.rayHit(origin, direction, max);
-		if (hit.isEmpty() || !hiddenPart(model, hit.get().zone())) return hit;
-
-		// ponytail: keystone-model's rayHit gives the nearest zone, hidden or not, and 0 inside one, so the ray goes on
-		// in HIDDEN_STEP steps through a hidden zone; the zone behind it is reported up to one step late. A rayHit
-		// that skips hidden groups (a Keystone change) removes this loop.
-		Vector step      = direction.clone().normalize();
-		double travelled = 0;
-		for (int i = 0; i < HIDDEN_STEPS && hit.isPresent() && hiddenPart(model, hit.get().zone()); i++) {
-			travelled += hit.get().distance() + HIDDEN_STEP;
-			if (travelled > max) return Optional.empty();
-			hit = model.rayHit(origin.clone().add(step.clone().multiply(travelled)), direction, max - travelled);
-		}
-		if (hit.isEmpty() || hiddenPart(model, hit.get().zone())) return Optional.empty();
-		double offset = travelled;
-		return hit.map(h -> new ModelHit(h.zone(), h.distance() + offset));
 	}
 
 	/** A zone named after one of the model's groups while that group is hidden. */

@@ -159,7 +159,7 @@ class CarModelsTransientTest {
 		});
 		when(model.valid()).thenReturn(true);
 		when(model.current()).thenReturn(true);
-		when(model.rayHit(any(), any(), anyDouble())).thenReturn(Optional.empty());
+		when(model.rayHit(any(), any(), anyDouble(), any())).thenReturn(Optional.empty());
 		hidden.put(model, off);
 		spawned.add(model);
 		return model;

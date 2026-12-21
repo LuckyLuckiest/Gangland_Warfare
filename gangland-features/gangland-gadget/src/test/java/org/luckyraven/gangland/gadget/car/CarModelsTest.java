@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -124,7 +125,7 @@ class CarModelsTest {
 		                                               !off.contains(a.<String>getArgument(0)));
 		when(model.valid()).thenReturn(true);
 		when(model.current()).thenReturn(true);
-		when(model.rayHit(any(), any(), anyDouble())).thenReturn(Optional.empty());
+		when(model.rayHit(any(), any(), anyDouble(), any())).thenReturn(Optional.empty());
 		hidden.put(model, off);
 		spawned.add(model);
 		return model;
@@ -476,7 +477,7 @@ class CarModelsTest {
 		parkedCar(id, x, "sports_car");
 		ticks(20);
 		ModelInstance model = spawned.get(spawned.size() - 1);
-		when(model.rayHit(any(), any(), anyDouble())).thenReturn(Optional.ofNullable(hit));
+		when(model.rayHit(any(), any(), anyDouble(), any())).thenReturn(Optional.ofNullable(hit));
 		return model;
 	}
 
@@ -602,7 +603,7 @@ class CarModelsTest {
 		Location eye  = origin(10);
 		drawnAt(own, 10, new ModelHit("Body", 0));
 		ModelInstance nextModel = drawnAt(next, 20, new ModelHit("Body", 9.5));
-		when(nextModel.rayHit(eye, EAST, 0)).thenReturn(Optional.empty());
+		when(nextModel.rayHit(eq(eye), eq(EAST), eq(0.0), any())).thenReturn(Optional.empty());
 
 		assertEquals(new CarModels.ZoneHit(next, "Body", 9.5),
 		             carModels.zoneHit(eye, EAST, 64, null, eye, rider -> true).orElseThrow());
@@ -747,14 +748,17 @@ class CarModelsTest {
 
 	/**
 	 * Zones laid out on x for a ray going EAST, as {name, from, to} triples: a point inside a zone hits it at 0, a zone
-	 * ahead at its near edge, a tie goes to the zone listed first (as keystone-model's rayHit, hidden zones included).
+	 * ahead at its near edge, a tie goes to the zone listed first, and a zone the filter rejects is not tested (as
+	 * keystone-model's rayHit).
 	 */
 	private static void zonesOnX(ModelInstance model, Object... nameFromTo) {
 		Mockito.doAnswer(a -> {
 			double   x    = a.<Location>getArgument(0).getX();
 			double   max  = a.<Double>getArgument(2);
-			ModelHit best = null;
+			Predicate<String> zones = a.getArgument(3);
+			ModelHit          best  = null;
 			for (int i = 0; i < nameFromTo.length; i += 3) {
+				if (zones != null && !zones.test((String) nameFromTo[i])) continue;
 				double from = (Double) nameFromTo[i + 1];
 				double to   = (Double) nameFromTo[i + 2];
 				double at   = Math.max(0, from - x);
@@ -762,7 +766,7 @@ class CarModelsTest {
 				best = new ModelHit((String) nameFromTo[i], at);
 			}
 			return Optional.ofNullable(best);
-		}).when(model).rayHit(any(), any(), anyDouble());
+		}).when(model).rayHit(any(), any(), anyDouble(), any());
 	}
 
 	@Test
@@ -785,6 +789,24 @@ class CarModelsTest {
 		assertEquals("Body", hit.zone());
 		assertEquals(9.0, hit.distance(), 0.06);
 		assertTrue(carModels.zoneHit(origin(0), EAST, 8.95, null).isEmpty(), "max ends before the body");
+	}
+
+	@Test
+	@DisplayName("zoneHit_shownZoneRightBehindHiddenOne_atItsTrueDistance: the body touching a shot-off tyre is hit where "
+				 + "it starts, not late")
+	void zoneHit_shownZoneRightBehindHiddenOne_atItsTrueDistance() {
+		UUID          id    = UUID.randomUUID();
+		ModelInstance model = drawnAt(id, 10, null);
+		zonesOnX(model, "Front_Tyre_Right", 8.5, 8.87, "Body", 8.87, 11.0);
+		assertTrue(carModels.puncture(id, "Front_Tyre_Right"));
+
+		assertEquals(new CarModels.ZoneHit(id, "Body", 8.87),
+		             carModels.zoneHit(origin(0), EAST, 64, null).orElseThrow());
+		// a shooter standing in the shot-off tyre's zone is not inside the car: the body still stops the shot
+		CarModels.ZoneHit inside = carModels.zoneHit(origin(8.7), EAST, 64, null, origin(8.7), rider -> true)
+		                                    .orElseThrow();
+		assertEquals("Body", inside.zone());
+		assertEquals(0.17, inside.distance(), 1e-9);
 	}
 
 	@Test
