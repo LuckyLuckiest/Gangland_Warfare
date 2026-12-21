@@ -750,6 +750,8 @@ public class CarService implements BeanLifecycle {
 		ParkedCar record = uuid == null ? null : parkedCarRecords.get(uuid);
 		if (record != null) {
 			record.setTyreMultiplier(multiplier);
+			// as damageParkedCar does: a crash before the next save would lose the tyre and its hidden parts
+			parkedCarRepository.save(record);
 		}
 		ParkedVehicle parked = uuid == null ? null : parkedVehicles.get(uuid);
 		if (parked != null) {

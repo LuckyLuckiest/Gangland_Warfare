@@ -372,7 +372,25 @@ class CarServiceFlatTyresTest {
 	}
 
 	@Test
-	@DisplayName("zeroMultiplierIsRestored: a stored 0.0 (Spike.Speed_Multiplier 0) is flat and stays 0 after remount")
+	@DisplayName("tyreShotOnParkedCarSavesRow: markFlat alone saves the parked row with the tyre and the hidden part, "
+	             + "so a crash keeps them")
+	void tyreShotOnParkedCarSavesRow() {
+		session(1.0, false);
+		carService.parkCar(entityUuid);
+		when(bukkitEntity.getUniqueId()).thenReturn(entityUuid);
+		org.mockito.Mockito.clearInvocations(repository);
+		// CarModels.puncture stores the shot part on the record, then CarRayTargets.flatten calls markFlat
+		carService.getParkedCarRecords().get(entityUuid).getHiddenParts().add("Tyre_FL");
+
+		carService.markFlat(bukkitEntity, 0.5);
+
+		ParkedCar saved = savedRecord();
+		assertEquals(0.5, saved.getTyreMultiplier(), 1e-9);
+		assertTrue(saved.getHiddenParts().contains("Tyre_FL"));
+	}
+
+	@Test
+	@DisplayName("zeroMultiplierIsRestored:a stored 0.0 (Spike.Speed_Multiplier 0) is flat and stays 0 after remount")
 	void zeroMultiplierIsRestored() {
 		pdcStore.put(flatKey, 0.0);
 		VehicleSession fresh = session(1.0, false);
