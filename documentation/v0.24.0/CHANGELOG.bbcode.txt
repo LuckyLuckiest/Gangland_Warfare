@@ -54,6 +54,9 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Rockets reach their target with Bartizan 0.6.3.[/B] Older Bartizan versions stopped a rocket on its own fireball about two blocks from the shooter. The old crosshair count hid that for the helicopter.
 [*][B]Blasts reach cars with Bartizan 0.6.3.[/B] A rocket or grenade that goes off near a car takes durability from it, less the further the car is from the blast and nothing behind cover when the weapon needs line of sight. A direct rocket takes its hit plus its blast. Before, a rocket's blast did nothing to a car and a grenade took its full [ICODE]Explosion_Damage[/ICODE] from every car in range. A driver's own blast damages the car they sit in; a driver's own bullets still do not.
 [*][B]Car hits follow the gun's range drop with Bartizan 0.6.3.[/B] A gun that has [ICODE]Damage.Dropoff[/ICODE] takes less from a car at range, as it does from a player. No shipped weapon has a [ICODE]Dropoff[/ICODE], so nothing changes until one is set.
+[*][B]The helicopter's hitbox provider follows [ICODE]/glw reload[/ICODE] and a stop.[/B] It is taken off on reload and on shutdown and put back after a reload, so exactly one is registered and none outlives the helicopter controller.
+[*][B]A shot-off tyre no longer stops bullets.[/B] A hidden tyre, or every tyre of a car a spike strip flattened, lets a bullet through to the part behind it or out of the car. The saved tyre state is unchanged.
+[*][B]A parked car's cart that survives a crash faces its saved direction again[/B] when the server starts; before, it kept its own facing, which could differ from the model's.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Known issues[/B][/SIZE]

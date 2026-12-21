@@ -48,6 +48,9 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **Rockets reach their target with Bartizan 0.6.3.** Older Bartizan versions stopped a rocket on its own fireball about two blocks from the shooter. The old crosshair count hid that for the helicopter.
 - **Blasts reach cars with Bartizan 0.6.3.** A rocket or grenade that goes off near a car takes durability from it, less the further the car is from the blast and nothing behind cover when the weapon needs line of sight. A direct rocket takes its hit plus its blast. Before, a rocket's blast did nothing to a car and a grenade took its full `Explosion_Damage` from every car in range. A driver's own blast damages the car they sit in; a driver's own bullets still do not.
 - **Car hits follow the gun's range drop with Bartizan 0.6.3.** A gun that has `Damage.Dropoff` takes less from a car at range, as it does from a player. No shipped weapon has a `Dropoff`, so nothing changes until one is set.
+- **The helicopter's hitbox provider follows `/glw reload` and a stop.** It is taken off on reload and on shutdown and put back after a reload, so exactly one is registered and none outlives the helicopter controller.
+- **A shot-off tyre no longer stops bullets.** A hidden tyre, or every tyre of a car a spike strip flattened, lets a bullet through to the part behind it or out of the car. The saved tyre state is unchanged.
+- **A parked car's cart that survives a crash faces its saved direction again** when the server starts; before, it kept its own facing, which could differ from the model's.
 
 ## Known issues
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.
