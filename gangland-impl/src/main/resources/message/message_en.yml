@@ -363,7 +363,13 @@ Commands:
       Defueled_Amount: "Removed &b%removed%&7 fuel. Current: &b%current%&7/&b%max%&7."
    Furniture:
       Placed: "Placed furniture &b%model%&7."
-      Removed: "Removed furniture &b%model%&7."
+      Removed: "Removed furniture &b%model%&7 in &b%world%&7 at &b%x% %y% %z%&7."
+      List_Line: "&7- &b%id% &f%model% &7in &f%world% &7at &f%x% %y% %z% &8(%state%&8)"
+      State:
+         Drawn: "&adrawn"
+         Model_Missing: "&cmodel missing"
+         World_Not_Loaded: "&cworld not loaded"
+         Not_Drawn: "&enot drawn, its chunk is not loaded"
    Cuff:
       Handcuffed: "&aHandcuffed &e%target%&a."
       Released: "&aReleased &e%target%&a from handcuffs."
@@ -581,6 +587,10 @@ Errors:
       Unsupported: "Furniture is not supported on this server version."
       Place_Failed: "Furniture &c%model%&7 could not be placed."
       Nothing_Near: "There is no furniture within 3 blocks."
+      List_Empty: "There is no saved furniture."
+      Id_Too_Short: "Give at least 4 characters of the furniture id."
+      Id_Unknown: "No furniture has an id starting with &c%id%&7."
+      Id_Ambiguous: "&c%id%&7 matches more than one piece, nothing removed. Give more of the id:"
    Cuff:
       Already_Cuffed: "This player is already cuffed!"
       Not_Cuffed: "This player is not handcuffed!"

@@ -78,26 +78,40 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   car model every part group whose name contains `Tyre` is a tyre. A car that ran over a spike strip stays without
   tyres. The driver stays shootable. A parked car keeps its heading and its missing tyres over a restart.
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is a planned feature and is not built.
-- **Furniture.** Staff place it with `/glw furniture place <model>` and remove it with `/glw furniture remove`. Players sit
-  with a main-hand click. Models are not solid.
+- **Furniture.** Staff place it with `/glw furniture place <model>`, see every saved piece with `/glw furniture list` and
+  remove one with `/glw furniture remove` (the nearest) or `/glw furniture remove <id>` (any piece, from anywhere, console
+  included). Players sit with a main-hand click; a player sitting on a removed piece is stood up. Models are not solid.
+- **A piece whose world is gone** stays in the `furniture` table, shown as `world not loaded` in the list. Remove it with
+  `/glw furniture remove <id>`; there is no need to stop the server and delete the row.
 
 ## 5. Commands and permissions
 | Command | Permission | Does |
 |---------|------------|------|
 | `/glw furniture` | `gangland.command.furniture` | Furniture help page. |
 | `/glw furniture place <model>` | `gangland.command.furniture` | Places a model as furniture on the block you look at. |
-| `/glw furniture remove` | `gangland.command.furniture` | Removes the furniture nearest to you, within 3 blocks. |
+| `/glw furniture list [page]` | `gangland.command.furniture` | Lists every saved piece: short id, model, world, coordinates, state. |
+| `/glw furniture remove [id]` | `gangland.command.furniture` | No id: the piece nearest to you, within 3 blocks. An id (full UUID or 4+ characters): that piece, from anywhere. |
 | `/glw reload models` | `gangland.command.reload` | Reloads `models.yml` and redraws placed models. |
 
 ## 6. New message keys
 In `message/message_en.yml` and `message/message_es.yml`. Each key has a code fallback.
 - `Commands.Furniture.Placed` = `Placed furniture &b%model%&7.`
-- `Commands.Furniture.Removed` = `Removed furniture &b%model%&7.`
+- `Commands.Furniture.Removed` = `Removed furniture &b%model%&7 in &b%world%&7 at &b%x% %y% %z%&7.`
+- `Commands.Furniture.List_Line` = `&7- &b%id% &f%model% &7in &f%world% &7at &f%x% %y% %z% &8(%state%&8)`
+- `Commands.Furniture.State.Drawn` = `&adrawn`
+- `Commands.Furniture.State.Model_Missing` = `&cmodel missing`
+- `Commands.Furniture.State.World_Not_Loaded` = `&cworld not loaded` (also stands in for the world name)
+- `Commands.Furniture.State.Not_Drawn` = `&enot drawn, its chunk is not loaded`
 - `Errors.Furniture.Unknown_Model` = `There is no model named &c%model%&7.`
 - `Errors.Furniture.Look_At_Block` = `Look at the block you want to place it on.`
 - `Errors.Furniture.Unsupported` = `Furniture is not supported on this server version.`
 - `Errors.Furniture.Place_Failed` = `Furniture &c%model%&7 could not be placed.`
 - `Errors.Furniture.Nothing_Near` = `There is no furniture within 3 blocks.`
+- `Errors.Furniture.List_Empty` = `There is no saved furniture.`
+- `Errors.Furniture.Id_Too_Short` = `Give at least 4 characters of the furniture id.`
+- `Errors.Furniture.Id_Unknown` = `No furniture has an id starting with &c%id%&7.`
+- `Errors.Furniture.Id_Ambiguous` = `&c%id%&7 matches more than one piece, nothing removed. Give more of the id:`
+- A page past the end of the list reuses `Errors.Permissions.Page_Out_Of_Range`.
 
 The English text is shown; the Spanish file carries the same keys.
 

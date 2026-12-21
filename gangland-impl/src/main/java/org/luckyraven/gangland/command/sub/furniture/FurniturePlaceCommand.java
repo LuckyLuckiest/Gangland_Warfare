@@ -49,7 +49,11 @@ class FurniturePlaceCommand extends SubArgument {
 
 	private void addModel() {
 		Argument model = new OptionalArgument(gangland, tree, (argument, sender, args) -> {
-			Player player  = (Player) sender;
+			if (!(sender instanceof Player player)) {
+				sender.sendMessage(Messages.NOT_PLAYER.toString());
+				return;
+			}
+
 			String modelId = args[2];
 
 			Location spot = FurnitureService.spotLookedAt(player, REACH).orElse(null);

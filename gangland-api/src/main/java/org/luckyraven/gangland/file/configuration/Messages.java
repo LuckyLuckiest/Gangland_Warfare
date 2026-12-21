@@ -486,6 +486,15 @@ public enum Messages {
 	FURNITURE_UNSUPPORTED("Errors.Furniture.Unsupported", Type.ERROR),
 	FURNITURE_PLACE_FAILED("Errors.Furniture.Place_Failed", Type.ERROR),
 	FURNITURE_NOTHING_NEAR("Errors.Furniture.Nothing_Near", Type.ERROR),
+	FURNITURE_LIST_LINE("Commands.Furniture.List_Line", Type.OTHER),
+	FURNITURE_STATE_DRAWN("Commands.Furniture.State.Drawn", Type.OTHER),
+	FURNITURE_STATE_MODEL_MISSING("Commands.Furniture.State.Model_Missing", Type.OTHER),
+	FURNITURE_STATE_WORLD_NOT_LOADED("Commands.Furniture.State.World_Not_Loaded", Type.OTHER),
+	FURNITURE_STATE_NOT_DRAWN("Commands.Furniture.State.Not_Drawn", Type.OTHER),
+	FURNITURE_LIST_EMPTY("Errors.Furniture.List_Empty", Type.ERROR),
+	FURNITURE_ID_TOO_SHORT("Errors.Furniture.Id_Too_Short", Type.ERROR),
+	FURNITURE_ID_UNKNOWN("Errors.Furniture.Id_Unknown", Type.ERROR),
+	FURNITURE_ID_AMBIGUOUS("Errors.Furniture.Id_Ambiguous", Type.ERROR),
 
 	// commands - cuff
 	CUFF_HANDCUFFED("Commands.Cuff.Handcuffed", Type.COMMAND),

@@ -89,12 +89,19 @@ Furniture is a placed model that is saved and that players sit on. Staff need `g
 |---------|------|
 | `/glw furniture` | Help page. |
 | `/glw furniture place <model>` | Puts the model on the block you look at (within 5 blocks), facing you. Tab completes the model ids. |
-| `/glw furniture remove` | Removes the piece nearest to you, within 3 blocks. |
+| `/glw furniture list [page]` | Lists every saved piece, seven a page: short id (the first 8 characters of its UUID), model, world (or "world not loaded"), block coordinates and state. The console may use it. |
+| `/glw furniture remove [id]` | With no id, removes the piece nearest to you, within 3 blocks (players only). With an id, removes that piece from anywhere, console included: the full UUID or a prefix of at least 4 characters. Tab completes the short ids. |
 
 - A piece is saved in the `furniture` table and is drawn again after a restart and after a reload.
 - A main-hand click on a piece seats the player on the nearest free seat. A sneaking player and a player in a vehicle are left alone.
 - A piece whose model was removed from `models.yml` is kept and not drawn until the model is back.
 - Models are not solid. Players walk through a sofa.
+- The states in the list: `drawn`; `model missing` (the model is not in `models.yml`); `world not loaded`; `not drawn` (world and
+  model are there, its chunk is not loaded or its last draw failed).
+- A prefix that matches more than one piece removes nothing and lists the matches with their full ids. Two pieces can share
+  the short id; then give the full id.
+- Removing a piece a player sits on stands the player up first. Nothing is left riding and no seat entity stays behind.
+- The reply names the model, the world and the coordinates of the removed piece.
 
 ## The police helicopter
 `Cops.Chopper.Model` in `copsncrooks/cops.yml` picks the helicopter's model. Left out, it is `police_chopper` while
@@ -135,4 +142,5 @@ stays the plain minecart.
   minecarts, and `/glw furniture place` says furniture is not supported.
 - Bullets stop on car zones and helicopter hitboxes only with Bartizan 0.6.3 or newer.
 - Models are not solid.
-- A furniture piece whose world is gone stays in the table and cannot be removed with the command. Stop the server and delete the row.
+- A furniture piece whose world is gone stays in the table until staff remove it: `/glw furniture list` shows it as
+  `world not loaded`, and `/glw furniture remove <id>` deletes it from anywhere.

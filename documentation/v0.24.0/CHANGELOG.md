@@ -32,7 +32,9 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ### Furniture
 - **`/glw furniture place <model>`** puts a model on the block you look at (within 5 blocks), facing you. The model is saved.
-- **`/glw furniture remove`** removes the piece of furniture nearest to you, within 3 blocks.
+- **`/glw furniture list [page]`** lists every saved piece: its short id (the first 8 characters of its UUID), model, world or "world not loaded", block coordinates and state (drawn, model missing, world not loaded, or not drawn while its chunk is not loaded). The console may use it.
+- **`/glw furniture remove [id]`** with no id removes the piece of furniture nearest to you, within 3 blocks. With an id (the full UUID or a prefix of at least 4 characters) it removes that piece from anywhere, console included, even in a world that is not loaded. A prefix that matches more than one piece removes nothing and lists the matches. Tab completes the short ids. The reply names the model, the world and the coordinates.
+- **Safe removal.** A player sitting on a piece that is removed is stood up first; nothing is left riding and no seat entity stays behind.
 - **Sit.** A main-hand click on a piece seats the player on the nearest free seat. A sneaking player or a player in a vehicle is left alone. The `sofa` has two seats.
 - Furniture is saved in the new `furniture` table and drawn again after a restart and after a reload.
 
@@ -48,7 +50,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 ## Known issues
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.
 - **Models are not solid.** Players walk through a sofa.
-- **A furniture piece whose world is gone stays in the table.** Stop the server and delete the row to remove it.
+- **A furniture piece whose world is gone stays in the table** until staff remove it. `/glw furniture list` shows it as `world not loaded`; `/glw furniture remove <id>` deletes it, no server stop needed.
 - **`/kill` on a car's minecart does not remove the saved car.** It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 
 ## Not in this release

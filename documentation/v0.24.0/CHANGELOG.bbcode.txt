@@ -36,7 +36,9 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=5][B]Furniture[/B][/SIZE]
 [LIST]
 [*][B][ICODE]/glw furniture place <model>[/ICODE][/B] puts a model on the block you look at (within 5 blocks), facing you. The model is saved.
-[*][B][ICODE]/glw furniture remove[/ICODE][/B] removes the piece of furniture nearest to you, within 3 blocks.
+[*][B][ICODE]/glw furniture list [page][/ICODE][/B] lists every saved piece: its short id (the first 8 characters of its UUID), model, world or "world not loaded", block coordinates and state (drawn, model missing, world not loaded, or not drawn while its chunk is not loaded). The console may use it.
+[*][B][ICODE]/glw furniture remove [id][/ICODE][/B] with no id removes the piece of furniture nearest to you, within 3 blocks. With an id (the full UUID or a prefix of at least 4 characters) it removes that piece from anywhere, console included, even in a world that is not loaded. A prefix that matches more than one piece removes nothing and lists the matches. Tab completes the short ids. The reply names the model, the world and the coordinates.
+[*][B]Safe removal.[/B] A player sitting on a piece that is removed is stood up first; nothing is left riding and no seat entity stays behind.
 [*][B]Sit.[/B] A main-hand click on a piece seats the player on the nearest free seat. A sneaking player or a player in a vehicle is left alone. The [ICODE]sofa[/ICODE] has two seats.
 [*]Furniture is saved in the new [ICODE]furniture[/ICODE] table and drawn again after a restart and after a reload.
 [/LIST]
@@ -56,7 +58,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [LIST]
 [*][B]No tyre repair.[/B] Pick the car up and place it again for a new car. A garage is planned and not built.
 [*][B]Models are not solid.[/B] Players walk through a sofa.
-[*][B]A furniture piece whose world is gone stays in the table.[/B] Stop the server and delete the row to remove it.
+[*][B]A furniture piece whose world is gone stays in the table[/B] until staff remove it. [ICODE]/glw furniture list[/ICODE] shows it as [ICODE]world not loaded[/ICODE]; [ICODE]/glw furniture remove <id>[/ICODE] deletes it, no server stop needed.
 [*][B][ICODE]/kill[/ICODE] on a car's minecart does not remove the saved car.[/B] It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━

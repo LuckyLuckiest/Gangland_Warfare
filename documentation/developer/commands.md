@@ -188,7 +188,7 @@ When no argument matches, the system provides helpful suggestions:
 | `/glw bounty pay`   | `gangland.command.bounty.pay` | Pay off your own bounty; the money goes to the city (0.21.4) |
 | `/glw contact`      | `gangland.command.contact` | Pay a contact to wipe stars while no cop sees you (0.16.0) |
 | `/glw fuel`         | `gangland.command.fuel`   | Refuel vehicles/jetpacks              |
-| `/glw furniture`    | `gangland.command.furniture` | Place and remove furniture models  |
+| `/glw furniture`    | `gangland.command.furniture` | Place, list and remove furniture models; list and remove by id work from the console |
 | `/glw gang`         | `gangland.command.gang`   | Create, invite, leave, disband, ally  |
 | `/glw gang promote` | `gangland.command.gang`   | Promote/demote gang members           |
 | `/glw wanted`       | `gangland.command.wanted` | Check wanted level                    |
