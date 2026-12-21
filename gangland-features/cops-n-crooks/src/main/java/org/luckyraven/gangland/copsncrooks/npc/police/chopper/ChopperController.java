@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.crime.CrimeService;
+import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.util.ActionBarManager;
 
@@ -44,7 +45,7 @@ import java.util.stream.Collectors;
  * @since 0.23.0
  */
 @CustomLog
-public class ChopperController {
+public class ChopperController implements BeanLifecycle {
 
 	private static final class Chase {
 
@@ -74,6 +75,8 @@ public class ChopperController {
 	private final Map<UUID, Chase> chases = new HashMap<>();
 	private @Nullable BukkitTask   task;
 	private volatile boolean      rayTargetsRegistered;
+	private @Nullable Runnable    registerTargets;
+	private @Nullable Runnable    unregisterTargets;
 
 	// ponytail: per-tick damage map of the damage-event path, cleared on its first hit of each game tick; no
 	// cross-tick state kept, so two blasts of one shooter on one body in one tick count as the larger one
@@ -403,6 +406,39 @@ public class ChopperController {
 
 	public void setRayTargetsRegistered(boolean registered) {
 		this.rayTargetsRegistered = registered;
+	}
+
+	/**
+	 * The Bartizan ray-target provider's registration, kept here so it follows this bean's lifecycle (as the car's in
+	 * {@code CarModels}): registered now and after a reload, unregistered on clear and shutdown.
+	 */
+	public void setRayTargets(Runnable register, Runnable unregister) {
+		this.registerTargets   = register;
+		this.unregisterTargets = unregister;
+		registerTargets();
+	}
+
+	private void registerTargets() {
+		if (registerTargets != null && !rayTargetsRegistered) registerTargets.run();
+	}
+
+	private void unregisterTargets() {
+		if (unregisterTargets != null && rayTargetsRegistered) unregisterTargets.run();
+	}
+
+	@Override
+	public void onClear() {
+		unregisterTargets();
+	}
+
+	@Override
+	public void onInitialize(boolean firstLoad) {
+		registerTargets();
+	}
+
+	@Override
+	public void onShutdown() {
+		unregisterTargets();
 	}
 
 	/**

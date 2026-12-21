@@ -3,10 +3,8 @@ package org.luckyraven.gangland.copsncrooks.config;
 import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
 import org.bukkit.Location;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -60,9 +58,6 @@ public class ChopperModuleConfig {
 
 	private final JavaPlugin          plugin;
 	private final DependencyContainer container;
-
-	/** The Bartizan ray-target provider while registered; typed as a Listener so this class names no Bartizan type. */
-	private @Nullable Listener rayTargets;
 
 	public ChopperModuleConfig(JavaPlugin plugin, DependencyContainer container) {
 		this.plugin    = plugin;
@@ -210,9 +205,8 @@ public class ChopperModuleConfig {
 	}
 
 	/**
-	 * Bartizan 0.6.3 only: older Bartizan or none leaves the look-ray shot test as it is. A configuration is not
-	 * reached by the bean reload/shutdown hooks, so nothing unregisters the provider: it survives {@code /glw reload}
-	 * (it targets the same controller bean) and Bukkit drops it when the plugin is disabled.
+	 * Bartizan 0.6.3 only: older Bartizan or none leaves the look-ray shot test as it is. The registration follows the
+	 * controller bean's lifecycle: unregistered on reload clear and on shutdown, registered again after a reload.
 	 */
 	private void registerRayTargets(ChopperController controller) {
 		try {
@@ -222,16 +216,6 @@ public class ChopperModuleConfig {
 			return;
 		}
 
-		unregisterRayTargets();
-		ChopperRayTargets targets = new ChopperRayTargets(controller);
-		targets.register(plugin, Bukkit.getServicesManager());
-		rayTargets = targets;
-	}
-
-	private void unregisterRayTargets() {
-		if (rayTargets instanceof ChopperRayTargets targets) {
-			targets.unregister(Bukkit.getServicesManager());
-		}
-		rayTargets = null;
+		ChopperRayTargets.install(plugin, controller);
 	}
 }

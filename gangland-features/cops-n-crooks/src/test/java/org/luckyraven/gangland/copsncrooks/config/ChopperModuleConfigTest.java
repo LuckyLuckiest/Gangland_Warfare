@@ -13,12 +13,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.bartizan.api.raytrace.RayTargetProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperBody;
@@ -652,6 +654,39 @@ class ChopperModuleConfigTest {
 
 		verify(controller, times(2)).endAll();
 		verify(controller, never()).standDown(any());
+	}
+
+	@Test
+	@DisplayName("rayTargets_followTheControllerLifecycle: one provider after install and after a reload, none after a shutdown")
+	void rayTargets_followTheControllerLifecycle() {
+		Set<Object> registered = new HashSet<>();
+		doAnswer(a -> registered.add(a.getArgument(1))).when(bukkit.servicesManager())
+				.register(eq(RayTargetProvider.class), any(), eq(plugin), any(ServicePriority.class));
+		doAnswer(a -> registered.remove(a.getArgument(1))).when(bukkit.servicesManager())
+				.unregister(eq(RayTargetProvider.class), any());
+		when(plugin.getServer()).thenReturn(bukkit.server());
+
+		ChopperController controller = new ChopperController(plugin, () -> null, mock(CopManager.class), null, null,
+		                                                     null, null, player -> 0, () -> 0L,
+		                                                     (centre, anchor) -> Optional.empty());
+		when(container.getInstance(CopManager.class)).thenReturn(mock(CopManager.class));
+		when(container.getInstance(ChopperController.class)).thenReturn(controller);
+
+		config().installChopper();
+		assertEquals(1, registered.size());
+		assertTrue(controller.rayTargetsRegistered());
+
+		BeanLifecycle bean = assertInstanceOf(BeanLifecycle.class, controller,
+		                                      "the provider follows the controller bean's lifecycle");
+		bean.onPreClear();
+		bean.onClear();
+		bean.onInitialize(false);
+		assertEquals(1, registered.size(), "one provider after a reload");
+		assertTrue(controller.rayTargetsRegistered());
+
+		bean.onShutdown();
+		assertTrue(registered.isEmpty(), "no provider after a disable");
+		assertFalse(controller.rayTargetsRegistered());
 	}
 
 	@Test

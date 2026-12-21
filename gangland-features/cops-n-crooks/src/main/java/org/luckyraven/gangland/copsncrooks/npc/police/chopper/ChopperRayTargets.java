@@ -42,6 +42,16 @@ public final class ChopperRayTargets implements RayTargetProvider, Listener {
 		this.controller = controller;
 	}
 
+	/**
+	 * Builds the provider and hands its registration to {@code controller}, so it follows that bean's lifecycle. Called
+	 * only once {@code RayTargetProvider} resolved.
+	 */
+	public static void install(JavaPlugin plugin, ChopperController controller) {
+		ChopperRayTargets targets = new ChopperRayTargets(controller);
+		controller.setRayTargets(() -> targets.register(plugin, Bukkit.getServicesManager()),
+		                         () -> targets.unregister(Bukkit.getServicesManager()));
+	}
+
 	/** Registers the provider and the listener, and tells the controller its look-ray hits are no longer needed. */
 	public void register(JavaPlugin plugin, ServicesManager services) {
 		services.register(RayTargetProvider.class, this, plugin, ServicePriority.Normal);
