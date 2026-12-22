@@ -23,7 +23,7 @@ public final class CarExitSpot {
 
 		for (int dy = 0; dy <= 5; dy++) {
 			Location candidate = base.clone().add(0, dy, 0);
-			if (fits(candidate)) return candidate;
+			if (clear(candidate)) return candidate;
 		}
 
 		return base.clone().add(0, 1, 0);
@@ -49,12 +49,17 @@ public final class CarExitSpot {
 		return above(car);
 	}
 
-	/** Two blocks he can stand in: nothing solid, nothing that burns him, and his head out of the water. */
+	/** Two blocks with nothing solid in them. */
+	private static boolean clear(Location feet) {
+		World world = feet.getWorld();
+		return world.getBlockAt(feet).isPassable() && world.getBlockAt(feet.clone().add(0, 1, 0)).isPassable();
+	}
+
+	/** Two blocks he can stand in: {@link #clear}, nothing that burns him, and his head out of the water. */
 	private static boolean fits(Location feet) {
 		World world = feet.getWorld();
-		Block legs  = world.getBlockAt(feet);
 		Block head  = world.getBlockAt(feet.clone().add(0, 1, 0));
-		return legs.isPassable() && !burns(legs) && head.isPassable() && !burns(head) && !head.isLiquid();
+		return clear(feet) && !burns(world.getBlockAt(feet)) && !burns(head) && !head.isLiquid();
 	}
 
 	private static boolean burns(Block block) {

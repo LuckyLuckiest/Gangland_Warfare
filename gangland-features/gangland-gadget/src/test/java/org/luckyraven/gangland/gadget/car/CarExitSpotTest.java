@@ -67,6 +67,14 @@ class CarExitSpotTest {
 	}
 
 	@Test
+	@DisplayName("above the car only walls count: fire under a low ceiling does not put him into the room above")
+	void fireUnderLowCeiling_staysInTheRoom() {
+		blocks.put("0/64", Material.FIRE);
+		blocks.put("0/66", Material.STONE);
+		assertEquals(car, CarExitSpot.above(car));
+	}
+
+	@Test
 	@DisplayName("water over his head is not taken, a puddle at his feet is")
 	void water() {
 		blocks.put("2/64", Material.WATER);
