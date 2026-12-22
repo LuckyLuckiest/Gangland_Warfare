@@ -167,7 +167,8 @@ Package `gadget.car.garage`; the table is `garage`.
 - `GarageMenu` builds each screen as a new `ChestMenu` on the shared `InventoryService`: the car picker, the services, the
   part picker, the palette. A click never trusts what the screen shows. `usable` looks again whether the garage still exists and the car is parked, in
   the garage, not transient and open to the player by `CarAccessPolicy.canUse`; the price is worked out again, null when there
-  is nothing to do; then the money is taken, then the work is done. Work that returns false or throws is paid back. The
+  is nothing to do, and a price above the shown one only redraws the menu; then the money is taken, then the work is
+  done. Work that returns false or throws is paid back. The
   second of two fast clicks finds nothing to do and costs nothing.
 
 ### CarManager
