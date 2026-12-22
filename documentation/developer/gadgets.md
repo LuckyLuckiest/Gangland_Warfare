@@ -165,7 +165,7 @@ Package `gadget.car.garage`; the table is `garage`.
 - `GarageCommand` is `/glw garage`. Each sub-command needs `gangland.command.garage` and `gangland.command.garage.<sub>`.
   `open` needs only its own node, and none without Citizens: `runExecute` handles it before the check of the root node.
 - `GarageMenu` builds each screen as a new `ChestMenu` on the shared `InventoryService`: the car picker, the services, the
-  part picker, the palette. A click never trusts what the screen shows. `usable` looks again whether the car is parked, in
+  part picker, the palette. A click never trusts what the screen shows. `usable` looks again whether the garage still exists and the car is parked, in
   the garage, not transient and open to the player by `CarAccessPolicy.canUse`; the price is worked out again, null when there
   is nothing to do; then the money is taken, then the work is done. Work that returns false or throws is paid back. The
   second of two fast clicks finds nothing to do and costs nothing.
