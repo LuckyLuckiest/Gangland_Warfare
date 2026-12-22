@@ -237,7 +237,8 @@ Only an admin makes a garage, with `/glw garage`:
    is refused. The same command moves him.
 
 `/glw garage list`, `/glw garage tp <name>` and `/glw garage remove <name>` do the rest. A car is in a garage when its minecart
-is inside the area. Where two areas overlap, the older garage counts.
+is inside the area. Where two areas overlap, the mechanic of either garage serves a car in the shared part, and
+`/glw garage open` takes the older garage.
 
 - **The mechanic** is a Citizens NPC named by `Garage.Mechanic_Name` in `gadget/gadget_settings.yml`. He takes no damage, also
   with the cops-n-crooks module installed. He appears two seconds after a start or a reload.
