@@ -103,7 +103,7 @@ sports_car_black:
 
 pickup_truck:
    Material: MINECART
-   Display_Name: "&2Pickup Truck"
+   Display_Name: "&9Pickup Truck"
    Custom_Model_Data: 1002
    Model: pickup_truck
    Paint:
