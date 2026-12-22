@@ -186,7 +186,8 @@ police_cruiser:
       - "&7The car the police chase drivers in"
       - "&8Top speed: Fast"
    Vehicle:
-      Max_Speed: 0.8
+      # A little faster than the sports car, so a police car keeps up with a driver at full speed.
+      Max_Speed: 0.9
       Acceleration: 0.04
       Deceleration: 0.02
       Turn_Speed: 4.0

@@ -151,6 +151,10 @@ jars are refused by an older Gangland.
 
   A `Car_Type` that `items/cars.yml` does not have now falls back to `sports_car` with one console warning. Before, no
   police cars came. When `sports_car` is missing too, still none come.
+
+  The cruiser's `Max_Speed` is 0.9, a little above the sports car's 0.8. If your `items/cars.yml` has a `police_cruiser`
+  from a 0.24.0 test build, set it to 0.9 yourself. Police who keep driving `sports_car`, or a cruiser at 0.8, stay behind a
+  sports car at full speed and never close in. The shipped `Bail_Distance` (10) needs no change for 0.9.
 - **Both module `module.yml` files** change `Host_Api` from 3.1 to 3.2. Nothing to do; it is inside the jars.
 
 ## 3. Database
@@ -189,6 +193,10 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   come instead. This needs no config change. Before, with `Cops.Mounted` and `Cops.Police_Cars` both on, nearly every new
   cop outdoors got a horse and a mounted cop never gets a car, so police cars hardly came. If you run with
   `Cops.Police_Cars.Enabled: false`, a driver now meets cops on foot only.
+
+- **Police cars keep up.** A police car drives off as soon as it is sent, and stays on the suspect's trail while the cop at the
+  wheel sees him within `Cops.Spawn.Visibility_Check_Distance` (48). Before, it was given up a few seconds after the start
+  because the gap had passed `Alert_Range` (40). A smaller `Visibility_Check_Distance` in a file you keep shortens the chase.
 
 ## 5. Commands and permissions
 | Command | Permission | Does |

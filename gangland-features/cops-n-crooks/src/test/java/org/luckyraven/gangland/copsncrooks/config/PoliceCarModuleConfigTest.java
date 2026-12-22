@@ -9,7 +9,9 @@ import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.cars.PoliceCarUnits;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.npc.police.k9.K9Controller;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
+import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.core.user.UserManager;
@@ -28,11 +30,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -66,13 +71,14 @@ class PoliceCarModuleConfigTest {
 	void policeCarUnits_isABean() throws Exception {
 		assertTrue(PoliceCarModuleConfig.class.isAnnotationPresent(Configuration.class));
 		var bean = PoliceCarModuleConfig.class.getMethod("policeCarUnits", CopLoader.class, CopManager.class,
-		                                                 CopSpawnManager.class, UserManager.class);
+		                                                 CopSpawnManager.class, UserManager.class,
+		                                                 CopPerception.class);
 		assertTrue(bean.isAnnotationPresent(Bean.class));
 		Annotation[] usersAnnotations = bean.getParameterAnnotations()[3];
 		assertTrue(Arrays.stream(usersAnnotations).anyMatch(a -> a instanceof Qualifier q && q.value().equals("online")),
 		           "the online UserManager must be named, two UserManager beans exist");
 		assertNotNull(config.policeCarUnits(mock(CopLoader.class), manager, mock(CopSpawnManager.class),
-		                                    mock(UserManager.class)));
+		                                    mock(UserManager.class), mock(CopPerception.class)));
 	}
 
 	/** The values of every instance field of {@code target} whose declared type is a {@code type} (the hooks the bean was built with). */
@@ -101,7 +107,7 @@ class PoliceCarModuleConfigTest {
 		when(mounted.holds(rider)).thenReturn(true);
 
 		PoliceCarUnits u = config.policeCarUnits(mock(CopLoader.class), manager, mock(CopSpawnManager.class),
-		                                         mock(UserManager.class));
+		                                         mock(UserManager.class), mock(CopPerception.class));
 		verify(container, never()).getInstance(MountedUnits.class);
 		verify(container, never()).getInstance(K9Controller.class);
 
@@ -127,6 +133,33 @@ class PoliceCarModuleConfigTest {
 		assertEquals(Optional.of(api), carsNow(suppliers), "the NpcCars bean registered after the build is found per call");
 		when(container.getAllInstances(NpcCars.class)).thenReturn(List.of());
 		assertEquals(Optional.empty(), carsNow(suppliers), "the bean going away is seen per call");
+	}
+
+	@Test
+	@DisplayName("policeCarUnits_seesAsTheCopsDo: the cop in the car sees the suspect when he recognises him and has him in sight within Visibility_Check_Distance, scaled as every cop's sight is")
+	@SuppressWarnings("unchecked")
+	void policeCarUnits_seesAsTheCopsDo() throws Exception {
+		CopLoader         loader     = mock(CopLoader.class);
+		CopConfigProvider provider   = mock(CopConfigProvider.class);
+		CopPerception     perception = new CopPerception();
+		CopNpc            cop        = mock(CopNpc.class);
+		Player            suspect    = mock(Player.class);
+		AtomicBoolean     known      = new AtomicBoolean(true);
+		perception.addLockOnFilter((c, p) -> known.get());
+		perception.addSightFactor((c, p) -> 0.5);
+		when(loader.getLoadedProvider()).thenReturn(provider);
+		PoliceCarUnits u = config.policeCarUnits(loader, manager, mock(CopSpawnManager.class), mock(UserManager.class),
+		                                         perception);
+		List<Object> seams = fieldValues(u, BiPredicate.class);
+		assertEquals(1, seams.size());
+		BiPredicate<CopNpc, Player> sees = (BiPredicate<CopNpc, Player>) seams.get(0);
+
+		when(provider.getVisibilityCheckDistance()).thenReturn(48.0);
+		assertFalse(sees.test(cop, suspect), "out of his sight");
+		when(cop.canSee(suspect, 24.0)).thenReturn(true);
+		assertTrue(sees.test(cop, suspect));
+		known.set(false);
+		assertFalse(sees.test(cop, suspect), "a disguise fools the cop in the car too");
 	}
 
 	/** What the unit's cars supplier (the one that answers an Optional) says right now. */

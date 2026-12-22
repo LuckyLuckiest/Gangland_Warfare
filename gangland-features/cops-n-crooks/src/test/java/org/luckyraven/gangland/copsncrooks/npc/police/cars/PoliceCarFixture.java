@@ -161,6 +161,8 @@ final class PoliceCarFixture implements AutoCloseable {
 	final AtomicBoolean                      fresh        = new AtomicBoolean(true);
 	/** What {@code squad.millisSinceSighting()} answers. */
 	final AtomicLong                         sightedAgo   = new AtomicLong(1000L);
+	/** What the {@code sees} seam answers: the cop in the police car sees the suspect himself. */
+	final AtomicBoolean                      ownSight     = new AtomicBoolean();
 	final AtomicBoolean                      targetOnline = new AtomicBoolean(true);
 	final AtomicReference<CopGroup>          currentGroup = new AtomicReference<>(group);
 	/** Car type ids {@code cars.spawn} answers empty for. */
@@ -223,7 +225,7 @@ final class PoliceCarFixture implements AutoCloseable {
 		units = new PoliceCarUnits(plugin, () -> provider, copManager, spawns, p -> level.get(), clock::get, () -> {
 			carsLookups.incrementAndGet();
 			return carsPresent.get() ? Optional.of(cars) : Optional.empty();
-		}, handlers::contains, horses::contains);
+		}, handlers::contains, horses::contains, (cop, player) -> ownSight.get());
 	}
 
 	private void wireSquad(NpcSquad s) {
@@ -466,10 +468,12 @@ final class PoliceCarFixture implements AutoCloseable {
 		driveTo(60, 200);
 	}
 
-	/** The standard scene, one tick (the conversion tick); returns the new car. */
+	/** The standard scene, one tick (the conversion tick); returns the new car. {@link #steers} starts empty after it. */
 	Entity convert() {
 		chase();
 		tick();
+		steers.clear();
+		events.clear();
 		return car();
 	}
 

@@ -12,6 +12,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -30,18 +31,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PoliceCarUnitsPublicCtorTest {
 
 	@Test
-	@DisplayName("publicCtor_isTheOnlyConstructor: exactly one constructor, public, of the nine seam parameters")
+	@DisplayName("publicCtor_isTheOnlyConstructor: exactly one constructor, public, of the ten seam parameters")
 	void publicCtor_isTheOnlyConstructor() {
 		assertEquals(1, PoliceCarUnits.class.getDeclaredConstructors().length);
 		Constructor<?> ctor = PoliceCarUnits.class.getDeclaredConstructors()[0];
 		assertTrue(Modifier.isPublic(ctor.getModifiers()));
-		assertEquals(9, ctor.getParameterCount());
+		assertEquals(10, ctor.getParameterCount());
 		assertEquals(Supplier.class, ctor.getParameterTypes()[1]);
 		assertEquals(ToIntFunction.class, ctor.getParameterTypes()[4]);
 		assertEquals(LongSupplier.class, ctor.getParameterTypes()[5]);
 		assertEquals(Supplier.class, ctor.getParameterTypes()[6]);
 		assertEquals(Predicate.class, ctor.getParameterTypes()[7]);
 		assertEquals(Predicate.class, ctor.getParameterTypes()[8]);
+		assertEquals(BiPredicate.class, ctor.getParameterTypes()[9]);
 	}
 
 	@Test
@@ -53,7 +55,8 @@ class PoliceCarUnitsPublicCtorTest {
 					Class.forName("org.bukkit.plugin.java.JavaPlugin", false, blind), Supplier.class,
 					Class.forName("org.luckyraven.gangland.copsncrooks.npc.police.CopManager", false, blind),
 					Class.forName("org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager", false, blind),
-					ToIntFunction.class, LongSupplier.class, Supplier.class, Predicate.class, Predicate.class};
+					ToIntFunction.class, LongSupplier.class, Supplier.class, Predicate.class, Predicate.class,
+					BiPredicate.class};
 			Object[] args = new Object[sig.length];
 			assertDoesNotThrow(() -> {
 				try {

@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.BiPredicate;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -87,6 +88,8 @@ public class PoliceCarUnits {
 	private final Supplier<Optional<NpcCars>>     cars;
 	private final Predicate<CopNpc>               handlerOf;
 	private final Predicate<CopNpc>               horseOf;
+	/** The cop recognises the suspect and sees him right now, at the sight range of a police horse (0.24.0). */
+	private final BiPredicate<CopNpc, Player>     sees;
 
 	/** The live police cars of every chase. */
 	private final List<Unit>          units   = new ArrayList<>();
@@ -120,6 +123,9 @@ public class PoliceCarUnits {
 		Location       basePos;
 		/** WAITING: he got out and the car stands; false while he is DRIVEN (still seated and steering). */
 		boolean        waiting;
+		/** When this cop last saw the suspect himself (0 = not yet), and whether only that keeps the trail open now. */
+		long           sawAt;
+		boolean        ownSight;
 		/** The spot of the WAITING car that cut this unit's path, else null. */
 		Location       blocker;
 
@@ -145,7 +151,8 @@ public class PoliceCarUnits {
 
 	public PoliceCarUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                      CopSpawnManager spawns, ToIntFunction<Player> levelOf, LongSupplier clock,
-	                      Supplier<Optional<NpcCars>> cars, Predicate<CopNpc> handlerOf, Predicate<CopNpc> horseOf) {
+	                      Supplier<Optional<NpcCars>> cars, Predicate<CopNpc> handlerOf, Predicate<CopNpc> horseOf,
+	                      BiPredicate<CopNpc, Player> sees) {
 		this.plugin     = plugin;
 		this.provider   = provider;
 		this.copManager = copManager;
@@ -155,6 +162,7 @@ public class PoliceCarUnits {
 		this.cars       = cars;
 		this.handlerOf  = handlerOf;
 		this.horseOf    = horseOf;
+		this.sees       = sees;
 	}
 
 	/** AI-tick hook, after the cops ticked: converts, drives and cleans up this target's police cars. */
@@ -214,7 +222,7 @@ public class PoliceCarUnits {
 		if (trail == null || carAt.getWorld() == null) {
 			return;
 		}
-		long ago = group == null ? Long.MAX_VALUE : group.getSquad().millisSinceSighting();
+		long ago = lastSighting(u, target, group, now, carAt);
 		u.cursor = trail.progress(u.cursor, carAt, PATH_POINTS);
 		List<Location> raw = trail.path(u.cursor, now - ago, PATH_POINTS);
 		CarTrail.Point head = trail.head();
@@ -246,6 +254,25 @@ public class PoliceCarUnits {
 		}
 		api.steer(u.car, !steerPath.isEmpty(), steerPath);
 		u.cop.pauseNavigation();
+	}
+
+	/**
+	 * How long ago (ms) the suspect was last seen, by the squad or by the cop in this car. The squad knows him within
+	 * {@code Alert_Range}; the cop at the wheel sees him as far as a police horse does, because his car starts 32 blocks
+	 * back from a standstill and is past that range before it is up to speed (0.24.0, F2). His look is his own: it keeps
+	 * this car on the trail and tells the squad nothing.
+	 */
+	private long lastSighting(Unit u, Player target, @Nullable CopGroup group, long now, Location carAt) {
+		boolean squadSees = group != null && group.getSquad().hasFreshSighting();
+		boolean own       = sees.test(u.cop, target);
+		if (own) {
+			u.sawAt = now;
+		}
+		if (own && !squadSees && !u.ownSight) {
+			logState(target.getName(), u, "own_sight", carAt);
+		}
+		u.ownSight = own && !squadSees;
+		return Math.min(group == null ? Long.MAX_VALUE : group.getSquad().millisSinceSighting(), now - u.sawAt);
 	}
 
 	/** The path cut short of the nearest DRIVEN or WAITING car of this chase that is ahead of this one (larger cursor, same world), or of a freed car (its cop died) of any chase; the whole path when none. */
@@ -472,6 +499,8 @@ public class PoliceCarUnits {
 		                     p.time(), now, car.getLocation());
 		units.add(unit);
 		logState(target.getName(), unit, "spawned", car.getLocation());
+		// drive off now: waiting for the next AI tick gives a suspect at full speed another 8 blocks
+		step(unit, target, group, api, now);
 	}
 
 	/** {@code CarMoveEvent}: samples the suspect's tyre trail while he has a cop group. */

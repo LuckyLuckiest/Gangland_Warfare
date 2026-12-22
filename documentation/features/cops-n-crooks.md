@@ -1535,8 +1535,8 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
   (see the mounted section above). `horse=- state=not_mounted_suspect_drives` is a cop left without a horse because the suspect
   drives a car.
-- `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `parked`, `remounted`,
-  `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
+- `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `own_sight`, `parked`,
+  `remounted`, `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
   [Police cars (0.23.1)](#police-cars-0231) below).
 - `NPC_CAR_TICK car=<id> applied=<n> stepSinceLastTick=<n> stepAvgPerTick=<n> onGround=<bool>`, logged by the gadget car task when `Gangland Gadgets` is in `Debug.Modules`.
 - `TRANSPORT pickup <player> result=<reached|timeout> after=<ms>`, logged once when the escort's walk to the prisoner ends
@@ -1561,7 +1561,14 @@ need the gadget module; without it the cops chase on foot and the log says so on
 ### Trail
 The police car follows the road you drove, not a straight line: while cops hunt you, each move of your car is recorded as a
 point, and the police car steers along those points. It brakes early when your trail has gone quiet, so it stops short of a parked car instead of ramming
-it. A car faster than 0.8 blocks per tick (16 blocks per second) needs a larger `Bail_Distance`. A police car keeps about 6 blocks behind a driving police car ahead of it in its chase. A second car is not sent while the first is still close behind the spawn point. A police car whose cop was killed is an obstacle: no police car is sent while it stands within 6 blocks of your trail between the spawn point and you, and a police car following your trail stops about 6 blocks short of it. Police cars cannot drive around it, so a car held there for 5 seconds is stalled (removed, its cop goes on foot).
+it. The shipped `Bail_Distance` holds for a car of up to 0.9 blocks per tick (18 blocks per second, the police cruiser); a
+faster one may need a larger value. A police car keeps about 6 blocks behind a driving police car ahead of it in its chase. A second car is not sent while the first is still close behind the spawn point. A police car whose cop was killed is an obstacle: no police car is sent while it stands within 6 blocks of your trail between the spawn point and you, and a police car following your trail stops about 6 blocks short of it. Police cars cannot drive around it, so a car held there for 5 seconds is stalled (removed, its cop goes on foot).
+
+The car follows your trail up to the point where you were last seen. Since 0.24.0 the cop at the wheel also counts: while he
+recognises you and sees you within `Cops.Spawn.Visibility_Check_Distance` (48 blocks, less in the dark or in a crowd) he
+stays on your trail, even when no other cop sees you. The other cops learn nothing from his look past their own
+`Alert_Range` (40). He gives up 5 seconds after the last sighting. The car also drives off the moment it is sent, and the
+cruiser is a little faster than the sports car (0.9 against 0.8), so on an open road it closes in on a driver at full speed.
 
 Cars use their real `Max_Speed` from 0.23.1 (see [migration-0.23.1.md](../migration-0.23.1.md#2-cars-reach-their-max_speed)).
 
@@ -1622,7 +1629,8 @@ The gadget module's `Gadgets.Car.Npc_Corner_Speed` (0.3) and `Gadgets.Car.Npc_Co
 
 ### Debug
 With `Debug.Enabled` on and `Cops N Crooks` in `Debug.Modules`, `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>` is logged once per change. `s`
-is `spawned` (car built), `parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
+is `spawned` (car built), `own_sight` (the squad has lost the suspect and only the cop at the wheel still sees him),
+`parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
 `wrecked` (car lost), `stalled` (could not move), `freed` (cop died, car left locked), `stolen` (a player sat in a waiting
 or freed car) or `expired` (freed car timed out).
 

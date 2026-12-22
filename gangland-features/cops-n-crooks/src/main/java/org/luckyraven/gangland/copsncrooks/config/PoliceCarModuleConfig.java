@@ -7,6 +7,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.cars.PoliceCarUnits;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.npc.police.k9.K9Controller;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
+import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.core.user.UserManager;
@@ -31,14 +32,17 @@ public class PoliceCarModuleConfig {
 
 	@Bean
 	public PoliceCarUnits policeCarUnits(CopLoader copLoader, CopManager copManager, CopSpawnManager copSpawnManager,
-	                                     @Qualifier("online") UserManager<Player> users) {
+	                                     @Qualifier("online") UserManager<Player> users,
+	                                     CopPerception perception) {
 		// Every lookup below runs per call, never at build time, so a bean registered later is still found.
 		return new PoliceCarUnits(plugin, copLoader::getLoadedProvider, copManager, copSpawnManager,
 		                          OverwatchModuleConfig.levelOf(users), System::currentTimeMillis,
 		                          () -> container.getAllInstances(NpcCars.class).stream().findFirst(),
 		                          this::isK9Handler,
 		                          cop -> container.hasInstance(MountedUnits.class) &&
-		                                 container.getInstance(MountedUnits.class).holds(cop));
+		                                 container.getInstance(MountedUnits.class).holds(cop),
+		                          (cop, player) -> perception.acquires(cop, player, copLoader.getLoadedProvider()
+		                                                                                    .getVisibilityCheckDistance()));
 	}
 
 	/** C-77: resolved per call, so a container without the K9 bean means nobody handles a dog. */

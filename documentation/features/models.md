@@ -30,7 +30,7 @@ Displays is the number of item displays a player's game draws for one car. No ca
 | `pickup_truck` | `pickup_truck` | blue | 40 | 0.5 | 200 | 800 | gasoline, 10600 |
 | `sedan` | `sedan` | white | 37 | 0.65 | 130 | 600 | gasoline, 5600 |
 | `van` | `van` | yellow | 36 | 0.55 | 170 | 700 | gasoline, 8000 |
-| `police_cruiser` | `police_cruiser` | black and white | 39 | 0.8 | 150 | 650 | none |
+| `police_cruiser` | `police_cruiser` | black and white | 39 | 0.9 | 150 | 650 | none |
 
 ## models.yml
 Everything sits under the top key `Models`, then one key per model id. A model has a `Built` section (the parts) and may have

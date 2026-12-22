@@ -16,6 +16,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.config.CopLoader;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.MountedSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.CopHorse;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
+import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
@@ -92,14 +93,15 @@ class PoliceCarMountedInteropTest {
 		when(loader.getLoadedProvider()).thenReturn(fx.provider);
 		PoliceCarUnits wired = new PoliceCarModuleConfig(fx.plugin, container).policeCarUnits(loader, fx.copManager,
 		                                                                                      fx.spawns,
-		                                                                                      mock(UserManager.class));
+		                                                                                      mock(UserManager.class),
+		                                                                              mock(CopPerception.class));
 		// The bean hard-wires System::currentTimeMillis, which the 200 ms trail scene cannot run on: keep the config's own
 		// horseOf (the MountedUnits.holds lambda over the container) and rebuild the unit around the fixture's clock.
 		Field horseField = PoliceCarUnits.class.getDeclaredField("horseOf");
 		horseField.setAccessible(true);
 		Predicate<CopNpc> horseOf = (Predicate<CopNpc>) horseField.get(wired);
 		units = new PoliceCarUnits(fx.plugin, () -> fx.provider, fx.copManager, fx.spawns, p -> fx.level.get(), fx.clock::get,
-		                           () -> Optional.of(fx.cars), fx.handlers::contains, horseOf);
+		                           () -> Optional.of(fx.cars), fx.handlers::contains, horseOf, (cop, player) -> false);
 	}
 
 	@Test

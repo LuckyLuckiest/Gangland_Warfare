@@ -307,13 +307,15 @@ class CarAddonLoadTest {
 	}
 
 	@Test
-	@DisplayName("bundledCarsYml: the police cruiser drives as the sports car does and burns no fuel, so police cars chase as before")
-	void bundledCarsYml_cruiserDrivesAsTheSportsCar() throws Exception {
+	@DisplayName("bundledCarsYml: the police cruiser is 0.1 faster than the sports car, handles as it does and burns no fuel, so a police car keeps up with a driver at full speed (F2)")
+	void bundledCarsYml_cruiserIsALittleFasterThanTheSportsCar() throws Exception {
 		CarAddon addon   = loadedAddon(bundledCarsYml());
 		Car      sports  = addon.getCar("sports_car");
 		Car      cruiser = addon.getCar("police_cruiser");
 
-		assertEquals(0.8, cruiser.getMaxSpeed(), 1e-9);
+		assertEquals(0.8, sports.getMaxSpeed(), 1e-9);
+		// a player's sports car measured about 0.85 on the sandbox; PoliceCarChaseTest (cop module) drives the chase with 0.9
+		assertEquals(0.9, cruiser.getMaxSpeed(), 1e-9);
 		assertEquals(sports.getAcceleration(), cruiser.getAcceleration(), 1e-9);
 		assertEquals(sports.getDeceleration(), cruiser.getDeceleration(), 1e-9);
 		assertEquals(sports.getTurnSpeed(), cruiser.getTurnSpeed(), 1e-9);

@@ -93,8 +93,9 @@ class PoliceCarUnitsTest {
 		verify(fx.cars, never()).spawn(anyString(), any(Location.class), any(UUID.class));
 	}
 
+	/** No steer since the conversion tick. */
 	private void verifyNoSteer() {
-		verify(fx.cars, never()).steer(any(Entity.class), anyBoolean(), anyList());
+		assertTrue(fx.steers.isEmpty(), fx.steers.toString());
 	}
 
 	// -- convert (R2, P-CAR-1) -------------------------------------------------------
@@ -126,6 +127,17 @@ class PoliceCarUnitsTest {
 		fx.tick();
 		float yaw = fx.spawnCalls.get(0).at().getYaw();
 		assertEquals(270.0, ((yaw % 360) + 360) % 360, 0.5);
+	}
+
+	@Test
+	@DisplayName("convert_drivesInTheSameTick: the new car is steered along the trail in the conversion tick, not one AI tick later")
+	void convert_drivesInTheSameTick() {
+		fx.chase();
+		fx.tick();
+		assertEquals(1, fx.steers.size());
+		assertEquals(fx.car(), fx.lastSteer().car());
+		assertTrue(fx.lastSteer().forward());
+		assertEquals(List.of(30.0, 33.0, 36.0, 39.0, 42.0, 45.0), xs(fx.lastSteer().path()));
 	}
 
 	@Test
@@ -652,6 +664,61 @@ class PoliceCarUnitsTest {
 		fx.sightedAgo.set(5000L);
 		fx.tick();
 		verify(fx.cars).park(car);
+	}
+
+	@Test
+	@DisplayName("ownSight_extendsTrail: the squad last saw him 4 s ago, but the cop in the car sees him: the car may follow the trail up to now")
+	void ownSight_extendsTrail() {
+		Entity car = fx.convert();
+		fx.carTo(car, 45.0);
+		fx.fresh.set(false);
+		fx.ownSight.set(true);
+		fx.sightedAgo.set(4000L);
+		fx.tick();
+		assertEquals(List.of(48.0, 51.0, 54.0, 57.0, 60.0), xs(fx.lastSteer().path()));
+	}
+
+	@Test
+	@DisplayName("ownSight_holdsTheUnseenClock: path empty and the squad blind for 5 s: he stays in the car while he sees the suspect himself, and gets out 5 s after his own last look")
+	void ownSight_holdsTheUnseenClock() {
+		Entity car = fx.convert();
+		fx.carTo(car, 60.0);
+		fx.fresh.set(false);
+		fx.sightedAgo.set(Long.MAX_VALUE);
+		fx.ownSight.set(true);
+		fx.creep(60.5);
+		fx.tick();
+		verify(fx.cars, never()).park(any(Entity.class));
+
+		fx.ownSight.set(false);
+		fx.advance(4999);
+		fx.creep(60.5);
+		fx.tick();
+		verify(fx.cars, never()).park(any(Entity.class));
+		fx.advance(1);
+		fx.creep(60.5);
+		fx.tick();
+		verify(fx.cars).park(car);
+	}
+
+	@Test
+	@DisplayName("ownSight_oneLinePerChange: 'own_sight' is logged when his own sight takes over from the squad's, not on every tick, and again after the squad had him in between")
+	void ownSight_oneLinePerChange() {
+		Entity car = fx.convert();
+		fx.ownSight.set(true);
+		fx.tick();
+		assertTrue(fx.log.state("own_sight").isEmpty(), "the squad sees him itself");
+		fx.fresh.set(false);
+		fx.tick();
+		fx.tick();
+		assertEquals(List.of("POLICE_CAR Runner cop=" + fx.npcId(fx.rider()) + " car=" + car.getEntityId() + " body="
+		                     + fx.body(fx.rider()).getEntityId() + " state=own_sight at=27,64,0"),
+		             fx.log.state("own_sight"));
+		fx.fresh.set(true);
+		fx.tick();
+		fx.fresh.set(false);
+		fx.tick();
+		assertEquals(2, fx.log.state("own_sight").size());
 	}
 
 	@Test

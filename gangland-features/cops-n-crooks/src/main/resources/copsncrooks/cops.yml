@@ -107,7 +107,8 @@ Cops:
       Min_Open_Sides: 2
       # Radius within which a registered cop spawner is preferred over a random position (blocks).
       Spawner_Preference_Radius: 80.0
-      # Distance within which another player triggers the visibility check during despawn (blocks).
+      # Distance within which another player triggers the visibility check during despawn (blocks). A police horse and the cop
+      # in a police car also see the suspect they chase this far.
       Visibility_Check_Distance: 48.0
       # Number of attempts in phase-1 (preferred ring, behind-player) of spawn location selection.
       Phase1_Attempts: 20
@@ -1138,7 +1139,7 @@ Cops:
       Car_Type: police_cruiser
       # Most police cars in one chase at a time, driven or waiting (0..6; 0 = none).
       Max_Per_Chase: 2
-      # A driving cop stops and gets out when a suspect who is not driving is this many blocks away (4..32). The margin relies on the early brake; a Car_Type faster than 0.8 blocks per tick needs a larger distance.
+      # A driving cop stops and gets out when a suspect who is not driving is this many blocks away (4..32). The margin relies on the early brake; it is checked for a Car_Type of up to 0.9 blocks per tick (police_cruiser), a faster one may need a larger distance.
       Bail_Distance: 10.0
       # A cop walks back to his waiting car when it is within this many blocks (0..64; 0 = never gets back in).
       Remount_Radius: 24.0
