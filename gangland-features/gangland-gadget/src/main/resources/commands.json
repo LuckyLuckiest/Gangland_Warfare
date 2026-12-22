@@ -51,6 +51,10 @@
 		"usage": "/glw garage list",
 		"description": "Lists the garages."
 	},
+	"garage_open": {
+		"usage": "/glw garage open",
+		"description": "Opens the menu of the garage you stand in."
+	},
 	"garage_tp": {
 		"usage": "/glw garage tp <name>",
 		"description": "Teleports you to the garage."

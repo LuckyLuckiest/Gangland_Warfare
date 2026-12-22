@@ -16,14 +16,17 @@ import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.gadget.car.garage.Garage;
 import org.luckyraven.gangland.gadget.car.garage.GarageMechanics;
+import org.luckyraven.gangland.gadget.car.garage.GarageMenu;
 import org.luckyraven.gangland.gadget.car.garage.GarageRegistry;
 import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.message.MessageProvider;
+import org.luckyraven.keystone.npc.NpcSupport;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -42,9 +45,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,16 +63,20 @@ class GarageCommandTest {
 	private final World           world     = mock(World.class);
 	private final World           nether    = mock(World.class);
 	private final GarageMechanics mechanics = mock(GarageMechanics.class);
+	private final GarageMenu      menu      = mock(GarageMenu.class);
 	private final Set<String>     granted   = new HashSet<>();
 
-	private BukkitStatics  bukkit;
+	private BukkitStatics            bukkit;
+	private MockedStatic<NpcSupport> citizens;
 	private GarageRegistry garages;
 	private GarageCommand  command;
 
 	@SuppressWarnings("unchecked")
 	@BeforeEach
 	void setUp() throws Exception {
-		bukkit = BukkitStatics.install();
+		bukkit   = BukkitStatics.install();
+		citizens = mockStatic(NpcSupport.class);
+		citizens.when(NpcSupport::available).thenReturn(true);
 		InformationManager information = mock(InformationManager.class);
 		when(information.getCommands()).thenReturn(Map.of());
 		Command.setInformationManager(information);
@@ -100,13 +109,14 @@ class GarageCommandTest {
 		when(mechanics.place(any())).thenReturn(true);
 
 		garages = new GarageRegistry(mock(IRepository.class));
-		command = new GarageCommand(mock(JavaPlugin.class), garages, mechanics, new GarageMessages(file));
+		command = new GarageCommand(mock(JavaPlugin.class), garages, mechanics, menu, new GarageMessages(file));
 		command.initializeArguments();
 	}
 
 	@AfterEach
 	void tearDown() {
 		Command.setInformationManager(null);
+		citizens.close();
 		bukkit.close();
 	}
 
@@ -262,6 +272,50 @@ class GarageCommandTest {
 		standAt(world, 5, 64, 5);
 		run("pos2");
 		assertTrue(run("create", "Downtown").startsWith("Set both corners first"), "pos1 was refused");
+	}
+
+	/** Runs {@code /glw garage open} as {@link #admin}, who may have no permission at all. */
+	private void runOpen() {
+		clearInvocations(admin, menu);
+		command.runExecute("glw", admin, new String[]{"garage", "open"});
+	}
+
+	@Test
+	@DisplayName("open is the menu of the garage the player stands in; with Citizens it needs its own permission only")
+	void open() {
+		corners();
+		run("create", "Downtown");
+		standAt(world, 4.5, 64, 4.5);
+		granted.clear();
+
+		runOpen();
+		verify(menu, never()).open(any(), any());
+		verify(admin).sendMessage(contains(Messages.COMMAND_NO_PERM.getPath()));
+
+		granted.add("gangland.command.garage.open");
+		runOpen();
+		verify(menu).open(admin, garages.get("Downtown"));
+
+		standAt(world, 40, 64, 4.5);
+		runOpen();
+		verify(menu, never()).open(any(), any());
+		verify(admin).sendMessage(contains("Stand inside a garage first."));
+	}
+
+	@Test
+	@DisplayName("without Citizens every player may open the menu, and only the menu")
+	void openWithoutCitizens() {
+		corners();
+		run("create", "Downtown");
+		standAt(world, 4.5, 64, 4.5);
+		granted.clear();
+		citizens.when(NpcSupport::available).thenReturn(false);
+
+		runOpen();
+		verify(menu).open(admin, garages.get("Downtown"));
+
+		run("remove", "Downtown");
+		assertEquals(1, garages.all().size());
 	}
 
 	@Test
