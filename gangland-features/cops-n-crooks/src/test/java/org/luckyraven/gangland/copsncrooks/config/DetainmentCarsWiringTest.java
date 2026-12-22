@@ -11,6 +11,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageContract;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 import org.luckyraven.gangland.copsncrooks.support.FakeRepository;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.vehicle.CarFacts;
@@ -23,6 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -57,6 +59,15 @@ class DetainmentCarsWiringTest {
 			seat[0] = null;
 			return true;
 		});
+
+		CuffLockRegistry locks = new CuffLockRegistry();
+		UUID             cop   = UUID.randomUUID();
+		container.registerInstance(CuffLockRegistry.class, locks);
+		assertFalse(service.isBeingCuffed(player));
+		locks.tryAcquire(player.getUniqueId(), cop);
+		assertTrue(service.isBeingCuffed(player), "P1: a cop holds the cuff lock on him");
+		locks.release(player.getUniqueId(), cop);
+		assertFalse(service.isBeingCuffed(player));
 
 		assertEquals(Optional.of("sedan"), service.carType(car));
 		assertTrue(service.takeOutOfVehicle(player, "cuffing"));

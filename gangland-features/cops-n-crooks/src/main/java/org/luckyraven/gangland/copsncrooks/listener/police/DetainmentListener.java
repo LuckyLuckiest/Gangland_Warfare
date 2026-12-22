@@ -302,19 +302,25 @@ public class DetainmentListener implements Listener {
 		detainmentService.tickVisuals(player);
 	}
 
-	/** 0.24.0: a restrained player gets into no gadget car. LOWEST, before the gadget module seats him on this click. */
+	/**
+	 * 0.24.0: a restrained player gets into no gadget car, nor does one a cop is cuffing right now: he would drive off
+	 * between two AI ticks. LOWEST, before the gadget module seats him on this click.
+	 */
 	@EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
 	public void onBoardCar(PlayerInteractEntityEvent event) {
 		Player player = event.getPlayer();
-		if (!detainmentService.isRestrained(player)) return;
+		boolean restrained = detainmentService.isRestrained(player);
+		if (!restrained && !detainmentService.isBeingCuffed(player)) return;
 
 		Optional<String> car = detainmentService.carType(event.getRightClicked());
 		if (car.isEmpty()) return;
 
-		blockWhileRestrained(player, event);
+		event.setCancelled(true);
+		// says it on his action bar; one who is only being cuffed has the wind-up title on his screen
+		if (restrained) detainmentService.tickVisuals(player);
 		// one click fires the event once per hand
 		if (event.getHand() == EquipmentSlot.HAND) {
-			log.debug("DRIVE_REFUSED {} by=board car={}", player.getName(), car.get());
+			log.debug("DRIVE_REFUSED {} by={} car={}", player.getName(), restrained ? "board" : "cuffing", car.get());
 		}
 	}
 

@@ -183,6 +183,7 @@ public class CopsNCrooksModuleConfig {
 		service.setCars(() -> container.getAllInstances(NpcCars.class).stream().findFirst(),
 		                () -> container.getInstance(WantedMessages.class)
 		                               .format(WantedMessages.Key.TAKEN_OUT_OF_CAR, Map.of()));
+		service.setBeingCuffed(playerId -> container.getInstance(CuffLockRegistry.class).getOwner(playerId) != null);
 		// Register the bypass permission so permission plugins (LuckPerms, etc.) can see it.
 		permissionManager.addPermission(service.getCommandBypassPermission());
 		return service;

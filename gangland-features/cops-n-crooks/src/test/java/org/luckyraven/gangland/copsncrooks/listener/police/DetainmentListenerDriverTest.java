@@ -86,6 +86,25 @@ class DetainmentListenerDriverTest {
 	}
 
 	@Test
+	@DisplayName("P1: while a cop is cuffing him he gets into no gadget car; once the cop lets go he does")
+	void boardingWhileBeingCuffed() {
+		when(detainment.isRestrained(player)).thenReturn(false);
+		when(detainment.isBeingCuffed(player)).thenReturn(true);
+		PlayerInteractEntityEvent held = new PlayerInteractEntityEvent(player, car);
+		listener.onBoardCar(held);
+		assertTrue(held.isCancelled());
+
+		PlayerInteractEntityEvent onOther = new PlayerInteractEntityEvent(player, mock(Entity.class));
+		listener.onBoardCar(onOther);
+		assertFalse(onOther.isCancelled());
+
+		when(detainment.isBeingCuffed(player)).thenReturn(false);
+		PlayerInteractEntityEvent free = new PlayerInteractEntityEvent(player, car);
+		listener.onBoardCar(free);
+		assertFalse(free.isCancelled());
+	}
+
+	@Test
 	@DisplayName("the click is refused before the gadget module's NORMAL handler could seat him")
 	void boardingRunsFirst() throws NoSuchMethodException {
 		EventHandler handler = DetainmentListener.class.getMethod("onBoardCar", PlayerInteractEntityEvent.class)

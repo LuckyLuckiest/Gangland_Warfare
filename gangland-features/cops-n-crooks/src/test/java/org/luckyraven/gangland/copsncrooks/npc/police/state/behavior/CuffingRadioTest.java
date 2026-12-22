@@ -114,6 +114,19 @@ class CuffingRadioTest {
 	}
 
 	@Test
+	@DisplayName("P1: seated again before every tick, both lines are said, and neither repeats")
+	void seatedAgainEveryTick_saidOnce() {
+		for (int i = 0; i < 10; i++) {
+			seat = car;
+			tick();
+		}
+
+		assertTrue(rig.heard("Out_Of_Car"), rig.heard.toString());
+		assertTrue(rig.heard("Cuffing"), rig.heard.toString());
+		assertEquals(2, rig.heard.size(), rig.heard.toString());
+	}
+
+	@Test
 	@DisplayName("a suspect on foot hears only the cuffing line, once per wind-up")
 	void onFoot_onlyCuffing() {
 		rig.busy(group, suspect);

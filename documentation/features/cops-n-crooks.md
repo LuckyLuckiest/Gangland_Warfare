@@ -102,15 +102,21 @@ the player stands beside it, and chat says "You are pulled out of your car." (`A
 moves; whoever still sits in a vehicle when the cuffs go on is taken out at that moment, however the arrest came about
 (a cop, a bust, a bounty hunter, `/glw cuff`). The same happens before the move to the jail.
 
-A cuffed or jailed player gets into no gadget car. If one drives all the same (another plugin seated them), they are taken
-out as soon as the car moves.
+Taking them out costs no time: the wind-up (`Cuff_Cooldown_Ticks`) goes on, and it ends in the cuffs whatever they do with
+the seat. A cop takes them out once per wind-up; a player who climbs back into the boat or onto the horse is taken out of it
+by the cuffs. A cop who can no longer reach the spot where they landed walks up to them for about 2 seconds, still cuffing.
+
+A cuffed or jailed player gets into no gadget car, and neither does one a cop is cuffing right now. When that cop dies, gives
+up or loses reach of them, they may get in again. If a cuffed or jailed player drives all the same (another plugin seated
+them), they are taken out as soon as the car moves.
 
 Debug lines:
 
 - `TAKEN_OUT <player> step=<cuffing|cuffs|jail|steer> vehicle=<car type or entity type> out=<true|false> at=<x>,<y>,<z>`:
   `cuffing` is a cop's wind-up, `cuffs` the moment the cuffs go on, `jail` the move to the cell, `steer` a restrained
   player's car that moved. `out=false` means another plugin refused the exit; a gadget car is parked all the same.
-- `DRIVE_REFUSED <player> by=<board|steer> car=<type>`: once per click on a car, or once per drive.
+- `DRIVE_REFUSED <player> by=<board|cuffing|steer> car=<type>`: once per click on a car (`board` is a cuffed or jailed
+  player, `cuffing` one a cop is cuffing), or once per drive.
 
 ---
 

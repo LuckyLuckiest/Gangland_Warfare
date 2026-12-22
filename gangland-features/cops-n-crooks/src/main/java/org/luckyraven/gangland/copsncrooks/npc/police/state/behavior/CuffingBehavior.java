@@ -34,6 +34,9 @@ public class CuffingBehavior implements CopBehavior {
 	/** A vehicle that moved no further than this since the previous AI tick stands. */
 	private static final double STANDING_BLOCKS = 1.0;
 
+	/** How many AI ticks a cop has to reach a suspect who landed out of his reach when he was taken out. */
+	private static final int WALK_UP_TICKS = 4;
+
 	private final double            cuffRadius;
 	private final int               maxAttempts;
 	private final long              cuffingCooldown;
@@ -55,6 +58,10 @@ public class CuffingBehavior implements CopBehavior {
 	private UUID failTarget;
 	/** Where the target sat in a vehicle at the previous tick, null when he did not. */
 	private Location seatedAt;
+	/** He was taken out of a vehicle in this wind-up: once is enough, getting back in does not stop the cuffs. */
+	private boolean  takenOut;
+	/** AI ticks left to walk up to where he landed; 0 while he is in reach. */
+	private int      walkUp;
 	/** This wind-up was called in on the radio. */
 	private boolean  calledIn;
 
@@ -127,17 +134,24 @@ public class CuffingBehavior implements CopBehavior {
 			return;
 		}
 
-		double distance = cop.distanceTo(target);
-
 		// Only leave cuffing if the target actually escapes the cuffing zone; breaking out of a started cuff counts
-		if (distance > cuffRadius || !cop.hasLineOfSight(target)) {
-			failCuff(cop, targetId);
+		if (outOfReach(cop, target)) {
+			if (walkUp == 0) {
+				failCuff(cop, targetId);
+				return;
+			}
+			walkUp--;
+			if (cuffingTicks > 0) cuffingTicks--;
+			cop.navigateTo(target.getLocation());
 			return;
 		}
-
-		if (pullsOut(cop, target)) return;
+		if (walkUp > 0) {
+			walkUp = 0;
+			cop.stopNavigation();
+		}
 
 		callIn(cop, target);
+		if (cuffingTicks > 0) takeOut(cop, target);
 		if (cuffingTicks > 0) {
 			// Pass remaining time in game ticks so the listener's seconds display is accurate
 			long remainingGameTicks = cuffingTicks * aiTickRate;
@@ -174,39 +188,43 @@ public class CuffingBehavior implements CopBehavior {
 		failCuff(cop, targetId);
 	}
 
+	private boolean outOfReach(CopNpc cop, Player target) {
+		return cop.distanceTo(target) > cuffRadius || !cop.hasLineOfSight(target);
+	}
+
 	/**
-	 * A target who sits in a vehicle that stands (0.24.0) is taken out of it, and the wind-up goes on with him on foot. A
-	 * moving driver is not pulled out: he drives out of reach, or the cuffs that go on take him out. A cop that no longer
-	 * reaches him where he landed walks up again, which is no failed cuff.
-	 *
-	 * @return true when he was taken out on this tick
+	 * A target who sits in a vehicle that stands (0.24.0) is taken out of it, once per wind-up, and the wind-up goes on: it
+	 * costs no tick, and one who gets back in is taken out by the cuffs. A moving driver is not pulled out: he drives out
+	 * of reach, or the cuffs that go on take him out. A cop that no longer reaches him where he landed keeps the cuff lock
+	 * and walks up to him.
 	 */
-	private boolean pullsOut(CopNpc cop, Player target) {
+	private void takeOut(CopNpc cop, Player target) {
+		if (takenOut) return;
 		if (target.getVehicle() == null) {
 			seatedAt = null;
-			return false;
+			return;
 		}
 
 		Location before = seatedAt;
 		seatedAt = target.getLocation();
 		if (before == null || !Objects.equals(before.getWorld(), seatedAt.getWorld())
 		    || before.distanceSquared(seatedAt) > STANDING_BLOCKS * STANDING_BLOCKS) {
-			return false;
+			return;
 		}
 		boolean car = detainmentService.carType(target.getVehicle()).isPresent();
-		if (!detainmentService.takeOutOfVehicle(target, "cuffing")) return false;
+		if (!detainmentService.takeOutOfVehicle(target, "cuffing")) return;
 
+		takenOut = true;
 		if (car && radio != null) radio.sayAs(CopRadio.groupFor(cop, target), cop, "Out_Of_Car", Map.of());
-		if (cop.distanceTo(target) > cuffRadius) cop.transitionTo(CopState.PURSUING);
-		return true;
+		if (outOfReach(cop, target)) walkUp = WALK_UP_TICKS;
 	}
 
 	/**
-	 * Says once per wind-up, on its first tick with the target on foot, that the cuffing starts (0.24.0). Past the squad
-	 * and player gaps: {@code Out_Of_Car} was said half a second before.
+	 * Says once per wind-up, on its first tick with the target on foot or on the tick after he was taken out, that the
+	 * cuffing starts (0.24.0). Past the squad and player gaps: {@code Out_Of_Car} was said half a second before.
 	 */
 	private void callIn(CopNpc cop, Player target) {
-		if (calledIn || radio == null || target.getVehicle() != null) return;
+		if (calledIn || radio == null || (target.getVehicle() != null && !takenOut)) return;
 
 		calledIn = true;
 		UUID targetId = target.getUniqueId();
@@ -269,6 +287,8 @@ public class CuffingBehavior implements CopBehavior {
 	private void reset() {
 		this.cuffingTicks = cuffingCooldown;
 		this.seatedAt     = null;
+		this.takenOut     = false;
+		this.walkUp       = 0;
 		this.calledIn     = false;
 	}
 }

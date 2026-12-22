@@ -89,22 +89,77 @@ class CuffingBehaviorTest {
 		                            .findFirst().orElseThrow();
 	}
 
+	/** What the suspect of {@link #seatedSuspect} sits in; null on foot. */
+	private Entity seat;
+
 	/** A cop in reach of a player who sits in a vehicle at the x the test moves. */
 	private DetainmentService seatedSuspect(double[] x) {
 		DetainmentService detainment = mock(DetainmentService.class);
 		behavior = new CuffingBehavior(CUFF_RADIUS, MAX_ATTEMPTS, 6, 5, locks, detainment, id -> false);
 		when(cop.distanceTo(player)).thenReturn(1.0);
 		when(cop.hasLineOfSight(player)).thenReturn(true);
-		Entity[] seat = {mock(Entity.class)};
-		when(player.getVehicle()).thenAnswer(invocation -> seat[0]);
+		seat = mock(Entity.class);
+		when(player.getVehicle()).thenAnswer(invocation -> seat);
 		World world = mock(World.class);
 		when(player.getLocation()).thenAnswer(invocation -> new Location(world, x[0], 64, 0));
 		when(detainment.takeOutOfVehicle(player, "cuffing")).thenAnswer(invocation -> {
-			seat[0] = null;
+			seat = null;
 			return true;
 		});
 		behavior.onEnter(cop);
 		return detainment;
+	}
+
+	@Test
+	@DisplayName("P1: a suspect who gets back into his seat after every tick is cuffed within the normal wind-up, taken out once")
+	void climbingBackInDoesNotStopTheCuffs() {
+		DetainmentService detainment = seatedSuspect(new double[]{0});
+		Entity            boat       = seat;
+		when(cop.attemptCuff(player)).thenReturn(true);
+
+		for (int i = 0; i < 7; i++) {
+			seat = boat;
+			behavior.tick(cop);
+		}
+
+		verify(cop).transitionTo(CopState.GUARDING);
+		verify(cop, never()).transitionTo(CopState.PURSUING);
+		verify(detainment).takeOutOfVehicle(player, "cuffing");
+	}
+
+	@Test
+	@DisplayName("P1: he lands out of the cop's reach and stands there: the cop walks up with the lock, and the wind-up is not longer")
+	void takenOutBeyondReach_theCopWalksUp() {
+		seatedSuspect(new double[]{0});
+		when(cop.attemptCuff(player)).thenReturn(true);
+		behavior.tick(cop);
+		when(cop.distanceTo(player)).thenReturn(1.0, 4.0);
+
+		behavior.tick(cop);
+		behavior.tick(cop);
+		verify(cop).navigateTo(player.getLocation());
+		assertTrue(locks.isOwner(playerId, cop.getNpc().getUniqueId()), "he keeps the lock, so no car lets the suspect in");
+		when(cop.distanceTo(player)).thenReturn(1.0);
+		for (int i = 0; i < 4; i++) behavior.tick(cop);
+
+		verify(cop).transitionTo(CopState.GUARDING);
+		verify(cop, never()).transitionTo(CopState.PURSUING);
+		assertFalse(group.recordCuffFailure(playerId, 2), "the first failure of two, so none was counted before");
+	}
+
+	@Test
+	@DisplayName("P1: he lands out of reach and runs: the walk up ends after 4 ticks as a failed cuff")
+	void takenOutBeyondReach_andRuns_isAFailedCuff() {
+		seatedSuspect(new double[]{0});
+		behavior.tick(cop);
+		when(cop.distanceTo(player)).thenReturn(1.0, 4.0);
+
+		for (int i = 0; i < 5; i++) behavior.tick(cop);
+		verify(cop, never()).transitionTo(CopState.PURSUING);
+		behavior.tick(cop);
+
+		verify(cop).transitionTo(CopState.PURSUING);
+		assertTrue(group.recordCuffFailure(playerId, 2), "the second failure of two");
 	}
 
 	@Test
@@ -119,7 +174,7 @@ class CuffingBehaviorTest {
 		verify(detainment).takeOutOfVehicle(player, "cuffing");
 		assertTrue(locks.isOwner(playerId, cop.getNpc().getUniqueId()), "the cop keeps the cuff");
 
-		for (int i = 0; i < 6; i++) behavior.tick(cop);
+		for (int i = 0; i < 5; i++) behavior.tick(cop);
 		verify(detainment).takeOutOfVehicle(player, "cuffing");
 		verify(cop).transitionTo(CopState.GUARDING);
 		verify(cop, never()).transitionTo(CopState.PURSUING);
@@ -139,18 +194,6 @@ class CuffingBehaviorTest {
 		verify(detainment, never()).takeOutOfVehicle(player, "cuffing");
 	}
 
-	@Test
-	@DisplayName("0.24.0 F3: he lands out of the cop's reach: the cop walks up again, and it is no failed cuff")
-	void takenOutBeyondReachIsNoFailure() {
-		seatedSuspect(new double[]{0});
-		behavior.tick(cop);
-		when(cop.distanceTo(player)).thenReturn(1.0, 4.0);
-
-		behavior.tick(cop);
-
-		verify(cop).transitionTo(CopState.PURSUING);
-		assertFalse(group.recordCuffFailure(playerId, 2), "the first failure of two, so none was counted before");
-	}
 
 	@Test
 	@DisplayName("0.21.0: a cuff while the group holds fire on this target is a SURRENDERED arrest")

@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 @CustomLog
@@ -131,6 +132,19 @@ public class DetainmentService {
 	public void setCars(Supplier<Optional<NpcCars>> cars, Supplier<String> takenOutLine) {
 		this.cars         = cars;
 		this.takenOutLine = takenOutLine;
+	}
+
+	/** 0.24.0: whether a cop is putting the cuffs on this player right now; installed by CopsNCrooksModuleConfig. */
+	private Predicate<UUID> beingCuffed = playerId -> false;
+
+	/** @since 0.24.0 */
+	public void setBeingCuffed(Predicate<UUID> beingCuffed) {
+		this.beingCuffed = beingCuffed;
+	}
+
+	/** Whether a cop holds the cuff lock on him: from the start of the wind-up until the cop lets go. @since 0.24.0 */
+	public boolean isBeingCuffed(Player player) {
+		return beingCuffed.test(player.getUniqueId());
 	}
 
 	/** The type id of the gadget car {@code entity} is, or empty. @since 0.24.0 */
