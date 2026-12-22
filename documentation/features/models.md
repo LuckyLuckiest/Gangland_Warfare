@@ -225,6 +225,7 @@ A garage is a marked area with a mechanic in it. He repaints a car, repairs it a
   costs nothing.
 - The police say the new color. A repaint out of their sight counts as one changed piece of your description, the vehicle.
   It takes no stars off.
+- A `car-sell` sign buys whole cars only. One with a flat tyre or missing durability has to go to a garage first.
 
 ### For admins
 Only an admin makes a garage, with `/glw garage`:

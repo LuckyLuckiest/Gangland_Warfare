@@ -254,6 +254,12 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 - **Garages are the only way to get tyres and durability back.** Make one right after the upgrade, before players are back:
   `/glw garage pos1`, `pos2`, `create <name>`, `mechanic <name>`. The command is new in 0.24.0. See
   [models.md](./features/models.md#garages).
+- **A `car-sell` sign takes whole cars only.** It used to pay the full price whatever the state of the car, which would be a
+  cheap way round the garage. A car with a flat tyre or a missing point of durability is refused (`Car_Sell_Worn`), and
+  beside one the whole car is taken. An ordinary `[SELL]` sign with `car:<type>` on it does not look at the state: replace
+  it with a `car-sell` sign.
+- **A `car-sell` or `car-buy` sign checks a confirmed sneak click like a click.** Before, the money moved first: selling paid
+  a player who had no such car, and buying with a full inventory charged him for nothing.
 - **A strip with `Speed_Multiplier: 0`** (`copsncrooks/roadblocks.yml`) stops a car, and it now stays stopped over a restart.
   Before, a restart gave such a car whole tyres. A garage gets it going again.
 
@@ -317,6 +323,7 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `gadget/gadget_messages.yml` | `Car_Color_Line` | `&7Color: &f%color%` (last lore line of a car item; `""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Color_Unknown` | `&cThere is no car color '%color%'.` |
 | `gadget/gadget_messages.yml` | `Car_Color_Not_Paintable` | `&cThe car '%name%' cannot be painted.` |
+| `gadget/gadget_messages.yml` | `Car_Sell_Worn` | `&cThat car is damaged. A garage has to fix it before you can sell it.` |
 | `gadget/gadget_messages.yml` | `Garage_Park_Inside` | `&cPark your car inside the garage first.` |
 | `gadget/gadget_messages.yml` | `Garage_Not_Inside` | `&cStand inside a garage first.` |
 | `gadget/gadget_messages.yml` | `Garage_Car_Gone` | `&cThat car is no longer parked in this garage.` |
