@@ -13,6 +13,7 @@ import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarModels;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.PaletteColor;
 import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
@@ -174,7 +175,8 @@ public final class GarageMenu {
 		Car           car    = parked.getCar();
 		List<String>  lore   = new ArrayList<>();
 		String        color  = car.colorNameOf(parked.getPaint());
-		if (color != null) lore.add(messages.colorLine().replace("%color%", color));
+		String        line   = messages.colorLine();
+		if (color != null && !line.isBlank()) lore.add(line.replace("%color%", color));
 		lore.add(messages.menuDurability(parked.getDurability(), car.getMaxDurability()));
 		int tyres = cars.missingTyres(cart);
 		if (tyres > 0) lore.add(messages.menuMissingTyres(tyres));
@@ -281,7 +283,13 @@ public final class GarageMenu {
 	/** What painting the slot in that color costs; null = the color is gone from the palette or already on the slot. */
 	private @Nullable BigDecimal repaintPrice(UUID cart, String slot, String id) {
 		PaletteColor color = settings.getGaragePalette().get(id);
-		return color == null || color.material() == paintOf(cart, slot) ? null : priceOf(color);
+		if (color == null) return null;
+		Material now = paintOf(cart, slot);
+		// a body in the model's own material: only its type's word for the color is known
+		boolean same = now != null ? now == color.material()
+		                           : slot.equals(CarPaint.BODY) &&
+		                             color.name().equalsIgnoreCase(cars.getParkedVehicle(cart).getCar().getColorName());
+		return same ? null : priceOf(color);
 	}
 
 	private BigDecimal priceOf(PaletteColor color) {

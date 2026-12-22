@@ -183,10 +183,14 @@ class GarageMenuTest {
 
 	/** Parks a red car with a maximum durability of 500 at x = z = {@code at}. */
 	private UUID park(UUID placer, int durability, double at) {
+		return park(placer, durability, at, Map.of("Body", Material.RED_CONCRETE));
+	}
+
+	private UUID park(UUID placer, int durability, double at, Map<String, Material> paint) {
 		UUID cart = UUID.randomUUID();
 		Car  car  = Car.builder().carId("sports_car").displayName("Sports Car").itemMaterial(Material.MINECART)
 		               .lore(List.of()).maxDurability(500).model("sports_car")
-		               .paint(Map.of("Body", Material.RED_CONCRETE)).colorName("red").build();
+		               .paint(paint).colorName("red").build();
 		parked.put(cart, new ParkedVehicle(mock(VehicleEntity.class), car, placer, 0, 0, durability, null));
 		moveTo(cart, at);
 		return cart;
@@ -343,6 +347,21 @@ class GarageMenuTest {
 		verify(models).repaint(cart, "Body", Material.BLUE_CONCRETE, "blue");
 		assertBalance("500");
 		assertEquals(27, open().size(), "back to the services");
+	}
+
+	@Test
+	@DisplayName("a body in the model's own material has the color its type names, so that one is greyed")
+	void factoryColor() {
+		UUID cart = park(me, 500, 5, Map.of());
+		menu.open(player, garage);
+
+		click(REPAINT);
+		assertEquals(Material.GRAY_DYE, icon(2));
+		click(0);
+		click(REPAINT);
+		assertEquals(Material.GRAY_DYE, icon(0));
+		assertEquals(Material.RED_CONCRETE, icon(2), "red again for a car painted blue");
+		verify(models).repaint(cart, "Body", Material.BLUE_CONCRETE, "blue");
 	}
 
 	@Test
