@@ -18,8 +18,8 @@ import org.luckyraven.keystone.module.ModuleRegistrar;
  *     implementations.</li>
  *     <li>{@code gadget.listener} - the car and jetpack listeners.</li>
  *     <li>{@code gadget.command} - the {@code /glw car} sub-commands.</li>
- *     <li>{@code gadget.database} - the {@code ParkedCarRepository} and its table, scanned through the module
- *     loader.</li>
+ *     <li>{@code gadget.database} - the {@code ParkedCarRepository}, the {@code GarageRepository} and their tables, scanned
+ *     through the module loader.</li>
  * </ul>
  */
 @CustomLog

@@ -11,6 +11,8 @@ import org.luckyraven.gangland.gadget.car.npc.GadgetNpcCars;
 import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.access.GanglandCarGangs;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.garage.Garage;
+import org.luckyraven.gangland.gadget.car.garage.GarageRegistry;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
 import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.luckyraven.gangland.gadget.car.message.TyreMessages;
@@ -141,6 +143,11 @@ public class GadgetModuleConfig {
 		carModels.start();
 		installRayTargets(carService, carModels, carDamageState);
 		return carModels;
+	}
+
+	@Bean
+	public GarageRegistry garageRegistry(RepositoryRegistry repositoryRegistry) {
+		return new GarageRegistry(repositoryRegistry.getRepository(Garage.class));
 	}
 
 	/** Bartizan 0.6.3 only; this class names no Bartizan type in a field or a signature. */
