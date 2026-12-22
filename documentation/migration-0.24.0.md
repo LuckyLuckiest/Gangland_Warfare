@@ -99,6 +99,40 @@ jars are refused by an older Gangland.
         - "%callsign% is going down! %callsign% is down!"
   ```
 
+- **`copsncrooks/cop_radio_messages.yml`** (and `_es`): eight new entries under `Lines`, for a chase with a car and for an
+  arrest. An existing server keeps its file and still hears all eight, with the English text built into the jar. That is so
+  for a Spanish file you keep too. To translate or change them, copy them from the new file; to mute one, give it an empty list:
+
+  ```yaml
+  Lines:
+     Vehicle_Pursuit:
+        - "In pursuit of a %vehicle%, heading %direction%."
+        - "He's running in a %vehicle%, heading %direction%!"
+     Suspect_Bailed:
+        - "He's out of the car, on foot!"
+        - "He left the car, he's running!"
+     Roadblock_Set:
+        - "Roadblock is up near %place%."
+        - "We have the road closed near %place%."
+     Spikes_Hit:
+        - "Spikes got him, his tyres are gone!"
+        - "He hit the spikes, he won't get far!"
+     Pull_Over_Fled:
+        - "He ran the stop, %vehicle%, heading %direction%."
+        - "Driver failed to stop, %vehicle%, heading %direction%."
+     Out_Of_Car:
+        - "Out of the car, hands where I can see them!"
+        - "Get out of the car, now!"
+     Cuffing:
+        - "Cuffing him, cover me."
+        - "Putting the cuffs on, watch my back."
+     # muted
+     In_Custody: []
+  ```
+
+- **`copsncrooks/cops.yml`**: `Cops.Radio.Cooldown_Ticks` gains the same eight keys and `Cops.Radio.Priority` gains
+  `Spikes_Hit`, `Out_Of_Car` and `In_Custody`. A file you keep needs no change: a missing cooldown uses the shipped number,
+  and the three are priority lines whatever your list says.
 - **`items/cars.yml`**: a car entry gains four optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 
@@ -211,7 +245,12 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 
 ## 6. New message keys
 The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
-(section 2). A file you keep says "Air One" for every helicopter type until you edit those lines.
+(section 2). A file you keep says "Air One" for every helicopter type until you edit those lines. Since both helicopters
+now report in, such a file says "Air One on station" twice at wanted level 5.
+
+The same file has eight new lines (section 2): `Vehicle_Pursuit`, `Suspect_Bailed`, `Roadblock_Set`, `Spikes_Hit`,
+`Pull_Over_Fled`, `Out_Of_Car`, `Cuffing` and `In_Custody`. A file you keep has no entry for them, and players hear the
+English text of section 2.
 
 New keys. A file you keep that lacks one uses the English text below, so add them to translate or change them:
 
@@ -220,11 +259,13 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `copsncrooks/wanted_messages.yml` | `Suspect.In_Named_Car` | `in a %color% %car%` |
 | `copsncrooks/wanted_messages.yml` | `Suspect.On_Horse` | `on a horse` |
 | `copsncrooks/wanted_messages.yml` | `Suspect.In_Vehicle` | `in a vehicle` |
+| `copsncrooks/wanted_messages.yml` | `Suspect.Named_Car` | `%color% %car%` (`%vehicle%` of the radio lines) |
+| `copsncrooks/wanted_messages.yml` | `Suspect.Vehicle` | `vehicle` (`%vehicle%` when it is not a car of `items/cars.yml`) |
 | `copsncrooks/wanted_messages.yml` | `Arrest.Taken_Out_Of_Car` | `&cYou are pulled out of your car.` (`""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Wrecked` | `&cYour car is wrecked.` (`""` turns it off; this file has no Spanish version) |
 
 The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo`, `en un
-vehículo` and `&cTe sacan a la fuerza de tu auto.` `Suspect.In_Car` stays and is said only without the gadget module.
+vehículo`, `%car% %color%`, `vehículo` and `&cTe sacan a la fuerza de tu auto.` `Suspect.In_Car` stays and is said only without the gadget module.
 
 Changed text: `Disguise.Lost` ends `%changes% of head, chest, legs, boots, vehicle must differ.` in place of `on foot / in a car`.
 A file you keep has the old words, which still work.
@@ -241,4 +282,6 @@ A file you keep has the old words, which still work.
 4. Replace `Hit_Points` with `Health` under `Cops.Chopper` in `copsncrooks/cops.yml` if you keep your own copy.
 5. For the helicopter types: add `Type`, `Second_Type` and `Types` to `Cops.Chopper`, and put `%callsign%` in the four
    `Chopper_*` lines of your own `copsncrooks/cop_radio_messages.yml` (section 2).
-6. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.
+6. If you keep your own `copsncrooks/cop_radio_messages.yml` and your players do not read English, copy the eight new lines of
+   section 2 into it, and `Suspect.Named_Car` and `Suspect.Vehicle` into your `copsncrooks/wanted_messages.yml`.
+7. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.

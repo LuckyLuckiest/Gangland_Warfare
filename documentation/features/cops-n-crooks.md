@@ -238,6 +238,26 @@ blocks). Each line plays a short click sound.
   "Eyes on suspect near the Docks, moving north-east." from posted cops, and "Units returning to patrol." when the trail
   goes cold. Every line may carry `%place%`, the district name at the spot, or "the area" (`Unknown_Place`).
 - **Resisting**, **retreat** and **field care** lines, as described above.
+- **A chase with a car, and the arrest (0.24.0):** the lines below. The suspect hears each one, also when the squad says
+  something else in the same moment.
+
+  | Line | Said when | By | Example |
+  |------|-----------|----|---------|
+  | `Vehicle_Pursuit` | a police car joins the chase | the cop at its wheel | "In pursuit of a red Sports Car, heading north-east." |
+  | `Suspect_Bailed` | he leaves his car by himself in sight of a cop of his chase | the cop who sees him | "He's out of the car, on foot!" |
+  | `Roadblock_Set` | a barrier is placed, about a second later | dispatch | "Roadblock is up near the Docks." |
+  | `Spikes_Hit` | his car hits a spike strip | the squad leader; dispatch when no cop is left | "Spikes got him, his tyres are gone!" |
+  | `Pull_Over_Fled` | a driver does not stop for a pull-over, about a second later | dispatch | "He ran the stop, red Sports Car, heading south." |
+  | `Out_Of_Car` | a cop takes him out of his standing car to cuff him | that cop | "Out of the car, hands where I can see them!" |
+  | `Cuffing` | a cop starts to cuff him | that cop | "Cuffing him, cover me." |
+  | `In_Custody` | the cuffs are on, after a bust too | the cop who cuffed him | "Suspect in custody." |
+
+  `%vehicle%` is the car the way the suspect description says it (`Suspect.Named_Car` in `wanted_messages.yml`), or
+  "vehicle" (`Suspect.Vehicle`) when it is not a car of `items/cars.yml`. `%direction%` is the way he went: from the police
+  car to him, or from where he was told to stop. A spike strip that is laid is not announced, since that would warn him. A
+  car that is wrecked under him says nothing either. `Spikes_Hit`, `Out_Of_Car` and `In_Custody` are priority lines whatever
+  your `Radio.Priority` list says. Cooldowns per squad, under `Radio.Cooldown_Ticks`: 400 for `Vehicle_Pursuit`, 200 for
+  `Suspect_Bailed`, `Roadblock_Set`, `Pull_Over_Fled` and `Cuffing`, none for the other three.
 
 **Speaker names (0.16.1):** a cop's name on the radio is set by `Speaker_Name` in `cop_radio_messages.yml`, a template
 with these placeholders:
@@ -255,6 +275,10 @@ name is used wherever the radio names a cop: the speaker, a `%unit%` in a line, 
 Lines are throttled per squad and per player, so chat never floods. Every line is in `copsncrooks/cop_radio_messages.yml`
 (Spanish: `_es.yml`). Each key is a list that one entry is picked from at random, and `[]` silences that line.
 `Radio.Enabled: false` silences the radio for players but keeps responders and backup working.
+
+Debug (0.24.0): `RADIO <key> hunted=<name|-> heard=<n> suspect=<true|false>` is logged once for each radio line that
+somebody heard, gang shouts included. `heard` counts the players who got it, `suspect` says whether the hunted player is one
+of them. It belongs to the module `Gangland` in `Debug.Modules`, not to `Cops N Crooks`.
 
 ---
 
@@ -1518,7 +1542,9 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
 - **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a
   lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`. `%callsign%` in these lines is the `Callsign` of
   the helicopter's type: the one that arrives, lights you or goes down. `Chopper_Lost` names the one that lit you last, or
-  one still flying when that one is gone.
+  one still flying when that one is gone. `Chopper_Up` is said a little after the launch (25 ticks for the first helicopter,
+  50 for the second), so the wanted announcement of the same moment does not swallow it, and its cooldown runs per
+  callsign, so the second helicopter reports in as well. Two helicopters with one callsign report in once.
 - **Scanner map.** Each live chopper is drawn as a white pointer.
 - **Rundown.** The pursuit report prints `Choppers downed: n` only when n is above zero, after `Cops_Down` and before
   `Busts`.
