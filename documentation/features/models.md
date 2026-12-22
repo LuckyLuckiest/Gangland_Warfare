@@ -202,7 +202,31 @@ own on top of it.
 
 ## Garages
 
-A garage is a marked area with a mechanic in it. Only an admin makes one, with `/glw garage`:
+A garage is a marked area with a mechanic in it. He repaints a car, repairs it and fits new tyres, for money.
+
+### For players
+1. Drive into the garage and get out. The mechanic works on parked cars only.
+2. Right click the mechanic. With no car of yours inside he says `Park your car inside the garage first.` With several you
+   pick one from a list, which shows the color and the durability of each.
+3. Click a service. Its price is on it. A grey entry has nothing to do.
+
+| Service | What you get | Price | Key in `gadget/gadget_settings.yml` |
+|---------|--------------|-------|-----|
+| Repaint | Another color. Pick it from the palette; a model with more than one paint slot, such as the cruiser, asks for the part first. | 500 | `Garage.Repaint.Price`, or the color's own `Price` |
+| Repair | Full durability. The tyres stay as they are. | 2 for each missing point | `Garage.Repair.Price_Per_Point` |
+| New tyres | Every tyre back on, full speed again. | 150 for each missing tyre | `Garage.Tyres.Price` |
+
+- Your cars are the ones you placed and those of your gang. `gangland.cars.bypass` opens every car. A police car is never
+  served, and a car you hotwired is not yours.
+- You pay from your balance, and the price is the one at your click: a car that was hit while you looked at the menu costs
+  more. With too little money nothing happens to the car. If the work fails, you get your money back.
+- When the car was entered, picked up, destroyed or moved out in the meantime, the next click closes the menu, says so and
+  costs nothing.
+- The police say the new color. A repaint out of their sight counts as one changed piece of your description, the vehicle.
+  It takes no stars off.
+
+### For admins
+Only an admin makes a garage, with `/glw garage`:
 
 1. Stand on one corner and use `/glw garage pos1`, then on the opposite corner and use `/glw garage pos2`. The corners are
    taken at your feet, in one world.
@@ -217,10 +241,20 @@ is inside the area. Where two areas overlap, the older garage counts.
 
 - **The mechanic** is a Citizens NPC named by `Garage.Mechanic_Name` in `gadget/gadget_settings.yml`. He takes no damage, also
   with the cops-n-crooks module installed. He appears two seconds after a start or a reload.
+- **`/glw garage open`** opens the same menu for a player who stands in a garage. With Citizens it needs
+  `gangland.command.garage.open` (op by default) and no other permission.
 - **Without Citizens** the garages and the mechanics' spots are kept, no mechanic appears, and the console says so once. They
-  appear when Citizens is installed.
+  appear when Citizens is installed. Until then every player may use `/glw garage open`; the game does not suggest the
+  command to a player without `gangland.command.garage`, so put it on a sign.
+- **Prices.** 0 is free. A negative price, or one that is not a number, is one console warning per load, and the shipped price
+  is used. A car has no price in the shipped files (your `car-buy` signs set it), so set these three beside your signs. As
+  shipped, a sports car at half its 500 points costs 500 to repair and four tyres cost 600.
+- A list shows at most 54 entries: colors past the 54th of a palette of your own are not offered.
 - Debug lines: `CAR_EVENT garage corner`, `create`, `remove`, `mechanic`, `tp` and `open`, each with the player and the garage,
-  `CAR_EVENT mechanic spawn`, `CAR_EVENT mechanic remove` and `CAR_EVENT garages loaded=<n>`.
+  `CAR_EVENT mechanic spawn`, `CAR_EVENT mechanic remove` and `CAR_EVENT garages loaded=<n>`. `open` also has `cars=<n>`, the
+  player's cars inside. The money: `CAR_EVENT garage pay <player> garage=<name> car=<type> service=<repaint|repair|tyres>
+  price=<n> balance=<n>` after the charge, `garage short` with the same values when the balance is too low, and `garage
+  refund` when the work failed. `CAR_EVENT garage gone <player> garage=<name> cart=<uuid>` when the car was gone at the click.
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain

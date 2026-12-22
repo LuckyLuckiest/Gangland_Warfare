@@ -163,6 +163,12 @@ Package `gadget.car.garage`; the table is `garage`.
 - `MechanicListener` turns a right click into `GarageMenu.open(player, garage)`. It also makes each body invulnerable, because
   Citizens gives the mechanic a new one whenever his chunk is loaded.
 - `GarageCommand` is `/glw garage`. Each sub-command needs `gangland.command.garage` and `gangland.command.garage.<sub>`.
+  `open` needs only its own node, and none without Citizens: `runExecute` handles it before the check of the root node.
+- `GarageMenu` builds each screen as a new `ChestMenu` on the shared `InventoryService`: the car picker, the services, the
+  part picker, the palette. A click never trusts what the screen shows. `usable` looks again whether the car is parked, in
+  the garage, not transient and open to the player by `CarAccessPolicy.canUse`; the price is worked out again, null when there
+  is nothing to do; then the money is taken, then the work is done. Work that returns false or throws is paid back. The
+  second of two fast clicks finds nothing to do and costs nothing.
 
 ### CarManager
 
@@ -637,6 +643,9 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 | `Hotwire.Lockpick_Item`          | `lockpick` |
 | `Garage.Palette` (0.24.0)        | the sixteen concrete colors |
 | `Garage.Mechanic_Name` (0.24.0)  | `Mechanic` |
+| `Garage.Repaint.Price` (0.24.0)  | `500` (a color of the palette may have its own `Price`) |
+| `Garage.Repair.Price_Per_Point` (0.24.0) | `2` |
+| `Garage.Tyres.Price` (0.24.0)    | `150` |
 
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
 
