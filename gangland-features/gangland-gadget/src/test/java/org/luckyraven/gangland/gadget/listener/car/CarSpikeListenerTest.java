@@ -134,6 +134,21 @@ class CarSpikeListenerTest {
 	}
 
 	@Test
+	@DisplayName("stripTakesEveryTyre: a driven car with one shot tyre keeps no list of parts, so all its tyres are gone")
+	void stripTakesEveryTyre() {
+		UUID           uuid    = UUID.randomUUID();
+		Player         driver  = driver();
+		VehicleSession session = drive(uuid, driver, 500);
+		session.setFlat(true);
+		session.setHiddenParts(List.of("Front_Tyre_Left"));
+
+		listener.onCarSpiked(spike(driver, vehicle(uuid), 0.5, 50));
+
+		assertTrue(session.isFlat());
+		assertEquals(Set.of(), session.getHiddenParts());
+	}
+
+	@Test
 	@DisplayName("secondSpikeDoesNotStack: two events at 0.5 -> multiplier 0.5 (not 0.25), durability -100")
 	void secondSpikeDoesNotStack() {
 		UUID           uuid    = UUID.randomUUID();

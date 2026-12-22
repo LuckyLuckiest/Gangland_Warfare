@@ -30,13 +30,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
+import org.luckyraven.gangland.events.vehicle.CarSpikedEvent;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
+import org.luckyraven.gangland.gadget.car.message.TyreMessages;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.gangland.gadget.item.CarItemRefresher;
 import org.luckyraven.gangland.gadget.listener.car.CarInteractListener;
+import org.luckyraven.gangland.gadget.listener.car.CarSpikeListener;
 import org.luckyraven.gangland.item.fuel.FuelService;
 import org.luckyraven.keystone.item.nbt.NbtBridge;
 import org.luckyraven.keystone.nms.input.PlayerInputInterceptor;
@@ -356,6 +359,21 @@ class CarServiceTyresTest {
 
 		carService.setDrawnTyres(cartId -> Set.of("Tyre_1", "Tyre_2", "Tyre_3", "Tyre_4", "Tyre_5", "Tyre_6"));
 		assertEquals(6, carService.missingTyres(ID));
+	}
+
+	@Test
+	@DisplayName("a strip after a shot takes the other tyres too: the parked car and its row lack all of them")
+	void missingTyres_shotThenSpiked() {
+		place(500, SHOT);
+		carService.setDrawnTyres(cartId -> Set.of("Front_Tyre_Left", "Front_Tyre_Right", "Rear_Tyre_Left", "Rear_Tyre_Right"));
+		assertEquals(1, carService.missingTyres(ID));
+
+		new CarSpikeListener(carService, mock(TyreMessages.class))
+				.onCarSpiked(new CarSpikedEvent(null, cart, at(), 0.4, 50));
+
+		assertEquals(4, carService.missingTyres(ID));
+		assertEquals(CarTyres.of(0.4, List.of()), tyresOf(saved()));
+		assertEquals(Set.of(), carService.getParkedVehicle(ID).getHiddenParts());
 	}
 
 	@Test
