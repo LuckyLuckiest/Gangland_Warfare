@@ -16,7 +16,10 @@ import org.luckyraven.keystone.persistence.FileManager;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -83,6 +86,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 
 			int          customModelData = section.getInt("Custom_Model_Data", 0);
 			String       model           = section.getString("Model");
+			String       colorName       = section.getString("Color_Name");
 			List<String> lore            = section.getStringList("Lore");
 
 			// Vehicle section
@@ -144,6 +148,8 @@ public class CarAddon extends CarManager implements FileInitializer {
 			             .maxFuel(maxFuel)
 			             .maxDurability(maxDurability)
 			             .model(model == null || model.isBlank() ? null : model)
+			             .paint(readPaint(key, section))
+			             .colorName(colorName == null || colorName.isBlank() ? null : colorName)
 			             .flatTyreSpeed(flatTyreSpeed)
 			             .placeholder(placeholder)
 			             .build();
@@ -155,5 +161,31 @@ public class CarAddon extends CarManager implements FileInitializer {
 
 		log.debug("Loaded the following cars:");
 		log.debug(loaded);
+	}
+
+	/** The car's {@code Paint} map; a value that is no item is one warning and its slot is left out. */
+	private static Map<String, Material> readPaint(String car, ConfigurationSection section) {
+		ConfigurationSection paintSection = section.getConfigurationSection("Paint");
+		if (paintSection == null) {
+			if (section.isSet("Paint")) {
+				log.warn("Car '{}' has a Paint that is not a map of paint slots to materials - ignored.", car);
+			}
+			return Map.of();
+		}
+
+		Map<String, Material> paint = new LinkedHashMap<>();
+		for (String slot : paintSection.getKeys(false)) {
+			String name = paintSection.getString(slot);
+			// matchXMaterial throws on an empty name
+			Material material = name == null || name.isBlank() ? null
+			                    : XMaterial.matchXMaterial(name).map(XMaterial::get).orElse(null);
+			// the rule keystone-model has for a part's material
+			if (material == null || !material.isItem() || material.isLegacy() || material.isAir()) {
+				log.warn("Car '{}' has invalid material '{}' at Paint.{} - the model keeps its own there.", car, name, slot);
+				continue;
+			}
+			paint.put(slot, material);
+		}
+		return Collections.unmodifiableMap(paint);
 	}
 }

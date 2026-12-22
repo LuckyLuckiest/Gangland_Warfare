@@ -1,5 +1,8 @@
 package org.luckyraven.gangland.gadget.car;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Server;
@@ -23,10 +26,12 @@ import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.keystone.diagnostics.Diagnostics;
 import org.luckyraven.keystone.diagnostics.Fault;
+import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.model.ModelHit;
 import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.result.Result;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
@@ -51,6 +56,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -864,5 +870,128 @@ class CarModelsTest {
 
 		assertEquals(2, spawned.size());
 		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+	}
+
+	// ---- paint ----
+
+	private static Car painted(Map<String, Material> paint) {
+		return Car.builder().carId("sports_car_black").displayName("Car").itemMaterial(Material.MINECART).lore(List.of())
+		          .maxSpeed(0.8).maxDurability(500).model("sports_car").paint(paint).build();
+	}
+
+	/** A parked car with no record, as a transient car is. */
+	private Minecart park(UUID id, double x, Car car) {
+		Minecart cart = cart(id, x, 0f);
+		parked.put(id, new ParkedVehicle(vehicle(cart), car, UUID.randomUUID(), 0, 0, 500, null));
+		return cart;
+	}
+
+	private static List<String> warningsWhile(Runnable run) {
+		List<String> warnings = new ArrayList<>();
+		org.apache.logging.log4j.core.Logger logger =
+				(org.apache.logging.log4j.core.Logger) Logger.getLogger(CarModels.class);
+		AbstractAppender capture = new AbstractAppender("car-models-capture", null, null, true) {
+			@Override
+			public void append(LogEvent event) {
+				if (event.getLevel() == Level.WARN) {
+					warnings.add(event.getMessage().getFormattedMessage());
+				}
+			}
+		};
+		capture.start();
+		logger.addAppender(capture);
+		try {
+			run.run();
+		} finally {
+			logger.removeAppender(capture);
+		}
+		return warnings;
+	}
+
+	@Test
+	@DisplayName("paint_onEveryDraw: painted once per drawing: the first, after a models reload, after a clear")
+	void paint_onEveryDraw() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		park(UUID.randomUUID(), 10, painted(Map.of("Body", Material.BLACK_CONCRETE)));
+
+		ticks(60);
+		assertEquals(1, spawned.size());
+
+		when(spawned.get(0).current()).thenReturn(false);
+		ticks(20);
+		assertEquals(2, spawned.size());
+
+		carModels.onClear();
+		ticks(40);
+		assertEquals(3, spawned.size());
+
+		for (ModelInstance model : spawned) {
+			verify(model, times(1)).paint("Body", Material.BLACK_CONCRETE);
+		}
+	}
+
+	@Test
+	@DisplayName("paint_drivenCar: a driven car (a police car is one) is painted; a car with no Paint is not")
+	void paint_drivenCar() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		VehicleSession session = drive(cart(UUID.randomUUID(), 10, 0f), 0f, 0.4);
+		when(session.getCar()).thenReturn(painted(Map.of("Body", Material.BLACK_CONCRETE)));
+		ticks(20);
+		verify(spawned.get(0)).paint("Body", Material.BLACK_CONCRETE);
+
+		parkedCar(UUID.randomUUID(), 30, "sports_car");
+		ticks(20);
+		assertEquals(2, spawned.size());
+		verify(spawned.get(1), never()).paint(anyString(), any());
+	}
+
+	@Test
+	@DisplayName("paint_beforeTheTyresAreHidden: a car restored flat is painted first, then loses its tyre")
+	void paint_beforeTheTyresAreHidden() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		UUID id = UUID.randomUUID();
+		park(id, 10, painted(Map.of("Body", Material.BLACK_CONCRETE)));
+		ParkedCar record = new ParkedCar("db", "sports_car_black", "world", 10, 64, 0, 0f, 0, 0, 500, null, null);
+		record.setTyreMultiplier(0.5);
+		record.getHiddenParts().add("Front_Tyre_Left");
+		records.put(id, record);
+
+		ticks(20);
+
+		InOrder order = inOrder(spawned.get(0));
+		order.verify(spawned.get(0)).paint("Body", Material.BLACK_CONCRETE);
+		order.verify(spawned.get(0)).show("Front_Tyre_Left", false);
+	}
+
+	@Test
+	@DisplayName("paint_unknownSlot_warnsOncePerTypeAndLoad: not per car, not per tick; the other slot still applies")
+	void paint_unknownSlot_warnsOncePerTypeAndLoad() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		Car car = painted(Map.of("Body", Material.BLACK_CONCRETE, "Stripe", Material.WHITE_CONCRETE));
+		park(UUID.randomUUID(), 10, car);
+		park(UUID.randomUUID(), 20, car);
+
+		List<String> first = warningsWhile(() -> ticks(60));
+		assertEquals(1, first.size(), first::toString);
+		assertTrue(first.get(0).contains("sports_car_black") && first.get(0).contains("Stripe"), first::toString);
+		for (ModelInstance model : spawned) {
+			verify(model).paint("Body", Material.BLACK_CONCRETE);
+			verify(model, never()).paint(eq("Stripe"), any());
+		}
+
+		// a car drawn later in the same load adds none
+		park(UUID.randomUUID(), 30, car);
+		assertEquals(List.of(), warningsWhile(() -> ticks(20)));
+
+		// models.yml read again, still without the slot: one more, for all three cars
+		for (ModelInstance model : List.copyOf(spawned)) {
+			when(model.current()).thenReturn(false);
+		}
+		assertEquals(1, warningsWhile(() -> ticks(40)).size());
+		assertEquals(6, spawned.size());
+
+		// a full reload
+		carModels.onClear();
+		assertEquals(1, warningsWhile(() -> ticks(40)).size());
 	}
 }

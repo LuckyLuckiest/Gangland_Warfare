@@ -12,6 +12,7 @@ import org.luckyraven.gangland.item.fuel.FuelKey;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Builder
 @Getter
@@ -46,6 +47,22 @@ public class Car {
 	 */
 	@Nullable
 	private final String model;
+
+	/**
+	 * The material by paint slot of the model ({@code Paint} in cars.yml); a slot that is absent keeps the model's own.
+	 *
+	 * @since 0.24.0
+	 */
+	@Builder.Default
+	private final Map<String, Material> paint = Map.of();
+
+	/**
+	 * The word for the car's colour ({@code Color_Name} in cars.yml, such as {@code red}); null = none given.
+	 *
+	 * @since 0.24.0
+	 */
+	@Nullable
+	private final String colorName;
 
 	/**
 	 * The speed multiplier a shot tyre leaves ({@code Vehicle.Flat_Tyre_Speed}, 0.05..0.95).

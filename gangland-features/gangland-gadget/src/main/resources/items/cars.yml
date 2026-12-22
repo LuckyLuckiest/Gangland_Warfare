@@ -24,6 +24,11 @@
 #                         absent, or an unknown id, means the plain minecart. On a car model every group
 #                         whose name contains "Tyre" is a tyre: shown on a healthy car and hidden on a bare
 #                         one, so no other group of a car model may carry that word
+#   Paint               - optional map of the model's paint slots to materials, so one model comes in several
+#                         colors. A slot is a "Paint" name in models.yml (sports_car has one: Body). A slot
+#                         left out, a slot the model does not have, and a material that is no item keep the
+#                         model's own; the last two are a console warning
+#   Color_Name          - optional word for the car's color, such as red
 #
 # Permission nodes are derived automatically as "gangland.cars.<key>"
 # (e.g. sports_car → gangland.cars.sports_car).
@@ -54,6 +59,31 @@ sports_car:
    Display_Name: "&6Sports Car"
    Custom_Model_Data: 1001
    Model: sports_car
+   Color_Name: red
+   Lore:
+      - "&7A sleek and fast street car"
+      - "&8Top speed: Fast"
+   Vehicle:
+      Max_Speed: 0.8
+      Acceleration: 0.04
+      Deceleration: 0.02
+      Turn_Speed: 4.0
+      Max_Health: 100.0
+   Fuel:
+      Enabled: false
+      Fuel_Key: ""
+      Max_Fuel: 3200
+   Repair:
+      Max_Durability: 500
+
+sports_car_black:
+   Material: MINECART
+   Display_Name: "&8Black Sports Car"
+   Custom_Model_Data: 1003
+   Model: sports_car
+   Paint:
+      Body: BLACK_CONCRETE
+   Color_Name: black
    Lore:
       - "&7A sleek and fast street car"
       - "&8Top speed: Fast"

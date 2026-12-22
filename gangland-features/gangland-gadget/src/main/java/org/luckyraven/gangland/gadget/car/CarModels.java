@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -62,6 +63,11 @@ public final class CarModels implements BeanLifecycle {
 	private final Set<String>              unknown = new HashSet<>();
 	/** Model ids whose last spawn failed and was reported; cleared by a spawn of that id that succeeds, and on clear. */
 	private final Set<String>              failed  = new HashSet<>();
+	/**
+	 * Cars whose Paint names a slot the model lacks and that were reported. Car compares by identity and every load of
+	 * cars.yml makes new ones, so a new load is reported again; cleared when models.yml was read again, and on clear.
+	 */
+	private final Set<Car>                 mispainted = new HashSet<>();
 
 	private @Nullable BukkitTask task;
 	private long                 ticks;
@@ -116,6 +122,8 @@ public final class CarModels implements BeanLifecycle {
 
 	private void drawMissing() {
 		if (!models.available()) return;
+		// models.yml was read again; every replaced drawing is redrawn in this pass, so this is once per load
+		if (drawn.values().stream().anyMatch(model -> !model.current())) mispainted.clear();
 
 		Map<UUID, Car> all = new HashMap<>();
 		for (Map.Entry<UUID, ParkedVehicle> parked : cars.getParkedVehicles().entrySet()) {
@@ -163,8 +171,24 @@ public final class CarModels implements BeanLifecycle {
 			ModelInstance model = spawn.orElse(null);
 			if (model == null) continue;
 			drawn.put(cart, model);
+			paint(car.getValue(), model);
 			pose(cart, entity, model);
 			applyParts(cart, model);
+		}
+	}
+
+	/** Every new drawing starts in the model's own materials, so this follows each spawn. */
+	private void paint(Car car, ModelInstance model) {
+		if (car.getPaint().isEmpty()) return;
+		Set<String>  slots   = models.paintSlots(car.getModel());
+		List<String> missing = new ArrayList<>();
+		car.getPaint().forEach((slot, material) -> {
+			if (slots.contains(slot)) model.paint(slot, material);
+			else missing.add(slot);
+		});
+		if (!missing.isEmpty() && mispainted.add(car)) {
+			log.warn("cars.yml: car '{}' has Paint {}, but its Model '{}' has no such paint slot (it has {})",
+			         car.getCarId(), missing, car.getModel(), slots);
 		}
 	}
 
@@ -370,6 +394,7 @@ public final class CarModels implements BeanLifecycle {
 	public void onClear() {
 		removeAll();
 		failed.clear();
+		mispainted.clear();
 		unregisterTargets();
 	}
 

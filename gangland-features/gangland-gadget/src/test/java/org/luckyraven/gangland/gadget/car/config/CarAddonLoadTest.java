@@ -1,5 +1,8 @@
 package org.luckyraven.gangland.gadget.car.config;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -8,15 +11,21 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
+import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -147,15 +156,128 @@ class CarAddonLoadTest {
 		assertEquals(0.5, addon.getCar("inf_car").getFlatTyreSpeed(), 1e-9);
 	}
 
+	private static CarAddon loadedAddon(String yaml, List<String> warnings) throws InvalidConfigurationException {
+		org.apache.logging.log4j.core.Logger logger =
+				(org.apache.logging.log4j.core.Logger) Logger.getLogger(CarAddon.class);
+		AbstractAppender capture = new AbstractAppender("car-addon-capture", null, null, true) {
+			@Override
+			public void append(LogEvent event) {
+				if (event.getLevel() == Level.WARN) {
+					warnings.add(event.getMessage().getFormattedMessage());
+				}
+			}
+		};
+		capture.start();
+		logger.addAppender(capture);
+		try {
+			return loadedAddon(yaml);
+		} finally {
+			logger.removeAppender(capture);
+		}
+	}
+
 	@Test
-	@DisplayName("bundledCarsYml: the shipped items/cars.yml draws sports_car with the sports_car model (SC-7)")
-	void bundledCarsYml_sportsCarHasItsModel() throws Exception {
-		String yaml;
+	@DisplayName("Paint and Color_Name: read when set; absent means no paint and no colour name, with no warning")
+	void paint_readOrEmpty() throws InvalidConfigurationException {
+		List<String> warnings = new ArrayList<>();
+		CarAddon     addon    = loadedAddon("""
+				painted_car:
+				   Material: MINECART
+				   Display_Name: "&bPainted"
+				   Color_Name: black
+				   Paint:
+				      Body: BLACK_CONCRETE
+				      Stripe: white_concrete
+				plain_car:
+				   Material: MINECART
+				   Display_Name: "&bPlain"
+				   Color_Name: ""
+				""", warnings);
+
+		assertEquals(Map.of("Body", Material.BLACK_CONCRETE, "Stripe", Material.WHITE_CONCRETE),
+		             addon.getCar("painted_car").getPaint());
+		assertEquals("black", addon.getCar("painted_car").getColorName());
+		assertEquals(Map.of(), addon.getCar("plain_car").getPaint());
+		assertNull(addon.getCar("plain_car").getColorName());
+		assertEquals(List.of(), warnings);
+	}
+
+	@Test
+	@DisplayName("Paint: each value that is no item is one warning with the car and the key; the other slots stay")
+	void paint_badMaterial_warnsAndIsLeftOut() throws InvalidConfigurationException {
+		List<String> warnings = new ArrayList<>();
+		CarAddon     addon    = loadedAddon("""
+				bad_car:
+				   Material: MINECART
+				   Display_Name: "&bBad"
+				   Paint:
+				      Typo: BLACK_CONCRETTE
+				      Block_Only: WATER
+				      Nothing: AIR
+				      Empty: ""
+				      Body: BLACK_CONCRETE
+				scalar_car:
+				   Material: MINECART
+				   Display_Name: "&bScalar"
+				   Paint: BLACK_CONCRETE
+				""", warnings);
+
+		assertEquals(Map.of("Body", Material.BLACK_CONCRETE), addon.getCar("bad_car").getPaint());
+		assertEquals(Map.of(), addon.getCar("scalar_car").getPaint());
+		assertEquals(5, warnings.size(), warnings::toString);
+		for (String slot : List.of("Typo", "Block_Only", "Nothing", "Empty")) {
+			assertEquals(1, warnings.stream().filter(w -> w.contains("bad_car") && w.contains("Paint." + slot)).count(),
+			             warnings::toString);
+		}
+		assertTrue(warnings.stream().anyMatch(w -> w.contains("scalar_car") && w.contains("Paint")),
+		           warnings::toString);
+	}
+
+	private static String bundledCarsYml() throws Exception {
 		try (InputStream in = CarAddonLoadTest.class.getResourceAsStream("/items/cars.yml")) {
 			assertNotNull(in, "items/cars.yml is not on the classpath");
-			yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
+	}
 
-		assertEquals("sports_car", loadedAddon(yaml).getCar("sports_car").getModel());
+	@Test
+	@DisplayName("bundledCarsYml: the shipped items/cars.yml draws sports_car with the sports_car model (SC-7), in the "
+				 + "model's own red")
+	void bundledCarsYml_sportsCarHasItsModel() throws Exception {
+		Car car = loadedAddon(bundledCarsYml()).getCar("sports_car");
+
+		assertEquals("sports_car", car.getModel());
+		assertEquals("red", car.getColorName());
+		assertEquals(Map.of(), car.getPaint());
+	}
+
+	@Test
+	@DisplayName("bundledCarsYml: sports_car_black is the sports car with its body in black")
+	void bundledCarsYml_blackSportsCar() throws Exception {
+		List<String> warnings = new ArrayList<>();
+		CarAddon     addon    = loadedAddon(bundledCarsYml(), warnings);
+		Car          red      = addon.getCar("sports_car");
+		Car          black    = addon.getCar("sports_car_black");
+
+		assertNotNull(black);
+		assertEquals(List.of(), warnings);
+		assertEquals("sports_car", black.getModel());
+		assertEquals("black", black.getColorName());
+		assertEquals(Map.of("Body", Material.BLACK_CONCRETE), black.getPaint());
+		assertEquals(addon.getCars().size(), addon.getCars().values().stream().map(Car::getDisplayName).distinct().count());
+		assertEquals(addon.getCars().size(),
+		             addon.getCars().values().stream().map(Car::getCustomModelData).distinct().count());
+
+		assertEquals(red.getItemMaterial(), black.getItemMaterial());
+		assertEquals(red.getMaxSpeed(), black.getMaxSpeed(), 1e-9);
+		assertEquals(red.getAcceleration(), black.getAcceleration(), 1e-9);
+		assertEquals(red.getDeceleration(), black.getDeceleration(), 1e-9);
+		assertEquals(red.getTurnSpeed(), black.getTurnSpeed(), 1e-9);
+		assertEquals(red.getMaxHealth(), black.getMaxHealth(), 1e-9);
+		assertEquals(red.getFlatTyreSpeed(), black.getFlatTyreSpeed(), 1e-9);
+		assertEquals(red.isFuelEnabled(), black.isFuelEnabled());
+		assertEquals(red.getFuelKey(), black.getFuelKey());
+		assertEquals(red.getMaxFuel(), black.getMaxFuel());
+		assertEquals(red.getMaxDurability(), black.getMaxDurability());
 	}
 }
