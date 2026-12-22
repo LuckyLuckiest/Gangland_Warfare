@@ -300,7 +300,9 @@ public class ChopperController implements BeanLifecycle {
 			log.debug("CHOPPER {} slot={} type={} callsign={} health={}", target.getName(), unit.slot(), type.id(),
 			          type.callsign(), unit.health());
 		}
-		say(chase, unit, group, "Chopper_Up", level);
+		// Not in the launch tick: the wanted announcement and the other helicopter are said in it. One step a slot.
+		radio.dispatchLater(group, null, target, "Chopper_Up", Map.of("callsign", type.callsign()), unit.slot(),
+		                    () -> unit.body() == body && live(unit));
 	}
 
 	private static void clearGlow(Chase chase, @Nullable Player player) {

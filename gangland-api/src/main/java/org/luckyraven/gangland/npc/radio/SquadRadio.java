@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.npc.radio;
 
+import lombok.CustomLog;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
@@ -42,6 +43,7 @@ import java.util.function.Supplier;
  *
  * @since 1.13.0
  */
+@CustomLog
 public final class SquadRadio {
 
 	/** Before any line, so the first line from a fresh squad or a fresh listener is never throttled. */
@@ -55,6 +57,9 @@ public final class SquadRadio {
 	 * wounded cop must still call itself in within the first one's cooldown).
 	 */
 	private static final Set<String> PER_SPEAKER_KEYS = Set.of("Hit");
+
+	/** Lines whose cooldown runs per {@code %callsign%}: a second helicopter reports its own arrival (0.24.0). */
+	private static final Set<String> PER_CALLSIGN_KEYS = Set.of("Chopper_Up");
 
 	/** {@link #lastHeard} is pruned once it grows past this many entries. */
 	private static final int PRUNE_ABOVE = 256;
@@ -113,6 +118,21 @@ public final class SquadRadio {
 				speak(settings.get(), voice, squad, speaker.getEntity(), voice.callsign(speaker), key, "Format", null,
 				      null, extra, true, true);
 			}
+		}, settings.get().ackDelayTicks() * steps);
+	}
+
+	/**
+	 * {@link #sayLater} for a line without a speaker of its own (dispatch): {@code where} and {@code extra} are read when
+	 * the line is said, and it is silent with no {@code where} by then or once {@code stillRelevant} is {@code false}.
+	 *
+	 * @since 0.24.0
+	 */
+	public void sayLater(NpcSquad squad, RadioVoice voice, String callsign, String key, String formatKey,
+	                     Supplier<Location> where, Supplier<Map<String, String>> extra, int steps,
+	                     BooleanSupplier stillRelevant) {
+		later.accept(() -> {
+			if (!stillRelevant.getAsBoolean()) return;
+			speak(settings.get(), voice, squad, null, callsign, key, formatKey, where.get(), null, extra.get(), true, true);
 		}, settings.get().ackDelayTicks() * steps);
 	}
 
@@ -187,7 +207,7 @@ public final class SquadRadio {
 
 		SquadState state = states.computeIfAbsent(squad, s -> new SquadState());
 		if (!priority && !bypassSquadGap && now - state.lastLineAt < cfg.squadGapMs()) return false;
-		String cooldownKey = cooldownKeyOf(key, speaker);
+		String cooldownKey = cooldownKeyOf(key, speaker, extra);
 		if (now - state.lastByKey.getOrDefault(cooldownKey, NEVER) < cfg.cooldownFor(baseKeyOf(key))) return false;
 
 		Location origin = speaker != null ? speaker.getLocation() : where;
@@ -237,6 +257,8 @@ public final class SquadRadio {
 		// in the same tick must still get through.
 		if (!priority) state.lastLineAt = now;
 		state.lastByKey.put(cooldownKey, now);
+		log.debug("RADIO {} hunted={} heard={} suspect={}", key, hunted != null ? hunted.getName() : "-", deliveredTo.size(),
+		          hunted instanceof Player && deliveredTo.contains(hunted));
 		return true;
 	}
 
@@ -276,10 +298,11 @@ public final class SquadRadio {
 	/**
 	 * The key a line's last-heard time is stored under: a pool's {@code _Undirected} / {@code _Basic} variants share
 	 * the base pool's cooldown (the commander's orders are said once, whichever variant the signal picked); a
-	 * per-speaker line adds the speaker.
+	 * per-speaker line adds the speaker, a per-callsign one its {@code %callsign%}.
 	 */
-	private static String cooldownKeyOf(String key, @Nullable LivingEntity speaker) {
+	private static String cooldownKeyOf(String key, @Nullable LivingEntity speaker, Map<String, String> extra) {
 		String base = baseKeyOf(key);
+		if (PER_CALLSIGN_KEYS.contains(base)) return base + "@" + extra.get("callsign");
 		return PER_SPEAKER_KEYS.contains(base) && speaker != null ? base + "@" + speaker.getUniqueId() : base;
 	}
 

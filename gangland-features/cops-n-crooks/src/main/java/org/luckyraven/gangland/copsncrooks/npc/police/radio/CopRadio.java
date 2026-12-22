@@ -161,6 +161,21 @@ public class CopRadio {
 		return dispatch(group, addressee, key, level, tier, merged);
 	}
 
+	/**
+	 * {@link #dispatch} {@code steps} ack delays later, past the squad and player gaps (key cooldowns still apply): for a
+	 * line whose moment is also another line's, which would swallow it (0.24.0). {@code %place%} names {@code spot}, or
+	 * with none where {@code addressee} is when it is said. Silent once he is offline, the group stood down or
+	 * {@code stillRelevant} is {@code false}.
+	 */
+	public void dispatchLater(CopGroup group, @Nullable Location spot, Player addressee, String key,
+	                          Map<String, String> extra, int steps, BooleanSupplier stillRelevant) {
+		radio.sayLater(group.getSquad(), voice(group), "Dispatch", key, "Dispatch_Format", addressee::getLocation, () -> {
+			Map<String, String> merged = new HashMap<>(extra);
+			merged.put("place", placeOf(spot != null ? spot : addressee.getLocation()));
+			return merged;
+		}, steps, () -> addressee.isOnline() && !group.isStoodDown() && stillRelevant.getAsBoolean());
+	}
+
 	/** The group's leader (or, with the squad empty, any live cop of the group) speaks {@code key}. */
 	public boolean sayFromLeader(CopGroup group, String key) {
 		return sayFromLeader(group, key, Map.of());

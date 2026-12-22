@@ -70,6 +70,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -350,6 +351,12 @@ class ChopperControllerTest {
 		return arrow;
 	}
 
+	/** 0.24.0: the arrival line is said {@code slot} steps after the launch, never in its tick. */
+	private void verifyArrivals(int count, int slot, Map<String, String> extra) {
+		verify(radio, times(count)).dispatchLater(eq(group), isNull(), eq(player), eq("Chopper_Up"), eq(extra), eq(slot),
+		                                          any());
+	}
+
 	/** D-23-34: no Chopper_Lost when the last live body went (it would follow Air One is down / stand-down). */
 	private void verifyNeverLost() {
 		verify(radio, never()).dispatch(any(), any(), eq("Chopper_Lost"), anyInt(), anyString(), anyMap());
@@ -368,6 +375,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertTrue(launches.isEmpty());
+			verifyArrivals(0, 1, AIR_ONE);
 			verify(radio, never()).dispatch(any(), any(), anyString(), org.mockito.ArgumentMatchers.anyInt(), anyString(), anyMap());
 		}
 
@@ -380,7 +388,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(1, launches.size());
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier", AIR_ONE);
+			verifyArrivals(1, 1, AIR_ONE);
 			assertTrue(hasLine("CHOPPER Raven slot=1 state=up at=100,90,52"), lines.toString());
 			assertEquals(0, body.removeCalls);
 		}
@@ -396,7 +404,8 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(2, launches.size());
-			verify(radio, times(2)).dispatch(eq(group), eq(player), eq("Chopper_Up"), eq(5), eq("Tier"), eq(AIR_ONE));
+			verifyArrivals(1, 1, AIR_ONE);
+			verifyArrivals(1, 2, AIR_ONE);
 			assertTrue(hasLine("CHOPPER Raven slot=2 state=up at=100,90,148"), lines.toString());
 		}
 
@@ -486,8 +495,7 @@ class ChopperControllerTest {
 		void launcherEmpty_retriesNextTick() {
 			assertDoesNotThrow(() -> tick());
 			assertEquals(1, launches.size());
-			verify(radio, never()).dispatch(any(), any(), eq("Chopper_Up"), org.mockito.ArgumentMatchers.anyInt(),
-			                                anyString(), anyMap());
+			verifyArrivals(0, 1, AIR_ONE);
 			assertEquals(1, lines.size(), "one debug line per empty launch: " + lines);
 			assertTrue(lines.get(0).contains("Raven") && lines.get(0).contains("slot=1"), lines.toString());
 
@@ -499,7 +507,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(3, launches.size());
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier", AIR_ONE);
+			verifyArrivals(1, 1, AIR_ONE);
 		}
 
 		@Test
@@ -514,7 +522,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(1, launches.size());
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 4, "Tier", AIR_ONE);
+			verifyArrivals(1, 1, AIR_ONE);
 			assertEquals(0, countLines("slot=2"), lines.toString());
 		}
 
@@ -611,8 +619,8 @@ class ChopperControllerTest {
 			assertEquals(List.of(PATROL, HEAVY), launches.stream().map(Launch::type).toList());
 			assertEquals(89.0, launches.get(0).centre().getY(), 1e-6);
 			assertEquals(104.0, launches.get(1).centre().getY(), 1e-6, "the heavy type's Above is 40");
-			says("Chopper_Up", 5, "Air One");
-			says("Chopper_Up", 5, "Air Two");
+			verifyArrivals(1, 1, Map.of("callsign", "Air One"));
+			verifyArrivals(1, 2, Map.of("callsign", "Air Two"));
 			assertTrue(hasLine("CHOPPER Raven slot=2 type=heavy callsign=Air Two health=250.0"), lines.toString());
 
 			controller.onHit(shooter, patrol.id, 100.0);
