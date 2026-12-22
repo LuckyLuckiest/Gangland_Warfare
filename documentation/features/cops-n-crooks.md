@@ -104,7 +104,8 @@ moves; whoever still sits in a vehicle when the cuffs go on is taken out at that
 
 Taking them out costs no time: the wind-up (`Cuff_Cooldown_Ticks`) goes on, and it ends in the cuffs whatever they do with
 the seat. A cop takes them out once per wind-up; a player who climbs back into the boat or onto the horse is taken out of it
-by the cuffs. A cop who can no longer reach the spot where they landed walks up to them for about 2 seconds, still cuffing.
+by the cuffs. A cop who can no longer reach the spot where they landed walks up to them for about 2 seconds, still cuffing; one
+who is out of reach after that has broken out of the cuff.
 
 A cuffed or jailed player gets into no gadget car, and neither does one a cop is cuffing right now. When that cop dies, gives
 up or loses reach of them, they may get in again. If a cuffed or jailed player drives all the same (another plugin seated

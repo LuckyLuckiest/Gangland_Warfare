@@ -234,8 +234,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 
 - **A driver is pulled out before the cuffs.** Whoever is cuffed or jailed while seated in a car, on a horse or in any other
   vehicle is taken out first; a car stays parked where it stood. Before, a driver was cuffed in his seat, could drive on, and
-  stayed at the arrest spot instead of going to jail. A cuffed or jailed player can no longer get into a car. This needs no
-  config change. Replace the gadget and the cops-n-crooks jar together: with an older gadget jar of a 0.24.0 test build the
+  stayed at the arrest spot instead of going to jail. A cuffed or jailed player can no longer get into a car, nor can one
+  a cop is cuffing. This needs no config change. Replace the gadget and the cops-n-crooks jar together: with an older gadget jar of a 0.24.0 test build the
   arrest of a driver fails.
 
 ## 5. Commands and permissions
