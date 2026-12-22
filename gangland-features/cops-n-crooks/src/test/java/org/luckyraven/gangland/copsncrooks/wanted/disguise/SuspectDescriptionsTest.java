@@ -237,6 +237,22 @@ class SuspectDescriptionsTest {
 	}
 
 	@Test
+	@DisplayName("R4: the color is left out only when it is a whole word of the car's name")
+	void colorInsideAnotherWordIsSaid() {
+		Entity car = mock(Entity.class);
+		wearer.riding(car);
+		Map<CarFacts, String> named = Map.of(
+				new CarFacts("a", "Armored Van", "red"), "red Armored Van",
+				new CarFacts("a", "RED Van", "red"), "RED Van",
+				new CarFacts("a", "Van (red)", "Red"), "Van (red)",
+				new CarFacts("a", "Dark Blue Van", "dark blue"), "Dark Blue Van",
+				new CarFacts("a", "Camión Añil", "añil"), "Camión Añil",
+				new CarFacts("a", "Grisáceo", "gris"), "gris Grisáceo");
+
+		named.forEach((facts, text) -> assertEquals(text, withCars(Map.of(car, facts)).vehicleName(wearer.player)));
+	}
+
+	@Test
 	@DisplayName("0.24.0: the vehicle as a noun: red Sports Car; vehicle for anything that is not a named gadget car, and on foot")
 	void vehicleName() {
 		Entity car = mock(Entity.class);

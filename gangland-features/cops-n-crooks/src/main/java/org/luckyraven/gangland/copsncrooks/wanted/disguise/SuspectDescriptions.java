@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** The latest suspect description per player, and how to build, compare and speak one (0.20.0 lane disguise). */
@@ -167,14 +168,16 @@ public class SuspectDescriptions {
 		};
 	}
 
-	/** {@code in a red Sports Car}; a color that is unknown or already in the name leaves no gap. */
+	/** {@code in a red Sports Car}; a color that is unknown or already a word of the name leaves no gap. */
 	private String carText(Vehicle car) {
 		return carText(WantedMessages.Key.SUSPECT_IN_NAMED_CAR, car);
 	}
 
 	private String carText(WantedMessages.Key key, Vehicle car) {
 		String  name  = car.name().strip();
-		boolean named = name.toLowerCase(Locale.ROOT).contains(car.color().toLowerCase(Locale.ROOT));
+		// a whole word: the red of an Armored Van is not in its name
+		boolean named = Pattern.compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(car.color()) + "(?![\\p{L}\\p{N}])",
+		                                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(name).find();
 		String  line  = messages.format(key, Map.of("color", named ? "" : car.color(), "car", name));
 
 		return line.replaceAll(" {2,}", " ").strip();

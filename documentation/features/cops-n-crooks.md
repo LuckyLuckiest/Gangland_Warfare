@@ -1081,8 +1081,8 @@ legs, boots, the weapon in your hand, and what you travel in. The squad leader r
   armed with AK-47, on foot`. A suspect with nothing on is `in plain clothes`. A weapon is named only when it is one (a
   Bartizan weapon by its clean name, or a held sword, axe, bow, crossbow or trident); a cobblestone in the hand is not.
 - **The vehicle (0.24.0).** A car of `items/cars.yml` is named by its `Color_Name` and `Display_Name`: `in a red Sports
-  Car`. The color is left out when the type has none or the name already says it (`in a Black Sports Car`). A horse,
-  donkey or mule is `on a horse`, anything else `in a vehicle`, and without one you are `on foot`. The words are
+  Car`. The color is left out when the type has none or the name already says it as a word of its own (`in a Black Sports
+  Car`; an `Armored Van` that is red is still `in a red Armored Van`). A horse, donkey or mule is `on a horse`, anything else `in a vehicle`, and without one you are `on foot`. The words are
   `Suspect.In_Named_Car`, `On_Horse`, `In_Vehicle` and `On_Foot`. Without the gadget module every vehicle, a horse too, is
   `in a car` (`Suspect.In_Car`), as before.
 - **Swapping cars (0.24.0).** The vehicle is one piece of the description. It counts as changed when you go from one of on
