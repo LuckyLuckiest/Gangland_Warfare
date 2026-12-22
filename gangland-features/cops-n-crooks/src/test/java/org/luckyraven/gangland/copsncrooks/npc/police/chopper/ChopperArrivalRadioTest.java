@@ -1,5 +1,9 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.chopper;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Configurator;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -17,6 +21,8 @@ import org.luckyraven.gangland.copsncrooks.npc.police.radio.RadioRig;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.evasion.ChaseArcs;
 import org.luckyraven.gangland.crime.CrimeService;
+import org.luckyraven.gangland.npc.radio.SquadRadio;
+import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 
 import java.util.ArrayList;
@@ -103,6 +109,35 @@ class ChopperArrivalRadioTest {
 		assertEquals(1, rig.count("is wanted in"), rig.heard.toString());
 		assertEquals(List.of("[DISPATCH] Air One on station over the area.", "[DISPATCH] Air Two on station over the area."),
 		             rig.heard.stream().filter(line -> line.contains("on station")).toList());
+	}
+
+	@Test
+	@DisplayName("each line that is heard leaves one debug line: its key, the hunted player, how many heard it, whether he did")
+	void heardLine_isLogged() {
+		List<String>                             logged  = new ArrayList<>();
+		org.apache.logging.log4j.core.Logger     logger  =
+				(org.apache.logging.log4j.core.Logger) Logger.getLogger(SquadRadio.class);
+		Level                                    before  = logger.getLevel();
+		AbstractAppender                         capture = new AbstractAppender("radio-capture", null, null, true) {
+			@Override
+			public void append(LogEvent event) {
+				logged.add(event.getMessage().getFormattedMessage());
+			}
+		};
+		capture.start();
+		Configurator.setLevel(logger.getName(), Level.DEBUG);
+		logger.addAppender(capture);
+		try {
+			wantedAndLaunch();
+			rig.pass(60);
+		} finally {
+			logger.removeAppender(capture);
+			Configurator.setLevel(logger.getName(), before);
+		}
+
+		assertEquals(List.of("RADIO Dispatch_Wanted hunted=Raven heard=1 suspect=true",
+		                     "RADIO Chopper_Up hunted=Raven heard=1 suspect=true",
+		                     "RADIO Chopper_Up hunted=Raven heard=1 suspect=true"), logged);
 	}
 
 	@Test
