@@ -184,6 +184,7 @@ class CarModelsTest {
 		when(session.getCar()).thenReturn(car("sports_car"));
 		when(session.getTask()).thenReturn(move);
 		when(session.getHiddenParts()).thenReturn(new LinkedHashSet<>());
+		when(session.getPaint()).thenReturn(CarPaint.NONE);
 		registry.register(session);
 		return session;
 	}
@@ -947,6 +948,72 @@ class CarModelsTest {
 		ticks(20);
 		assertEquals(2, spawned.size());
 		verify(spawned.get(1), never()).paint(anyString(), any());
+	}
+
+	@Test
+	@DisplayName("ownPaint_overTheTypes: on every draw the car's own paint wins slot by slot, the type's fills the rest; "
+				 + "a slot or material that is gone is skipped with no warning; parked and driven")
+	void ownPaint_overTheTypes() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body", "Doors", "Trim"));
+		Car      car = painted(Map.of("Body", Material.BLACK_CONCRETE, "Doors", Material.WHITE_CONCRETE));
+		CarPaint own = new CarPaint("Body=BLUE_CONCRETE,Stripe=RED_CONCRETE,Trim=NO_SUCH_THING", "blue");
+		UUID     id  = UUID.randomUUID();
+		park(id, 10, car);
+		parked.get(id).setPaint(own);
+		VehicleSession session = drive(cart(UUID.randomUUID(), 20, 0f), 0f, 0.4);
+		when(session.getCar()).thenReturn(car);
+		when(session.getPaint()).thenReturn(own);
+
+		assertEquals(List.of(), warningsWhile(() -> ticks(20)));
+		spawned.forEach(model -> when(model.current()).thenReturn(false));
+		ticks(20);
+
+		assertEquals(4, spawned.size());
+		for (ModelInstance model : spawned) {
+			verify(model).paint("Body", Material.BLUE_CONCRETE);
+			verify(model).paint("Doors", Material.WHITE_CONCRETE);
+			verify(model, times(2)).paint(anyString(), any());
+		}
+	}
+
+	@Test
+	@DisplayName("repaint: the drawn model changes at once and the car gets the paint and its name")
+	void repaint_atOnce() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		UUID id = UUID.randomUUID();
+		park(id, 10, painted(Map.of()));
+		ticks(20);
+
+		assertTrue(carModels.repaint(id, "Body", Material.BLUE_CONCRETE, "blue"));
+
+		verify(spawned.get(0)).paint("Body", Material.BLUE_CONCRETE);
+		verify(cars).setPaint(id, new CarPaint("Body=BLUE_CONCRETE", "blue"));
+	}
+
+	@Test
+	@DisplayName("repaint: a car whose model is not drawn is painted all the same")
+	void repaint_notDrawn() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		UUID id = UUID.randomUUID();
+		park(id, 10, painted(Map.of()));
+
+		assertTrue(carModels.repaint(id, "Body", Material.BLUE_CONCRETE, "blue"));
+		verify(cars).setPaint(id, new CarPaint("Body=BLUE_CONCRETE", "blue"));
+	}
+
+	@Test
+	@DisplayName("repaint: refused for no car, a type without a model and a slot the model does not have")
+	void repaint_refused() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		UUID plain = UUID.randomUUID();
+		UUID id    = UUID.randomUUID();
+		park(plain, 10, car(null));
+		park(id, 20, painted(Map.of()));
+
+		assertFalse(carModels.repaint(UUID.randomUUID(), "Body", Material.BLUE_CONCRETE, "blue"));
+		assertFalse(carModels.repaint(plain, "Body", Material.BLUE_CONCRETE, "blue"));
+		assertFalse(carModels.repaint(id, "Doors", Material.BLUE_CONCRETE, "blue"));
+		verify(cars, never()).setPaint(any(), any());
 	}
 
 	@Test

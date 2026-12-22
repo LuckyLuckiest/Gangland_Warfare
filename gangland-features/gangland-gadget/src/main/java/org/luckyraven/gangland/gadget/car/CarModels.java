@@ -2,6 +2,7 @@ package org.luckyraven.gangland.gadget.car;
 
 import lombok.CustomLog;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -129,13 +131,17 @@ public final class CarModels implements BeanLifecycle {
 		if (!models.available()) return;
 		checkPaint();
 
-		Map<UUID, Car> all = new HashMap<>();
+		Map<UUID, Car>      all  = new HashMap<>();
+		Map<UUID, CarPaint> owns = new HashMap<>();
 		for (Map.Entry<UUID, ParkedVehicle> parked : cars.getParkedVehicles().entrySet()) {
 			all.put(parked.getKey(), parked.getValue().getCar());
+			owns.put(parked.getKey(), parked.getValue().getPaint());
 		}
 		for (VehicleSession session : cars.getVehicleRegistry().getAllSessions()) {
 			UUID id = session.getEntity().getEntityUUID();
-			if (id != null) all.put(id, session.getCar());
+			if (id == null) continue;
+			all.put(id, session.getCar());
+			owns.put(id, session.getPaint());
 		}
 
 		for (Map.Entry<UUID, Car> car : all.entrySet()) {
@@ -175,7 +181,7 @@ public final class CarModels implements BeanLifecycle {
 			ModelInstance model = spawn.orElse(null);
 			if (model == null) continue;
 			drawn.put(cart, model);
-			paint(car.getValue(), model);
+			paint(cart, car.getValue(), owns.get(cart), model);
 			pose(cart, entity, model);
 			applyParts(cart, model);
 		}
@@ -204,13 +210,50 @@ public final class CarModels implements BeanLifecycle {
 		}
 	}
 
-	/** Every new drawing starts in the model's own materials, so this follows each spawn. */
-	private void paint(Car car, ModelInstance model) {
-		if (car.getPaint().isEmpty()) return;
-		Set<String> slots = models.paintSlots(car.getModel());
-		car.getPaint().forEach((slot, material) -> {
+	/**
+	 * The paint slots of the car type's model, in part order; empty = no model, or one that cannot be painted.
+	 *
+	 * @since 0.24.0
+	 */
+	public Set<String> paintSlots(Car car) {
+		return car.getModel() == null ? Set.of() : models.paintSlots(car.getModel());
+	}
+
+	/**
+	 * Paints one slot of a parked or driven car over: its model changes at once, the car keeps the paint and color name
+	 * ({@link CarPaint#with}) wherever it goes, and its row is saved. False, with nothing changed = the cart is no car, or
+	 * its model has no such slot.
+	 *
+	 * @since 0.24.0
+	 */
+	public boolean repaint(UUID cart, String slot, Material material, String colorName) {
+		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
+		ParkedVehicle  parked  = session == null ? cars.getParkedVehicles().get(cart) : null;
+		if (session == null && parked == null) return false;
+		Car car = session != null ? session.getCar() : parked.getCar();
+		if (!paintSlots(car).contains(slot)) return false;
+
+		CarPaint paint = (session != null ? session.getPaint() : parked.getPaint()).with(slot, material, colorName);
+		cars.setPaint(cart, paint);
+		ModelInstance model = drawn.get(cart);
+		if (model != null) paint(cart, car, paint, model);
+		return true;
+	}
+
+	/**
+	 * Every new drawing starts in the model's own materials, so this follows each spawn. The car's own paint goes over
+	 * its type's; an own slot the model no longer has is skipped.
+	 */
+	private void paint(UUID cart, Car car, CarPaint own, ModelInstance model) {
+		Map<String, Material> paint = new LinkedHashMap<>(car.getPaint());
+		paint.putAll(own.materials());
+		if (paint.isEmpty()) return;
+		Set<String> slots = paintSlots(car);
+		paint.forEach((slot, material) -> {
 			if (slots.contains(slot)) model.paint(slot, material);
 		});
+		if (own.isNone()) return;
+		log.debug("CAR_EVENT paint {} car={} paint={} color={}", cart, car.getCarId(), own.slots(), car.colorNameOf(own));
 	}
 
 	private void pose(UUID cart, Entity entity, ModelInstance model) {
