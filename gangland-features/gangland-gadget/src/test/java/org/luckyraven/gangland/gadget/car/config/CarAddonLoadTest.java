@@ -21,8 +21,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -279,5 +281,42 @@ class CarAddonLoadTest {
 		assertEquals(red.getFuelKey(), black.getFuelKey());
 		assertEquals(red.getMaxFuel(), black.getMaxFuel());
 		assertEquals(red.getMaxDurability(), black.getMaxDurability());
+	}
+
+	@Test
+	@DisplayName("bundledCarsYml: six car types, each with its model, its paint and the word for its color")
+	void bundledCarsYml_everyTypeHasItsLook() throws Exception {
+		List<String> warnings = new ArrayList<>();
+		CarAddon     addon    = loadedAddon(bundledCarsYml(), warnings);
+
+		assertEquals(List.of(), warnings);
+		assertEquals(Set.of("sports_car", "sports_car_black", "pickup_truck", "sedan", "van", "police_cruiser"),
+		             addon.getCars().keySet());
+		assertLook(addon, "pickup_truck", Map.of("Body", Material.BLUE_CONCRETE), "blue");
+		assertLook(addon, "sedan", Map.of("Body", Material.WHITE_CONCRETE), "white");
+		assertLook(addon, "van", Map.of("Body", Material.YELLOW_CONCRETE), "yellow");
+		assertLook(addon, "police_cruiser",
+		           Map.of("Body", Material.BLACK_CONCRETE, "Doors", Material.WHITE_CONCRETE), "black and white");
+	}
+
+	private static void assertLook(CarAddon addon, String id, Map<String, Material> paint, String colorName) {
+		Car car = addon.getCar(id);
+		assertEquals(id, car.getModel());
+		assertEquals(paint, car.getPaint(), id);
+		assertEquals(colorName, car.getColorName(), id);
+	}
+
+	@Test
+	@DisplayName("bundledCarsYml: the police cruiser drives as the sports car does and burns no fuel, so police cars chase as before")
+	void bundledCarsYml_cruiserDrivesAsTheSportsCar() throws Exception {
+		CarAddon addon   = loadedAddon(bundledCarsYml());
+		Car      sports  = addon.getCar("sports_car");
+		Car      cruiser = addon.getCar("police_cruiser");
+
+		assertEquals(0.8, cruiser.getMaxSpeed(), 1e-9);
+		assertEquals(sports.getAcceleration(), cruiser.getAcceleration(), 1e-9);
+		assertEquals(sports.getDeceleration(), cruiser.getDeceleration(), 1e-9);
+		assertEquals(sports.getTurnSpeed(), cruiser.getTurnSpeed(), 1e-9);
+		assertFalse(cruiser.isFuelEnabled());
 	}
 }
