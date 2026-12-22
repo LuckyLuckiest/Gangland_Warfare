@@ -261,6 +261,6 @@ is inside the area. Where two areas overlap, the mechanic of either garage serve
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain
-  minecarts, and a garage sells no repaint.
+  minecarts, a garage sells no repaint, and `/glw car give` refuses a color.
 - Bullets stop on car zones and helicopter hitboxes only with Bartizan 0.6.3 or newer.
 - Models are not solid.
