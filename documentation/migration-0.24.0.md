@@ -245,8 +245,9 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 
 ## 6. New message keys
 The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
-(section 2). A file you keep says "Air One" for every helicopter type until you edit those lines. Since both helicopters
-now report in, such a file says "Air One on station" twice at wanted level 5.
+(section 2). A file you keep says "Air One" for every helicopter type until you edit those lines. The
+second helicopter's arrival is heard only when it has a callsign of its own, so without `Types` in `cops.yml` you hear one
+arrival line. With `Types` and the old lines, "Air One on station" is said twice at wanted level 5.
 
 The same file has eight new lines (section 2): `Vehicle_Pursuit`, `Suspect_Bailed`, `Roadblock_Set`, `Spikes_Hit`,
 `Pull_Over_Fled`, `Out_Of_Car`, `Cuffing` and `In_Custody`. A file you keep has no entry for them, and players hear the

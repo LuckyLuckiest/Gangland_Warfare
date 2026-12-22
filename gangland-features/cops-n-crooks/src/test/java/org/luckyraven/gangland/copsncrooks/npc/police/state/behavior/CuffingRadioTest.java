@@ -13,9 +13,17 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.patrol.PatrolServices;
+import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.RadioRig;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopBehavior;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopBehaviorFactory;
+import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
+import org.luckyraven.gangland.npc.RetreatSettings;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 
 import java.util.Optional;
@@ -115,6 +123,31 @@ class CuffingRadioTest {
 		assertTrue(rig.heard("Cuffing"), rig.heard.toString());
 		assertFalse(rig.heard("Out_Of_Car"), rig.heard.toString());
 		assertEquals(2, rig.heard.size(), rig.heard.toString());
+	}
+
+	@Test
+	@DisplayName("the CUFFING behaviour every spawned cop gets from CopBehaviorFactory speaks on the patrol services' radio")
+	void factoryBuiltBehaviour_isHeard() {
+		CopConfigProvider provider = mock(CopConfigProvider.class);
+		when(provider.getAiTickRate()).thenReturn(AI_TICKS);
+		when(provider.getCuffCooldownTicks()).thenReturn(100);
+		when(provider.getCuffRadius()).thenReturn(3.0);
+		when(provider.getRetreatSettings()).thenReturn(RetreatSettings.DEFAULT);
+		PatrolServices services = mock(PatrolServices.class);
+		when(services.radio()).thenReturn(rig.radio);
+		CopBehavior cuffing = new CopBehaviorFactory(provider, () -> mock(CopSpawnManager.class), detainment,
+		                                             new CuffLockRegistry(), player -> false, new CopPerception(), services)
+				.createBehaviors().get(CopState.CUFFING);
+		cuffing.onEnter(cop);
+
+		seat = car;
+		for (int i = 0; i < 3; i++) {
+			cuffing.tick(cop);
+			rig.pass(AI_TICKS);
+		}
+
+		assertTrue(rig.heard("Out_Of_Car"), rig.heard.toString());
+		assertTrue(rig.heard("Cuffing"), rig.heard.toString());
 	}
 
 	@Test

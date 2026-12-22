@@ -1542,8 +1542,8 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
 - **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a
   lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`. `%callsign%` in these lines is the `Callsign` of
   the helicopter's type: the one that arrives, lights you or goes down. `Chopper_Lost` names the one that lit you last, or
-  one still flying when that one is gone. `Chopper_Up` is said a little after the launch (25 ticks for the first helicopter,
-  50 for the second), so the wanted announcement of the same moment does not swallow it, and its cooldown runs per
+  one still flying when that one is gone. `Chopper_Up` is said a little after the launch (`Radio.Ack_Delay_Ticks`, 25,
+  for the first helicopter and twice that for the second), so the wanted announcement of the same moment does not swallow it, and its cooldown runs per
   callsign, so the second helicopter reports in as well. Two helicopters with one callsign report in once.
 - **Scanner map.** Each live chopper is drawn as a white pointer.
 - **Rundown.** The pursuit report prints `Choppers downed: n` only when n is above zero, after `Cops_Down` and before
