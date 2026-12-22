@@ -197,10 +197,8 @@ public class ChopperModuleConfig {
 
 			Optional<String> model = modelOf(type, s, models, unknownModels);
 			if (model.isPresent()) {
-				FlightProfile profile = profile(type, model.get());
-				boolean       wideBox = profile.halfWidth() > FlightProfile.helicopter().halfWidth();
-				return flight.spawn(centre, profile, models, model.get(), pilot)
-				             .map(body -> new FlightChopperBody(body, List.of(), wideBox));
+				return flight.spawn(centre, profile(type, model.get()), models, model.get(), pilot)
+				             .map(body -> new FlightChopperBody(body, List.of()));
 			}
 
 			List<FlightPart> parts = parts(s, unknown);

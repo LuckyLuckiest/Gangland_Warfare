@@ -9,12 +9,16 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,8 +55,10 @@ import org.luckyraven.keystone.flight.FlightService;
 import org.luckyraven.keystone.flight.FlightState;
 import org.luckyraven.keystone.flight.HoverPilot;
 import org.luckyraven.keystone.logging.Logger;
+import org.luckyraven.keystone.model.ModelHit;
 import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
+import org.luckyraven.keystone.result.Result;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
@@ -62,6 +68,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -80,9 +87,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
@@ -367,6 +377,72 @@ class ChopperModuleConfigTest {
 		launcher(flight, service, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null);
 
 		verify(flight, times(1)).spawn(any(), eq(FlightProfile.helicopter()), eq(service), eq("police_chopper"), any());
+	}
+
+	/** A body the launcher really flew (not a mocked one), its centre at 20 / 70 / 0 in open air, drawn by {@code drawn}. */
+	private ChopperBody flown(String model, ModelInstance drawn) {
+		Block air = mock(Block.class);
+		when(air.isPassable()).thenReturn(true);
+		when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+		when(world.getMaxHeight()).thenReturn(256);
+		when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenReturn(air);
+		ModelService service = service(true, model);
+		when(service.spawn(eq(model), any(Location.class))).thenReturn(Result.ok(drawn));
+		// never ticked, so the body stays where it was put
+		doReturn(mock(BukkitTask.class)).when(bukkit.scheduler())
+		                                .runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong());
+
+		return launcher(new FlightService(plugin), service, () -> withType(type("t", model, 12.0)))
+				.apply(new Location(world, 20, 70, 0), () -> null).orElseThrow();
+	}
+
+	/** Where a shot due east from x 0 at the given height and side meets the helicopter. */
+	private OptionalDouble shot(ChopperBody chopper, double y, double z) {
+		return chopper.rayHit(new Location(world, 0, y, z), new Vector(1, 0, 0), 96.0);
+	}
+
+	private static void zoneAt(ModelInstance drawn, double distance) {
+		when(drawn.rayHit(any(Location.class), any(Vector.class), eq(96.0)))
+				.thenReturn(Optional.of(new ModelHit("Tail", distance)));
+	}
+
+	@Test
+	@DisplayName("rayHit: police_chopper is hit on the stock 1.5 / 1.0 box and on its zones, the nearer of the two")
+	void rayHit_patrol_stockBox() {
+		ModelInstance drawn   = mock(ModelInstance.class);
+		ChopperBody   chopper = flown("police_chopper", drawn);
+
+		assertEquals(18.5, shot(chopper, 70.9, 1.4).orElseThrow(), 1e-6);
+		assertTrue(shot(chopper, 70, 1.6).isEmpty(), "beside the box");
+		assertTrue(shot(chopper, 71.1, 0).isEmpty(), "over the box");
+		assertEquals(0.0, chopper.rayHit(new Location(world, 20, 70, 0), new Vector(1, 0, 0), 96.0).orElseThrow(), 1e-6);
+		assertTrue(chopper.rayHit(new Location(mock(World.class), 0, 70, 0), new Vector(1, 0, 0), 96.0).isEmpty(),
+		           "another world");
+
+		zoneAt(drawn, 19.0);
+		assertEquals(OptionalDouble.of(19.0), shot(chopper, 70, 4.0), "a zone 4 blocks beside the cabin");
+		zoneAt(drawn, 17.0);
+		assertEquals(17.0, shot(chopper, 70.9, 1.4).orElseThrow(), 1e-6);
+	}
+
+	@Test
+	@DisplayName("rayHit: scout_chopper is hit on its own smaller box: a shot beside or over it, inside the stock box, is a miss")
+	void rayHit_scout_ownBox() {
+		ChopperBody chopper = flown("scout_chopper", mock(ModelInstance.class));
+
+		assertTrue(shot(chopper, 70, 1.4).isEmpty(), "beside");
+		assertTrue(shot(chopper, 70.95, 0).isEmpty(), "over");
+		assertEquals(18.8, shot(chopper, 70, 1.1).orElseThrow(), 1e-6);
+	}
+
+	@Test
+	@DisplayName("rayHit: heavy_chopper is hit on its own larger box, outside the stock box and every zone")
+	void rayHit_heavy_ownBox() {
+		ChopperBody chopper = flown("heavy_chopper", mock(ModelInstance.class));
+
+		assertEquals(17.2, shot(chopper, 70, 2.5).orElseThrow(), 1e-6);
+		assertEquals(17.2, shot(chopper, 71.4, 0).orElseThrow(), 1e-6);
+		assertTrue(shot(chopper, 70, 2.9).isEmpty(), "beside");
 	}
 
 	private static ChopperSettings settings(double above, double radius, double seconds, List<Part> parts) {
