@@ -7,7 +7,7 @@ import org.luckyraven.keystone.util.ChatUtil;
 
 /**
  * Car color, car item and garage strings read from the module's {@code gadget/gadget_messages.yml} ({@code Car_Color_*},
- * {@code Car_Flat_Tyre_Line}, {@code Garage_*}).
+ * {@code Car_Flat_Tyre_Line}, {@code Car_Sell_Worn}, {@code Garage_*}).
  *
  * @since 0.24.0
  */
@@ -31,6 +31,13 @@ public class GarageMessages {
 	 */
 	public String flatTyreLine() {
 		return read("Car_Flat_Tyre_Line", "&cFlat tyre");
+	}
+
+	/**
+	 * What a car-sell sign says to a player whose only cars of its type are flat or damaged.
+	 */
+	public String sellWorn() {
+		return read("Car_Sell_Worn", "&cThat car is damaged. A garage has to fix it before you can sell it.");
 	}
 
 	public String unknownColor(String color) {

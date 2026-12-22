@@ -1,5 +1,14 @@
 package org.luckyraven.gangland.gadget.sign;
 
+import java.math.BigDecimal;
+import org.luckyraven.keystone.message.MessageProvider;
+import org.luckyraven.gangland.file.configuration.Messages;
+import org.luckyraven.gangland.file.configuration.Settings;
+import org.luckyraven.gangland.core.user.User;
+import org.luckyraven.keystone.economy.EconomyHandler;
+import org.luckyraven.keystone.sign.handler.SignHandler;
+import org.bukkit.inventory.PlayerInventory;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -45,7 +54,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -112,8 +125,16 @@ class CarTradeSignCharacterisationTest {
 	}
 
 	@BeforeEach
-	void setUp() {
+	void setUp() throws Exception {
 		NbtBridge.install(new PerStackNbt());
+
+		// what the money half says; see GarageMenuTest
+		Field symbol = Settings.class.getDeclaredField("moneySymbol");
+		symbol.setAccessible(true);
+		symbol.set(null, "$");
+		MessageProvider provider = mock(MessageProvider.class);
+		when(provider.getString(anyString())).thenAnswer(call -> call.getArgument(0));
+		Messages.init(provider);
 	}
 
 	@AfterEach
@@ -127,9 +148,11 @@ class CarTradeSignCharacterisationTest {
 	@SuppressWarnings("unchecked")
 	private final UserManager<Player> userManager = mock(UserManager.class);
 	private final CarManager          carManager  = mock(CarManager.class);
+	private final GarageMessages      messages    = mock(GarageMessages.class);
 
 	private static Object field(Object target, String name) throws Exception {
-		Field field = target.getClass().getDeclaredField(name);
+		Class<?> type = target instanceof ItemTransferAspect ? ItemTransferAspect.class : target.getClass();
+		Field field = type.getDeclaredField(name);
 		field.setAccessible(true);
 		return field.get(target);
 	}
@@ -178,7 +201,7 @@ class CarTradeSignCharacterisationTest {
 	@Test
 	@DisplayName("sell: takes the car item, money aspect deposits; definition is wired to the sign itself")
 	void sell_definition() throws Exception {
-		assertDefinition(new CarSellSign(userManager, carManager, SELL), SELL, "MoneyAspect-DEPOSIT",
+		assertDefinition(new CarSellSign(userManager, carManager, SELL, messages), SELL, "MoneyAspect-DEPOSIT",
 		                 "ItemTransferAspect-TAKE", -100);
 	}
 
@@ -217,7 +240,7 @@ class CarTradeSignCharacterisationTest {
 	@Test
 	@DisplayName("sell: the item provider builds the named car (null when unknown); similarity compares car ids")
 	void sell_providerAndSimilarity() throws Exception {
-		assertProviderAndSimilarity(new CarBuySignOrSell(new CarSellSign(userManager, carManager, SELL)));
+		assertProviderAndSimilarity(new CarBuySignOrSell(new CarSellSign(userManager, carManager, SELL, messages)));
 	}
 
 	@Test
@@ -230,7 +253,7 @@ class CarTradeSignCharacterisationTest {
 	@Test
 	@DisplayName("sell: previewBulk mirrors the sign; executeBulkAction fails before createDefinition, delegates after")
 	void sell_bulk() {
-		CarSellSign sign = new CarSellSign(userManager, carManager, SELL);
+		CarSellSign sign = new CarSellSign(userManager, carManager, SELL, messages);
 		assertBulk(sign, sign::previewBulk, sign::createDefinition, sign::executeBulkAction);
 	}
 
@@ -252,12 +275,11 @@ class CarTradeSignCharacterisationTest {
 
 		init.run();
 
-		// userManager.getUser(player) is null on the mock, so MoneyAspect.canExecute refuses and the handler stops.
+		// userManager.getUser(player) is null on the mock, so the money half refuses, with the reason a click gives
 		List<AspectResult> after = execute.apply(player, parsed);
 		assertEquals(1, after.size());
 		assertFalse(after.get(0).isSuccess());
-		assertTrue(after.get(0).getMessage().startsWith("MoneyAspect-"));
-		assertTrue(after.get(0).getMessage().endsWith(": Preconditions not met"));
+		assertEquals(Messages.PLAYER_NOT_FOUND.toString(), after.get(0).getMessage());
 	}
 
 	private void assertFormat(org.luckyraven.keystone.sign.type.Sign sign, SignType type) throws Exception {
@@ -303,6 +325,117 @@ class CarTradeSignCharacterisationTest {
 	@Test
 	@DisplayName("sell: createFormat is the four-line title / name / price / quantity layout")
 	void sell_format() throws Exception {
-		assertFormat(new CarSellSign(userManager, carManager, SELL), SELL);
+		assertFormat(new CarSellSign(userManager, carManager, SELL, messages), SELL);
+	}
+
+	// ── A car-sell sign takes whole cars only, and no click moves money without the car ────────────────────────
+
+	/** The player at the sign, with these stacks in his storage and an account to look at. */
+	private Player holding(EconomyHandler economy, ItemStack... storage) {
+		Car car = mock(Car.class);
+		when(car.getMaxDurability()).thenReturn(500);
+		// the aspect compares with a clone of this stack, and the test's tags belong to one stack only
+		ItemStack built = new ItemStack(Material.MINECART) {
+			@Override
+			public ItemStack clone() {
+				return this;
+			}
+		};
+		new ItemBuilder(built).addTag(CarKey.CAR_ID.getKey(), "sports");
+		when(car.buildItem()).thenReturn(built);
+		when(carManager.getCar("sports")).thenReturn(car);
+		when(messages.sellWorn()).thenReturn("fix it first");
+
+		Player          player    = mock(Player.class);
+		PlayerInventory inventory = mock(PlayerInventory.class);
+		when(player.getInventory()).thenReturn(inventory);
+		when(inventory.getStorageContents()).thenReturn(storage);
+
+		@SuppressWarnings("unchecked")
+		User<Player> user = mock(User.class);
+		when(user.getEconomy()).thenReturn(economy);
+		when(userManager.getUser(player)).thenReturn(user);
+		return player;
+	}
+
+	private static ItemStack car(int durability) {
+		ItemStack stack = stamped("sports", 1);
+		new ItemBuilder(stack).addTag(CarKey.CAR_DURABILITY.getKey(), durability);
+		return stack;
+	}
+
+	private static ItemStack flat() {
+		ItemStack stack = car(500);
+		new ItemBuilder(stack).addTag(CarKey.CAR_TYRE_MULTIPLIER.getKey(), "0.5");
+		return stack;
+	}
+
+	private void assertRefused(ItemStack[] storage, String reason) {
+		EconomyHandler economy = new EconomyHandler(new BigDecimal("1000"), null, false);
+		Player         player  = holding(economy, storage);
+		CarSellSign    sign    = new CarSellSign(userManager, carManager, SELL, messages);
+		SignHandler    handler = sign.createDefinition().getHandler();
+		ParsedSign     parsed  = parsed("sports", 900, 1);
+
+		assertFalse(handler.canHandle(player, parsed), "a click is refused");
+		assertEquals(reason, handler.failureReason(player, parsed));
+
+		List<AspectResult> sneaking = sign.executeBulkAction(player, parsed);
+		assertEquals(1, sneaking.size());
+		assertFalse(sneaking.get(0).isSuccess());
+		assertEquals(reason, sneaking.get(0).getMessage());
+
+		assertEquals(0, new BigDecimal("1000").compareTo(economy.getAmount()), "balance is " + economy.getAmount());
+		verify(player.getInventory(), never()).setStorageContents(any());
+	}
+
+	@Test
+	@DisplayName("sell: a flat car is refused with its own reason, on a click and on a confirmed sneak click, unpaid")
+	void sell_flatCar() {
+		assertRefused(new ItemStack[]{null, flat()}, "fix it first");
+	}
+
+	@Test
+	@DisplayName("sell: a car that misses one point of durability is refused, unpaid")
+	void sell_damagedCar() {
+		assertRefused(new ItemStack[]{car(499)}, "fix it first");
+	}
+
+	@Test
+	@DisplayName("sell: without a car of the type a confirmed sneak click pays nothing")
+	void sell_noCar() {
+		assertRefused(new ItemStack[]{null, stamped("van", 1)}, "You don't have enough sports!");
+	}
+
+	@Test
+	@DisplayName("sell: beside a flat and a damaged car the whole one is taken")
+	void sell_takesTheWholeCar() {
+		ItemStack   flat    = flat();
+		ItemStack   damaged = car(12);
+		ItemStack[] storage = {flat, damaged, car(500), null};
+		Player      player  = holding(new EconomyHandler(new BigDecimal("1000"), null, false), storage);
+		SignAspect  aspect  = new CarSellSign(userManager, carManager, SELL, messages).createDefinition().getAspects().get(1);
+
+		assertTrue(aspect.canExecute(player, parsed("sports", 900, 1)));
+		assertTrue(aspect.execute(player, parsed("sports", 900, 1)).isSuccess());
+
+		assertSame(flat, storage[0]);
+		assertSame(damaged, storage[1]);
+		assertNull(storage[2]);
+	}
+
+	@Test
+	@DisplayName("buy: with a full inventory a confirmed sneak click takes no money")
+	void buy_fullInventory() {
+		EconomyHandler economy = new EconomyHandler(new BigDecimal("1000"), null, false);
+		Player         player  = holding(economy, new ItemStack(Material.STONE, 64));
+		CarBuySign     sign    = new CarBuySign(userManager, carManager, BUY);
+		sign.createDefinition();
+
+		List<AspectResult> sneaking = sign.executeBulkAction(player, parsed("sports", 900, 1));
+
+		assertEquals(1, sneaking.size());
+		assertEquals("Your inventory is full!", sneaking.get(0).getMessage());
+		assertEquals(0, new BigDecimal("1000").compareTo(economy.getAmount()), "balance is " + economy.getAmount());
 	}
 }

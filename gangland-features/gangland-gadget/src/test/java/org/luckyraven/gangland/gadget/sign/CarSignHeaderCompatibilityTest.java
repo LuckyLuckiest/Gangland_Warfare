@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.gadget.car.CarManager;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.luckyraven.keystone.sign.registry.SignTypeDefinition;
 import org.luckyraven.keystone.sign.registry.SignTypeRegistry;
 import org.luckyraven.keystone.sign.type.Sign;
@@ -37,7 +38,7 @@ class CarSignHeaderCompatibilityTest {
 	@BeforeEach
 	void setUp() {
 		registry = new SignTypeRegistry("Gangland_Warfare");
-		List<Sign> signs = new CarSignContribution(mock(UserManager.class), mock(CarManager.class)).signs("glw-");
+		List<Sign> signs = new CarSignContribution(mock(UserManager.class), mock(CarManager.class), mock(GarageMessages.class)).signs("glw-");
 
 		assertEquals(2, signs.size(), "gadget contributes exactly the car-buy and car-sell signs");
 

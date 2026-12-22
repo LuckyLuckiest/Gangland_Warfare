@@ -279,8 +279,8 @@ public class GadgetModuleConfig {
 
 	@Bean
 	public CarSignContribution carSignContribution(@Qualifier("online") UserManager<Player> userManager,
-	                                               CarAddon carAddon) {
-		return new CarSignContribution(userManager, carAddon);
+	                                               CarAddon carAddon, GarageMessages garageMessages) {
+		return new CarSignContribution(userManager, carAddon, garageMessages);
 	}
 
 	@Bean

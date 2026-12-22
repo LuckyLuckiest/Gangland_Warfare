@@ -28,6 +28,9 @@ Car_Color_Line: "&7Color: &f%color%"
 Car_Color_Unknown: "&cThere is no car color '%color%'."
 Car_Color_Not_Paintable: "&cThe car '%name%' cannot be painted."
 
+# 0.24.0: a car-sell sign takes whole cars only
+Car_Sell_Worn: "&cThat car is damaged. A garage has to fix it before you can sell it."
+
 # 0.24.0: garages
 Garage_Park_Inside: "&cPark your car inside the garage first."
 Garage_Not_Inside: "&cStand inside a garage first."
