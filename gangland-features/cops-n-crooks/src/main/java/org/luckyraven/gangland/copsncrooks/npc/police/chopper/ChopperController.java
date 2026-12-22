@@ -168,7 +168,7 @@ public class ChopperController implements BeanLifecycle {
 		for (ChopperUnit unit : chase.slots) {
 			upkeep(chase, unit, group, level, now, cfg);
 		}
-		beam(chase, group, level);
+		beam(chase, group, level, cfg);
 	}
 
 	private static boolean live(ChopperUnit unit) {
@@ -177,7 +177,7 @@ public class ChopperController implements BeanLifecycle {
 	}
 
 	/** The spotlight: lit while ANY live body's beam reaches the target; one chase-wide lit state, edges drive glow and radio. */
-	private void beam(Chase chase, CopGroup group, int level) {
+	private void beam(Chase chase, CopGroup group, int level, ChopperSettings cfg) {
 		Player      target = chase.target;
 		ChopperUnit flying = null;
 		boolean     lit    = false;
@@ -188,7 +188,9 @@ public class ChopperController implements BeanLifecycle {
 			if (flying == null) {
 				flying = unit;
 			}
-			if (lit(target, unit.body().location(), unit.type().beamRadius())) {
+			// without a type the radius is read live, as it was before the types
+			double radius = unit.type().id().isEmpty() ? cfg.beamRadius() : unit.type().beamRadius();
+			if (lit(target, unit.body().location(), radius)) {
 				lit = true;
 				chase.spotter = unit;
 				break;

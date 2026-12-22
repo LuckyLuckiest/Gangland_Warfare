@@ -677,6 +677,21 @@ class ChopperControllerTest {
 		}
 
 		@Test
+		@DisplayName("without a type a live helicopter reads Beam_Radius from the settings on every tick, as before the types")
+		void noType_beamRadiusIsLive() {
+			bodyAt(130.0, 89.0, 100.0);
+			tick();
+			verify(squad, never()).reportSighting(eye);
+
+			ChopperSettings d = ChopperSettings.DEFAULT;
+			settings.set(new ChopperSettings(true, 3, 5, d.above(), d.orbitRadius(), d.orbitSeconds(), d.spawnDistance(),
+			                                 32.0, d.health(), d.gunRange(), d.searchTimeBought(), d.crashSeconds(), d.parts()));
+			tick();
+
+			verify(squad, times(1)).reportSighting(eye);
+		}
+
+		@Test
 		@DisplayName("a shot-down helicopter's slot waits its Search_Time_Bought and then sends the same type; the other slot flies on")
 		void cooldown_sameTypeAgain() {
 			settings.set(typed(PATROL, HEAVY));
