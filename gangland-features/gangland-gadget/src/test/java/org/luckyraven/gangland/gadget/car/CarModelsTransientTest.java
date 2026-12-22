@@ -120,7 +120,7 @@ class CarModelsTransientTest {
 		when(models.available()).thenReturn(true);
 		when(models.has("sports_car")).thenReturn(true);
 		when(models.spawn(anyString(), any(Location.class))).thenAnswer(a -> Result.ok(instance()));
-		carModels = new CarModels(plugin, carService, models);
+		carModels = new CarModels(plugin, carService, models, new CarManager(), () -> null);
 
 		world = mock(World.class);
 		when(world.getName()).thenReturn("world");

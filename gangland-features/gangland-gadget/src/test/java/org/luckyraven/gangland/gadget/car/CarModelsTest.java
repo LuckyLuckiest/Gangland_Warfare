@@ -90,6 +90,10 @@ class CarModelsTest {
 	private CarModels    carModels;
 	private Server       server;
 
+	private final CarManager types = new CarManager();
+	/** Stands for the parsed models.yml: another object = the file was read again. */
+	private Object modelsFile = new Object();
+
 	@BeforeEach
 	void setUp() {
 		cars = mock(CarService.class);
@@ -109,7 +113,7 @@ class CarModelsTest {
 		when(server.getScheduler()).thenReturn(scheduler);
 		when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
 
-		carModels = new CarModels(plugin, cars, models);
+		carModels = new CarModels(plugin, cars, models, types, () -> modelsFile);
 		carModels.start();
 	}
 
@@ -964,34 +968,65 @@ class CarModelsTest {
 	}
 
 	@Test
-	@DisplayName("paint_unknownSlot_warnsOncePerTypeAndLoad: not per car, not per tick; the other slot still applies")
+	@DisplayName("paint_unknownSlot_warnsOncePerTypeAndLoad: with no car in the world, once per load of cars.yml or "
+				 + "models.yml, however it was reloaded")
 	void paint_unknownSlot_warnsOncePerTypeAndLoad() {
 		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
-		Car car = painted(Map.of("Body", Material.BLACK_CONCRETE, "Stripe", Material.WHITE_CONCRETE));
-		park(UUID.randomUUID(), 10, car);
-		park(UUID.randomUUID(), 20, car);
+		Map<String, Material> paint = Map.of("Body", Material.BLACK_CONCRETE, "Bdy", Material.WHITE_CONCRETE);
+		types.register("sports_car_black", painted(paint));
+		types.register("sports_car", painted(Map.of("Body", Material.RED_CONCRETE)));
+		types.register("pickup_truck", car(null));
 
 		List<String> first = warningsWhile(() -> ticks(60));
 		assertEquals(1, first.size(), first::toString);
-		assertTrue(first.get(0).contains("sports_car_black") && first.get(0).contains("Stripe"), first::toString);
+		assertTrue(first.get(0).contains("sports_car_black") && first.get(0).contains("[Bdy]"), first::toString);
+
+		// models.yml read again, still without the slot
+		modelsFile = new Object();
+		assertEquals(1, warningsWhile(() -> ticks(40)).size());
+
+		// cars.yml read again: new Car objects
+		types.clear();
+		types.register("sports_car_black", painted(paint));
+		assertEquals(1, warningsWhile(() -> ticks(40)).size());
+
+		// models.yml got the slot
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body", "Bdy"));
+		modelsFile = new Object();
+		assertEquals(List.of(), warningsWhile(() -> ticks(40)));
+		verify(models, never()).spawn(anyString(), any(Location.class));
+	}
+
+	@Test
+	@DisplayName("paint_unknownSlot_otherSlotsApply: the slot the model has is painted, and no drawn car adds a warning")
+	void paint_unknownSlot_otherSlotsApply() {
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		Car car = painted(Map.of("Body", Material.BLACK_CONCRETE, "Stripe", Material.WHITE_CONCRETE));
+		types.register("sports_car_black", car);
+		park(UUID.randomUUID(), 10, car);
+		park(UUID.randomUUID(), 20, car);
+
+		assertEquals(1, warningsWhile(() -> ticks(60)).size());
+		park(UUID.randomUUID(), 30, car);
+		assertEquals(List.of(), warningsWhile(() -> ticks(20)));
+
+		assertEquals(3, spawned.size());
 		for (ModelInstance model : spawned) {
 			verify(model).paint("Body", Material.BLACK_CONCRETE);
 			verify(model, never()).paint(eq("Stripe"), any());
 		}
+	}
 
-		// a car drawn later in the same load adds none
-		park(UUID.randomUUID(), 30, car);
+	@Test
+	@DisplayName("paint_unknownModel_noSlotWarning: a Model that is not loaded, or no display API, gives no slot warning")
+	void paint_unknownModel_noSlotWarning() {
+		types.register("sports_car_black", painted(Map.of("Body", Material.BLACK_CONCRETE)));
+		when(models.has("sports_car")).thenReturn(false);
 		assertEquals(List.of(), warningsWhile(() -> ticks(20)));
 
-		// models.yml read again, still without the slot: one more, for all three cars
-		for (ModelInstance model : List.copyOf(spawned)) {
-			when(model.current()).thenReturn(false);
-		}
-		assertEquals(1, warningsWhile(() -> ticks(40)).size());
-		assertEquals(6, spawned.size());
-
-		// a full reload
-		carModels.onClear();
-		assertEquals(1, warningsWhile(() -> ticks(40)).size());
+		when(models.has("sports_car")).thenReturn(true);
+		when(models.available()).thenReturn(false);
+		modelsFile = new Object();
+		assertEquals(List.of(), warningsWhile(() -> ticks(20)));
 	}
 }

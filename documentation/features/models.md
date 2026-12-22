@@ -168,8 +168,8 @@ sports_car_black:
   `models.yml`.
 - **`Color_Name`** is a word for the color, such as `red`. Nothing shows it yet.
 - A material that is not an item is one console warning with the car and the key, for example `Paint.Body`. A slot the
-  model does not have is one warning per car type each time `cars.yml` or `models.yml` is loaded. The other slots still
-  apply.
+  model does not have is one warning per car type each time `cars.yml` or `models.yml` is loaded, within a second and
+  also when no such car is in the world. The other slots still apply.
 - The color belongs to the car type, not to one car. Two car types ship on the model `sports_car`: `sports_car` (red, the
   model's own material) and `sports_car_black`.
 

@@ -50,6 +50,7 @@ import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.inventory.InventoryService;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.permission.PermissionManager;
+import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
@@ -125,8 +126,11 @@ public class GadgetModuleConfig {
 	 * without it a car is hit through its minecart as before and tyres cannot be shot.
 	 */
 	@Bean
-	public CarModels carModels(CarService carService, ModelService modelService, CarDamageState carDamageState) {
-		CarModels carModels = new CarModels(plugin, carService, modelService);
+	public CarModels carModels(CarService carService, ModelService modelService, CarDamageState carDamageState,
+	                           CarAddon carAddon, FileManager fileManager) {
+		// ModelsFile, which loads modelService, reads this same handler
+		CarModels carModels = new CarModels(plugin, carService, modelService, carAddon,
+		                                    () -> fileManager.getFile("models").getParsedDocument());
 		carModels.start();
 		installRayTargets(carService, carModels, carDamageState);
 		return carModels;
