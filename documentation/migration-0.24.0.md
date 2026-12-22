@@ -251,8 +251,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   0.24.0 has no such tag and is placed with whole tyres. A car item with a flat tyre has a lore line and does not stack with
   one that has whole tyres. `gadget/gadget_messages.yml`: the shipped text of `Car_Tyres_Shredded` told players to pick the car
   up. A file you keep still says so: change it to `&cYour tyres are shredded! &7Only a garage fits new ones.`
-- **Garages are the only way to get tyres and durability back.** Make one before you upgrade a server with flat cars on it, or
-  soon after: `/glw garage pos1`, `pos2`, `create <name>`, `mechanic <name>`. See
+- **Garages are the only way to get tyres and durability back.** Make one right after the upgrade, before players are back:
+  `/glw garage pos1`, `pos2`, `create <name>`, `mechanic <name>`. The command is new in 0.24.0. See
   [models.md](./features/models.md#garages).
 - **A strip with `Speed_Multiplier: 0`** (`copsncrooks/roadblocks.yml`) stops a car, and it now stays stopped over a restart.
   Before, a restart gave such a car whole tyres. A garage gets it going again.
