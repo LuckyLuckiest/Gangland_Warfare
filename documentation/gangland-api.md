@@ -102,6 +102,8 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
 | Addition | Where | Kind |
 |---|---|---|
 | `ModelService` bean | `org.luckyraven.keystone.model` (Keystone), provided by gangland-impl `ModelConfig` | Container bean: one per plugin, fed by `models.yml`. Inject it as a `@Bean` parameter. |
+| `NpcCars.factsOf(Entity)` | `org.luckyraven.gangland.vehicle` | Read-only lookup, `Optional<CarFacts>`: what a gadget car is, driven or parked. Empty for any other entity. |
+| `CarFacts` | `org.luckyraven.gangland.vehicle` | Record: `typeId` (the key in `cars.yml`), `displayName` without color codes, `colorName` (`Color_Name`, empty when the type has none). |
 
 ## Api 3.1 (0.23.1)
 

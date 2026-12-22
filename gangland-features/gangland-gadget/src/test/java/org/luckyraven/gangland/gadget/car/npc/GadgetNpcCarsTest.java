@@ -7,10 +7,12 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
@@ -105,6 +107,37 @@ class GadgetNpcCarsTest {
 		when(carService.getParkedVehicle(carId)).thenReturn(null);
 
 		assertEquals(Optional.empty(), npcCars.spawn(CAR_ID, at, null));
+	}
+
+	// ---- factsOf ----
+
+	private static Car sportsCar(String colorName) {
+		return Car.builder().carId("sports_car").displayName("&6Sports &lCar").colorName(colorName).build();
+	}
+
+	@Test
+	@DisplayName("factsOf: a driven car -> its type, its name without color codes, its color name")
+	void factsOf_drivenCar() {
+		VehicleSession session = session(false);
+		when(session.getCar()).thenReturn(sportsCar("red"));
+
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "red")), npcCars.factsOf(car));
+	}
+
+	@Test
+	@DisplayName("factsOf: a parked car answers too; a type without Color_Name has an empty color name")
+	void factsOf_parkedCar_noColor() {
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		when(parked.getCar()).thenReturn(sportsCar(null));
+		when(carService.getParkedVehicle(carId)).thenReturn(parked);
+
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "")), npcCars.factsOf(car));
+	}
+
+	@Test
+	@DisplayName("factsOf: any other entity (a horse, a plain minecart) -> Optional.empty()")
+	void factsOf_notAGadgetCar_empty() {
+		assertEquals(Optional.empty(), npcCars.factsOf(car));
 	}
 
 	// ---- seat ----

@@ -1,13 +1,17 @@
 package org.luckyraven.gangland.gadget.car.npc;
 
+import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.luckyraven.gangland.vehicle.NpcCars;
+import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,5 +84,19 @@ public class GadgetNpcCars implements NpcCars {
 			}
 		}
 		carService.destroyCar(id, false);
+	}
+
+	@Override
+	public Optional<CarFacts> factsOf(Entity entity) {
+		UUID           id      = entity.getUniqueId();
+		VehicleSession session = carService.sessionOf(id);
+		ParkedVehicle  parked  = session == null ? carService.getParkedVehicle(id) : null;
+		if (session == null && parked == null) {
+			return Optional.empty();
+		}
+
+		Car car = session != null ? session.getCar() : parked.getCar();
+		return Optional.of(new CarFacts(car.getCarId(), ChatColor.stripColor(ChatUtil.color(car.getDisplayName())),
+		                                car.getColorName()));
 	}
 }

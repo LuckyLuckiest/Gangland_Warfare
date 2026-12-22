@@ -44,7 +44,8 @@ public interface GanglandApi {
 	 * official module re-declares {@code Host_Api: 3.0} in the same release.
 	 * <p>3.1 (0.23.1) adds vehicle.NpcCars (police cars, documentation/gangland-api.md section Api 3.1).
 	 * <p>3.2 (0.24.0) adds the host's {@code ModelService} bean (keystone-model), which the gadget and cops-n-crooks
-	 * modules inject (documentation/gangland-api.md section Api 3.2).
+	 * modules inject, and {@code NpcCars.factsOf} with {@code vehicle.CarFacts} (documentation/gangland-api.md section
+	 * Api 3.2).
 	 */
 	String VERSION = "3.2";
 

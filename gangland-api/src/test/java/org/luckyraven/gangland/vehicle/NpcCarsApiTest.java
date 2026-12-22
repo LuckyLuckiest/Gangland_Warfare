@@ -20,10 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pins the api 3.1 surface (P-CAR-12, DESIGN-police-cars section 3): an interface of exactly five methods over Bukkit
- * and JDK types, so no gadget or Keystone type leaks into gangland-api.
+ * Pins the api surface (P-CAR-12, DESIGN-police-cars section 3; {@code factsOf} since 3.2): an interface of exactly six
+ * methods over Bukkit, JDK and its own package's types, so no gadget or Keystone type leaks into gangland-api.
  */
-@DisplayName("NpcCars - the api 3.1 surface")
+@DisplayName("NpcCars - the api 3.2 surface")
 class NpcCarsApiTest {
 
 	private static Method method(String name, Class<?>... params) throws NoSuchMethodException {
@@ -39,12 +39,12 @@ class NpcCarsApiTest {
 	}
 
 	@Test
-	@DisplayName("fiveMethodsExactly: spawn, seat, steer, park, remove with the designed signatures")
-	void fiveMethodsExactly() throws NoSuchMethodException {
+	@DisplayName("sixMethodsExactly: spawn, seat, steer, park, remove, factsOf with the designed signatures")
+	void sixMethodsExactly() throws NoSuchMethodException {
 		Set<String> names = Arrays.stream(NpcCars.class.getDeclaredMethods()).map(Method::getName)
 		                          .collect(Collectors.toSet());
-		assertEquals(Set.of("spawn", "seat", "steer", "park", "remove"), names, "declared method names");
-		assertEquals(5, NpcCars.class.getDeclaredMethods().length, "no overloads");
+		assertEquals(Set.of("spawn", "seat", "steer", "park", "remove", "factsOf"), names, "declared method names");
+		assertEquals(6, NpcCars.class.getDeclaredMethods().length, "no overloads");
 
 		Method spawn = method("spawn", String.class, Location.class, UUID.class);
 		assertEquals("java.util.Optional<org.bukkit.entity.Entity>", spawn.getGenericReturnType().getTypeName());
@@ -54,20 +54,22 @@ class NpcCarsApiTest {
 		assertEquals("java.util.List<org.bukkit.Location>", steer.getGenericParameterTypes()[2].getTypeName());
 		assertEquals(void.class, method("park", Entity.class).getReturnType());
 		assertEquals(void.class, method("remove", Entity.class).getReturnType());
+		assertEquals("java.util.Optional<org.luckyraven.gangland.vehicle.CarFacts>",
+		             method("factsOf", Entity.class).getGenericReturnType().getTypeName());
 	}
 
 	@Test
 	@DisplayName("every method is abstract (no default behaviour in the api)")
 	void methodsAreAbstract() {
-		assertEquals(5, NpcCars.class.getDeclaredMethods().length, "the interface declares its five methods");
+		assertEquals(6, NpcCars.class.getDeclaredMethods().length, "the interface declares its six methods");
 		for (Method m : NpcCars.class.getDeclaredMethods()) {
 			assertTrue(Modifier.isAbstract(m.getModifiers()), m.getName());
 		}
 	}
 
 	@Test
-	@DisplayName("bukkitAndJdkTypesOnly: no gadget or Keystone type in any signature")
-	void bukkitAndJdkTypesOnly() {
+	@DisplayName("ownBukkitAndJdkTypesOnly: no gadget or Keystone type in any signature")
+	void ownBukkitAndJdkTypesOnly() {
 		Method[] methods = NpcCars.class.getDeclaredMethods();
 		assertFalse(methods.length == 0, "the interface declares methods");
 		for (Method m : methods) {
@@ -79,8 +81,14 @@ class NpcCarsApiTest {
 					continue;
 				}
 				assertTrue(type.startsWith("java.") || type.startsWith("org.bukkit.") || type.equals("void")
-				           || type.equals("boolean"), m.getName() + " leaks " + type);
+				           || type.equals("boolean") || type.equals(CarFacts.class.getName()), m.getName() + " leaks " + type);
 			}
 		}
+	}
+
+	@Test
+	@DisplayName("CarFacts: a car with no color name has an empty one, never null")
+	void carFacts_noNulls() {
+		assertEquals(new CarFacts("sports_car", "", ""), new CarFacts("sports_car", null, null));
 	}
 }

@@ -70,4 +70,13 @@ public interface NpcCars {
 	 * @param car the car to remove
 	 */
 	void remove(Entity car);
+
+	/**
+	 * What a gadget car is, driven or parked, whoever owns it. Empty for any other entity.
+	 *
+	 * @param entity the entity to look up, for example a player's vehicle
+	 * @return the car's facts, or empty when {@code entity} is not a gadget car
+	 * @since 3.2
+	 */
+	Optional<CarFacts> factsOf(Entity entity);
 }
