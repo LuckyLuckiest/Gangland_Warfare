@@ -199,7 +199,7 @@ public final class GarageMenu {
 	                           Supplier<BigDecimal> price, BooleanSupplier work) {
 		BigDecimal now = price.get();
 		return entry(icon, name, now != null, now == null ? messages.menuNothingToDo() : messages.menuPrice(money(now)),
-		             onCar(garage, cart, clicker -> pay(clicker, garage, cart, service, price, work)));
+		             onCar(garage, cart, clicker -> pay(clicker, garage, cart, service, now, price, work)));
 	}
 
 	// ------------------------------------------------------------------
@@ -220,11 +220,11 @@ public final class GarageMenu {
 		};
 	}
 
-	private void pay(Player player, Garage garage, UUID cart, String service, Supplier<BigDecimal> priceNow,
-	                 BooleanSupplier work) {
+	private void pay(Player player, Garage garage, UUID cart, String service, BigDecimal shown,
+	                 Supplier<BigDecimal> priceNow, BooleanSupplier work) {
 		BigDecimal price = priceNow.get();
-		if (price == null) {
-			// done since the menu was drawn: the second of two fast clicks
+		if (price == null || price.compareTo(shown) > 0) {
+			// done since the menu was drawn (the second of two fast clicks), or dearer than the player was shown
 			services(player, garage, cart);
 			return;
 		}

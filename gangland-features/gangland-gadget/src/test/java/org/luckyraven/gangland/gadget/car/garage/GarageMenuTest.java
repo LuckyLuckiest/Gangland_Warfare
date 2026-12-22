@@ -320,15 +320,33 @@ class GarageMenuTest {
 	}
 
 	@Test
-	@DisplayName("the price is the one at the click: a car hit after the menu opened costs more")
-	void priceAtTheClick() {
+	@DisplayName("a click never costs more than the price it showed: a car hit after the menu opened shows its new price first")
+	void priceRose() {
 		UUID cart = park(me, 400, 5);
 		menu.open(player, garage);
 		parked.get(cart).setDurability(300);
 
 		click(REPAIR);
 
+		verify(cars, never()).repair(cart);
+		assertBalance("1000");
+
+		click(REPAIR);
+
+		verify(cars).repair(cart);
 		assertBalance("600");
+	}
+
+	@Test
+	@DisplayName("a price that fell since the menu opened is taken as it is now")
+	void priceFell() {
+		UUID cart = park(me, 300, 5);
+		menu.open(player, garage);
+		parked.get(cart).setDurability(400);
+
+		click(REPAIR);
+
+		assertBalance("800");
 	}
 
 	@Test
