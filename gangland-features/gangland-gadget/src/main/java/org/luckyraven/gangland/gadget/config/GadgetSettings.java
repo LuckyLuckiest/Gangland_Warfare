@@ -66,6 +66,12 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private Map<String, PaletteColor> garagePalette = Map.of();
 	@Getter
 	private String garageMechanicName = "Mechanic";
+	@Getter
+	private double garageRepaintPrice = 500;
+	@Getter
+	private double garageRepairPrice  = 2;
+	@Getter
+	private double garageTyrePrice    = 150;
 
 	public GadgetSettings(FileHandler fileHandler, FileManager fileManager) {
 		this.fileHandler = fileHandler;
@@ -109,9 +115,24 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		hotwireLockpickItem    = module.getString("Hotwire.Lockpick_Item", "lockpick");
 		garagePalette = readPalette(module.getConfigurationSection("Garage.Palette"));
 		garageMechanicName = module.getString("Garage.Mechanic_Name", "Mechanic");
+		garageRepaintPrice = price(module, "Garage.Repaint.Price", 500.0);
+		garageRepairPrice  = price(module, "Garage.Repair.Price_Per_Point", 2.0);
+		garageTyrePrice    = price(module, "Garage.Tyres.Price", 150.0);
 		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
 		npcCornerSpeed = Math.max(0.0, module.getDouble("Gadgets.Car.Npc_Corner_Speed", 0.3));
 		npcCornerAngle = Math.min(90.0, Math.max(10.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", 45.0)));
+	}
+
+	/** A key that is not there is the fallback; one that is no price is too, with a warning. */
+	private static @Nullable Double price(ConfigurationSection section, String key, @Nullable Double fallback) {
+		Object value = section.get(key);
+		if (value == null) return fallback;
+		if (value instanceof Number number && Double.isFinite(number.doubleValue()) && number.doubleValue() >= 0) {
+			return number.doubleValue();
+		}
+		log.warn("{} in gadget_settings.yml is not a price: '{}' - {} is used.", key, value,
+		         fallback == null ? "Garage.Repaint.Price" : fallback);
+		return fallback;
 	}
 
 	/** A file without the block (from before 0.24.0) has the sixteen concrete colors, as the shipped one does. */
@@ -133,9 +154,8 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 				         section.getString(id + ".Material"));
 				continue;
 			}
-			double price = section.getDouble(id + ".Price", -1);
 			palette.put(id, new PaletteColor(id, section.getString(id + ".Name", id), material,
-			                                 Double.isFinite(price) && price >= 0 ? price : null));
+			                                 price(section.getRoot(), "Garage.Palette." + id + ".Price", null)));
 		}
 		return palette;
 	}

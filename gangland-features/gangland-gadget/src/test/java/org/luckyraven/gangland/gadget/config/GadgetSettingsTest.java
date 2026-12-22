@@ -195,4 +195,42 @@ class GadgetSettingsTest {
 		                     new PaletteColor("gold", "golden", Material.GOLD_BLOCK, null)),
 		             List.copyOf(settings.getGaragePalette().values()));
 	}
+
+	@Test
+	@DisplayName("garage prices: shipped as the code defaults, zero is allowed")
+	void garagePrices_read() {
+		assertEquals(500.0, module.getDouble("Garage.Repaint.Price", -1));
+		assertEquals(2.0, module.getDouble("Garage.Repair.Price_Per_Point", -1));
+		assertEquals(150.0, module.getDouble("Garage.Tyres.Price", -1));
+		settings.initialize();
+		assertPrices(500.0, 2.0, 150.0);
+
+		module.set("Garage", null);
+		settings.initialize();
+		assertPrices(500.0, 2.0, 150.0);
+
+		module.set("Garage.Repaint.Price", 0);
+		module.set("Garage.Repair.Price_Per_Point", 0.25);
+		module.set("Garage.Tyres.Price", 1_000);
+		settings.initialize();
+		assertPrices(0.0, 0.25, 1_000.0);
+	}
+
+	@Test
+	@DisplayName("garage prices: a negative, a non-number and an infinite one are the default")
+	void garagePrices_broken() {
+		module.set("Garage.Repaint.Price", -1);
+		module.set("Garage.Repair.Price_Per_Point", "cheap");
+		module.set("Garage.Tyres.Price", Double.POSITIVE_INFINITY);
+
+		settings.initialize();
+
+		assertPrices(500.0, 2.0, 150.0);
+	}
+
+	private void assertPrices(double repaint, double perPoint, double tyre) {
+		assertEquals(repaint, settings.getGarageRepaintPrice());
+		assertEquals(perPoint, settings.getGarageRepairPrice());
+		assertEquals(tyre, settings.getGarageTyrePrice());
+	}
 }

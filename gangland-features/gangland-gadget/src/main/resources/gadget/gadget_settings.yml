@@ -40,14 +40,23 @@ Hotwire:
    Consume_Lockpick: true
    # Item id of the lockpick (an item from the item vocabulary).
    Lockpick_Item: lockpick
-# Garage: the mechanic, and the colors a car can be painted in.
+# Garage: the mechanic, his prices, and the colors a car can be painted in.
 Garage:
    # The name over a mechanic (needs Citizens). Color codes with & are allowed.
    Mechanic_Name: Mechanic
+   Repaint:
+      # What a repaint costs, for a color without a Price of its own. 0 = free, here and below.
+      Price: 500
+   Repair:
+      # What one point of durability costs. A sports car has 500 points (Max_Durability in items/cars.yml).
+      Price_Per_Point: 2
+   Tyres:
+      # What one new tyre costs. A car that ran over a spike strip needs all of them.
+      Price: 150
    # One entry per color. The id is what /glw car give <name> <amount> <color> takes.
    # Name is the word for the color, on the car item and in the police's description of the car.
    # Material is the block the car's body is painted with.
-   # Price is optional: what this color costs in a garage.
+   # Price is optional: what this color costs in a garage, in place of Repaint.Price.
    Palette:
       white:
          Name: white

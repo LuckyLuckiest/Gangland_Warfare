@@ -110,4 +110,19 @@ public interface GadgetPhysicsConfig {
 	 */
 	String getGarageMechanicName();
 
+	/**
+	 * What a repaint costs in a color without a price of its own ({@code Garage.Repaint.Price}).
+	 */
+	double getGarageRepaintPrice();
+
+	/**
+	 * What one point of durability costs ({@code Garage.Repair.Price_Per_Point}).
+	 */
+	double getGarageRepairPrice();
+
+	/**
+	 * What one new tyre costs ({@code Garage.Tyres.Price}).
+	 */
+	double getGarageTyrePrice();
+
 }
