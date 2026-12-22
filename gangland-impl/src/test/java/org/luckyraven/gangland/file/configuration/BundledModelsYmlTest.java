@@ -51,6 +51,7 @@ class BundledModelsYmlTest {
 		assertEquals(List.of(), second);
 		assertTrue(service.has("police_chopper"));
 		assertTrue(service.has("sports_car"));
+		assertEquals(Set.of("Body"), service.paintSlots("sports_car"));
 		// the sofa was only ever furniture, which Gangland does not offer
 		assertFalse(service.has("sofa"));
 		assertEquals(Set.of("police_chopper", "sports_car"), shippedModels().getKeys(false));
@@ -105,6 +106,16 @@ class BundledModelsYmlTest {
 		assertFalse(tyres.isEmpty(), zones::toString);
 		for (String tyre : tyres) {
 			assertTrue(groups.contains(tyre), () -> tyre + " is a zone but not a group: " + groups);
+		}
+	}
+
+	@Test
+	@DisplayName("sports_car: every red part is in the paint slot Body and no other part is, so a colour leaves no red behind")
+	void sportsCar_everyRedPartIsPainted() throws Exception {
+		ConfigurationSection built = shippedModels().getConfigurationSection("sports_car.Built");
+		for (String part : built.getKeys(false)) {
+			boolean red = "RED_CONCRETE".equals(built.getString(part + ".Material"));
+			assertEquals(red ? "Body" : null, built.getString(part + ".Paint"), part);
 		}
 	}
 }

@@ -8,6 +8,7 @@
 #   Spin_Axis, Spin_Speed - Pitch, Yaw or Roll; degrees per second, -900..900, about the part's own centre
 #   Copies                - draws the bar this many times, evenly turned about Spin_Axis (2 = a cross, 4 = a round wheel)
 #   Group                 - a name; ModelInstance.show(group, false) hides every part with it (a shot-off tyre or rotor)
+#   Paint                 - a paint slot name (letters, digits and _): Paint of a car in items/cars.yml gives the slot another material
 #   Hidden                - true = the group starts hidden (a wreck look to swap in). Needs Group.
 # On a model a car draws (Model in items/cars.yml), every group whose name contains "Tyre" is a tyre: shown on a
 # healthy car and hidden on a bare one, so no other group of a car model, Hidden or not, may carry that word.
@@ -247,6 +248,7 @@ Models:
       Built:
          Body:
             Material: RED_CONCRETE
+            Paint: Body
             Up: 0.625
             Width: 2.25
             Height: 0.5
@@ -259,6 +261,7 @@ Models:
             Length: 4.6
          Hood:
             Material: RED_CONCRETE
+            Paint: Body
             Up: 0.925
             Forward: 1.625
             Pitch: 6.0
@@ -267,6 +270,7 @@ Models:
             Length: 1.875
          Rear_Deck:
             Material: RED_CONCRETE
+            Paint: Body
             Up: 0.95
             Forward: -1.938
             Width: 2.2
@@ -274,6 +278,7 @@ Models:
             Length: 1.375
          Roof:
             Material: RED_CONCRETE
+            Paint: Body
             Up: 1.45
             Forward: -0.312
             Width: 1.75
