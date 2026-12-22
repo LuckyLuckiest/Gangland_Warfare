@@ -411,9 +411,18 @@ public class PoliceCarUnits {
 		return Math.sqrt(dx * dx + dy * dy + dz * dz);
 	}
 
-	/** Puts the first eligible pursuing cop of this chase into a new police car 32 blocks back on the trail. */
+	/** The suspect sits in a gadget car; his trail stays fresh for {@link #DRIVING_MS} after he has left it. */
+	private static boolean drives(Player target, NpcCars api) {
+		Entity seat = target.getVehicle();
+		return seat != null && api.factsOf(seat).isPresent();
+	}
+
+	/**
+	 * Puts the first eligible pursuing cop of this chase into a new police car 32 blocks back on the trail; none while the
+	 * suspect sits in no gadget car: there is nothing to chase by car, and the attempt would be spent on it.
+	 */
 	private void convert(Player target, CopGroup group, PoliceCarSettings s, NpcCars api, long now) {
-		if (levelOf.applyAsInt(target) < s.minLevel()) {
+		if (levelOf.applyAsInt(target) < s.minLevel() || !drives(target, api)) {
 			return;
 		}
 		CarTrail trail = trails.get(target.getUniqueId());
@@ -508,7 +517,9 @@ public class PoliceCarUnits {
 		units.add(unit);
 		logState(target.getName(), unit, "spawned", car.getLocation());
 		if (calls != null) {
-			calls.pursuit(target, group, cop, car.getLocation(), () -> units.contains(unit) && !unit.waiting);
+			// convert let him through while he drives; when the line is due he must still do so
+			calls.pursuit(target, group, cop, car.getLocation(),
+			              () -> units.contains(unit) && !unit.waiting && drives(target, api));
 		}
 		// drive off now: waiting for the next AI tick gives a suspect at full speed another 8 blocks
 		step(unit, target, group, api, now);

@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.cars;
 
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Entity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +14,7 @@ import org.luckyraven.keystone.testkit.BukkitStatics;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /** 0.24.0: a police car that joins the chase says so, and the suspect hears it. */
@@ -66,5 +68,36 @@ class PoliceCarPursuitRadioTest {
 		rig.pass(1);
 
 		assertFalse(rig.heard("Vehicle_Pursuit"), rig.heard.toString());
+	}
+
+	@Test
+	@DisplayName("R1: a suspect who gets out before the line is due is not said to be driving")
+	void suspectGotOutBeforeItIsDue_silent() {
+		fx.chase();
+		fx.units.tick(fx.target, fx.group);
+		assertEquals(1, fx.carsMade.size(), "the police car joined");
+		fx.targetSeat.set(null);
+		rig.pass(1);
+
+		assertFalse(rig.heard("Vehicle_Pursuit"), rig.heard.toString());
+	}
+
+	@Test
+	@DisplayName("R1: a suspect who got out right after his last move gets no police car and no line; back in a car he does")
+	void suspectAlreadyOut_noCarNoLine() {
+		fx.chase();
+		Entity his = fx.targetSeat.getAndSet(null);
+		fx.units.tick(fx.target, fx.group);
+		fx.targetSeat.set(mock(Entity.class));
+		fx.units.tick(fx.target, fx.group);
+		rig.pass(1);
+		assertEquals(0, fx.carsMade.size(), "nothing to chase by car: on foot, then in a boat");
+		assertFalse(rig.heard("Vehicle_Pursuit"), rig.heard.toString());
+
+		fx.targetSeat.set(his);
+		fx.units.tick(fx.target, fx.group);
+		rig.pass(1);
+		assertEquals(1, fx.carsMade.size(), "no cop's one attempt was spent on it");
+		assertTrue(rig.heard("Vehicle_Pursuit"), rig.heard.toString());
 	}
 }

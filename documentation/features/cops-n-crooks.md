@@ -249,7 +249,7 @@ blocks). Each line plays a short click sound.
 
   | Line | Said when | By | Example |
   |------|-----------|----|---------|
-  | `Vehicle_Pursuit` | a police car joins the chase | the cop at its wheel | "In pursuit of a red Sports Car, heading north-east." |
+  | `Vehicle_Pursuit` | a police car joins the chase and he still sits in a gadget car | the cop at its wheel | "In pursuit of a red Sports Car, heading north-east." |
   | `Suspect_Bailed` | he leaves his car by himself in sight of a cop of his chase | the cop who sees him | "He's out of the car, on foot!" |
   | `Roadblock_Set` | a barrier is placed, about a second later | dispatch | "Roadblock is up near the Docks." |
   | `Spikes_Hit` | his car hits a spike strip | the squad leader; dispatch when no cop is left | "Spikes got him, his tyres are gone!" |
@@ -1599,6 +1599,7 @@ need the gadget module; without it the cops chase on foot and the log says so on
 
 ### When a police car is sent
 - You are at wanted level `Min_Level` (2) or higher, you are driving a gadget car, and a cop has just seen you.
+  Once you have left the car no new police car is sent.
 - One cop who is pursuing or in combat, is not on a horse, is not a K9 handler and is not in sight of a player gets into a
   new police car about 32 blocks behind you on your trail. A cop gets one try: if it fails he is never tried again. At
   most `Max_Per_Chase` (2) police cars run in one chase, driven or waiting.

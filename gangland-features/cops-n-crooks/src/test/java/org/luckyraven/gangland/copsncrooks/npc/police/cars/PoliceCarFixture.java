@@ -21,6 +21,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.config.PoliceCarSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.npc.NpcSquad;
@@ -189,6 +190,8 @@ final class PoliceCarFixture implements AutoCloseable {
 	final Map<CopNpc, AtomicReference<CopState>>     copState  = new HashMap<>();
 	final Map<CopNpc, AtomicReference<CopGroup>>     copGroup  = new HashMap<>();
 	final Map<LivingEntity, AtomicReference<Entity>> vehicle   = new IdentityHashMap<>();
+	/** What the wanted player sits in: a gadget car ({@code cars.factsOf} knows it) until a test sets another or null. */
+	final AtomicReference<Entity>                    targetSeat = new AtomicReference<>(mock(Entity.class));
 
 	Player   target;
 	UUID     targetId;
@@ -210,6 +213,8 @@ final class PoliceCarFixture implements AutoCloseable {
 				inv -> watchedX.contains(((Location) inv.getArgument(0)).getX()));
 		target   = player("Runner");
 		targetId = target.getUniqueId();
+		when(cars.factsOf(any(Entity.class))).thenReturn(Optional.empty());
+		when(cars.factsOf(targetSeat.get())).thenReturn(Optional.of(new CarFacts("sports_car", "Sports Car", "red")));
 		when(server.getPlayer(any(UUID.class))).thenAnswer(inv -> {
 			UUID id = inv.getArgument(0);
 			return id.equals(targetId) && targetOnline.get() ? target : null;
@@ -286,6 +291,7 @@ final class PoliceCarFixture implements AutoCloseable {
 		when(player.isOnline()).thenAnswer(inv -> targetOnline.get());
 		when(player.isValid()).thenReturn(true);
 		when(player.getWorld()).thenReturn(world);
+		when(player.getVehicle()).thenAnswer(inv -> targetSeat.get());
 		when(player.getLocation()).thenAnswer(inv -> new Location(world, targetPos[0], targetPos[1], targetPos[2]));
 		return player;
 	}
