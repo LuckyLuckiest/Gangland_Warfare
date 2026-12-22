@@ -1086,8 +1086,8 @@ Cops:
       Enabled: true
       # Lowest wanted level (1..5) that sends police cars.
       Min_Level: 2
-      # The car type cops drive: an id from the gadget module's items/cars.yml (unknown id = no police cars).
-      Car_Type: sports_car
+      # The car type cops drive: an id from the gadget module's items/cars.yml (unknown id = sports_car, with one warning).
+      Car_Type: police_cruiser
       # Most police cars in one chase at a time, driven or waiting (0..6; 0 = none).
       Max_Per_Chase: 2
       # A driving cop stops and gets out when a suspect who is not driving is this many blocks away (4..32). The margin relies on the early brake; a Car_Type faster than 0.8 blocks per tick needs a larger distance.

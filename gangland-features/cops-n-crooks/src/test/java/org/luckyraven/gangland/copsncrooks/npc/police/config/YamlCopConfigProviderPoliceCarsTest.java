@@ -149,12 +149,13 @@ class YamlCopConfigProviderPoliceCarsTest {
 	}
 
 	@Test
-	@DisplayName("the bundled copsncrooks/cops.yml parses to the spec default and ships all seven keys, each with a comment")
+	@DisplayName("the bundled copsncrooks/cops.yml sends police_cruiser, keeps the spec default otherwise, and ships all seven keys, each with a comment")
 	void bundledCopsYml_hasBlock() throws IOException {
 		String yaml = resource("copsncrooks/cops.yml");
 		ConfigReport report = new ConfigReport();
 
-		assertEquals(SPEC_DEFAULT, parse(yaml, report).getPoliceCarSettings());
+		assertEquals(new PoliceCarSettings(true, 2, "police_cruiser", 2, 10.0, 24.0, 120),
+		             parse(yaml, report).getPoliceCarSettings());
 
 		List<String> lines = yaml.lines().toList();
 		int header = -1;

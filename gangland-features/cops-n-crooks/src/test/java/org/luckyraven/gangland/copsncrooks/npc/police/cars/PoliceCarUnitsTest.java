@@ -246,9 +246,38 @@ class PoliceCarUnitsTest {
 	}
 
 	@Test
-	@DisplayName("noConvert_unknownType_warnOncePerId: an unknown Car_Type warns once per id and stops; a second unknown id warns again")
+	@DisplayName("convert_unknownType_fallsBack: an unknown Car_Type sends a sports_car, with one warning per id")
+	void convert_unknownType_fallsBack() {
+		fx.chase();
+		fx.cop(11, CopState.PURSUING);
+		fx.settings.set(withType("police_cruiser"));
+		fx.unknownTypes.add("police_cruiser");
+		fx.seatWorks.set(false); // no car stays, so the first one does not block the second cop's
+		fx.tick();
+		fx.tick();
+		assertEquals(List.of("police_cruiser", "sports_car", "police_cruiser", "sports_car"),
+		             fx.spawnCalls.stream().map(PoliceCarFixture.Spawn::carId).toList());
+		assertEquals(2, fx.carsMade.size());
+		assertEquals(List.of("Police cars: unknown Car_Type 'police_cruiser', sending sports_car instead"),
+		             fx.log.warnings);
+	}
+
+	@Test
+	@DisplayName("noConvert_unknownSportsCar: Car_Type sports_car itself unknown is asked for once and warns that no police cars come")
+	void noConvert_unknownSportsCar() {
+		fx.chase();
+		fx.unknownTypes.add("sports_car");
+		fx.tick();
+		assertEquals(1, fx.spawnCalls.size());
+		assertTrue(fx.carsMade.isEmpty());
+		assertEquals(List.of("Police cars: unknown Car_Type 'sports_car', no police cars"), fx.log.warnings);
+	}
+
+	@Test
+	@DisplayName("noConvert_unknownType_warnOncePerId: Car_Type and sports_car both unknown: no car, one warning per id; a second unknown id warns again")
 	void noConvert_unknownType_warnOncePerId() {
 		fx.chase();
+		fx.unknownTypes.add("sports_car");
 		fx.cop(11, CopState.PURSUING);
 		fx.cop(12, CopState.PURSUING);
 		fx.settings.set(withType("nope"));

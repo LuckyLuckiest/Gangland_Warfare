@@ -441,12 +441,24 @@ public class PoliceCarUnits {
 		tried.add(cop);
 		Location at = p.at();
 		at.setDirection(next.toVector().subtract(at.toVector()));
-		Optional<Entity> made = api.spawn(s.carType(), at, POLICE);
+		String           type = s.carType();
+		Optional<Entity> made = api.spawn(type, at, POLICE);
 		if (made.isEmpty()) {
-			if (unknownTypes.add(s.carType())) {
-				log.warn("Police cars: unknown Car_Type '{}', no police cars", s.carType());
+			// a server that kept an old cars.yml has no police_cruiser: the police still get a car
+			String fallback = PoliceCarSettings.DEFAULT.carType();
+			if (!type.equals(fallback)) {
+				made = api.spawn(fallback, at, POLICE);
 			}
-			return;
+			if (unknownTypes.add(type)) {
+				if (made.isPresent()) {
+					log.warn("Police cars: unknown Car_Type '{}', sending {} instead", type, fallback);
+				} else {
+					log.warn("Police cars: unknown Car_Type '{}', no police cars", type);
+				}
+			}
+			if (made.isEmpty()) {
+				return;
+			}
 		}
 		Entity car = made.get();
 		body.teleport(car.getLocation());
