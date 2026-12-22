@@ -107,6 +107,8 @@ public final class GarageCommand extends Command {
 	private void corner(Player admin, int number, Map<UUID, Location> corners) {
 		Location at = admin.getLocation();
 		corners.put(admin.getUniqueId(), at);
+		log.debug("CAR_EVENT garage corner {} corner={} at={},{},{}", admin.getName(), number, at.getBlockX(),
+		          at.getBlockY(), at.getBlockZ());
 		admin.sendMessage(messages.cornerSet(number, at.getBlockX(), at.getBlockY(), at.getBlockZ()));
 	}
 
@@ -172,6 +174,7 @@ public final class GarageCommand extends Command {
 		to.setYaw(admin.getLocation().getYaw());
 		to.setPitch(admin.getLocation().getPitch());
 		admin.teleport(to);
+		log.debug("CAR_EVENT garage tp {} garage={}", admin.getName(), garage.name());
 		admin.sendMessage(messages.garageTeleported(garage.name()));
 	}
 

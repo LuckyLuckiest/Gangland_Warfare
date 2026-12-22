@@ -219,8 +219,8 @@ is inside the area. Where two areas overlap, the older garage counts.
   with the cops-n-crooks module installed. He appears two seconds after a start or a reload.
 - **Without Citizens** the garages and the mechanics' spots are kept, no mechanic appears, and the console says so once. They
   appear when Citizens is installed.
-- Debug lines: `CAR_EVENT garage create`, `CAR_EVENT garage remove`, `CAR_EVENT garage mechanic`, `CAR_EVENT mechanic spawn`,
-  `CAR_EVENT mechanic remove`, `CAR_EVENT garage open` and `CAR_EVENT garages loaded=<n>`.
+- Debug lines: `CAR_EVENT garage corner`, `create`, `remove`, `mechanic`, `tp` and `open`, each with the player and the garage,
+  `CAR_EVENT mechanic spawn`, `CAR_EVENT mechanic remove` and `CAR_EVENT garages loaded=<n>`.
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain
