@@ -33,7 +33,8 @@ public class ChaseCalls {
 
 	/** {@code driver}'s police car joins the chase at {@code from}, behind {@code suspect}. */
 	public void pursuit(Player suspect, CopGroup group, CopNpc driver, Location from, BooleanSupplier driving) {
-		radio.sayAsLater(group, driver, "Vehicle_Pursuit", heading(suspect, from), 0, driving);
+		radio.sayAsLater(group, driver, "Vehicle_Pursuit", heading(suspect, vehicle.apply(suspect), from), 0,
+		                 driving);
 	}
 
 	/** {@code suspect} left his car by himself: said by a cop of his chase who sees him, by nobody when none does. */
@@ -71,17 +72,23 @@ public class ChaseCalls {
 	}
 
 	/**
-	 * {@code driver} did not stop; {@code from} is where he was told to. His crime made him wanted in this very tick, so
-	 * the wanted line comes first; with no chase (the crime gave no star) dispatch says it all the same.
+	 * {@code driver} is told to stop, here and in the car he sits in now.
+	 *
+	 * @return says that he did not. His crime made him wanted in that very tick, so the wanted line comes first; with no
+	 * chase (the crime gave no star) dispatch says it all the same
 	 */
-	public void ranStop(Player driver, @Nullable Location from) {
-		CopGroup chase = groupOf.apply(driver.getUniqueId());
-		CopGroup group = chase != null ? chase : new CopGroup(driver.getUniqueId());
-		radio.dispatchLater(group, null, driver, "Pull_Over_Fled", heading(driver, from), 1, () -> true);
+	public Runnable toldToStop(Player driver) {
+		Location from = driver.getLocation();
+		String   car  = vehicle.apply(driver);
+		return () -> {
+			CopGroup chase = groupOf.apply(driver.getUniqueId());
+			CopGroup group = chase != null ? chase : new CopGroup(driver.getUniqueId());
+			radio.dispatchLater(group, null, driver, "Pull_Over_Fled", heading(driver, car, from), 1, () -> true);
+		};
 	}
 
-	private Map<String, String> heading(Player driver, @Nullable Location from) {
-		return Map.of("vehicle", vehicle.apply(driver), "direction", radio.compassWord(from, driver.getLocation()));
+	private Map<String, String> heading(Player driver, String car, @Nullable Location from) {
+		return Map.of("vehicle", car, "direction", radio.compassWord(from, driver.getLocation()));
 	}
 
 	/** The cuffs are on {@code target}. */

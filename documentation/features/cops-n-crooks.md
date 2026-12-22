@@ -253,7 +253,7 @@ blocks). Each line plays a short click sound.
   | `Suspect_Bailed` | he leaves his car by himself in sight of a cop of his chase | the cop who sees him | "He's out of the car, on foot!" |
   | `Roadblock_Set` | a barrier is placed, about a second later | dispatch | "Roadblock is up near the Docks." |
   | `Spikes_Hit` | his car hits a spike strip | the squad leader; dispatch when no cop is left | "Spikes got him, his tyres are gone!" |
-  | `Pull_Over_Fled` | a driver does not stop for a pull-over, about a second later | dispatch | "He ran the stop, red Sports Car, heading south." |
+  | `Pull_Over_Fled` | a driver does not stop for a pull-over, about a second later; it names the car that was told to stop, also when he has left it | dispatch | "He ran the stop, red Sports Car, heading south." |
   | `Out_Of_Car` | a cop takes him out of his standing car to cuff him | that cop | "Out of the car, hands where I can see them!" |
   | `Cuffing` | a cop starts to cuff him | that cop | "Cuffing him, cover me." |
   | `In_Custody` | the cuffs are on, after a bust too | the cop who cuffed him | "Suspect in custody." |

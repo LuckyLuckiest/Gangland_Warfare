@@ -71,7 +71,7 @@ public class PoliceCarModuleConfig {
 
 		container.getInstance(PoliceCarUnits.class).setCalls(calls);
 		container.getInstance(RoadblockService.class).setOnBarrier(calls::roadblock);
-		container.getInstance(PullOverTracker.class).setOnFled(calls::ranStop);
+		container.getInstance(PullOverTracker.class).setOnOrder(calls::toldToStop);
 	}
 
 	/** C-77: resolved per call, so a container without the K9 bean means nobody handles a dog. */

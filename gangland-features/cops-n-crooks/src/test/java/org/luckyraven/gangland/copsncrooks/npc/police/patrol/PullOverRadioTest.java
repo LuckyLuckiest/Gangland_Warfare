@@ -35,6 +35,8 @@ class PullOverRadioTest {
 	private double          x;
 	private CopGroup        group;
 	private RadioRig        rig;
+	/** What he sits in right now, as the cops name it. */
+	private String          vehicle = "red Sports Car";
 	private PullOverTracker tracker;
 
 	@BeforeEach
@@ -47,7 +49,7 @@ class PullOverRadioTest {
 		tracker = new PullOverTracker(mock(JavaPlugin.class), () -> PullOverSettings.DEFAULT, () -> fx.clock[0], crimes,
 		                              mock(DetainmentEconomyContract.class), PatrolFixture.messages(), id -> driver,
 		                              amount -> Map.of());
-		tracker.setOnFled(new ChaseCalls(rig.radio, id -> group, p -> "red Sports Car", (cop, p) -> true)::ranStop);
+		tracker.setOnOrder(new ChaseCalls(rig.radio, id -> group, p -> vehicle, (cop, p) -> true)::toldToStop);
 	}
 
 	@AfterEach
@@ -76,6 +78,16 @@ class PullOverRadioTest {
 
 		assertEquals(1, rig.count("is wanted in"), rig.heard.toString());
 		assertTrue(rig.heard("Pull_Over_Fled"), rig.heard.toString());
+		assertEquals(1, rig.count(", red Sports Car, heading east."), rig.heard.toString());
+	}
+
+	@Test
+	@DisplayName("R5: he left the car before the time was up: the line still names the car that was told to stop")
+	void fledThenGotOut_namesTheCar() {
+		tracker.order(driver, 15.0);
+		vehicle = "vehicle";
+		drivesOn();
+
 		assertEquals(1, rig.count(", red Sports Car, heading east."), rig.heard.toString());
 	}
 

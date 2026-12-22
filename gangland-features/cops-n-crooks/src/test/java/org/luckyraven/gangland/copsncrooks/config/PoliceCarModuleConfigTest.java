@@ -41,6 +41,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -202,13 +203,13 @@ class PoliceCarModuleConfigTest {
 
 		verify(units).setCalls(calls);
 		ArgumentCaptor<BiConsumer<Player, Location>> barrier = ArgumentCaptor.forClass(BiConsumer.class);
-		ArgumentCaptor<BiConsumer<Player, Location>> fled    = ArgumentCaptor.forClass(BiConsumer.class);
+		ArgumentCaptor<Function<Player, Runnable>>   ordered = ArgumentCaptor.forClass(Function.class);
 		verify(roadblocks).setOnBarrier(barrier.capture());
-		verify(pullOvers).setOnFled(fled.capture());
+		verify(pullOvers).setOnOrder(ordered.capture());
 		Location spot = new Location(null, 1, 2, 3);
 		barrier.getValue().accept(suspect, spot);
 		verify(radio).dispatchLater(eq(group), eq(spot), eq(suspect), eq("Roadblock_Set"), any(), eq(1), any());
-		fled.getValue().accept(suspect, spot);
+		ordered.getValue().apply(suspect).run();
 		verify(radio).dispatchLater(eq(group), isNull(), eq(suspect), eq("Pull_Over_Fled"),
 		                            eq(Map.of("vehicle", "red Sports Car", "direction", "east")), eq(1), any());
 	}
