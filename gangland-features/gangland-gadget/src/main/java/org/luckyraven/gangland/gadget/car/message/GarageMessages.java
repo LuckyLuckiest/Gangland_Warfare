@@ -4,8 +4,8 @@ import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.util.ChatUtil;
 
 /**
- * Car color and car item strings read from the module's {@code gadget/gadget_messages.yml} ({@code Car_Color_*},
- * {@code Car_Flat_Tyre_Line}).
+ * Car color, car item and garage strings read from the module's {@code gadget/gadget_messages.yml} ({@code Car_Color_*},
+ * {@code Car_Flat_Tyre_Line}, {@code Garage_*}).
  *
  * @since 0.24.0
  */
@@ -37,6 +37,13 @@ public class GarageMessages {
 
 	public String notPaintable(String car) {
 		return read("Car_Color_Not_Paintable", "&cThe car '%name%' cannot be painted.").replace("%name%", car);
+	}
+
+	/**
+	 * What a mechanic says to a player who has no car of his in the garage.
+	 */
+	public String parkInside() {
+		return read("Garage_Park_Inside", "&cPark your car inside the garage first.");
 	}
 
 	private String read(String key, String fallback) {

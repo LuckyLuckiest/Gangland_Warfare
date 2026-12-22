@@ -40,8 +40,10 @@ Hotwire:
    Consume_Lockpick: true
    # Item id of the lockpick (an item from the item vocabulary).
    Lockpick_Item: lockpick
-# Garage: the colors a car can be painted in.
+# Garage: the mechanic, and the colors a car can be painted in.
 Garage:
+   # The name over a mechanic (needs Citizens). Color codes with & are allowed.
+   Mechanic_Name: Mechanic
    # One entry per color. The id is what /glw car give <name> <amount> <color> takes.
    # Name is the word for the color, on the car item and in the police's description of the car.
    # Material is the block the car's body is painted with.

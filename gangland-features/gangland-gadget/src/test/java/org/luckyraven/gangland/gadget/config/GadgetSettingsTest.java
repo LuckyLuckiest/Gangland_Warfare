@@ -63,6 +63,7 @@ class GadgetSettingsTest {
 		assertEquals(0.5, settings.getCarReverseSpeedRatio());
 		assertEquals(3.0, settings.getCarHardBrakeMultiplier());
 		assertEquals(1, settings.getCarFuelConsumePerTick());
+		assertEquals("Mechanic", settings.getGarageMechanicName());
 	}
 
 	@Test

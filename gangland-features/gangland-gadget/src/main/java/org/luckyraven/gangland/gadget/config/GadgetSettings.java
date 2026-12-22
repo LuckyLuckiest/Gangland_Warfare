@@ -64,6 +64,8 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private String  hotwireLockpickItem    = "lockpick";
 	@Getter
 	private Map<String, PaletteColor> garagePalette = Map.of();
+	@Getter
+	private String garageMechanicName = "Mechanic";
 
 	public GadgetSettings(FileHandler fileHandler, FileManager fileManager) {
 		this.fileHandler = fileHandler;
@@ -106,6 +108,7 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		hotwireConsumeLockpick = module.getBoolean("Hotwire.Consume_Lockpick", true);
 		hotwireLockpickItem    = module.getString("Hotwire.Lockpick_Item", "lockpick");
 		garagePalette = readPalette(module.getConfigurationSection("Garage.Palette"));
+		garageMechanicName = module.getString("Garage.Mechanic_Name", "Mechanic");
 		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
 		npcCornerSpeed = Math.max(0.0, module.getDouble("Gadgets.Car.Npc_Corner_Speed", 0.3));
 		npcCornerAngle = Math.min(90.0, Math.max(10.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", 45.0)));

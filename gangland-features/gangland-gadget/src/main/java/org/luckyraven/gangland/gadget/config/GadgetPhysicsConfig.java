@@ -105,4 +105,9 @@ public interface GadgetPhysicsConfig {
 	 */
 	Map<String, PaletteColor> getGaragePalette();
 
+	/**
+	 * The name over a garage mechanic, color codes allowed ({@code Garage.Mechanic_Name}).
+	 */
+	String getGarageMechanicName();
+
 }

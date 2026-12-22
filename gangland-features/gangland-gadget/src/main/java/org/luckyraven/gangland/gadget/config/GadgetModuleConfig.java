@@ -12,6 +12,8 @@ import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.access.GanglandCarGangs;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
 import org.luckyraven.gangland.gadget.car.garage.Garage;
+import org.luckyraven.gangland.gadget.car.garage.GarageMechanics;
+import org.luckyraven.gangland.gadget.car.garage.GarageMenu;
 import org.luckyraven.gangland.gadget.car.garage.GarageRegistry;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
 import org.luckyraven.gangland.gadget.car.message.GarageMessages;
@@ -148,6 +150,16 @@ public class GadgetModuleConfig {
 	@Bean
 	public GarageRegistry garageRegistry(RepositoryRegistry repositoryRegistry) {
 		return new GarageRegistry(repositoryRegistry.getRepository(Garage.class));
+	}
+
+	@Bean
+	public GarageMechanics garageMechanics(GarageRegistry garageRegistry, GadgetPhysicsConfig gadgetPhysicsConfig) {
+		return new GarageMechanics(plugin, garageRegistry, gadgetPhysicsConfig);
+	}
+
+	@Bean
+	public GarageMenu garageMenu(GarageMessages garageMessages) {
+		return new GarageMenu(garageMessages);
 	}
 
 	/** Bartizan 0.6.3 only; this class names no Bartizan type in a field or a signature. */
