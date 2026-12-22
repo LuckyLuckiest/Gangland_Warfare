@@ -254,7 +254,8 @@ is inside the area. Where two areas overlap, the older garage counts.
   `CAR_EVENT mechanic spawn`, `CAR_EVENT mechanic remove` and `CAR_EVENT garages loaded=<n>`. `open` also has `cars=<n>`, the
   player's cars inside. The money: `CAR_EVENT garage pay <player> garage=<name> car=<type> service=<repaint|repair|tyres>
   price=<n> balance=<n>` after the charge, `garage short` with the same values when the balance is too low, and `garage
-  refund` when the work failed. `CAR_EVENT garage gone <player> garage=<name> cart=<uuid>` when the car was gone at the click.
+  refund` when the work failed. `CAR_EVENT garage gone <player> garage=<name> cart=<uuid>` when the car or the garage was
+  gone at the click.
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain

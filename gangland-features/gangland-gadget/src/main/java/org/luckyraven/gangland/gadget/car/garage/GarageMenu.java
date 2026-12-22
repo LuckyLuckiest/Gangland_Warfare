@@ -68,6 +68,7 @@ public final class GarageMenu {
 	private final CarService          cars;
 	private final CarModels           models;
 	private final CarAccessPolicy     access;
+	private final GarageRegistry      garages;
 	private final GadgetPhysicsConfig settings;
 	private final UserManager<Player> users;
 
@@ -82,12 +83,17 @@ public final class GarageMenu {
 		else pickCar(player, garage, inside);
 	}
 
-	/** The car while it is parked in the garage and the player may use it, else null; never a police car. */
+	/**
+	 * The car while it is parked in the garage and the player may use it, else null; never a police car. The garage is the
+	 * one of that id as it is now: an open menu outlives a removed one.
+	 */
 	private @Nullable ParkedVehicle usable(Player player, Garage garage, UUID cart) {
+		Garage now = garages.get(garage.id());
+		if (now == null) return null;
 		ParkedVehicle parked = cars.getParkedVehicle(cart);
 		if (parked == null || cars.isTransient(cart) || !access.canUse(player, parked.getPlacerUUID())) return null;
 		Entity entity = models.cartOf(cart);
-		return entity != null && entity.isValid() && garage.contains(entity.getLocation()) ? parked : null;
+		return entity != null && entity.isValid() && now.contains(entity.getLocation()) ? parked : null;
 	}
 
 	// ------------------------------------------------------------------

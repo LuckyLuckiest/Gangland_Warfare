@@ -41,6 +41,7 @@ import org.luckyraven.keystone.inventory.chest.ChestMenu;
 import org.luckyraven.keystone.item.nbt.NbtBridge;
 import org.luckyraven.keystone.message.MessageProvider;
 import org.luckyraven.keystone.persistence.FileHandler;
+import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.luckyraven.keystone.testkit.RecordingNbtAccessor;
 
@@ -100,6 +101,9 @@ class GarageMenuTest {
 	private GarageMessages messages;
 	private GarageMenu     menu;
 
+	private IRepository<Garage> rows;
+	private GarageRegistry      garages;
+
 	@SuppressWarnings("unchecked")
 	@BeforeEach
 	void setUp() throws Exception {
@@ -154,11 +158,17 @@ class GarageMenuTest {
 			return true;
 		});
 
+		rows = mock(IRepository.class);
+		when(rows.loadAll()).thenReturn(List.of(garage));
+		garages = new GarageRegistry(rows);
+		garages.onInitialize(true);
+
 		User<Player> user = mock(User.class);
 		when(user.getEconomy()).thenReturn(economy);
 		UserManager<Player> users = mock(UserManager.class);
 		when(users.getUser(player)).thenReturn(user);
-		menu = new GarageMenu(messages, service, cars, models, new CarAccessPolicy((a, b) -> false), settings, users);
+		menu = new GarageMenu(messages, service, cars, models, new CarAccessPolicy((a, b) -> false), garages, settings,
+		                      users);
 	}
 
 	@AfterEach
@@ -429,6 +439,27 @@ class GarageMenuTest {
 
 		verify(player, times(3)).closeInventory();
 		verify(messages, times(3)).carGone();
+		verify(cars, never()).repair(any());
+		assertBalance("1000");
+	}
+
+	@Test
+	@DisplayName("a garage removed while its menu is open, also when a new one elsewhere has its id: closed, told, not charged")
+	void garageGone() {
+		park(me, 350, 5);
+		menu.open(player, garage);
+		garages.remove(garage);
+		click(REPAIR);
+
+		garages.onInitialize(false);
+		menu.open(player, garage);
+		when(rows.loadAll()).thenReturn(
+				List.of(new Garage(7, "Uptown", "world", RegionShape.Cuboid.of(50, 63, 50, 59, 69, 59), null)));
+		garages.onInitialize(false);
+		click(REPAIR);
+
+		verify(player, times(2)).closeInventory();
+		verify(messages, times(2)).carGone();
 		verify(cars, never()).repair(any());
 		assertBalance("1000");
 	}
