@@ -64,6 +64,21 @@ class TyreMessagesTest {
 	}
 
 	@Test
+	@DisplayName("carWrecked: Car_Wrecked is shipped, equals the default, and an empty value stays empty")
+	void carWrecked() throws Exception {
+		String shipped = messagesFor(shipped()).carWrecked();
+
+		assertTrue(shipped().isString("Car_Wrecked"));
+		assertTrue(shipped.contains("wrecked"));
+		assertFalse(shipped.contains("&c"));
+		assertEquals(shipped, messagesFor(new YamlConfiguration()).carWrecked());
+
+		YamlConfiguration off = new YamlConfiguration();
+		off.set("Car_Wrecked", "");
+		assertEquals("", messagesFor(off).carWrecked());
+	}
+
+	@Test
 	@DisplayName("overrideIsHonoured: a server-edited string wins over the default")
 	void overrideIsHonoured() {
 		YamlConfiguration yaml = new YamlConfiguration();

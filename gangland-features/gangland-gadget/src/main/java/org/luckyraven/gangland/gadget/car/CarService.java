@@ -40,6 +40,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * High-level API for placing, mounting, picking up, and destroying active car vehicles.
@@ -94,6 +95,9 @@ public class CarService implements BeanLifecycle {
 
 	/** The yaw {@code CarModels} last drew a car's model with, null for none (it sets it). */
 	private Function<UUID, Float> drawnYaw = cart -> null;
+
+	/** What a driver is told when his car is destroyed; the module configuration sets it. */
+	private Supplier<String> wreckedLine = () -> "";
 
 	// PersistentDataContainer keys stored on the Minecart entity
 	private final NamespacedKey pdcCarId;
@@ -453,7 +457,8 @@ public class CarService implements BeanLifecycle {
 
 	/**
 	 * Destroys an active car vehicle and optionally returns the car item to the driver. Also handles parked vehicles
-	 * (no item is returned for those — use {@link #pickupCar} instead).
+	 * (no item is returned for those — use {@link #pickupCar} instead). A player whose car has no durability left is told
+	 * that it is wrecked.
 	 */
 	public void destroyCar(UUID entityUUID, boolean returnItem) {
 		// --- active session ---
@@ -475,6 +480,11 @@ public class CarService implements BeanLifecycle {
 			transientCars.remove(entityUUID);
 
 			Player driver = session.getDriver();
+			if (session.isDestroyed() && driver != null) {
+				log.debug("CAR_EVENT wrecked {} car={}", driver.getName(), session.getCar().getCarId());
+				String line = wreckedLine.get();
+				if (driver.isOnline() && !line.isBlank()) driver.sendMessage(line);
+			}
 			if (returnItem && driver != null && driver.isOnline() && !session.isDestroyed()) {
 				giveOrDrop(driver, session.buildReturnItem());
 			}
@@ -787,6 +797,11 @@ public class CarService implements BeanLifecycle {
 	 */
 	private float savedYaw(Car car, float driveYaw, float cartYaw) {
 		return drawable.test(car) && !Float.isNaN(driveYaw) ? driveYaw : cartYaw;
+	}
+
+	/** The chat line a driver gets when his car is destroyed under him; blank = none. */
+	public void setWreckedLine(Supplier<String> wreckedLine) {
+		this.wreckedLine = wreckedLine;
 	}
 
 	/** Set by {@code CarModels}: whether this server draws a car's model. */

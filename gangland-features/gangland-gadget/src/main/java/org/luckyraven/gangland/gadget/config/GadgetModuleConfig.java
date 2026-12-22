@@ -12,6 +12,7 @@ import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.access.GanglandCarGangs;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
+import org.luckyraven.gangland.gadget.car.message.TyreMessages;
 import org.luckyraven.gangland.gadget.car.theft.HotwireMessages;
 import org.luckyraven.gangland.gadget.car.theft.HotwireService;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
@@ -112,10 +113,12 @@ public class GadgetModuleConfig {
 	public CarService carService(CarAddon carAddon,
 	                             RepositoryRegistry repositoryRegistry,
 	                             FuelService fuelService,
-	                             GadgetPhysicsConfig gadgetPhysicsConfig) {
+	                             GadgetPhysicsConfig gadgetPhysicsConfig,
+	                             TyreMessages tyreMessages) {
 		IRepository<ParkedCar> parkedCarRepository = repositoryRegistry.getRepository(ParkedCar.class);
 		CarService carService = new CarService(carAddon, new VehicleRegistry(), plugin, parkedCarRepository,
 		                                       fuelService, gadgetPhysicsConfig);
+		carService.setWreckedLine(tyreMessages::carWrecked);
 		carService.reloadParkedVehicles();
 		return carService;
 	}

@@ -147,6 +147,9 @@ stays the plain minecart.
 - **Blasts.** With Bartizan 0.6.3 a rocket or grenade blast takes durability from a car in range, with the falloff and cover
   rules a player gets. A driver's own rocket or grenade damages their own car; their own bullets do not.
 - **Driver.** The driver of a modelled car stays shootable.
+- **Wrecked.** Every hit on the car takes durability, police gunfire included. At zero the car is destroyed, and the player
+  who drove it is told so (`Car_Wrecked` in `gadget/gadget_messages.yml`). Debug line: `CAR_EVENT wrecked <player>
+  car=<type>`.
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart (`hidden_parts` column of `parked_car`).
 - **No repair.** There is no tyre repair in this release. Pick the car up and place it again for a new car. A garage is a
   planned feature and is not built.

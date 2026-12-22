@@ -586,6 +586,9 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
 
+**Wrecked car (0.24.0).** `CarService.destroyCar` ends every drive whose car has no durability left. A player who drove it gets
+`Car_Wrecked` in chat, and the debug line is `CAR_EVENT wrecked <player> car=<type>`. An NPC driver gets neither.
+
 Migration notes: the keys are optional and have no legacy fallback; existing configs keep working without edits.
 
 ### NPC-driven cars and NpcCars (0.23.1)
@@ -602,6 +605,8 @@ this one. The gadget module offers it through the `npcCars` bean in `GadgetModul
   coasts through sharp turns, and brakes when the path is empty or `forward` is false. It never reverses. A bend sharper
   than `Gadgets.Car.Npc_Corner_Angle` (45) slows the car to `Gadgets.Car.Npc_Corner_Speed` (0.3) until it is through; both
   are in `gadget/gadget_settings.yml` and affect NPC drives only.
+- **Facts (api 3.2, 0.24.0).** `factsOf(entity)` answers what any gadget car is, driven or parked, a player's or an NPC's:
+  `CarFacts` with the type id, the name without color codes and the `Color_Name`. Empty for anything else.
 - **Ending a drive.** `park` ejects the driver and leaves the car parked. `VehicleEntity.release` hands the car back to
   vanilla drag, so a parked car does not keep the driven speed.
 

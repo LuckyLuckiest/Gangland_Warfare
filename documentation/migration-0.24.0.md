@@ -201,6 +201,7 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `copsncrooks/wanted_messages.yml` | `Suspect.In_Named_Car` | `in a %color% %car%` |
 | `copsncrooks/wanted_messages.yml` | `Suspect.On_Horse` | `on a horse` |
 | `copsncrooks/wanted_messages.yml` | `Suspect.In_Vehicle` | `in a vehicle` |
+| `gadget/gadget_messages.yml` | `Car_Wrecked` | `&cYour car is wrecked.` (`""` turns it off; this file has no Spanish version) |
 
 The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo` and `en un
 vehículo`. `Suspect.In_Car` stays and is said only without the gadget module.
