@@ -225,6 +225,26 @@ class YamlCopConfigProviderHeavyUnitsTest {
 	}
 
 	@Test
+	@DisplayName("a Cops.Chopper with no Types, Type or Second_Type is read exactly as before the types")
+	void chopperWithoutTypes_asBefore() {
+		ConfigReport report = new ConfigReport();
+		ChopperSettings chopper = parse("""
+				Cops:
+				   Chopper:
+				      Above: 30.0
+				      Orbit_Radius: 8.0
+				      Orbit_Seconds: 20.0
+				      Beam_Radius: 20.0
+				      Health: 80.0
+				      Model: sofa
+				""" + TIERS, report).getChopperSettings();
+
+		assertEquals(new ChopperSettings(true, 3, 5, 30.0, 8.0, 20.0, 48.0, 20.0, 80.0, 96.0, 30, 8,
+		                                 ChopperSettings.DEFAULT.parts(), "sofa"), chopper);
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
 	@DisplayName("a part outside the helicopter box is dropped with one warning; the valid parts stay")
 	void chopperPartOutsideBox_dropped() {
 		ConfigReport report = new ConfigReport();

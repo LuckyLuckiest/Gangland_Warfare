@@ -253,6 +253,17 @@ class ChopperModuleConfigTest {
 		assertTrue(made.partModelData().isEmpty());
 	}
 
+	@Test
+	@DisplayName("launcher: a model with no types configured flies the stock helicopter profile, its 1.5 / 1.0 box included")
+	void launcher_modelWithoutTypes_stockProfile() {
+		ModelService service = service(true, "police_chopper");
+		when(flight.spawn(any(), any(), eq(service), any(), any())).thenReturn(Optional.empty());
+
+		ChopperModuleConfig.launcher(flight, service, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null);
+
+		verify(flight, times(1)).spawn(any(), eq(FlightProfile.helicopter()), eq(service), eq("police_chopper"), any());
+	}
+
 	private static ChopperSettings settings(double above, double radius, double seconds, List<Part> parts) {
 		return new ChopperSettings(true, 3, 5, above, radius, seconds, 48.0, 24.0, 15, 96.0, 30, 8, parts);
 	}
