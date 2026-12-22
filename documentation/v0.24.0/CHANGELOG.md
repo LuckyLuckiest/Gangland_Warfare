@@ -25,6 +25,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ### Sports car
 - **Model.** `Model: sports_car` in `items/cars.yml` draws the car on its minecart. A car entry with no `Model`, or an unknown id, stays the plain minecart.
+- **Colors.** A car type can paint its model: `Paint` in `items/cars.yml` gives a paint slot of the model another material (`Paint: <slot>` on a part in `models.yml`), and `Color_Name` is a word for the color. Both are optional. New car type `sports_car_black`: the sports car with a black body. See [models.md](../features/models.md#colors).
 - **Shoot the tyres.** A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by `Vehicle.Flat_Tyre_Speed` (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains `Tyre` is a tyre.
 - **Spike strips.** A car that ran over a spike strip stays without tyres.
 - **The driver stays shootable.**

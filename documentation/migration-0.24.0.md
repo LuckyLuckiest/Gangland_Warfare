@@ -49,7 +49,7 @@ jars are refused by an older Gangland.
   its blast, usually 23 to 45). A gun with `Damage.Dropoff` loses damage with distance, so from far away it takes more
   shots. Of the shipped weapons only the pistol has a Dropoff (Bartizan 0.6.3 `weapon/pistol.yml`), so pistol shots
   take away less at range; with the other shipped weapons range makes no difference.
-- **`items/cars.yml`**: a car entry gains two optional keys. An existing server keeps its current file, so to draw the
+- **`items/cars.yml`**: a car entry gains four optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 
   ```yaml
@@ -60,6 +60,20 @@ jars are refused by an older Gangland.
   `Model` is the id of a model in `models.yml`. Absent, or an unknown id, the car stays the plain minecart.
   `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre of the model is shot. Default 0.5, range 0.05 to 0.95. A
   car that is already slower stays slower.
+
+  `Paint` gives the model's paint slots other materials, and `Color_Name` is a word for the color. To get the shipped
+  black sports car, copy its whole `sports_car_black` entry from the new file. The lines that make it black are:
+
+  ```yaml
+  sports_car_black:
+     Model: sports_car
+     Paint:
+        Body: BLACK_CONCRETE
+     Color_Name: black
+  ```
+
+  The slot `Body` is in the shipped `models.yml`. A `models.yml` kept from a 0.24.0 test build does not have it: the car
+  stays red with one console warning. Delete that file to get the new one, or add `Paint: Body` to the red parts.
 - **Both module `module.yml` files** change `Host_Api` from 3.1 to 3.2. Nothing to do; it is inside the jars.
 
 ## 3. Database
@@ -99,8 +113,8 @@ None.
 ## 7. Checklist
 1. Stop the server. Replace Keystone, the core jar and every module jar together, before the next start. The Gangland jar and
    the Keystone 1.18.0 jar go in together in one restart: the gadget module's `CarModels` calls Keystone's
-   `ModelInstance.rayHit` with a zone filter, and an earlier 1.18.0 test build lacks it. Use a Keystone 1.18.0 jar
-   built from commit 83bf038 or later.
+   `ModelInstance.rayHit` with a zone filter, `ModelInstance.paint` and `ModelService.paintSlots`, and an earlier 1.18.0
+   test build lacks them. Use a Keystone 1.18.0 jar built from commit 2b96e04 or later.
 2. Update Bartizan to 0.6.3 if you want shootable tyres and helicopter hitboxes.
 3. Add `Model: sports_car` to the sports car in `items/cars.yml` if you keep your own copy.
 4. Replace `Hit_Points` with `Health` under `Cops.Chopper` in `copsncrooks/cops.yml` if you keep your own copy.

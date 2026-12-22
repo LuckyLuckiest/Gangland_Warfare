@@ -87,6 +87,9 @@ Immutable `@Builder` value object holding a car type's configuration. Built by `
 | `customModelData` | int      | Custom model data for resource packs                |
 | `lore`            | List     | Item lore lines                                     |
 | `permission`      | String   | Required permission node (nullable)                 |
+| `model`           | String   | Model id from `models.yml` (nullable = plain minecart) |
+| `paint`           | Map      | Material by paint slot of the model; empty = the model's own |
+| `colorName`       | String   | Word for the car's color, such as `red` (nullable)  |
 | `maxSpeed`        | double   | Maximum forward speed (blocks/tick; x 20 = blocks per second) |
 | `acceleration`    | double   | Speed gain per tick when W is held                  |
 | `deceleration`    | double   | Speed loss per tick when coasting                   |
@@ -142,6 +145,9 @@ sports_car:
    Display_Name: "&6Sports Car"
    Custom_Model_Data: 100
    Model: sports_car          # optional id from models.yml, drawn on the minecart (1.19.4+)
+   Paint:                     # optional: paint slot of the model -> material
+      Body: BLACK_CONCRETE
+   Color_Name: black          # optional word for the color
    Permission: "gangland.car.sports"
    Drop_On_Death: false
    Droppable: true

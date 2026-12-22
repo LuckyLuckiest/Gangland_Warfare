@@ -10,7 +10,7 @@ Models need **Minecraft 1.19.4 or newer** (item displays) and **Keystone 1.18.0*
 | Id | Used by | Parts | Hit zones | Seats |
 |----|---------|-------|-----------|-------|
 | `police_chopper` | The police helicopter (`Cops.Chopper.Model`) | Cabin, nose, glass, stripes, engine, mast, a spinning hub and rotor, tail boom, stabilizer and fin, tail rotor, skids and struts, searchlight, red and blue beacons | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
-| `sports_car` | The car `sports_car` (`Model: sports_car` in `items/cars.yml`) | Body, hood, roof, glass, grille, head and tail lights, spoiler, spinning wheels with hubcaps | `Body`, and `Front_Tyre` and `Rear_Tyre` on both sides (`Front_Tyre_Right`, `Front_Tyre_Left`, `Rear_Tyre_Right`, `Rear_Tyre_Left`) | none (the minecart seats the driver) |
+| `sports_car` | The cars `sports_car` and `sports_car_black` (`Model: sports_car` in `items/cars.yml`) | Body, hood, roof, glass, grille, head and tail lights, spoiler, spinning wheels with hubcaps | `Body`, and `Front_Tyre` and `Rear_Tyre` on both sides (`Front_Tyre_Right`, `Front_Tyre_Left`, `Rear_Tyre_Right`, `Rear_Tyre_Left`) | none (the minecart seats the driver) |
 
 ## models.yml
 Everything sits under the top key `Models`, then one key per model id. A model has a `Built` section (the parts) and may have
@@ -22,6 +22,7 @@ Models:
       Built:
          Body:
             Material: RED_CONCRETE
+            Paint: Body
             Up: 0.625
             Width: 2.25
             Height: 0.5
@@ -48,6 +49,7 @@ Only `Material` is required. A part with nothing under it is an error.
 | `Spin_Axis`, `Spin_Speed` | `Pitch`, `Yaw` or `Roll`; degrees per second, -900 to 900, about the part's own centre. | none, 0 |
 | `Copies` | Draws the bar this many times, evenly turned about `Spin_Axis` (2 = a cross, 4 = a round wheel). | 1 |
 | `Group` | A name. Hiding the group hides every part with it (a shot-off tyre or rotor). | none |
+| `Paint` | A paint slot name: letters, digits and `_`. A car type can give every part of the slot another material (see [Colors](#colors)). | none |
 | `Hidden` | `true` = the group starts hidden (a wreck look to swap in). Needs `Group`. | false |
 
 With `Mirror: true`, a part's `Group` and a zone's name get `_Right` and `_Left`: `Front_Tyre` becomes `Front_Tyre_Right` and
@@ -116,6 +118,29 @@ stays the plain minecart.
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart (`hidden_parts` column of `parked_car`).
 - **No repair.** There is no tyre repair in this release. Pick the car up and place it again for a new car. A garage is a
   planned feature and is not built.
+
+### Colors
+A car type in `items/cars.yml` can paint its model, so one model comes in several colors. Both keys are optional.
+
+```yaml
+sports_car_black:
+   Material: MINECART
+   Display_Name: "&8Black Sports Car"
+   Model: sports_car
+   Paint:
+      Body: BLACK_CONCRETE
+   Color_Name: black
+```
+
+- **`Paint`** maps a paint slot of the model to a material. The slots are the `Paint` names of the model's parts in
+  `models.yml`; `sports_car` has one, `Body` (body, hood, rear deck and roof). A slot left out keeps the material in
+  `models.yml`.
+- **`Color_Name`** is a word for the color, such as `red`. Nothing shows it yet.
+- A material that is not an item is one console warning with the car and the key, for example `Paint.Body`. A slot the
+  model does not have is one warning per car type each time `cars.yml` or `models.yml` is loaded. The other slots still
+  apply.
+- The color belongs to the car type, not to one car. Two cars ship on this model: `sports_car` (red, the model's own
+  material) and `sports_car_black`.
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain

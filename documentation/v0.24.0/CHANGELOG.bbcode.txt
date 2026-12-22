@@ -28,6 +28,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=5][B]Sports car[/B][/SIZE]
 [LIST]
 [*][B]Model.[/B] [ICODE]Model: sports_car[/ICODE] in [ICODE]items/cars.yml[/ICODE] draws the car on its minecart. A car entry with no [ICODE]Model[/ICODE], or an unknown id, stays the plain minecart.
+[*][B]Colors.[/B] A car type can paint its model: [ICODE]Paint[/ICODE] in [ICODE]items/cars.yml[/ICODE] gives a paint slot of the model another material ([ICODE]Paint: <slot>[/ICODE] on a part in [ICODE]models.yml[/ICODE]), and [ICODE]Color_Name[/ICODE] is a word for the color. Both are optional. New car type [ICODE]sports_car_black[/ICODE]: the sports car with a black body.
 [*][B]Shoot the tyres.[/B] A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by [ICODE]Vehicle.Flat_Tyre_Speed[/ICODE] (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains [ICODE]Tyre[/ICODE] is a tyre.
 [*][B]Spike strips.[/B] A car that ran over a spike strip stays without tyres.
 [*][B]The driver stays shootable.[/B]
