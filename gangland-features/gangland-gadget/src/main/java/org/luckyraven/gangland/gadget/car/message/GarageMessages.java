@@ -48,6 +48,70 @@ public class GarageMessages {
 		return read("Garage_Park_Inside", "&cPark your car inside the garage first.");
 	}
 
+	public String notInside() {
+		return read("Garage_Not_Inside", "&cStand inside a garage first.");
+	}
+
+	public String carGone() {
+		return read("Garage_Car_Gone", "&cThat car is no longer parked in this garage.");
+	}
+
+	public String workFailed() {
+		return read("Garage_Work_Failed", "&cThe mechanic could not do that. You do not pay for it.");
+	}
+
+	public String menuPickCar() {
+		return read("Garage_Menu_Pick_Car", "&8Pick a car");
+	}
+
+	public String menuServices(String car) {
+		return read("Garage_Menu_Services", "&8Garage: %car%").replace("%car%", car);
+	}
+
+	public String menuPickPart() {
+		return read("Garage_Menu_Pick_Part", "&8Pick a part to paint");
+	}
+
+	public String menuPickColor() {
+		return read("Garage_Menu_Pick_Color", "&8Pick a color");
+	}
+
+	public String menuRepaint() {
+		return read("Garage_Menu_Repaint", "&eRepaint");
+	}
+
+	public String menuRepair() {
+		return read("Garage_Menu_Repair", "&eRepair");
+	}
+
+	public String menuTyres() {
+		return read("Garage_Menu_Tyres", "&eNew tyres");
+	}
+
+	public String menuPrice(String price) {
+		return read("Garage_Menu_Price", "&7Price: &f%price%").replace("%price%", price);
+	}
+
+	/**
+	 * The price of the cheapest color, on the entry that opens the palette.
+	 */
+	public String menuPriceFrom(String price) {
+		return read("Garage_Menu_Price_From", "&7Price: from &f%price%").replace("%price%", price);
+	}
+
+	public String menuDurability(int durability, int max) {
+		return read("Garage_Menu_Durability", "&7Durability: &f%durability% of %max%")
+				.replace("%durability%", String.valueOf(durability)).replace("%max%", String.valueOf(max));
+	}
+
+	public String menuMissingTyres(int amount) {
+		return read("Garage_Menu_Missing_Tyres", "&7Missing tyres: &f%amount%").replace("%amount%", String.valueOf(amount));
+	}
+
+	public String menuNothingToDo() {
+		return read("Garage_Menu_Nothing_To_Do", "&8Nothing to do");
+	}
+
 	public String cornerSet(int corner, int x, int y, int z) {
 		return read("Garage_Corner_Set", "&aGarage corner %corner% set at &f%x%, %y%, %z%&a.").replace("%corner%", String.valueOf(corner))
 				.replace("%x%", String.valueOf(x)).replace("%y%", String.valueOf(y)).replace("%z%", String.valueOf(z));

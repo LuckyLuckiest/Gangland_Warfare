@@ -12,7 +12,6 @@ import org.luckyraven.gangland.data.region.RegionShape;
 import org.luckyraven.gangland.gadget.car.garage.Garage;
 import org.luckyraven.gangland.gadget.car.garage.GarageMenu;
 import org.luckyraven.gangland.gadget.car.garage.GarageRegistry;
-import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.luckyraven.gangland.npc.GanglandNpcMetadata;
 
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -26,14 +25,14 @@ import static org.mockito.Mockito.when;
 @DisplayName("MechanicListener")
 class MechanicListenerTest {
 
-	private final GarageRegistry garages  = mock(GarageRegistry.class);
-	private final GarageMessages messages = mock(GarageMessages.class);
-	private final NPC            npc      = mock(NPC.class);
-	private final MetadataStore  data     = mock(MetadataStore.class);
-	private final Player         body     = mock(Player.class);
-	private final Player         clicker  = mock(Player.class);
-	private final Garage         garage   = new Garage(7, "Downtown", "world",
-	                                                   RegionShape.Cuboid.of(0, 63, 0, 5, 68, 5), null);
+	private final GarageRegistry garages = mock(GarageRegistry.class);
+	private final GarageMenu     menu    = mock(GarageMenu.class);
+	private final NPC            npc     = mock(NPC.class);
+	private final MetadataStore  data    = mock(MetadataStore.class);
+	private final Player         body    = mock(Player.class);
+	private final Player         clicker = mock(Player.class);
+	private final Garage         garage  = new Garage(7, "Downtown", "world",
+	                                                  RegionShape.Cuboid.of(0, 63, 0, 5, 68, 5), null);
 
 	private MechanicListener listener;
 
@@ -41,9 +40,8 @@ class MechanicListenerTest {
 	void setUp() {
 		when(npc.data()).thenReturn(data);
 		when(npc.getEntity()).thenReturn(body);
-		when(messages.parkInside()).thenReturn("park inside");
 		when(garages.get(7)).thenReturn(garage);
-		listener = new MechanicListener(garages, new GarageMenu(messages));
+		listener = new MechanicListener(garages, menu);
 	}
 
 	private void click() {
@@ -66,7 +64,7 @@ class MechanicListenerTest {
 
 		click();
 
-		verify(clicker).sendMessage("park inside");
+		verify(menu).open(clicker, garage);
 	}
 
 	@Test
@@ -74,7 +72,7 @@ class MechanicListenerTest {
 	void otherNpc() {
 		click();
 
-		verifyNoInteractions(clicker, garages);
+		verifyNoInteractions(clicker, garages, menu);
 	}
 
 	@Test

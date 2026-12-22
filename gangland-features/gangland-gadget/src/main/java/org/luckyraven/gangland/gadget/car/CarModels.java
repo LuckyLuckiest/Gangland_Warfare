@@ -334,7 +334,7 @@ public final class CarModels implements BeanLifecycle {
 	 * The cart of a known car: the held entity, or the live entity with that UUID when the held one went invalid (a
 	 * reloaded chunk loads the cart as a new entity object). Null for a car that is neither driven nor parked.
 	 */
-	private @Nullable Entity cartOf(UUID cart) {
+	public @Nullable Entity cartOf(UUID cart) {
 		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
 		ParkedVehicle  parked  = session == null ? cars.getParkedVehicles().get(cart) : null;
 		if (session == null && parked == null) return null;

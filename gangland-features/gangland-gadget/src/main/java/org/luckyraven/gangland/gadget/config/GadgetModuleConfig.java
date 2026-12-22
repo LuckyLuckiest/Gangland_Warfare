@@ -158,8 +158,12 @@ public class GadgetModuleConfig {
 	}
 
 	@Bean
-	public GarageMenu garageMenu(GarageMessages garageMessages) {
-		return new GarageMenu(garageMessages);
+	public GarageMenu garageMenu(GarageMessages garageMessages, InventoryService inventoryService,
+	                             CarService carService, CarModels carModels, CarAccessPolicy carAccessPolicy,
+	                             GadgetPhysicsConfig gadgetPhysicsConfig,
+	                             @Qualifier("online") UserManager<Player> userManager) {
+		return new GarageMenu(garageMessages, inventoryService, carService, carModels, carAccessPolicy,
+		                      gadgetPhysicsConfig, userManager);
 	}
 
 	/** Bartizan 0.6.3 only; this class names no Bartizan type in a field or a signature. */

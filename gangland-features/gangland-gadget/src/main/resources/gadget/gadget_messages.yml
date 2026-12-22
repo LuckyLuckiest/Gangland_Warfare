@@ -30,6 +30,22 @@ Car_Color_Not_Paintable: "&cThe car '%name%' cannot be painted."
 
 # 0.24.0: garages
 Garage_Park_Inside: "&cPark your car inside the garage first."
+Garage_Not_Inside: "&cStand inside a garage first."
+Garage_Car_Gone: "&cThat car is no longer parked in this garage."
+Garage_Work_Failed: "&cThe mechanic could not do that. You do not pay for it."
+# The menu of a garage: its titles, its entries and their lore lines
+Garage_Menu_Pick_Car: "&8Pick a car"
+Garage_Menu_Services: "&8Garage: %car%"
+Garage_Menu_Pick_Part: "&8Pick a part to paint"
+Garage_Menu_Pick_Color: "&8Pick a color"
+Garage_Menu_Repaint: "&eRepaint"
+Garage_Menu_Repair: "&eRepair"
+Garage_Menu_Tyres: "&eNew tyres"
+Garage_Menu_Price: "&7Price: &f%price%"
+Garage_Menu_Price_From: "&7Price: from &f%price%"
+Garage_Menu_Durability: "&7Durability: &f%durability% of %max%"
+Garage_Menu_Missing_Tyres: "&7Missing tyres: &f%amount%"
+Garage_Menu_Nothing_To_Do: "&8Nothing to do"
 
 # 0.24.0: /glw garage, for admins
 Garage_Corner_Set: "&aGarage corner %corner% set at &f%x%, %y%, %z%&a."
