@@ -9,9 +9,12 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.DisguiseSettings;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
+import org.luckyraven.gangland.vehicle.CarFacts;
+import org.luckyraven.gangland.vehicle.NpcCars;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -42,6 +45,13 @@ final class DisguiseFixtures {
 		return new SuspectDescriptions(() -> settings, wearer.keys(), words());
 	}
 
+	/** Descriptions on a server with the gadget module, whose cars are {@code cars}. */
+	static SuspectDescriptions descriptions(Wearer wearer, DisguiseSettings settings, Map<Entity, CarFacts> cars) {
+		NpcCars npcCars = mock(NpcCars.class);
+		when(npcCars.factsOf(any())).thenAnswer(inv -> Optional.ofNullable(cars.get(inv.<Entity>getArgument(0))));
+		return new SuspectDescriptions(() -> settings, wearer.keys(), words(), () -> Optional.of(npcCars));
+	}
+
 	/** A player whose helmet, chest, held item and vehicle the test changes between calls. */
 	static final class Wearer {
 
@@ -54,7 +64,7 @@ final class DisguiseFixtures {
 		private ItemStack legs;
 		private ItemStack boots;
 		private ItemStack hand;
-		private boolean   inCar;
+		private Entity    vehicle;
 
 		Wearer() {
 			PlayerInventory inventory = mock(PlayerInventory.class);
@@ -65,7 +75,7 @@ final class DisguiseFixtures {
 			when(inventory.getLeggings()).thenAnswer(inv -> legs);
 			when(inventory.getBoots()).thenAnswer(inv -> boots);
 			when(inventory.getItemInMainHand()).thenAnswer(inv -> hand);
-			when(player.getVehicle()).thenAnswer(inv -> inCar ? mock(Entity.class) : null);
+			when(player.getVehicle()).thenAnswer(inv -> vehicle);
 		}
 
 		WearableKeys keys() {
@@ -128,8 +138,13 @@ final class DisguiseFixtures {
 			return this;
 		}
 
+		/** Some vehicle that is no horse, or none. */
 		Wearer inCar(boolean value) {
-			inCar = value;
+			return riding(value ? mock(Entity.class) : null);
+		}
+
+		Wearer riding(Entity entity) {
+			vehicle = entity;
 			return this;
 		}
 

@@ -922,8 +922,9 @@ Cops:
          - "police_vest"
       # Highest wanted level at which the police outfit still works.
       Outfit_Max_Level: 2
-      # How many of head, chest, legs, boots and on foot / in a car must differ from the cops' description before they
-      # stop recognising you; the weapon is described but never counts. 0.21.6: the base count, By_Difficulty adds to
+      # How many of head, chest, legs, boots and vehicle must differ from the cops' description before they stop
+      # recognising you; the weapon is described but never counts. The vehicle is one piece: on foot, a horse, a car
+      # (its type and color, 0.24.0) or another vehicle. 0.21.6: the base count, By_Difficulty adds to
       # it. 0.21.5: replaces Match_Needed (an old Match_Needed is ignored with a warning; Changes_Needed = 4 - Match_Needed)
       Changes_Needed: 2
       # 0.21.6: how hard the cops are to fool. The row is the Difficulty of the tier for your stars (Cops.Tiers), not of

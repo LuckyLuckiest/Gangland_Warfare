@@ -179,14 +179,34 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   against your explosives.
 - **No tyre repair.** Pick the car up and place it again for a new car. A garage is a planned feature and is not built.
 
+- **The cops name your vehicle, and swapping cars is a change.** The suspect description says `in a red Sports Car`, `on a
+  horse` or `in a vehicle` where it said `in a car` for all of them. For a disguise the vehicle is still one piece of five, but
+  a car of another type or color now counts as another vehicle, and so does a horse in place of a car. The color word is
+  `Color_Name` in `items/cars.yml`: a file you keep has none, so add it to your cars (`Color_Name: red` for `sports_car`), or the
+  cops say `in a Sports Car`.
+
 ## 5. Commands and permissions
 | Command | Permission | Does |
 |---------|------------|------|
 | `/glw reload models` | `gangland.command.reload` | Reloads `models.yml`. Cars are redrawn within a second; a helicopter in flight keeps its look until it leaves. |
 
 ## 6. New message keys
-No new keys. The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
+The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
 (section 2). A file you keep says "Air One" for every helicopter type until you edit those lines.
+
+New keys. A file you keep that lacks one uses the English text below, so add them to translate or change them:
+
+| File | Key | Text |
+|------|-----|------|
+| `copsncrooks/wanted_messages.yml` | `Suspect.In_Named_Car` | `in a %color% %car%` |
+| `copsncrooks/wanted_messages.yml` | `Suspect.On_Horse` | `on a horse` |
+| `copsncrooks/wanted_messages.yml` | `Suspect.In_Vehicle` | `in a vehicle` |
+
+The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo` and `en un
+vehículo`. `Suspect.In_Car` stays and is said only without the gadget module.
+
+Changed text: `Disguise.Lost` ends `%changes% of head, chest, legs, boots, vehicle must differ.` in place of `on foot / in a car`.
+A file you keep has the old words, which still work.
 
 ## 7. Checklist
 1. Stop the server. Replace Keystone, the core jar and every module jar together, before the next start. The Gangland jar and

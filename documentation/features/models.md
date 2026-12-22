@@ -168,7 +168,9 @@ sports_car_black:
   `models.yml`. Every shipped car model has `Body` (every part in the body color), and `police_cruiser` also has
   `Doors`. A slot left out keeps the material in
   `models.yml`.
-- **`Color_Name`** is a word for the color, such as `red`. Nothing shows it yet.
+- **`Color_Name`** is a word for the color, such as `red`. The police say it before the car's `Display_Name` when they
+  describe a suspect who drives it: `in a red Sports Car`. A type without it is `in a Sports Car`. See
+  [cops-n-crooks.md](./cops-n-crooks.md#masks-outfits-and-disguises-0200-reworked-in-0215-difficulty-in-0216).
 - A material that is not an item is one console warning with the car and the key, for example `Paint.Body`. A slot the
   model does not have is one warning per car type each time `cars.yml` or `models.yml` is loaded, within a second and
   also when no such car is in the world. The other slots still apply.

@@ -1024,7 +1024,7 @@ they are not dispatched as a squad and they fight back like any other cop (`Assa
 ## Masks, outfits and disguises (0.20.0, reworked in 0.21.5, difficulty in 0.21.6)
 
 The cops know you by the description on the radio. Every reported crime stores a suspect description: your headwear, chest,
-legs, boots, the weapon in your hand, and whether you are on foot or in a car. The squad leader radios it
+legs, boots, the weapon in your hand, and what you travel in. The squad leader radios it
 (`Suspect_Description`, and `Caller_911` for the call that starts the chase), and the words come from `wanted_messages.yml`
 (`Suspect.*`).
 
@@ -1033,15 +1033,24 @@ legs, boots, the weapon in your hand, and whether you are on foot or in a car. T
   names are ignored, so renaming an item cannot fake a change. Example: `masked in a carved pumpkin, wearing red jacket,
   armed with AK-47, on foot`. A suspect with nothing on is `in plain clothes`. A weapon is named only when it is one (a
   Bartizan weapon by its clean name, or a held sword, axe, bow, crossbow or trident); a cobblestone in the hand is not.
+- **The vehicle (0.24.0).** A car of `items/cars.yml` is named by its `Color_Name` and `Display_Name`: `in a red Sports
+  Car`. The color is left out when the type has none or the name already says it (`in a Black Sports Car`). A horse,
+  donkey or mule is `on a horse`, anything else `in a vehicle`, and without one you are `on foot`. The words are
+  `Suspect.In_Named_Car`, `On_Horse`, `In_Vehicle` and `On_Foot`. Without the gadget module every vehicle, a horse too, is
+  `in a car` (`Suspect.In_Car`), as before.
+- **Swapping cars (0.24.0).** The vehicle is one piece of the description. It counts as changed when you go from one of on
+  foot, car, horse and other vehicle to another, or into a car of another type or color. Two cars of the same type and
+  color are the same to the cops. Like your clothes it is learned while a cop who knows you sees you, so a swap in sight is
+  seen and a swap out of sight is one changed piece.
 - **Masks.** A mask item in `Cops.Disguise.Mask_Items` (or a Bartizan wearable in `Mask_Wearables`) makes the line
   `masked in a <mask>`. A mask counts as one head change.
 - **The rule, as a player hears it.** The cops remember you. Your stars set how long: 3, 5, 10 or 20 seconds. No cop
   hunting you may have a clear line to you for that long, and no other cop may have you within 12 blocks. If one sees you
   before it runs out, they saw the change. When the chat says the cops lost you, it also says how many of head, chest,
-  legs, boots and on foot / in a car must differ. After that, a cop who sees you walks past. Fight a cop in sight of any
+  legs, boots and vehicle must differ. After that, a cop who sees you walks past. Fight a cop in sight of any
   of them and you are known again.
 - **Changing clothes (0.21.6).** Out of every cop's sight for `Memory_Seconds`, change at least `Changes_Needed` +
-  `Extra_Changes` of: headwear, chest, legs, boots, on foot / in a car. Stripping counts as changing: an emptied slot is a
+  `Extra_Changes` of: headwear, chest, legs, boots, vehicle. Stripping counts as changing: an emptied slot is a
   difference. The cops then no longer know you: they do not acquire you, pursue you, cuff you or **fire** on you, and
   perimeter posts, the Marksman and standoff posts do not see you either. The weapon is described, so drawing one in view
   makes the cops radio the new look (at most once per `Suspect_Description` cooldown, 1200 ticks), but it never counts as
@@ -1115,7 +1124,7 @@ While you are recognised, a new look is told when the cops radio it, so the radi
 | State | Chat |
 |---|---|
 | Recognised | `The cops recognise you: <description>` |
-| Lost (the memory just ran out unseen; said once) | `The cops lost you. They want: <description>. N of head, chest, legs, boots, on foot / in a car must differ.` |
+| Lost (the memory just ran out unseen; said once) | `The cops lost you. They want: <description>. N of head, chest, legs, boots, vehicle must differ.` |
 | Not recognised (the memory ran out and enough pieces differ) | `The cops don't recognise you.` |
 | Outfit holds (police outfit, 2 stars or fewer, not blown) | `In the police outfit, the cops take you for one of their own.` |
 | Outfit blown | the Recognised line, naming the outfit |
@@ -1129,7 +1138,10 @@ Known disagreements: at night a hunting cop at 20 blocks has lost you by the sig
 memory (the bar reads SEARCHING), and a hunting cop behind glass keeps the memory while the bar reads SEARCHING. A breach (4 and more stars, indoors) acts on the squad's last-known spot with no lock-on gate, so an earned
 disguise indoors can still draw a stack-up whose flashbang blinds anyone with a line to the door.
 
-Debug line: `DISGUISE <player> state=<seen|outfit|blown|match|mismatch>` and `SUSPECT <player> desc=<text>`.
+Debug lines: `DISGUISE <player> state=<seen|outfit|blown|match|mismatch>`, `SUSPECT <player> desc=<text>`, and since 0.24.0
+`SUSPECT_VEHICLE <player> kind=<ON_FOOT|CAR|HORSE|OTHER> type=<car type|-> color=<color name|->` when a cop who sees the player
+learns another vehicle, and `DISGUISE_PIECES <player> changed=<none|head,chest,legs,feet,vehicle> needed=<n>` when the pieces
+that differ from the description change.
 
 Upgrading from 0.21.5: see [`migration-0.21.6.md`](../migration-0.21.6.md). Earlier: [`migration-0.21.5.md`](../migration-0.21.5.md)
 (`Match_Needed` is replaced by `Changes_Needed`).

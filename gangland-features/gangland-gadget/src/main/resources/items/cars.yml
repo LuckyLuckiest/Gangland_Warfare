@@ -29,7 +29,7 @@
 #                         and police_cruiser also has Doors. A slot left out, a slot the model does not
 #                         have, and a material that is no item keep the model's own; the last two are a
 #                         console warning
-#   Color_Name          - optional word for the car's color, such as red
+#   Color_Name          - optional word for the car's color, such as red; the police radio says it before the name
 #
 # Permission nodes are derived automatically as "gangland.cars.<key>"
 # (e.g. sports_car → gangland.cars.sports_car).

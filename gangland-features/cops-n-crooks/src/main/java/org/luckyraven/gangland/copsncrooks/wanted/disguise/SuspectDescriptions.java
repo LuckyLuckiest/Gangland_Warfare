@@ -1,7 +1,10 @@
 package org.luckyraven.gangland.copsncrooks.wanted.disguise;
 
+import lombok.CustomLog;
 import org.bukkit.Color;
 import org.bukkit.Material;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -9,11 +12,15 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.DisguiseSettings;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
+import org.luckyraven.gangland.copsncrooks.wanted.disguise.SuspectDescription.Kind;
+import org.luckyraven.gangland.copsncrooks.wanted.disguise.SuspectDescription.Vehicle;
+import org.luckyraven.gangland.vehicle.NpcCars;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,6 +28,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /** The latest suspect description per player, and how to build, compare and speak one (0.20.0 lane disguise). */
+@CustomLog
 public class SuspectDescriptions {
 
 	/** The vanilla dye colours and their approximate RGB; a dyed leather jacket is named after the nearest one. */
@@ -41,13 +49,23 @@ public class SuspectDescriptions {
 	private final Supplier<DisguiseSettings>        settings;
 	private final WearableKeys                      keys;
 	private final WantedMessages                    messages;
+	private final Supplier<Optional<NpcCars>>       cars;
 	private final Map<UUID, SuspectDescription> byPlayer = new ConcurrentHashMap<>();
 	private final Set<UUID>                     recognised = ConcurrentHashMap.newKeySet();
+	private final Map<UUID, String>             lastChanged = new ConcurrentHashMap<>();
 
+	/** Without the gadget module. */
 	public SuspectDescriptions(Supplier<DisguiseSettings> settings, WearableKeys keys, WantedMessages messages) {
+		this(settings, keys, messages, Optional::empty);
+	}
+
+	/** @param cars the gadget module's cars, asked on every look; empty = every vehicle reads as a car (0.24.0) */
+	public SuspectDescriptions(Supplier<DisguiseSettings> settings, WearableKeys keys, WantedMessages messages,
+	                           Supplier<Optional<NpcCars>> cars) {
 		this.settings = settings;
 		this.keys     = keys;
 		this.messages = messages;
+		this.cars     = cars;
 	}
 
 	/** What {@code player} looks like right now. */
@@ -66,7 +84,21 @@ public class SuspectDescriptions {
 
 		return new SuspectDescription(pieceText(helmet), pieceText(inventory.getChestplate()),
 		                              pieceText(inventory.getLeggings()), pieceText(inventory.getBoots()),
-		                              weaponText(inventory.getItemInMainHand()), player.getVehicle() != null, masked);
+		                              weaponText(inventory.getItemInMainHand()), vehicleOf(player.getVehicle()), masked);
+	}
+
+	private Vehicle vehicleOf(@Nullable Entity vehicle) {
+		if (vehicle == null) {
+			return Vehicle.ON_FOOT;
+		}
+		NpcCars npcCars = cars.get().orElse(null);
+		if (npcCars == null) {
+			return new Vehicle(Kind.CAR, "", "", "");
+		}
+
+		return npcCars.factsOf(vehicle)
+		              .map(car -> new Vehicle(Kind.CAR, car.typeId(), car.displayName(), car.colorName()))
+		              .orElseGet(() -> new Vehicle(vehicle instanceof AbstractHorse ? Kind.HORSE : Kind.OTHER, "", "", ""));
 	}
 
 	/** Head, chest, legs, feet and vehicle: the most pieces that can differ. */
@@ -74,19 +106,24 @@ public class SuspectDescriptions {
 
 	/**
 	 * Fewer than {@code changesNeeded} of head, chest, legs, feet and vehicle of {@code player} right now differ from
-	 * those of {@code description}; the weapon is described but never compared.
+	 * those of {@code description}; the weapon is described but never compared. The vehicle is one piece: on foot, car,
+	 * horse or other, and for a gadget car its type and color (0.24.0).
 	 */
 	public boolean matches(Player player, SuspectDescription description, int changesNeeded) {
 		SuspectDescription now     = describe(player);
-		int                changes = 0;
+		List<String>       changed = new ArrayList<>(COMPARED_PIECES);
 
-		if (!now.head().equals(description.head())) changes++;
-		if (!now.chest().equals(description.chest())) changes++;
-		if (!now.legs().equals(description.legs())) changes++;
-		if (!now.feet().equals(description.feet())) changes++;
-		if (now.inCar() != description.inCar()) changes++;
+		if (!now.head().equals(description.head())) changed.add("head");
+		if (!now.chest().equals(description.chest())) changed.add("chest");
+		if (!now.legs().equals(description.legs())) changed.add("legs");
+		if (!now.feet().equals(description.feet())) changed.add("feet");
+		if (now.vehicle().differs(description.vehicle())) changed.add("vehicle");
 
-		return changes < changesNeeded;
+		String pieces = changed.isEmpty() ? "none" : String.join(",", changed);
+		if (!pieces.equals(lastChanged.put(player.getUniqueId(), pieces))) {
+			log.debug("DISGUISE_PIECES {} changed={} needed={}", player.getName(), pieces, changesNeeded);
+		}
+		return changed.size() < changesNeeded;
 	}
 
 	/** The radio text, e.g. {@code masked in a carved pumpkin, wearing red jacket, on foot}. */
@@ -115,10 +152,29 @@ public class SuspectDescriptions {
 		if (!description.weapon().isEmpty()) {
 			parts.add(messages.format(WantedMessages.Key.SUSPECT_ARMED, Map.of("weapon", description.weapon())));
 		}
-		parts.add(text(description.inCar() ? WantedMessages.Key.SUSPECT_IN_CAR : WantedMessages.Key.SUSPECT_ON_FOOT));
+		parts.add(vehicleText(description.vehicle()));
 
 		// '' in a template drops that part
 		return parts.stream().filter(part -> !part.isBlank()).collect(Collectors.joining(", "));
+	}
+
+	private String vehicleText(Vehicle vehicle) {
+		return switch (vehicle.kind()) {
+			case ON_FOOT -> text(WantedMessages.Key.SUSPECT_ON_FOOT);
+			case HORSE -> text(WantedMessages.Key.SUSPECT_ON_HORSE);
+			case OTHER -> text(WantedMessages.Key.SUSPECT_IN_VEHICLE);
+			case CAR -> vehicle.name().isBlank() ? text(WantedMessages.Key.SUSPECT_IN_CAR) : carText(vehicle);
+		};
+	}
+
+	/** {@code in a red Sports Car}; a color that is unknown or already in the name leaves no gap. */
+	private String carText(Vehicle car) {
+		String  name  = car.name().strip();
+		boolean named = name.toLowerCase(Locale.ROOT).contains(car.color().toLowerCase(Locale.ROOT));
+		String  line  = messages.format(WantedMessages.Key.SUSPECT_IN_NAMED_CAR,
+		                                Map.of("color", named ? "" : car.color(), "car", name));
+
+		return line.replaceAll(" {2,}", " ").strip();
 	}
 
 	public void store(UUID playerId, SuspectDescription description) {
@@ -132,6 +188,7 @@ public class SuspectDescriptions {
 	public void clear(UUID playerId) {
 		byPlayer.remove(playerId);
 		recognised.remove(playerId);
+		lastChanged.remove(playerId);
 	}
 
 	/** A cop saw {@code playerId} and knew them within the memory for their stars (0.21.6). */

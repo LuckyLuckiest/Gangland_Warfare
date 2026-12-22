@@ -5,7 +5,7 @@
 # The text of the chase HUD and the charge sheet. & colour codes work. Placeholders in %percent% signs are filled in
 # by the plugin: %stars%, %time%, %arrow%, %distance%, %crime%, %tier%, %stance%, %count% (also the number of stars
 # a star-drop line reports), %amount%, %paid%, %money_symbol%, %player%, %seconds%, %ending%, %xp%, %reporter%, %head%,
-# %items%, %weapon%, %suspect%.
+# %items%, %weapon%, %suspect%, %car%, %color%.
 
 # The boss bar and the star card
 Hud:
@@ -251,8 +251,15 @@ Suspect:
    Unknown: "unknown suspect"
    # The suspect is on foot
    On_Foot: "on foot"
-   # The suspect is in a car
+   # The suspect is in a car, and nothing more is known of it (no gadget module)
    In_Car: "in a car"
+   # 0.24.0: the suspect is in a car of items/cars.yml; %car% is its Display_Name, %color% its Color_Name (left out when
+   # it has none or the name already says it)
+   In_Named_Car: "in a %color% %car%"
+   # 0.24.0: the suspect rides a horse, donkey, mule or the like
+   On_Horse: "on a horse"
+   # 0.24.0: the suspect is in or on anything else (a boat, a plain minecart)
+   In_Vehicle: "in a vehicle"
    # 0.21.5: a masked suspect; %head% is the mask
    Masked: "masked in a %head%"
    # 0.21.5: what the suspect wears; %items% lists the head, chest, legs and boots worn
@@ -270,8 +277,9 @@ Disguise:
    # He sees you in the police outfit and takes you for a cop
    Outfit: "&9In the police outfit, the cops take you for one of their own."
    # 0.21.6: said once when no cop has seen you for the memory (Cops.Disguise.By_Difficulty); %suspect% is what they want,
-   # %changes% is how many pieces must differ at your stars
-   Lost: "&eThe cops lost you. They want: &7%suspect%&e. %changes% of head, chest, legs, boots, on foot / in a car must differ."
+   # %changes% is how many pieces must differ at your stars. The vehicle is one piece: on foot, a horse, a car (its type
+   # and color, 0.24.0) or another vehicle
+   Lost: "&eThe cops lost you. They want: &7%suspect%&e. %changes% of head, chest, legs, boots, vehicle must differ."
 
 # 0.20.0 hot-cash bag: the action bar, the bag's messages and the fence's messages
 Bag:

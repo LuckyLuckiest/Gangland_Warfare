@@ -30,6 +30,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **More cars.** `pickup_truck` has a model (blue), and there are three new car types: `sedan` (white), `van` (yellow) and `police_cruiser` (black with white doors and a light bar). See the [table of car types](../features/models.md#the-car-types).
 - **Police cruiser.** The shipped `Cops.Police_Cars.Car_Type` is `police_cruiser`, which drives as the sports car does. A `Car_Type` that `items/cars.yml` does not have falls back to `sports_car` with one warning; before, no police cars came.
 - **Colors.** A car type can paint its model: `Paint` in `items/cars.yml` gives a paint slot of the model another material (`Paint: <slot>` on a part in `models.yml`), and `Color_Name` is a word for the color. Both are optional. New car type `sports_car_black`: the sports car with a black body. See [models.md](../features/models.md#colors).
+- **The cops name your car.** The suspect description on the radio and in chat says `in a red Sports Car` (`Color_Name` and `Display_Name` of `items/cars.yml`), `on a horse` or `in a vehicle`. Before, a horse and a boat were "in a car" too. New keys `Suspect.In_Named_Car`, `Suspect.On_Horse` and `Suspect.In_Vehicle` in `copsncrooks/wanted_messages.yml`, English and Spanish.
 - **Shoot the tyres.** A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by `Vehicle.Flat_Tyre_Speed` (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains `Tyre` is a tyre.
 - **Spike strips.** A car that ran over a spike strip stays without tyres.
 - **The driver stays shootable.**
@@ -40,6 +41,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **`Cops.Chopper.Gun_Range` comment** in `copsncrooks/cops.yml` says it applies only without Bartizan 0.6.3.
 - **The helicopter's radio lines name the helicopter.** The four `Chopper_*` lines say `%callsign%`, the `Callsign` of its type, in place of the fixed "Air One". A server that keeps its own `cop_radio_messages.yml` goes on saying "Air One" until those lines are edited. See [migration-0.24.0.md](../migration-0.24.0.md).
 - **`Cops.Chopper.Hit_Points` is replaced by `Cops.Chopper.Health`.** Hit points counted hits (15); health counts weapon damage (100). An old `Hit_Points` is not read: the helicopter gets the default health, and the console shows one warning per load that names both keys. See [migration-0.24.0.md](../migration-0.24.0.md).
+- **Swapping cars is a change of look.** The vehicle is one of the five pieces the cops compare. A car of another type or color now counts as another vehicle, and so does a horse in place of a car. The cops learn it when they see you, so only a swap out of their sight helps. `Disguise.Lost` names the piece `vehicle`.
 - **A destroyed car stays destroyed.** Damage to a car with no player behind it (a mob, lava, an explosion with no source, the console's `/damage`) was left to vanilla, which removed the minecart but not the saved car, so the car came back at the next start. That damage now counts as car damage. The bug was already in 0.23.2.
 - **A tyre shot on a parked car is saved at once**, not only when the server stops cleanly.
 - **One console line says when Bartizan 0.6.3 is missing**: car zones or helicopter hitboxes are off.
@@ -67,4 +69,4 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - Bugs found while building 0.24.0 are in the bug docket with their status.
 
 ## API
-- **`gangland-api` 3.2.** Additive. The host provides a `ModelService` bean (Keystone `keystone-model`), and the gadget and cops-n-crooks modules inject it. Both declare `Host_Api: 3.2`; the other modules keep `Host_Api: 3.0` and load on a 3.2 host. New subcommand `/glw reload models`.
+- **`gangland-api` 3.2.** Additive. The host provides a `ModelService` bean (Keystone `keystone-model`), and the gadget and cops-n-crooks modules inject it. `NpcCars.factsOf` tells another module what a gadget car is (`CarFacts`: type, name, color name). Both modules declare `Host_Api: 3.2`; the other modules keep `Host_Api: 3.0` and load on a 3.2 host. New subcommand `/glw reload models`.
