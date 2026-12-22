@@ -17,7 +17,9 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,8 +31,22 @@ import static org.mockito.Mockito.when;
 @DisplayName("The shipped models.yml loads with no fault at all")
 class BundledModelsYmlTest {
 
+	/** Every shipped car model with its paint slots. */
+	private static final Map<String, Set<String>> CARS = Map.of("sports_car", Set.of("Body"),
+	                                                            "pickup_truck", Set.of("Body"),
+	                                                            "sedan", Set.of("Body"),
+	                                                            "van", Set.of("Body"),
+	                                                            "police_cruiser", Set.of("Body", "Doors"));
+
+	/** The most displays a car model may have: a street holds several cars, so they stay light for players. */
+	private static final int CAR_DISPLAYS = 40;
+
+	/** Every shipped helicopter model with the most displays it may have. */
+	private static final Map<String, Integer> CHOPPERS = Map.of("police_chopper", 48, "heavy_chopper", 48,
+	                                                            "scout_chopper", 30);
+
 	@Test
-	@DisplayName("a real ModelService reads police_chopper and sports_car without an error or a warning")
+	@DisplayName("a real ModelService reads every shipped model without an error or a warning")
 	void shippedFile_loadsClean() throws Exception {
 		FileHandler file = mock(FileHandler.class);
 		try (Reader reader = new InputStreamReader(BundledModelsYmlTest.class.getResourceAsStream("/models.yml"),
@@ -49,12 +65,15 @@ class BundledModelsYmlTest {
 
 		List<Fault> second = service.load(file, true);
 		assertEquals(List.of(), second);
-		assertTrue(service.has("police_chopper"));
-		assertTrue(service.has("sports_car"));
-		assertEquals(Set.of("Body"), service.paintSlots("sports_car"));
+		Set<String> ids = new HashSet<>(CARS.keySet());
+		ids.addAll(CHOPPERS.keySet());
+		for (String id : ids) {
+			assertTrue(service.has(id), id);
+			assertEquals(CARS.getOrDefault(id, Set.of()), service.paintSlots(id), id);
+		}
 		// the sofa was only ever furniture, which Gangland does not offer
 		assertFalse(service.has("sofa"));
-		assertEquals(Set.of("police_chopper", "sports_car"), shippedModels().getKeys(false));
+		assertEquals(ids, shippedModels().getKeys(false));
 	}
 
 	private static ConfigurationSection shippedModels() throws Exception {
@@ -94,28 +113,59 @@ class BundledModelsYmlTest {
 		}
 	}
 
-	@Test
-	@DisplayName("SC-7: sports_car has a Body zone and every Tyre zone is one of its groups (CarModels.isTyre, the rider rule)")
-	void sportsCar_zonesMatchTheCarRules() throws Exception {
-		ConfigurationSection car   = shippedModels().getConfigurationSection("sports_car");
-		Set<String>          zones = mirrored(car.getConfigurationSection("Zones"), null);
-		Set<String>          groups = mirrored(car.getConfigurationSection("Built"), "Group");
+	/** How many displays a model is drawn with: Copies and Mirror multiply a part. */
+	private static int displays(ConfigurationSection model) {
+		ConfigurationSection built = model.getConfigurationSection("Built");
+		return built.getKeys(false).stream()
+		            .mapToInt(part -> built.getInt(part + ".Copies", 1) * (built.getBoolean(part + ".Mirror") ? 2 : 1))
+		            .sum();
+	}
 
-		assertTrue(zones.contains("Body"), zones::toString);
-		List<String> tyres = zones.stream().filter(zone -> zone.contains("Tyre")).sorted().toList();
-		assertFalse(tyres.isEmpty(), zones::toString);
-		for (String tyre : tyres) {
-			assertTrue(groups.contains(tyre), () -> tyre + " is a zone but not a group: " + groups);
+	@Test
+	@DisplayName("SC-7: every car model has a Body zone, its Tyre zones and its Tyre groups are the same four (CarModels.isTyre, the rider rule), and it has at most 40 displays")
+	void cars_followTheCarRules() throws Exception {
+		for (String id : CARS.keySet()) {
+			ConfigurationSection car = shippedModels().getConfigurationSection(id);
+			assertNotNull(car, id);
+			Set<String> zones  = mirrored(car.getConfigurationSection("Zones"), null);
+			Set<String> groups = mirrored(car.getConfigurationSection("Built"), "Group");
+
+			assertTrue(zones.contains("Body"), () -> id + ": " + zones);
+			Set<String> tyres = Set.of("Front_Tyre_Right", "Front_Tyre_Left", "Rear_Tyre_Right", "Rear_Tyre_Left");
+			assertEquals(tyres, zones.stream().filter(zone -> zone.contains("Tyre")).collect(Collectors.toSet()), id);
+			assertEquals(tyres, groups.stream().filter(group -> group.contains("Tyre")).collect(Collectors.toSet()), id);
+			assertTrue(displays(car) <= CAR_DISPLAYS, () -> id + " has " + displays(car) + " displays");
 		}
 	}
 
 	@Test
-	@DisplayName("sports_car: every red part is in the paint slot Body and no other part is, so a colour leaves no red behind")
-	void sportsCar_everyRedPartIsPainted() throws Exception {
-		ConfigurationSection built = shippedModels().getConfigurationSection("sports_car.Built");
-		for (String part : built.getKeys(false)) {
-			boolean red = "RED_CONCRETE".equals(built.getString(part + ".Material"));
-			assertEquals(red ? "Body" : null, built.getString(part + ".Paint"), part);
+	@DisplayName("every helicopter model has a hitbox, a Cabin and a Tail zone, a zone per rotor group, and stays in its display limit")
+	void choppers_followTheChopperRules() throws Exception {
+		for (Map.Entry<String, Integer> entry : CHOPPERS.entrySet()) {
+			String               id      = entry.getKey();
+			ConfigurationSection chopper = shippedModels().getConfigurationSection(id);
+			assertNotNull(chopper, id);
+			Set<String> zones = mirrored(chopper.getConfigurationSection("Zones"), null);
+
+			assertFalse(chopper.getConfigurationSection("Hitboxes").getKeys(false).isEmpty(), id);
+			assertTrue(zones.containsAll(Set.of("Cabin", "Tail")), () -> id + ": " + zones);
+			assertTrue(zones.containsAll(mirrored(chopper.getConfigurationSection("Built"), "Group")),
+			           () -> id + ": " + zones);
+			assertTrue(displays(chopper) <= entry.getValue(), () -> id + " has " + displays(chopper) + " displays");
+		}
+	}
+
+	@Test
+	@DisplayName("every part in a car's body color, and no other part, is in the paint slot Body, so a color leaves none of the old one behind")
+	void cars_everyBodyColoredPartIsPainted() throws Exception {
+		for (String id : CARS.keySet()) {
+			ConfigurationSection built = shippedModels().getConfigurationSection(id + ".Built");
+			assertNotNull(built, id);
+			String color = built.getString("Body.Material");
+			for (String part : built.getKeys(false)) {
+				assertEquals(color.equals(built.getString(part + ".Material")), "Body".equals(built.getString(part + ".Paint")),
+				             id + "." + part);
+			}
 		}
 	}
 }
