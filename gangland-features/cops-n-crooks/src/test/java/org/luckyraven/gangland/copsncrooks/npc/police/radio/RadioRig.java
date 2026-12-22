@@ -3,6 +3,7 @@ package org.luckyraven.gangland.copsncrooks.npc.police.radio;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.YamlCopConfigProvider;
 import org.luckyraven.gangland.file.configuration.Settings;
@@ -24,6 +25,7 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -68,6 +70,14 @@ public final class RadioRig {
 				new StringReader(resource("copsncrooks/cop_radio_messages.yml")));
 		radio = new CopRadio(() -> provider, key -> pool(lines, key), () -> clock,
 		                     (task, ticks) -> queue.add(new Due(clock + ticks * 50L, task)));
+	}
+
+	/**
+	 * Another, ordinary line in this very tick: it starts both the squad's gap and the suspect's, the two that swallow a
+	 * line said next to it.
+	 */
+	public void busy(CopGroup group, Player suspect) {
+		assertTrue(radio.dispatch(group, suspect, "Regroup", 3, "SWAT"), "the line in the way was not said");
 	}
 
 	/** Lets {@code ticks} server ticks go by: every line that falls due is said. */

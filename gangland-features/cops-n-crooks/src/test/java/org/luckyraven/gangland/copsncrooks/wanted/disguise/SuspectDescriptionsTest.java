@@ -237,6 +237,22 @@ class SuspectDescriptionsTest {
 	}
 
 	@Test
+	@DisplayName("0.24.0: the vehicle as a noun: red Sports Car; vehicle for anything that is not a named gadget car, and on foot")
+	void vehicleName() {
+		Entity car = mock(Entity.class);
+		assertEquals("vehicle", withCars(Map.of(car, RED_CAR)).vehicleName(wearer.player), "on foot");
+		wearer.riding(car);
+
+		assertEquals("red Sports Car", withCars(Map.of(car, RED_CAR)).vehicleName(wearer.player));
+		assertEquals("Black Sports Car", withCars(Map.of(car, new CarFacts("a", "Black Sports Car", "black")))
+				.vehicleName(wearer.player));
+		assertEquals("Sports Car", withCars(Map.of(car, new CarFacts("a", "Sports Car", ""))).vehicleName(wearer.player));
+		assertEquals("vehicle", withCars(Map.of(car, new CarFacts("a", " ", "red"))).vehicleName(wearer.player));
+		assertEquals("vehicle", withCars(Map.of()).vehicleName(wearer.player), "a vehicle of no type");
+		assertEquals("vehicle", descriptions().vehicleName(wearer.player), "no gadget module");
+	}
+
+	@Test
 	@DisplayName("a horse is on a horse, a mule too; any other vehicle is in a vehicle")
 	void horseAndOtherVehicle() {
 		SuspectDescriptions subject = withCars(Map.of());

@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.DisplayName;
@@ -13,7 +14,12 @@ import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.mounted.MountedUnits;
 import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.patrol.PullOverTracker;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.ChaseCalls;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
+import org.luckyraven.gangland.copsncrooks.npc.police.roadblock.RoadblockService;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.wanted.disguise.SuspectDescriptions;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.bean.Bean;
@@ -29,7 +35,9 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
@@ -41,6 +49,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -160,6 +170,47 @@ class PoliceCarModuleConfigTest {
 		assertTrue(sees.test(cop, suspect));
 		known.set(false);
 		assertFalse(sees.test(cop, suspect), "a disguise fools the cop in the car too");
+	}
+
+	@Test
+	@DisplayName("0.24.0: installChaseCalls, a @PostConstruct, hands the radio lines to the police cars, the roadblocks and the pull-overs")
+	@SuppressWarnings("unchecked")
+	void installChaseCalls_wiresTheThree() throws Exception {
+		assertTrue(PoliceCarModuleConfig.class.getMethod("installChaseCalls").isAnnotationPresent(PostConstruct.class));
+		assertTrue(PoliceCarModuleConfig.class.getMethod("chaseCalls", CopRadio.class, CopManager.class,
+		                                                 SuspectDescriptions.class, CopPerception.class, CopLoader.class)
+		                                      .isAnnotationPresent(Bean.class));
+		CopRadio            radio        = mock(CopRadio.class);
+		SuspectDescriptions descriptions = mock(SuspectDescriptions.class);
+		CopLoader           loader       = mock(CopLoader.class);
+		Player              suspect      = mock(Player.class);
+		CopGroup            group        = mock(CopGroup.class);
+		UUID                id           = UUID.randomUUID();
+		when(suspect.getUniqueId()).thenReturn(id);
+		when(manager.groupOf(id)).thenReturn(group);
+		when(descriptions.vehicleName(suspect)).thenReturn("red Sports Car");
+		when(radio.compassWord(any(), any())).thenReturn("east");
+		ChaseCalls calls = config.chaseCalls(radio, manager, descriptions, new CopPerception(), loader);
+
+		RoadblockService roadblocks = mock(RoadblockService.class);
+		PullOverTracker  pullOvers  = mock(PullOverTracker.class);
+		wire();
+		when(container.getInstance(ChaseCalls.class)).thenReturn(calls);
+		when(container.getInstance(RoadblockService.class)).thenReturn(roadblocks);
+		when(container.getInstance(PullOverTracker.class)).thenReturn(pullOvers);
+		config.installChaseCalls();
+
+		verify(units).setCalls(calls);
+		ArgumentCaptor<BiConsumer<Player, Location>> barrier = ArgumentCaptor.forClass(BiConsumer.class);
+		ArgumentCaptor<BiConsumer<Player, Location>> fled    = ArgumentCaptor.forClass(BiConsumer.class);
+		verify(roadblocks).setOnBarrier(barrier.capture());
+		verify(pullOvers).setOnFled(fled.capture());
+		Location spot = new Location(null, 1, 2, 3);
+		barrier.getValue().accept(suspect, spot);
+		verify(radio).dispatchLater(eq(group), eq(spot), eq(suspect), eq("Roadblock_Set"), any(), eq(1), any());
+		fled.getValue().accept(suspect, spot);
+		verify(radio).dispatchLater(eq(group), isNull(), eq(suspect), eq("Pull_Over_Fled"),
+		                            eq(Map.of("vehicle", "red Sports Car", "direction", "east")), eq(1), any());
 	}
 
 	/** What the unit's cars supplier (the one that answers an Optional) says right now. */

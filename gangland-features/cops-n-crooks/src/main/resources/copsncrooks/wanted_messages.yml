@@ -264,6 +264,10 @@ Suspect:
    On_Horse: "on a horse"
    # 0.24.0: the suspect is in or on anything else (a boat, a plain minecart)
    In_Vehicle: "in a vehicle"
+   # 0.24.0: the car of In_Named_Car as a noun: %vehicle% in cop_radio_messages.yml ("In pursuit of a red Sports Car")
+   Named_Car: "%color% %car%"
+   # 0.24.0: %vehicle% when it is not a car of items/cars.yml
+   Vehicle: "vehicle"
    # 0.21.5: a masked suspect; %head% is the mask
    Masked: "masked in a %head%"
    # 0.21.5: what the suspect wears; %items% lists the head, chest, legs and boots worn

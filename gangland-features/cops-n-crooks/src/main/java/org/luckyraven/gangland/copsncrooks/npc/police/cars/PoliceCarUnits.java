@@ -12,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.CopConfigProvider;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.PoliceCarSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.ChaseCalls;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.vehicle.NpcCars;
@@ -91,6 +92,8 @@ public class PoliceCarUnits {
 	/** The cop recognises the suspect and sees him right now, at the sight range of a police horse (0.24.0). */
 	private final BiPredicate<CopNpc, Player>     sees;
 
+	private       ChaseCalls                      calls;
+
 	/** The live police cars of every chase. */
 	private final List<Unit>          units   = new ArrayList<>();
 	/** The cars left standing by a dead cop, locked and waiting to be stolen or to expire. */
@@ -163,6 +166,11 @@ public class PoliceCarUnits {
 		this.handlerOf  = handlerOf;
 		this.horseOf    = horseOf;
 		this.sees       = sees;
+	}
+
+	/** Who says on the radio that a police car joined the chase (0.24.0); none by default. */
+	public void setCalls(ChaseCalls calls) {
+		this.calls = calls;
 	}
 
 	/** AI-tick hook, after the cops ticked: converts, drives and cleans up this target's police cars. */
@@ -499,6 +507,9 @@ public class PoliceCarUnits {
 		                     p.time(), now, car.getLocation());
 		units.add(unit);
 		logState(target.getName(), unit, "spawned", car.getLocation());
+		if (calls != null) {
+			calls.pursuit(target, group, cop, car.getLocation(), () -> units.contains(unit) && !unit.waiting);
+		}
 		// drive off now: waiting for the next AI tick gives a suspect at full speed another 8 blocks
 		step(unit, target, group, api, now);
 	}

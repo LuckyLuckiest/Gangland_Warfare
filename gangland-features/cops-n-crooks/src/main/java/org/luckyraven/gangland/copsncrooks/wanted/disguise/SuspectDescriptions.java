@@ -169,12 +169,22 @@ public class SuspectDescriptions {
 
 	/** {@code in a red Sports Car}; a color that is unknown or already in the name leaves no gap. */
 	private String carText(Vehicle car) {
+		return carText(WantedMessages.Key.SUSPECT_IN_NAMED_CAR, car);
+	}
+
+	private String carText(WantedMessages.Key key, Vehicle car) {
 		String  name  = car.name().strip();
 		boolean named = name.toLowerCase(Locale.ROOT).contains(car.color().toLowerCase(Locale.ROOT));
-		String  line  = messages.format(WantedMessages.Key.SUSPECT_IN_NAMED_CAR,
-		                                Map.of("color", named ? "" : car.color(), "car", name));
+		String  line  = messages.format(key, Map.of("color", named ? "" : car.color(), "car", name));
 
 		return line.replaceAll(" {2,}", " ").strip();
+	}
+
+	/** What he rides as a noun, for a line of its own (0.24.0): {@code red Sports Car}, else {@code vehicle}. */
+	public String vehicleName(Player player) {
+		Vehicle vehicle = vehicleOf(player.getVehicle());
+		return vehicle.name().isBlank() ? text(WantedMessages.Key.SUSPECT_VEHICLE)
+		                                : carText(WantedMessages.Key.SUSPECT_NAMED_CAR, vehicle);
 	}
 
 	public void store(UUID playerId, SuspectDescription description) {

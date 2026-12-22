@@ -129,6 +129,9 @@ public class WantedMessages extends LocalizedModuleYaml {
 		SUSPECT_IN_NAMED_CAR("Suspect.In_Named_Car", "in a %color% %car%"),
 		SUSPECT_ON_HORSE("Suspect.On_Horse", "on a horse"),
 		SUSPECT_IN_VEHICLE("Suspect.In_Vehicle", "in a vehicle"),
+		// 0.24.0: the same as a noun, %vehicle% of the radio lines
+		SUSPECT_NAMED_CAR("Suspect.Named_Car", "%color% %car%"),
+		SUSPECT_VEHICLE("Suspect.Vehicle", "vehicle"),
 		// 0.21.5: the description is built from these parts (they replace Bare, Mask and Format)
 		SUSPECT_MASKED("Suspect.Masked", "masked in a %head%"),
 		SUSPECT_WEARING("Suspect.Wearing", "wearing %items%"),

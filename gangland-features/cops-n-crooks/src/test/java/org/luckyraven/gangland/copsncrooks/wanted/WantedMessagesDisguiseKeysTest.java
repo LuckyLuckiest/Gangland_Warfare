@@ -30,6 +30,8 @@ class WantedMessagesDisguiseKeysTest {
 			WantedMessages.Key.SUSPECT_IN_NAMED_CAR, List.of("%color%", "%car%"),
 			WantedMessages.Key.SUSPECT_ON_HORSE, List.of(),
 			WantedMessages.Key.SUSPECT_IN_VEHICLE, List.of(),
+			WantedMessages.Key.SUSPECT_NAMED_CAR, List.of("%color%", "%car%"),
+			WantedMessages.Key.SUSPECT_VEHICLE, List.of(),
 			WantedMessages.Key.SUSPECT_ARMED, List.of("%weapon%"));
 
 	@Test
@@ -86,7 +88,9 @@ class WantedMessagesDisguiseKeysTest {
 		                                        WantedMessages.Key.SUSPECT_ON_FOOT, WantedMessages.Key.SUSPECT_IN_CAR,
 		                                        WantedMessages.Key.SUSPECT_IN_NAMED_CAR,
 		                                        WantedMessages.Key.SUSPECT_ON_HORSE,
-		                                        WantedMessages.Key.SUSPECT_IN_VEHICLE);
+		                                        WantedMessages.Key.SUSPECT_IN_VEHICLE,
+		                                        WantedMessages.Key.SUSPECT_NAMED_CAR,
+		                                        WantedMessages.Key.SUSPECT_VEHICLE);
 
 		for (WantedMessages.Key key : keys) {
 			assertTrue(spanish.isString(key.path), key.path + " is missing from wanted_messages_es.yml");

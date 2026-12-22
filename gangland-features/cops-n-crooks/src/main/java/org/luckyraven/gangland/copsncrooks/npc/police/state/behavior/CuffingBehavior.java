@@ -3,16 +3,19 @@ package org.luckyraven.gangland.copsncrooks.npc.police.state.behavior;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.detainment.ArrestOrigin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.events.police.CuffedEvent;
 import org.luckyraven.gangland.copsncrooks.events.police.DuringCuffingEvent;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
+import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopBehavior;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -40,6 +43,8 @@ public class CuffingBehavior implements CopBehavior {
 	/** Whether a player is on the post-escape search; a searched player is never cuffed (0.16.1 T-187). */
 	private final Predicate<UUID>   searching;
 
+	private final @Nullable CopRadio radio;
+
 	private long cuffingTicks;
 	private UUID claimedPlayer;
 	/**
@@ -50,10 +55,20 @@ public class CuffingBehavior implements CopBehavior {
 	private UUID failTarget;
 	/** Where the target sat in a vehicle at the previous tick, null when he did not. */
 	private Location seatedAt;
+	/** This wind-up was called in on the radio. */
+	private boolean  calledIn;
 
 	public CuffingBehavior(double cuffRadius, int maxAttempts, long cuffingCooldown, int aiTickRate,
 	                       CuffLockRegistry cuffLockRegistry, DetainmentService detainmentService,
 	                       Predicate<UUID> searching) {
+		this(cuffRadius, maxAttempts, cuffingCooldown, aiTickRate, cuffLockRegistry, detainmentService, searching, null);
+	}
+
+	/** @param radio where the cop says that he takes the driver out and cuffs him (0.24.0); {@code null}: he is silent */
+	public CuffingBehavior(double cuffRadius, int maxAttempts, long cuffingCooldown, int aiTickRate,
+	                       CuffLockRegistry cuffLockRegistry, DetainmentService detainmentService,
+	                       Predicate<UUID> searching, @Nullable CopRadio radio) {
+		this.radio             = radio;
 		this.cuffRadius        = cuffRadius;
 		this.maxAttempts       = maxAttempts;
 		this.cuffingCooldown   = cuffingCooldown;
@@ -122,6 +137,7 @@ public class CuffingBehavior implements CopBehavior {
 
 		if (pullsOut(cop, target)) return;
 
+		callIn(cop, target);
 		if (cuffingTicks > 0) {
 			// Pass remaining time in game ticks so the listener's seconds display is accurate
 			long remainingGameTicks = cuffingTicks * aiTickRate;
@@ -177,10 +193,24 @@ public class CuffingBehavior implements CopBehavior {
 		    || before.distanceSquared(seatedAt) > STANDING_BLOCKS * STANDING_BLOCKS) {
 			return false;
 		}
+		boolean car = detainmentService.carType(target.getVehicle()).isPresent();
 		if (!detainmentService.takeOutOfVehicle(target, "cuffing")) return false;
 
+		if (car && radio != null) radio.sayAs(CopRadio.groupFor(cop, target), cop, "Out_Of_Car", Map.of());
 		if (cop.distanceTo(target) > cuffRadius) cop.transitionTo(CopState.PURSUING);
 		return true;
+	}
+
+	/**
+	 * Says once per wind-up, on its first tick with the target on foot, that the cuffing starts (0.24.0). Past the squad
+	 * and player gaps: {@code Out_Of_Car} was said half a second before.
+	 */
+	private void callIn(CopNpc cop, Player target) {
+		if (calledIn || radio == null || target.getVehicle() != null) return;
+
+		calledIn = true;
+		UUID targetId = target.getUniqueId();
+		radio.sayAsLater(CopRadio.groupFor(cop, target), cop, "Cuffing", Map.of(), 0, () -> targetId.equals(claimedPlayer));
 	}
 
 	/**
@@ -239,5 +269,6 @@ public class CuffingBehavior implements CopBehavior {
 	private void reset() {
 		this.cuffingTicks = cuffingCooldown;
 		this.seatedAt     = null;
+		this.calledIn     = false;
 	}
 }

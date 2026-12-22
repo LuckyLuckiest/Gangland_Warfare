@@ -21,6 +21,10 @@ Suspect:
    On_Horse: "a caballo"
    # En cualquier otro vehículo
    In_Vehicle: "en un vehículo"
+   # El auto de In_Named_Car como sustantivo: %vehicle% en cop_radio_messages_es.yml
+   Named_Car: "%car% %color%"
+   # %vehicle% cuando no es un auto de items/cars.yml
+   Vehicle: "vehículo"
    # Un sospechoso enmascarado; %head% es la máscara
    Masked: "enmascarado con %head%"
    # Lo que lleva puesto; %items% enumera cabeza, pecho, piernas y botas

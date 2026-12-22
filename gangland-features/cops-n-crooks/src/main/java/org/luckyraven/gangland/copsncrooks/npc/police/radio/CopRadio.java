@@ -270,6 +270,12 @@ public class CopRadio {
 		                 withRole(cop, extra));
 	}
 
+	/** The group whose radio {@code cop} speaks on about {@code target}: his own, or one just for the line (a beat cop). */
+	public static CopGroup groupFor(CopNpc cop, Player target) {
+		CopGroup group = cop.getGroup();
+		return group != null ? group : new CopGroup(target.getUniqueId());
+	}
+
 	/**
 	 * {@link #sayAs}, {@code steps} ack delays later and past the squad gap ({@link SquadRadio#sayLater}); silent if
 	 * {@code stillRelevant} is {@code false} by then.
