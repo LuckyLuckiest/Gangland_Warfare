@@ -1,15 +1,18 @@
 package org.luckyraven.gangland.gadget.config;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.gadget.car.PaletteColor;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.util.List;
+import java.util.Map;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -158,4 +161,37 @@ class GadgetSettingsTest {
 		assertEquals(60.0, settings.getNpcCornerAngle(), 1e-12);
 	}
 
+
+	@Test
+	@DisplayName("palette: ships the sixteen concrete colors, and a file from before the block has the same ones")
+	void palette_shippedIsTheDefault() {
+		settings.initialize();
+		Map<String, PaletteColor> shipped = settings.getGaragePalette();
+		assertEquals(16, shipped.size());
+		assertEquals(new PaletteColor("light_blue", "light blue", Material.LIGHT_BLUE_CONCRETE, null),
+		             shipped.get("light_blue"));
+
+		module.set("Garage", null);
+		settings.initialize();
+		assertEquals(shipped, settings.getGaragePalette());
+	}
+
+	@Test
+	@DisplayName("palette: Name falls back to the id, Price is optional and never negative, a bad Material leaves the color out")
+	void palette_reads() {
+		module.set("Garage.Palette", null);
+		module.set("Garage.Palette.sky.Material", "light_blue_concrete");
+		module.set("Garage.Palette.sky.Price", 250);
+		module.set("Garage.Palette.gold.Name", "golden");
+		module.set("Garage.Palette.gold.Material", "GOLD_BLOCK");
+		module.set("Garage.Palette.gold.Price", -5);
+		module.set("Garage.Palette.none.Material", "NO_SUCH_THING");
+		module.set("Garage.Palette.air.Material", "AIR");
+
+		settings.initialize();
+
+		assertEquals(List.of(new PaletteColor("sky", "sky", Material.LIGHT_BLUE_CONCRETE, 250.0),
+		                     new PaletteColor("gold", "golden", Material.GOLD_BLOCK, null)),
+		             List.copyOf(settings.getGaragePalette().values()));
+	}
 }

@@ -19,3 +19,8 @@ Car_Tyres_Shredded: "&cYour tyres are shredded! &7Pick the car up to fit new one
 
 # 0.24.0: the car you drive was destroyed; "" turns the line off
 Car_Wrecked: "&cYour car is wrecked."
+
+# 0.24.0: a car's color. Car_Color_Line is the last lore line of a car item; "" turns it off
+Car_Color_Line: "&7Color: &f%color%"
+Car_Color_Unknown: "&cThere is no car color '%color%'."
+Car_Color_Not_Paintable: "&cThe car '%name%' cannot be painted."

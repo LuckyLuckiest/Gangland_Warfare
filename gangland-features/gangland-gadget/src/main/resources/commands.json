@@ -8,8 +8,8 @@
 		"description": "Shows the specified page in car menu."
 	},
 	"car_give": {
-		"usage": "/glw car give <name> <amount>",
-		"description": "Gives the specified car item."
+		"usage": "/glw car give <name> <amount> <color>",
+		"description": "Gives the specified car item; the color is optional."
 	},
 	"car_info": {
 		"usage": "/glw car info",

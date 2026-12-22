@@ -1,5 +1,9 @@
 package org.luckyraven.gangland.gadget.config;
 
+import org.luckyraven.gangland.gadget.car.PaletteColor;
+
+import java.util.Map;
+
 /**
  * Physics constants for gadget modules (jetpack, car) that are loaded from {@code settings.yml}. Implementations live
  * in {@code gangland-impl} and are injected into the respective services.
@@ -93,5 +97,12 @@ public interface GadgetPhysicsConfig {
 	 * Unique item key that counts as the lockpick ({@code Hotwire.Lockpick_Item}).
 	 */
 	String getHotwireLockpickItem();
+
+	// --- Garage (0.24.0) ---
+
+	/**
+	 * The colors a car can be painted in, by id, in file order ({@code Garage.Palette}).
+	 */
+	Map<String, PaletteColor> getGaragePalette();
 
 }

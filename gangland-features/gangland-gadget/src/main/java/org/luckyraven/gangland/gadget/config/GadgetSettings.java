@@ -1,17 +1,29 @@
 package org.luckyraven.gangland.gadget.config;
 
+import lombok.CustomLog;
 import lombok.Getter;
+import org.bukkit.DyeColor;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.file.configuration.MovedSetting;
+import org.luckyraven.gangland.gadget.car.CarPaint;
+import org.luckyraven.gangland.gadget.car.PaletteColor;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileInitializer;
 import org.luckyraven.keystone.persistence.FileManager;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * {@link GadgetPhysicsConfig} backed by the module's own {@code gadget/gadget_settings.yml} (settings ownership,
  * 0.15.1). Values are parsed once per load/reload in {@link #initialize()}; a customised {@code settings.yml}
  * {@code Gadgets.*} value still wins for one release through {@link MovedSetting}.
  */
+@CustomLog
 public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 
 	private final FileHandler fileHandler;
@@ -50,6 +62,8 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private boolean hotwireConsumeLockpick = true;
 	@Getter
 	private String  hotwireLockpickItem    = "lockpick";
+	@Getter
+	private Map<String, PaletteColor> garagePalette = Map.of();
 
 	public GadgetSettings(FileHandler fileHandler, FileManager fileManager) {
 		this.fileHandler = fileHandler;
@@ -91,9 +105,36 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		hotwireMaxDistance     = module.getDouble("Hotwire.Max_Distance", 3.0);
 		hotwireConsumeLockpick = module.getBoolean("Hotwire.Consume_Lockpick", true);
 		hotwireLockpickItem    = module.getString("Hotwire.Lockpick_Item", "lockpick");
+		garagePalette = readPalette(module.getConfigurationSection("Garage.Palette"));
 		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
 		npcCornerSpeed = Math.max(0.0, module.getDouble("Gadgets.Car.Npc_Corner_Speed", 0.3));
 		npcCornerAngle = Math.min(90.0, Math.max(10.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", 45.0)));
+	}
+
+	/** A file without the block (from before 0.24.0) has the sixteen concrete colors, as the shipped one does. */
+	private static Map<String, PaletteColor> readPalette(@Nullable ConfigurationSection section) {
+		Map<String, PaletteColor> palette = new LinkedHashMap<>();
+		if (section == null) {
+			for (DyeColor dye : DyeColor.values()) {
+				String id = dye.name().toLowerCase(Locale.ROOT);
+				palette.put(id, new PaletteColor(id, id.replace('_', ' '), Material.valueOf(dye.name() + "_CONCRETE"),
+				                                 null));
+			}
+			return palette;
+		}
+
+		for (String id : section.getKeys(false)) {
+			Material material = CarPaint.material(section.getString(id + ".Material"));
+			if (material == null) {
+				log.warn("Garage.Palette.{} has invalid Material '{}' - the color is left out.", id,
+				         section.getString(id + ".Material"));
+				continue;
+			}
+			double price = section.getDouble(id + ".Price", -1);
+			palette.put(id, new PaletteColor(id, section.getString(id + ".Name", id), material,
+			                                 Double.isFinite(price) && price >= 0 ? price : null));
+		}
+		return palette;
 	}
 
 }

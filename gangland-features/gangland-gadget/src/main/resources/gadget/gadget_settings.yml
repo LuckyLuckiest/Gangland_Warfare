@@ -40,3 +40,58 @@ Hotwire:
    Consume_Lockpick: true
    # Item id of the lockpick (an item from the item vocabulary).
    Lockpick_Item: lockpick
+# Garage: the colors a car can be painted in.
+Garage:
+   # One entry per color. The id is what /glw car give <name> <amount> <color> takes.
+   # Name is the word for the color, on the car item and in the police's description of the car.
+   # Material is the block the car's body is painted with.
+   # Price is optional: what this color costs in a garage.
+   Palette:
+      white:
+         Name: white
+         Material: WHITE_CONCRETE
+      orange:
+         Name: orange
+         Material: ORANGE_CONCRETE
+      magenta:
+         Name: magenta
+         Material: MAGENTA_CONCRETE
+      light_blue:
+         Name: light blue
+         Material: LIGHT_BLUE_CONCRETE
+      yellow:
+         Name: yellow
+         Material: YELLOW_CONCRETE
+      lime:
+         Name: lime
+         Material: LIME_CONCRETE
+      pink:
+         Name: pink
+         Material: PINK_CONCRETE
+      gray:
+         Name: gray
+         Material: GRAY_CONCRETE
+      light_gray:
+         Name: light gray
+         Material: LIGHT_GRAY_CONCRETE
+      cyan:
+         Name: cyan
+         Material: CYAN_CONCRETE
+      purple:
+         Name: purple
+         Material: PURPLE_CONCRETE
+      blue:
+         Name: blue
+         Material: BLUE_CONCRETE
+      brown:
+         Name: brown
+         Material: BROWN_CONCRETE
+      green:
+         Name: green
+         Material: GREEN_CONCRETE
+      red:
+         Name: red
+         Material: RED_CONCRETE
+      black:
+         Name: black
+         Material: BLACK_CONCRETE

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @CustomLog
 public class CarAddon extends CarManager implements FileInitializer {
@@ -35,6 +36,9 @@ public class CarAddon extends CarManager implements FileInitializer {
 	 */
 	@Nullable
 	private final Placeholder placeholder;
+
+	/** The color line of every car item; empty = none. The module configuration sets it. */
+	private Supplier<String> colorLine = () -> "";
 
 	public CarAddon(Consumer<String> permissionRegistrar, FileManager fileManager,
 	                @Nullable Placeholder placeholder) {
@@ -50,6 +54,11 @@ public class CarAddon extends CarManager implements FileInitializer {
 		} catch (IOException exception) {
 			throw new PluginException(exception);
 		}
+	}
+
+	/** The lore line for a car item's color, {@code %color%} in it; read each time an item is built. */
+	public void setColorLine(Supplier<String> colorLine) {
+		this.colorLine = colorLine;
 	}
 
 	@Override
@@ -151,6 +160,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 			             .paint(readPaint(key, section))
 			             .colorName(colorName == null || colorName.isBlank() ? null : colorName)
 			             .flatTyreSpeed(flatTyreSpeed)
+			             .colorLine(() -> colorLine.get())
 			             .placeholder(placeholder)
 			             .build();
 
