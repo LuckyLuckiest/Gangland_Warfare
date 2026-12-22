@@ -27,10 +27,12 @@ public class ParkedVehicle {
 	private final ExhaustSide   exhaustSide;
 	private final int           maxFuel;
 	private       int           fuel;
+	@Setter
 	private       int           durability;
 	/**
 	 * The flat-tyre multiplier (1.0 = fresh tyres), the hidden model groups and the heading of a car with no
-	 * {@code ParkedCar} record (a transient car): in memory only, read when there is no record. A NaN yaw = unknown.
+	 * {@code ParkedCar} record (a transient car): in memory only, read when there is no record. With a record that one is
+	 * right, this one may be older. A NaN yaw = unknown.
 	 *
 	 * @since 0.24.0
 	 */

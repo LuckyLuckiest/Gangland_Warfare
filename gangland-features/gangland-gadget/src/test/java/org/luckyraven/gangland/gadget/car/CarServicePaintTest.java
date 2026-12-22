@@ -151,7 +151,7 @@ class CarServicePaintTest {
 	}
 
 	private void place() {
-		assertTrue(carService.placeCar(player, "sports_car", at(), 0, 0, 500, null, BLUE));
+		assertTrue(carService.placeCar(player, "sports_car", at(), 0, 0, 500, null, BLUE, CarTyres.WHOLE));
 	}
 
 	private void drive() {
@@ -198,7 +198,7 @@ class CarServicePaintTest {
 		assertEquals(BLUE, stamped());
 
 		nbt.writes.clear();
-		assertTrue(carService.placeCar(player, "sports_car", at(), 0, 0, 500, null, CarPaint.NONE));
+		assertTrue(carService.placeCar(player, "sports_car", at(), 0, 0, 500, null, CarPaint.NONE, CarTyres.WHOLE));
 		carService.pickupCar(player, ID);
 		assertTrue(nbt.writes.stream().noneMatch(write -> write.tag().startsWith("car_paint") ||
 		                                                  write.tag().startsWith("car_color")));

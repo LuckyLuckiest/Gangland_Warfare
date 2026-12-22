@@ -64,6 +64,9 @@ import java.util.function.Supplier;
 @Getter
 public class CarService implements BeanLifecycle {
 
+	/** The tyres a spike strip takes from a car with no drawn model to count them on. */
+	private static final int PLAIN_TYRES = 4;
+
 	private final CarManager             carManager;
 	private final VehicleRegistry        vehicleRegistry;
 	private final JavaPlugin             plugin;
@@ -95,6 +98,9 @@ public class CarService implements BeanLifecycle {
 
 	/** The yaw {@code CarModels} last drew a car's model with, null for none (it sets it). */
 	private Function<UUID, Float> drawnYaw = cart -> null;
+
+	/** The tyre groups of the model {@code CarModels} drew for a car, empty for none (it sets it). */
+	private Function<UUID, Set<String>> drawnTyres = cart -> Set.of();
 
 	/** What a driver is told when his car is destroyed; the module configuration sets it. */
 	private Supplier<String> wreckedLine = () -> "";
@@ -143,11 +149,12 @@ public class CarService implements BeanLifecycle {
 	 * @param maxFuel max fuel capacity (read from the item's NBT; falls back to the car config value)
 	 * @param durability initial durability value (read from the item's NBT)
 	 * @param paint the car's own paint (read from the item's NBT)
+	 * @param tyres the car's tyre state (read from the item's NBT)
 	 *
 	 * @return {@code true} if the entity was placed successfully
 	 */
 	public boolean placeCar(Player player, String carId, Location location, int fuel, int maxFuel, int durability,
-	                        @Nullable ExhaustSide exhaustSide, CarPaint paint) {
+	                        @Nullable ExhaustSide exhaustSide, CarPaint paint, CarTyres tyres) {
 		Car car = carManager.getCar(carId);
 		if (car == null) return false;
 
@@ -166,6 +173,13 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle pv = new ParkedVehicle(entity, car, player.getUniqueId(), fuel, maxFuel, durability,
 		                                     exhaustSide);
 		pv.setPaint(paint);
+		if (tyres.isFlat()) {
+			pv.setTyreMultiplier(tyres.multiplier());
+			pv.setHiddenParts(tyres.hiddenParts());
+			markFlat(entity.getBukkitEntity(), tyres.multiplier());
+			log.debug("CAR_EVENT place {} car={} tyres={} hidden={}", player.getName(), carId, tyres.multiplier(),
+			          tyres.hidden());
+		}
 		ParkedCar record = buildRecord(entityUUID, pv, spawnLoc);
 		parkedVehicles.put(entityUUID, pv);
 		if (record != null) {
@@ -429,15 +443,15 @@ public class CarService implements BeanLifecycle {
 	// ------------------------------------------------------------------
 
 	/**
-	 * Removes a parked vehicle from the world and returns the car item (with saved fuel and durability) to
-	 * {@code player}'s inventory.
+	 * Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, paint and tyres) to
+	 * {@code player}'s inventory. A flat tyre stays flat: only {@link #fitTyres} mends it.
 	 */
 	public void pickupCar(Player player, UUID entityUUID) {
 		if (transientCars.contains(entityUUID)) return;
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked == null) return;
 
-		clearFlat(parked.getEntity().getBukkitEntity());
+		CarTyres tyres = tyresOf(entityUUID, parked);
 		parked.getEntity().despawn();
 
 		ParkedCar record = parkedCarRecords.remove(entityUUID);
@@ -445,7 +459,11 @@ public class CarService implements BeanLifecycle {
 			parkedCarRepository.delete(record);
 		}
 
-		ItemStack   item    = parked.getCar().buildItem(player, parked.getPaint());
+		if (tyres.isFlat()) {
+			log.debug("CAR_EVENT pickup {} car={} tyres={} hidden={}", player.getName(), parked.getCar().getCarId(),
+			          tyres.multiplier(), tyres.hidden());
+		}
+		ItemStack   item    = parked.getCar().buildItem(player, parked.getPaint(), tyres);
 		ItemBuilder builder = new ItemBuilder(item);
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), parked.getDurability());
 		builder.addTag(FuelKey.FUEL_CURRENT.getKey(), parked.getFuel());
@@ -694,6 +712,9 @@ public class CarService implements BeanLifecycle {
 			storePdcDbId(entity, record.getDbId());
 			if (record.getTyreMultiplier() < 1.0) {
 				markFlat(entity.getBukkitEntity(), record.getTyreMultiplier());
+			} else {
+				// a survivor saved before its new tyres
+				clearFlat(entity.getBukkitEntity());
 			}
 
 			ParkedVehicle parkedVehicle = new ParkedVehicle(entity, car, record.getPlacerUUID(), record.getFuel(),
@@ -757,6 +778,100 @@ public class CarService implements BeanLifecycle {
 				parkedCarRepository.save(record);
 			}
 		}
+	}
+
+	// ------------------------------------------------------------------
+	// Repair
+	// ------------------------------------------------------------------
+
+	/**
+	 * The durability points a parked car lacks to its type's maximum; 0 = none, or not a parked car.
+	 *
+	 * @since 0.24.0
+	 */
+	public int missingDurability(UUID entityUUID) {
+		ParkedVehicle parked = parkedVehicles.get(entityUUID);
+		return parked == null ? 0 : Math.max(0, parked.getCar().getMaxDurability() - parked.getDurability());
+	}
+
+	/**
+	 * Gives a parked car its type's maximum durability and saves its row. Its tyres stay as they are.
+	 *
+	 * @return {@code false} = nothing to repair, or not a parked car
+	 *
+	 * @since 0.24.0
+	 */
+	public boolean repair(UUID entityUUID) {
+		int missing = missingDurability(entityUUID);
+		if (missing == 0) return false;
+
+		ParkedVehicle parked = parkedVehicles.get(entityUUID);
+		Car           car    = parked.getCar();
+		parked.setDurability(car.getMaxDurability());
+		storePdc(parked.getEntity(), car.getCarId(), parked.getFuel(), parked.getMaxFuel(), parked.getDurability(),
+		         parked.getPlacerUUID());
+
+		ParkedCar record = parkedCarRecords.get(entityUUID);
+		if (record != null) {
+			record.setDurability(parked.getDurability());
+			parkedCarRepository.save(record);
+		}
+		log.debug("CAR_EVENT repair {} car={} points={} durability={}", entityUUID, car.getCarId(), missing,
+		          parked.getDurability());
+		return true;
+	}
+
+	/**
+	 * The tyres a parked car lacks: the shot ones, or every tyre of its drawn model when a spike strip took them (four for
+	 * a car with no drawn model). 0 = whole tyres, or not a parked car.
+	 *
+	 * @since 0.24.0
+	 */
+	public int missingTyres(UUID entityUUID) {
+		ParkedVehicle parked = parkedVehicles.get(entityUUID);
+		if (parked == null) return 0;
+		CarTyres tyres = tyresOf(entityUUID, parked);
+		if (!tyres.isFlat()) return 0;
+
+		Set<String> drawn = drawnTyres.apply(entityUUID);
+		int         shot  = (int) tyres.hiddenParts().stream()
+		                               .filter(drawn.isEmpty() ? CarTyres::isTyre : drawn::contains).count();
+		if (shot > 0) return shot;
+		return drawn.isEmpty() ? PLAIN_TYRES : drawn.size();
+	}
+
+	/**
+	 * Fits new tyres to a parked car and saves its row: full speed, no flat flag, and its hidden tyre parts are shown again
+	 * at the model's next pass. Nothing else makes a flat car whole.
+	 *
+	 * @return {@code false} = no tyre missing, or not a parked car
+	 *
+	 * @since 0.24.0
+	 */
+	public boolean fitTyres(UUID entityUUID) {
+		int missing = missingTyres(entityUUID);
+		if (missing == 0) return false;
+
+		ParkedVehicle parked = parkedVehicles.get(entityUUID);
+		parked.setTyreMultiplier(1.0);
+		parked.getHiddenParts().removeIf(CarTyres::isTyre);
+		clearFlat(parked.getEntity().getBukkitEntity());
+
+		ParkedCar record = parkedCarRecords.get(entityUUID);
+		if (record != null) {
+			record.setTyreMultiplier(1.0);
+			record.getHiddenParts().removeIf(CarTyres::isTyre);
+			parkedCarRepository.save(record);
+		}
+		log.debug("CAR_EVENT tyres {} car={} fitted={}", entityUUID, parked.getCar().getCarId(), missing);
+		return true;
+	}
+
+	/** The tyre state of a parked car: its record's, or its own when it has none (a transient car). */
+	private CarTyres tyresOf(UUID entityUUID, ParkedVehicle parked) {
+		ParkedCar record = parkedCarRecords.get(entityUUID);
+		return record != null ? CarTyres.of(record.getTyreMultiplier(), record.getHiddenParts())
+		                      : CarTyres.of(parked.getTyreMultiplier(), parked.getHiddenParts());
 	}
 
 	/**
@@ -890,6 +1005,11 @@ public class CarService implements BeanLifecycle {
 	/** Set by {@code CarModels}: the yaw it last drew a car's model with, null for none. */
 	public void setDrawnYaw(Function<UUID, Float> drawnYaw) {
 		this.drawnYaw = drawnYaw;
+	}
+
+	/** Set by {@code CarModels}: the tyre groups of the model it drew for a car, empty for none. */
+	public void setDrawnTyres(Function<UUID, Set<String>> drawnTyres) {
+		this.drawnTyres = drawnTyres;
 	}
 
 	/**
@@ -1055,10 +1175,8 @@ public class CarService implements BeanLifecycle {
 		                                 loc.getZ(), yaw, pv.getFuel(), pv.getMaxFuel(), pv.getDurability(),
 		                                 pv.getPlacerUUID(), pv.getExhaustSide());
 		record.setPaint(pv.getPaint());
-		if (existing != null) {
-			record.setTyreMultiplier(existing.getTyreMultiplier());
-			record.setHiddenParts(existing.getHiddenParts());
-		}
+		record.setTyreMultiplier(existing != null ? existing.getTyreMultiplier() : pv.getTyreMultiplier());
+		record.setHiddenParts(existing != null ? existing.getHiddenParts() : pv.getHiddenParts());
 		return record;
 	}
 

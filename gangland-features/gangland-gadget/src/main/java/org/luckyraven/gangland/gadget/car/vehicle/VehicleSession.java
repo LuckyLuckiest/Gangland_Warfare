@@ -17,6 +17,7 @@ import org.luckyraven.keystone.util.ChatUtil;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarKey;
 import org.luckyraven.gangland.gadget.car.CarPaint;
+import org.luckyraven.gangland.gadget.car.CarTyres;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.gangland.item.fuel.FuelService;
@@ -247,10 +248,11 @@ public class VehicleSession {
 	}
 
 	/**
-	 * Builds the car item with updated durability and fuel NBT values to return to the player.
+	 * Builds the car item with updated durability, fuel and tyre NBT values to return to the player.
 	 */
 	public ItemStack buildReturnItem() {
-		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID), paint);
+		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID), paint,
+		                                        flat ? CarTyres.of(speedMultiplier, hiddenParts) : CarTyres.WHOLE);
 		ItemBuilder builder = new ItemBuilder(item);
 
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), currentDurability);

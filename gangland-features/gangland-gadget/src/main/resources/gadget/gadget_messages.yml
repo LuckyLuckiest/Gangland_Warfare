@@ -15,10 +15,13 @@ Hotwire_Cancel: "&cYou gave up hotwiring."
 Hotwire_No_Lockpick: "&cYou need your lockpick for that."
 
 # Car spike strips
-Car_Tyres_Shredded: "&cYour tyres are shredded! &7Pick the car up to fit new ones."
+Car_Tyres_Shredded: "&cYour tyres are shredded! &7Only a garage fits new ones."
 
 # 0.24.0: the car you drive was destroyed; "" turns the line off
 Car_Wrecked: "&cYour car is wrecked."
+
+# 0.24.0: the lore line of a car item whose car has a flat tyre; "" turns it off
+Car_Flat_Tyre_Line: "&cFlat tyre"
 
 # 0.24.0: a car's color. Car_Color_Line is the last lore line of a car item; "" turns it off
 Car_Color_Line: "&7Color: &f%color%"

@@ -75,7 +75,22 @@ class CarPaintTest {
 		assertEquals(List.of("Fast"), lore("red", "", blue));
 	}
 
+	@Test
+	@DisplayName("one lore line, before the color, says a tyre is flat; whole tyres or an empty line, none")
+	void item_loreShowsTheFlatTyre() {
+		CarTyres flat = CarTyres.of(0.5, List.of("Front_Tyre_Left", "Rear_Tyre_Left"));
+
+		assertEquals(List.of("Fast", "Flat tyre", "Color: red"),
+		             lore("red", "Color: %color%", CarPaint.NONE, "Flat tyre", flat));
+		assertEquals(List.of("Fast"), lore(null, "", CarPaint.NONE, "Flat tyre", CarTyres.WHOLE));
+		assertEquals(List.of("Fast"), lore(null, "", CarPaint.NONE, "", flat));
+	}
+
 	private static List<String> lore(String typeColor, String line, CarPaint own) {
+		return lore(typeColor, line, own, "Flat tyre", CarTyres.WHOLE);
+	}
+
+	private static List<String> lore(String typeColor, String line, CarPaint own, String flatLine, CarTyres tyres) {
 		try (BukkitStatics bukkit = BukkitStatics.install()) {
 			ItemFactory factory = mock(ItemFactory.class);
 			ItemMeta    meta    = mock(ItemMeta.class);
@@ -83,7 +98,8 @@ class CarPaintTest {
 			bukkit.statics().when(Bukkit::getItemFactory).thenReturn(factory);
 
 			Car.builder().carId("sports_car").displayName("Car").itemMaterial(Material.MINECART).lore(List.of("Fast"))
-			   .colorName(typeColor).colorLine(() -> line).build().buildItem(null, own);
+			   .colorName(typeColor).colorLine(() -> line).flatTyreLine(() -> flatLine).build()
+			   .buildItem(null, own, tyres);
 
 			@SuppressWarnings("unchecked")
 			ArgumentCaptor<List<String>> lore = ArgumentCaptor.forClass(List.class);

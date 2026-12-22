@@ -31,6 +31,7 @@ import org.luckyraven.keystone.model.ModelHit;
 import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.result.Result;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -44,6 +45,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -218,6 +220,21 @@ class CarModelsTest {
 
 		ticks(1);
 		verify(models, times(1)).spawn(eq("sports_car"), any(Location.class));
+	}
+
+	@Test
+	@DisplayName("drawnTyres: the car service can count the tyres of a drawn model; a car with no drawing has none")
+	@SuppressWarnings("unchecked")
+	void drawnTyres() {
+		UUID id = UUID.randomUUID();
+		groupsOfNext = Set.of("Front_Tyre_Left", "Rear_Tyre_Left", "Hood");
+		parkedCar(id, 10, "sports_car");
+		ArgumentCaptor<Function<UUID, Set<String>>> tyres = ArgumentCaptor.forClass(Function.class);
+		verify(cars).setDrawnTyres(tyres.capture());
+
+		assertEquals(Set.of(), tyres.getValue().apply(id));
+		ticks(20);
+		assertEquals(Set.of("Front_Tyre_Left", "Rear_Tyre_Left"), tyres.getValue().apply(id));
 	}
 
 	@Test

@@ -91,6 +91,14 @@ class ParkedCarTyreColumnTest {
 	}
 
 	@Test
+	@DisplayName("zeroIsFlat: a car a strip with Speed_Multiplier 0 stopped is still flat after a restart")
+	void zeroIsFlat() throws SQLException {
+		rows(new ParkedCarTable().getData(car(0.0)));
+
+		assertEquals(0.0, repository.doLoadAll().iterator().next().getTyreMultiplier(), 1e-9);
+	}
+
+	@Test
 	@DisplayName("legacyRowMeansFreshTyres: a 12-column row (pre-0.22) loads with multiplier 1.0")
 	void legacyRowMeansFreshTyres() throws SQLException {
 		rows(new Object[] {"db-1", "sedan", "world", 1.0, 2.0, 3.0, 90.0, 40, 100, 450, null, null});
@@ -101,8 +109,8 @@ class ParkedCarTyreColumnTest {
 	}
 
 	@Test
-	@DisplayName("nullOrZeroColumnMeansFreshTyres: NULL in the new column (migrated row) loads as 1.0")
-	void nullOrZeroColumnMeansFreshTyres() throws SQLException {
+	@DisplayName("nullColumnMeansFreshTyres: NULL in the new column (migrated row) loads as 1.0")
+	void nullColumnMeansFreshTyres() throws SQLException {
 		rows(new Object[] {"db-1", "sedan", "world", 1.0, 2.0, 3.0, 90.0, 40, 100, 450, null, null, null});
 
 		Collection<ParkedCar> loaded = repository.doLoadAll();

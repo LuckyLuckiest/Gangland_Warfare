@@ -118,6 +118,7 @@ public class GadgetModuleConfig {
 	                             TyreMessages tyreMessages,
 	                             GarageMessages garageMessages) {
 		carAddon.setColorLine(garageMessages::colorLine);
+		carAddon.setFlatTyreLine(garageMessages::flatTyreLine);
 		IRepository<ParkedCar> parkedCarRepository = repositoryRegistry.getRepository(ParkedCar.class);
 		CarService carService = new CarService(carAddon, new VehicleRegistry(), plugin, parkedCarRepository,
 		                                       fuelService, gadgetPhysicsConfig);

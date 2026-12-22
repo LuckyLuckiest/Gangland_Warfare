@@ -4,7 +4,8 @@ import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.util.ChatUtil;
 
 /**
- * Car color strings read from the module's {@code gadget/gadget_messages.yml} ({@code Car_Color_*}).
+ * Car color and car item strings read from the module's {@code gadget/gadget_messages.yml} ({@code Car_Color_*},
+ * {@code Car_Flat_Tyre_Line}).
  *
  * @since 0.24.0
  */
@@ -21,6 +22,13 @@ public class GarageMessages {
 	 */
 	public String colorLine() {
 		return read("Car_Color_Line", "&7Color: &f%color%");
+	}
+
+	/**
+	 * The lore line of a car item whose car has a flat tyre; empty in the file = no line.
+	 */
+	public String flatTyreLine() {
+		return read("Car_Flat_Tyre_Line", "&cFlat tyre");
 	}
 
 	public String unknownColor(String color) {

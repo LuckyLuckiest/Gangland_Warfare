@@ -18,6 +18,7 @@ import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarKey;
 import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
+import org.luckyraven.gangland.gadget.car.CarTyres;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
 import org.luckyraven.gangland.item.fuel.FuelService;
@@ -99,7 +100,7 @@ public class CarInteractListener implements Listener {
 		                          null;
 
 		boolean placed = carService.placeCar(player, carId, spawnLoc, fuel, maxFuel, durability, exhaustSide,
-		                                     CarPaint.of(item));
+		                                     CarPaint.of(item), CarTyres.of(item));
 
 		if (placed) {
 			if (item.getAmount() > 1) {

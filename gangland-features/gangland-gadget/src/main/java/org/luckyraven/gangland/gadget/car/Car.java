@@ -82,6 +82,14 @@ public class Car {
 	private final Supplier<String> colorLine = () -> "";
 
 	/**
+	 * The lore line of an item whose car has a flat tyre, injected by {@code CarAddon}; empty = no line.
+	 *
+	 * @since 0.24.0
+	 */
+	@Builder.Default
+	private final Supplier<String> flatTyreLine = () -> "";
+
+	/**
 	 * Placeholder resolver injected by {@code CarAddon} via the builder so {@link #buildItem(Player)} can resolve
 	 * {@code %gangland_*%} tokens in the display name and lore.
 	 */
@@ -135,23 +143,28 @@ public class Car {
 		return buildItem(player, CarPaint.NONE);
 	}
 
+	public ItemStack buildItem(@Nullable Player player, CarPaint own) {
+		return buildItem(player, own, CarTyres.WHOLE);
+	}
+
 	/**
-	 * The item of a car with its own paint: the paint rides on the item's tags and its color is the last lore line.
+	 * The item of a car with its own paint and its tyres as they are: both ride on the item's tags. One lore line tells
+	 * of a flat tyre, and the color is the last lore line.
 	 *
 	 * @since 0.24.0
 	 */
-	public ItemStack buildItem(@Nullable Player player, CarPaint own) {
+	public ItemStack buildItem(@Nullable Player player, CarPaint own, CarTyres tyres) {
 		ItemBuilder builder = new ItemBuilder(itemMaterial);
 		builder.setDisplayName(resolvePlaceholder(player, displayName));
 
 		List<String> resolvedLore = resolvePlaceholder(player, lore);
-		String       color        = colorNameOf(own);
-		String       line         = colorLine.get();
-		if (color != null && !line.isBlank()) {
-			resolvedLore = resolvedLore == null ? new ArrayList<>() : new ArrayList<>(resolvedLore);
-			resolvedLore.add(line.replace("%color%", color));
-		}
-		if (resolvedLore != null && !resolvedLore.isEmpty()) {
+		resolvedLore = resolvedLore == null ? new ArrayList<>() : new ArrayList<>(resolvedLore);
+		String flatLine = flatTyreLine.get();
+		if (tyres.isFlat() && !flatLine.isBlank()) resolvedLore.add(flatLine);
+		String color = colorNameOf(own);
+		String line  = colorLine.get();
+		if (color != null && !line.isBlank()) resolvedLore.add(line.replace("%color%", color));
+		if (!resolvedLore.isEmpty()) {
 			builder.setLore(resolvedLore);
 		}
 
@@ -166,6 +179,10 @@ public class Car {
 		if (!own.isNone()) {
 			builder.addTag(CarKey.CAR_PAINT.getKey(), own.slots());
 			if (own.colorName() != null) builder.addTag(CarKey.CAR_COLOR_NAME.getKey(), own.colorName());
+		}
+		if (tyres.isFlat()) {
+			builder.addTag(CarKey.CAR_TYRE_MULTIPLIER.getKey(), String.valueOf(tyres.multiplier()));
+			if (!tyres.hidden().isEmpty()) builder.addTag(CarKey.CAR_HIDDEN_PARTS.getKey(), tyres.hidden());
 		}
 
 		if (fuelEnabled && fuelKey != null && !fuelKey.isEmpty() && maxFuel > 0) {

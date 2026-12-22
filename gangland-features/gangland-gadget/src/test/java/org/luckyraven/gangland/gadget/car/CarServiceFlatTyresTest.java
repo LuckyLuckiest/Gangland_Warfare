@@ -51,7 +51,7 @@ import static org.mockito.Mockito.when;
  * P-SPIKE-2: a flat tyre survives park / remount / server restart (PDC {@code car_flat} on the entity plus the
  * {@code tyreMultiplier} on the {@link ParkedCar} row) and is repaired only by picking the car up and placing it again.
  */
-@DisplayName("CarService - flat tyres persist until pickup")
+@DisplayName("CarService - flat tyres persist")
 class CarServiceFlatTyresTest {
 
 	private static final UUID OWNER = UUID.randomUUID();
@@ -194,9 +194,8 @@ class CarServiceFlatTyresTest {
 	}
 
 	@Test
-	@DisplayName("pickupRepairs: pickup clears car_flat and hands back an item (a placed car starts fresh)")
-	void pickupRepairs() {
-		pdcStore.put(flatKey, 0.5);
+	@DisplayName("pickupHandsBackAnItem: pickup removes the cart and hands back an item (its tyres: CarServiceTyresTest)")
+	void pickupHandsBackAnItem() {
 		carService.getParkedVehicles().put(entityUuid, new ParkedVehicle(vehicleEntity, car(), OWNER, 0, 0, 100, null));
 
 		Player          player    = mock(Player.class);
@@ -207,7 +206,7 @@ class CarServiceFlatTyresTest {
 
 		carService.pickupCar(player, entityUuid);
 
-		assertFalse(pdcStore.containsKey(flatKey));
+		verify(vehicleEntity).despawn();
 		verify(inventory).addItem(any(ItemStack.class));
 	}
 

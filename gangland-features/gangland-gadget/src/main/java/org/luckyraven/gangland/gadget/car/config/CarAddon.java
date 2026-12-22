@@ -40,6 +40,9 @@ public class CarAddon extends CarManager implements FileInitializer {
 	/** The color line of every car item; empty = none. The module configuration sets it. */
 	private Supplier<String> colorLine = () -> "";
 
+	/** The line of a car item with a flat tyre; empty = none. The module configuration sets it. */
+	private Supplier<String> flatTyreLine = () -> "";
+
 	public CarAddon(Consumer<String> permissionRegistrar, FileManager fileManager,
 	                @Nullable Placeholder placeholder) {
 		this.permissionRegistrar = permissionRegistrar;
@@ -59,6 +62,11 @@ public class CarAddon extends CarManager implements FileInitializer {
 	/** The lore line for a car item's color, {@code %color%} in it; read each time an item is built. */
 	public void setColorLine(Supplier<String> colorLine) {
 		this.colorLine = colorLine;
+	}
+
+	/** The lore line of a car item with a flat tyre; read each time an item is built. */
+	public void setFlatTyreLine(Supplier<String> flatTyreLine) {
+		this.flatTyreLine = flatTyreLine;
 	}
 
 	@Override
@@ -161,6 +169,7 @@ public class CarAddon extends CarManager implements FileInitializer {
 			             .colorName(colorName == null || colorName.isBlank() ? null : colorName)
 			             .flatTyreSpeed(flatTyreSpeed)
 			             .colorLine(() -> colorLine.get())
+			             .flatTyreLine(() -> flatTyreLine.get())
 			             .placeholder(placeholder)
 			             .build();
 

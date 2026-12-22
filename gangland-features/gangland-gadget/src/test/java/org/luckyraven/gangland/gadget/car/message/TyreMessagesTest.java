@@ -37,13 +37,14 @@ class TyreMessagesTest {
 	}
 
 	@Test
-	@DisplayName("shippedFileHasTyreKey: Car_Tyres_Shredded is shipped and tells the player to pick the car up")
+	@DisplayName("shippedFileHasTyreKey: Car_Tyres_Shredded is shipped and sends the player to a garage")
 	void shippedFileHasTyreKey() throws Exception {
 		YamlConfiguration yaml = shipped();
 
 		assertTrue(yaml.isString("Car_Tyres_Shredded"));
 		assertTrue(yaml.getString("Car_Tyres_Shredded").contains("shredded"));
-		assertTrue(yaml.getString("Car_Tyres_Shredded").contains("Pick the car up"));
+		assertTrue(yaml.getString("Car_Tyres_Shredded").contains("garage"));
+		assertEquals(messagesFor(yaml).tyresShredded(), messagesFor(new YamlConfiguration()).tyresShredded());
 	}
 
 	@Test

@@ -28,6 +28,7 @@ import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarManager;
 import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
+import org.luckyraven.gangland.gadget.car.CarTyres;
 import org.luckyraven.gangland.gadget.car.FakePdc;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
@@ -163,7 +164,8 @@ class GadgetNpcCarsPutOutTest {
 			return true;
 		}).when(cart).eject();
 
-		assertTrue(carService.placeCar(driver, CAR_ID, new Location(world, 0.5, 64, 0.5), 700, 1000, 321, null, BLUE));
+		assertTrue(carService.placeCar(driver, CAR_ID, new Location(world, 0.5, 64, 0.5), 700, 1000, 321, null, BLUE,
+		                               CarTyres.WHOLE));
 		assertTrue(carService.mountCar(driver, cartUuid));
 		assertEquals(cart, driver.getVehicle(), "he drives");
 	}

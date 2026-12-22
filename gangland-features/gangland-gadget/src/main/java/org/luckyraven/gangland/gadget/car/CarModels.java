@@ -91,6 +91,10 @@ public final class CarModels implements BeanLifecycle {
 			Double yaw = yaws.get(cart);
 			return yaw == null ? null : yaw.floatValue();
 		});
+		cars.setDrawnTyres(cart -> {
+			ModelInstance model = drawn.get(cart);
+			return model == null ? Set.of() : tyres(model);
+		});
 	}
 
 	/** Starts the tick; once per enable. */
@@ -321,7 +325,7 @@ public final class CarModels implements BeanLifecycle {
 	private static Set<String> tyres(ModelInstance model) {
 		Set<String> tyres = new LinkedHashSet<>();
 		for (String group : model.groups()) {
-			if (group.contains("Tyre")) tyres.add(group);
+			if (CarTyres.isTyre(group)) tyres.add(group);
 		}
 		return tyres;
 	}

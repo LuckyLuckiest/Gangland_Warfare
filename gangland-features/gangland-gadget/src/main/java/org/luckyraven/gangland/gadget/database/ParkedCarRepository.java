@@ -74,8 +74,8 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 				exhaustSide = ExhaustSide.fromString(exhaustSideRaw.toString());
 			}
 
-			// a pre-0.22 (12-column) row, a NULL or a non-positive value all mean fresh tyres
-			double tyreMultiplier = tyreRaw instanceof Number number && number.doubleValue() > 0
+			// a pre-0.22 (12-column) row, a NULL or a negative value all mean fresh tyres; 0 is a car a strip stopped
+			double tyreMultiplier = tyreRaw instanceof Number number && number.doubleValue() >= 0
 			                        ? number.doubleValue() : 1.0;
 
 			ParkedCar car = new ParkedCar(dbId, carId, world, x, y, z, yaw, fuel, maxFuel, durability, placerUUID,

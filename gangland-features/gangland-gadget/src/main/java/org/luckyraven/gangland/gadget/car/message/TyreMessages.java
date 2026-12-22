@@ -21,7 +21,7 @@ public class TyreMessages {
 	public String tyresShredded() {
 		return ChatUtil.color(fileHandler.getFileConfiguration()
 		                                 .getString("Car_Tyres_Shredded",
-		                                            "&cYour tyres are shredded! &7Pick the car up to fit new ones."));
+		                                            "&cYour tyres are shredded! &7Only a garage fits new ones."));
 	}
 
 	/**
