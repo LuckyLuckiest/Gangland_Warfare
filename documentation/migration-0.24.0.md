@@ -110,7 +110,7 @@ jars are refused by an older Gangland.
         - "He's running in a %vehicle%, heading %direction%!"
      Suspect_Bailed:
         - "He's out of the car, on foot!"
-        - "He left the car, he's running!"
+        - "He left the car, he's on foot now!"
      Roadblock_Set:
         - "Roadblock is up near %place%."
         - "We have the road closed near %place%."

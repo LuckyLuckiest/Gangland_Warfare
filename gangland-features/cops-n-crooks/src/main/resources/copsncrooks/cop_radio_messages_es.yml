@@ -311,7 +311,7 @@ Lines:
    # 0.24.0: el sospechoso deja su auto por su cuenta, a la vista de un agente.
    Suspect_Bailed:
       - "¡Salió del auto, va a pie!"
-      - "¡Dejó el auto, está corriendo!"
+      - "¡Dejó el auto, ahora va a pie!"
    # 0.24.0: se coloca un control de carretera; %place% es donde está.
    Roadblock_Set:
       - "Control de carretera montado cerca de %place%."

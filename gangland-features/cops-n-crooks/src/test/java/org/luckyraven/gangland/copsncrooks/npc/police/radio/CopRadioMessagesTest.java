@@ -324,6 +324,17 @@ class CopRadioMessagesTest {
 		assertFalse(shipped("copsncrooks/cop_radio_messages_es.yml").contains("bajen la guardia"));
 	}
 
+	@Test
+	@DisplayName("R2: Suspect_Bailed never says that he runs: he may have got out to give himself up")
+	void suspectBailed_doesNotSayHeRuns() throws IOException {
+		for (String line : concat(build("Lines: {}\n").lines("Suspect_Bailed"),
+		                          build(shipped("copsncrooks/cop_radio_messages.yml")).lines("Suspect_Bailed"))) {
+			assertFalse(line.toLowerCase().contains("run"), line);
+		}
+		String spanish = shipped("copsncrooks/cop_radio_messages_es.yml");
+		assertFalse(spanish.contains("corriendo"), "the Spanish file");
+	}
+
 	private static List<String> concat(List<String> a, List<String> b) {
 		List<String> all = new java.util.ArrayList<>(a);
 		all.addAll(b);

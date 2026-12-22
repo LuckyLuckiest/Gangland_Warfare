@@ -128,7 +128,7 @@ public class CopRadioMessages extends LocalizedModuleYaml implements RadioLines 
 			Map.entry("Vehicle_Pursuit", List.of("In pursuit of a %vehicle%, heading %direction%.",
 			          "He's running in a %vehicle%, heading %direction%!")),
 			Map.entry("Suspect_Bailed", List.of("He's out of the car, on foot!",
-			          "He left the car, he's running!")),
+			          "He left the car, he's on foot now!")),
 			Map.entry("Roadblock_Set", List.of("Roadblock is up near %place%.",
 			          "We have the road closed near %place%.")),
 			Map.entry("Spikes_Hit", List.of("Spikes got him, his tyres are gone!",

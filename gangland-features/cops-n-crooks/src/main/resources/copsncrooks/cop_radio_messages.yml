@@ -392,7 +392,7 @@ Lines:
    # 0.24.0: the suspect leaves his car by himself, in sight of a cop.
    Suspect_Bailed:
       - "He's out of the car, on foot!"
-      - "He left the car, he's running!"
+      - "He left the car, he's on foot now!"
    # 0.24.0: a roadblock is placed; %place% is where it stands.
    Roadblock_Set:
       - "Roadblock is up near %place%."
