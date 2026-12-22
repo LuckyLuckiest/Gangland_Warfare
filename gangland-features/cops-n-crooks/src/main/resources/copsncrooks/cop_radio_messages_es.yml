@@ -294,16 +294,16 @@ Lines:
       - "¡Le dieron al perro! ¡K9 caído!"
    # 0.23.0: el helicóptero llega a su puesto; %place% es donde orbita.
    Chopper_Up:
-      - "Air One en posición sobre %place%."
+      - "%callsign% en posición sobre %place%."
    # 0.23.0: el helicóptero localiza al sospechoso; %place% es donde lo vieron.
    Chopper_Spotted:
-      - "¡Air One: reflector sobre el sospechoso cerca de %place%!"
+      - "¡%callsign%: reflector sobre el sospechoso cerca de %place%!"
    # 0.23.0: el helicóptero perdió al sospechoso bajo una cobertura.
    Chopper_Lost:
-      - "Air One: lo perdimos bajo una cobertura."
+      - "%callsign%: lo perdimos bajo una cobertura."
    # 0.23.0: el helicóptero fue derribado.
    Chopper_Down:
-      - "¡Air One está cayendo! ¡Air One derribado!"
+      - "¡%callsign% está cayendo! ¡%callsign% derribado!"
 
 # 0.20.0: formato de una línea que un compañero de banda te transmite; %name% es el vigía y %line% la línea.
 Lookout_Format: "&8[Vigía %name%] &r%line%"

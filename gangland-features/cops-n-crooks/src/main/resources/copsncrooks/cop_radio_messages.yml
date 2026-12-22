@@ -18,6 +18,7 @@
 #   %station%   the police station the units leave from (Dispatch_En_Route)
 #   %count%     how many units are on their way (Dispatch_En_Route)
 #   %eta%       also seconds until backup arrives (Dispatch_En_Route, Wipe_Refill)
+#   %callsign%  the helicopter's radio name, from its type in cops.yml Cops.Chopper.Types, e.g. Air One (Chopper_* lines)
 
 # Line-wrapping template for an ordinary radio line.
 Format: "&9&l[RADIO] &b%unit%&8: &7%line%"
@@ -372,16 +373,16 @@ Lines:
       - "They got the dog! K9 down!"
    # 0.23.0: the helicopter goes on station; %place% is where it is orbiting.
    Chopper_Up:
-      - "Air One on station over %place%."
+      - "%callsign% on station over %place%."
    # 0.23.0: the helicopter spots the suspect; %place% is where he was seen.
    Chopper_Spotted:
-      - "Air One: spotlight on the suspect near %place%!"
+      - "%callsign%: spotlight on the suspect near %place%!"
    # 0.23.0: the helicopter lost the suspect under cover.
    Chopper_Lost:
-      - "Air One: lost him under cover."
+      - "%callsign%: lost him under cover."
    # 0.23.0: the helicopter is shot down.
    Chopper_Down:
-      - "Air One is going down! Air One is down!"
+      - "%callsign% is going down! %callsign% is down!"
 
 # 0.20.0: format of a line a gang mate relays to you; %name% is the lookout and %line% the line.
 Lookout_Format: "&8[Lookout %name%] &r%line%"

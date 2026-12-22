@@ -193,6 +193,8 @@ class CopRadioMessagesTest {
 			Map.entry("Dispatch_En_Route", java.util.Set.of("count", "station", "eta")),
 			Map.entry("Wipe_Refill", java.util.Set.of("eta")),
 			Map.entry("Negotiate", java.util.Set.of("seconds")),
+			Map.entry("Chopper_Up", java.util.Set.of("callsign")), Map.entry("Chopper_Spotted", java.util.Set.of("callsign")),
+			Map.entry("Chopper_Lost", java.util.Set.of("callsign")), Map.entry("Chopper_Down", java.util.Set.of("callsign")),
 
 			Map.entry("Suspect_Description", java.util.Set.of("suspect")));
 
@@ -397,10 +399,10 @@ class CopRadioMessagesTest {
 			Map.entry("K9_Back", List.of("Dog's back with me.")),
 			Map.entry("K9_Overdue", List.of("My dog's not answering! Fan out, find him!")),
 			Map.entry("K9_Down", List.of("They got the dog! K9 down!")),
-			Map.entry("Chopper_Up", List.of("Air One on station over %place%.")),
-			Map.entry("Chopper_Spotted", List.of("Air One: spotlight on the suspect near %place%!")),
-			Map.entry("Chopper_Lost", List.of("Air One: lost him under cover.")),
-			Map.entry("Chopper_Down", List.of("Air One is going down! Air One is down!")));
+			Map.entry("Chopper_Up", List.of("%callsign% on station over %place%.")),
+			Map.entry("Chopper_Spotted", List.of("%callsign%: spotlight on the suspect near %place%!")),
+			Map.entry("Chopper_Lost", List.of("%callsign%: lost him under cover.")),
+			Map.entry("Chopper_Down", List.of("%callsign% is going down! %callsign% is down!")));
 
 	@Test
 	@DisplayName("0.23.0 lane seam: with no yaml keys at all (and with an older file) each K9 and chopper kind is spoken from DEFAULT_LINES")
@@ -434,6 +436,19 @@ class CopRadioMessagesTest {
 		assertTrue(spanish.lines("K9_Found").stream().allMatch(l -> l.contains("%distance%") && l.contains("%direction%")));
 		assertTrue(spanish.lines("Chopper_Up").stream().allMatch(l -> l.contains("%place%")));
 		assertTrue(spanish.lines("Chopper_Spotted").stream().allMatch(l -> l.contains("%place%")));
+	}
+
+	@Test
+	@DisplayName("0.24.0: no helicopter line names a fixed helicopter: %callsign% in the code, English and Spanish")
+	void chopperLines_useTheCallsign() throws IOException {
+		for (CopRadioMessages source : List.of(build("Lines: {}\n"), build(shipped("copsncrooks/cop_radio_messages.yml")),
+		                                       build(shipped("copsncrooks/cop_radio_messages_es.yml")))) {
+			for (String key : List.of("Chopper_Up", "Chopper_Spotted", "Chopper_Lost", "Chopper_Down")) {
+				assertFalse(source.lines(key).isEmpty(), key);
+				assertTrue(source.lines(key).stream().allMatch(l -> l.contains("%callsign%") && !l.contains("Air One")),
+				           key + ": " + source.lines(key));
+			}
+		}
 	}
 
 	@Test
