@@ -10,16 +10,14 @@ Models need **Minecraft 1.19.4 or newer** (item displays) and **Keystone 1.18.0*
 ## The shipped models
 | Id | Used by | Parts | Hit zones | Seats |
 |----|---------|-------|-----------|-------|
-| `police_chopper` | The police helicopter (`Cops.Chopper.Model`) | Cabin, nose, glass, stripes, engine, mast, a spinning hub and rotor, tail boom, stabilizer and fin, tail rotor, skids and struts, searchlight, red and blue beacons | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
+| `police_chopper` | The helicopter type `patrol`, and a police helicopter without a type | Cabin, nose, glass, stripes, engine, mast, a spinning hub and rotor, tail boom, stabilizer and fin, tail rotor, skids and struts, searchlight, red and blue beacons | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
 | `sports_car` | The cars `sports_car` and `sports_car_black` (`Model: sports_car` in `items/cars.yml`) | Body, hood, roof, glass, grille, head and tail lights, spoiler, spinning wheels with hubcaps | `Body`, and `Front_Tyre` and `Rear_Tyre` on both sides (`Front_Tyre_Right`, `Front_Tyre_Left`, `Rear_Tyre_Right`, `Rear_Tyre_Left`) | none (the minecart seats the driver) |
 | `pickup_truck` | The car `pickup_truck` | A high cab, an open bed with a tailgate, a front bumper | As `sports_car`, and `Cab` | none |
 | `sedan` | The car `sedan` | Four doors with handles, a hood and a trunk | As `sports_car` | none |
 | `van` | The car `van` | A tall closed box behind a short hood | As `sports_car` | none |
 | `police_cruiser` | The car `police_cruiser`, which the police drive | The shape of the sedan in black with white doors, and a red and blue light bar on the roof | As `sports_car` | none |
-| `heavy_chopper` | Nothing yet | A long transport body, a rotor at each end on a pylon, two engines, fuel pods, wheels | `Cabin`, `Tail`, `Rotor_Front`, `Rotor_Rear`; hitboxes `Front`, `Middle` and `Rear` on both sides, `Pylon` | none |
-| `scout_chopper` | Nothing yet | A small glass cabin, a thin tail boom, one rotor, a tail rotor, skids | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
-
-`heavy_chopper` and `scout_chopper` fly when you name one in `Cops.Chopper.Model`.
+| `heavy_chopper` | The helicopter type `heavy`, the second helicopter | A long transport body, a rotor at each end on a pylon, two engines, fuel pods, wheels | `Cabin`, `Tail`, `Rotor_Front`, `Rotor_Rear`; hitboxes `Front`, `Middle` and `Rear` on both sides, `Pylon` | none |
+| `scout_chopper` | The helicopter type `scout`, which no helicopter uses by default | A small glass cabin, a thin tail boom, one rotor, a tail rotor, skids | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
 
 ### The car types
 Displays is the number of item displays a player's game draws for one car. No car model has more than 40. The helicopters have
@@ -106,11 +104,16 @@ model uses it.
 per problem. A file that does not parse is not loaded, and the old models stay in use.
 
 ## The police helicopter
-`Cops.Chopper.Model` in `copsncrooks/cops.yml` picks the helicopter's model. Left out, it is `police_chopper` while
+The type of a helicopter names its model: `Cops.Chopper.Types.<id>.Model` in `copsncrooks/cops.yml`. `Type` is the type of
+the first helicopter (shipped: `patrol`) and `Second_Type` of the second (`heavy`). The types are described in
+[cops-n-crooks.md](./cops-n-crooks.md#police-chopper-copschopper).
+
+`Cops.Chopper.Model` is the model of a helicopter without a type, and of a type without a `Model`. Left out, it is `police_chopper` while
 `Cops.Chopper.Parts` are the three shipped parts. `Model: ""` keeps the Parts. An unknown id uses the Parts with one warning.
 Below Minecraft 1.19.4 the Parts are always used. The rest of the helicopter is in [cops-n-crooks.md](./cops-n-crooks.md).
 
-**The hit rule.** A helicopter has a health of 100 (`Cops.Chopper.Health`), counted in weapon damage. With Bartizan 0.6.3 a
+**The hit rule.** A helicopter has the `Health` of its type (`patrol` 100, `heavy` 250, `scout` 60), or `Cops.Chopper.Health`
+(100) without a type, counted in weapon damage. With Bartizan 0.6.3 a
 bullet stops on the helicopter's hitboxes, and the gun's own range decides how far it flies. Without it,
 `Cops.Chopper.Gun_Range` decides.
 - Every bullet and every shotgun pellet that reaches the helicopter takes away its own damage. Eight pellets of 3 take 24.
@@ -123,6 +126,10 @@ bullet stops on the helicopter's hitboxes, and the gun's own range decides how f
 - Before Bartizan 0.6.3 a shot takes the gun's base damage once per trigger pull, with no pellets and no distance drop.
 - `Cops.Chopper.Hit_Points` (a count of hits) is no longer read. A server that still has it gets the default health and one
   warning per load.
+
+**Room to fly.** A type that flies one of the three shipped models keeps the whole model out of blocks. The size of a model
+of your own is not known to Gangland, so it keeps the small box of 1.5 blocks and may cut into a wall. If you make a
+shipped model larger in `models.yml`, the room does not grow with it.
 
 ## The cars
 `Model` (for example `Model: sports_car`) in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,

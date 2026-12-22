@@ -50,6 +50,55 @@ jars are refused by an older Gangland.
   its blast, usually 23 to 45). A gun with `Damage.Dropoff` loses damage with distance, so from far away it takes more
   shots. Of the shipped weapons only the pistol has a Dropoff (Bartizan 0.6.3 `weapon/pistol.yml`), so pistol shots
   take away less at range; with the other shipped weapons range makes no difference.
+- **`copsncrooks/cops.yml`**: helicopter types. The new keys `Type`, `Second_Type` and `Types` under `Cops.Chopper` give the
+  first and the second helicopter their own model, health, speed and radio name. An existing server keeps its file, and
+  without these keys both helicopters fly as before. To get the shipped types, add this to your `Cops.Chopper` block:
+
+  ```yaml
+  Cops:
+     Chopper:
+        Type: patrol
+        Second_Type: heavy
+        Types:
+           patrol:
+              Model: police_chopper
+              Health: 100.0
+              Callsign: "Air One"
+           heavy:
+              Model: heavy_chopper
+              Health: 250.0
+              Callsign: "Air Two"
+              Speed: 9.0
+              Beam_Radius: 32.0
+           scout:
+              Model: scout_chopper
+              Health: 60.0
+              Callsign: "Air Three"
+              Speed: 16.0
+              Orbit_Radius: 8.0
+              Orbit_Seconds: 15.0
+  ```
+
+  A key left out of a type takes the value directly under `Cops.Chopper`, so your own `Health` there no longer counts for a
+  type that sets its own. An unknown type id is one warning, and that helicopter uses the values directly under
+  `Cops.Chopper`. A `models.yml` kept from a 0.24.0 test build may lack `heavy_chopper` and `scout_chopper`; that
+  helicopter then flies the Parts, with one warning.
+- **`copsncrooks/cop_radio_messages.yml`** (and `_es`): the four helicopter lines say `%callsign%` in place of `Air One`. An
+  existing server keeps its file, so it goes on saying "Air One" for every helicopter type. If you use types, replace the
+  four entries under `Lines`:
+
+  ```yaml
+  Lines:
+     Chopper_Up:
+        - "%callsign% on station over %place%."
+     Chopper_Spotted:
+        - "%callsign%: spotlight on the suspect near %place%!"
+     Chopper_Lost:
+        - "%callsign%: lost him under cover."
+     Chopper_Down:
+        - "%callsign% is going down! %callsign% is down!"
+  ```
+
 - **`items/cars.yml`**: a car entry gains four optional keys. An existing server keeps its current file, so to draw the
   model on your sports car, add the line below to its entry:
 
@@ -136,7 +185,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 | `/glw reload models` | `gangland.command.reload` | Reloads `models.yml`. Cars are redrawn within a second; a helicopter in flight keeps its look until it leaves. |
 
 ## 6. New message keys
-None.
+No new keys. The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
+(section 2). A file you keep says "Air One" for every helicopter type until you edit those lines.
 
 ## 7. Checklist
 1. Stop the server. Replace Keystone, the core jar and every module jar together, before the next start. The Gangland jar and
@@ -148,4 +198,6 @@ None.
    copy the entries `sports_car_black`, `sedan`, `van` and `police_cruiser`, then set `Car_Type: police_cruiser` in your
    `copsncrooks/cops.yml`.
 4. Replace `Hit_Points` with `Health` under `Cops.Chopper` in `copsncrooks/cops.yml` if you keep your own copy.
-5. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.
+5. For the helicopter types: add `Type`, `Second_Type` and `Types` to `Cops.Chopper`, and put `%callsign%` in the four
+   `Chopper_*` lines of your own `copsncrooks/cop_radio_messages.yml` (section 2).
+6. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.

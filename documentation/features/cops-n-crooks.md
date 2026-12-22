@@ -1426,6 +1426,25 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
 ### Police chopper (`Cops.Chopper`)
 - **Who and when.** From wanted level `Min_Level` (3) a helicopter launches over the chase. At `Second_Min_Level` (5) a
   second one comes. Each has its own health and cooldown. Level 0 for `Second_Min_Level` means never.
+- **Types (0.24.0).** `Type` names the type of the first helicopter and `Second_Type` the type of the second, both ids
+  from the map `Types`. A type may set `Model`, `Health`, `Callsign`, `Speed` (top speed in blocks a second, 1 to 20),
+  `Above`, `Orbit_Radius`, `Orbit_Seconds` and `Beam_Radius`. A key left out takes the value directly under
+  `Cops.Chopper`; `Speed` and `Callsign` exist only in a type, and left out they are 12 and `Air One`. The shipped types:
+
+  | Type | Used as | `Model` | `Health` | `Speed` | Circle | `Beam_Radius` | `Callsign` |
+  |---|---|---|---|---|---|---|---|
+  | `patrol` | `Type` | `police_chopper` | 100 | 12 | 12 blocks in 30 s | 24 | Air One |
+  | `heavy` | `Second_Type` | `heavy_chopper` | 250 | 9 | 12 blocks in 30 s | 32 | Air Two |
+  | `scout` | nothing | `scout_chopper` | 60 | 16 | 8 blocks in 15 s | 24 | Air Three |
+
+  - Without `Types`, `Type` and `Second_Type` both helicopters use the values directly under `Cops.Chopper`, as before.
+    So does a helicopter whose type id is unknown, with one warning per load.
+  - A type belongs to the first or the second helicopter, not to a wanted level. A level change never swaps the type of a
+    helicopter in the air, and a new one after a shoot-down is of the same type.
+  - **Clearance.** A helicopter of a type with a shipped model keeps its whole model, rotors included, out of blocks: it
+    stays 5 (`police_chopper`), 5.5 (`heavy_chopper`) or 3.75 (`scout_chopper`) blocks away from walls, and does not come
+    while there is no such room where it starts. A helicopter without a type, or with a model of your own, keeps the 1.5 blocks
+    of before. This room does not change where a shot hits.
 - **Station.** It hovers `Above` (25) blocks over the squad's last known position and orbits it at `Orbit_Radius` (12)
   every `Orbit_Seconds` (30). `Orbit_Radius: 0` hovers in place. It spawns `Spawn_Distance` (48) blocks behind you.
 - **Spotlight.** You are lit when you are within `Beam_Radius` (24) blocks horizontally of a live chopper and a clear ray
@@ -1457,9 +1476,12 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
 - **Model.** With `Cops.Chopper.Model` (an id from `models.yml`, 1.19.4+; see [models.md](models.md)) the helicopter is
   that drawn model; left out it is `police_chopper` while the Parts are the three shipped ones. Otherwise, and always below
   1.19.4, three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
-  (half width 1.5, half height 1.0); an invalid part is skipped with one warning.
+  (half width 1.5, half height 1.0); an invalid part is skipped with one warning. A type's own `Model` follows the same
+  rules, and the Parts are the same for every type.
 - **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a
-  lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`.
+  lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`. `%callsign%` in these lines is the `Callsign` of
+  the helicopter's type: the one that arrives, lights you or goes down. `Chopper_Lost` names the one that lit you last, or
+  one still flying when that one is gone.
 - **Scanner map.** Each live chopper is drawn as a white pointer.
 - **Rundown.** The pursuit report prints `Choppers downed: n` only when n is above zero, after `Cops_Down` and before
   `Busts`.
@@ -1473,7 +1495,7 @@ unchanged except for the new units. The full text to paste is in
 | Block | Keys (defaults) |
 |---|---|
 | `Cops.K9` | `Enabled` (true), `Min_Level` (2), and the timing and fight keys listed under K9 above |
-| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Health` (100.0), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Parts` |
+| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Health` (100.0), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Model` (none), `Parts`, `Type`, `Second_Type` and `Types` (none; the shipped file sets `patrol`, `heavy` and the three types above) |
 | `Cops.Mounted` | `Enabled` (true), `Min_Level` (2), `Speed` (1.6), `Knock_Off_Chance` (0.25), `Free_Horse_Seconds` (120), `Remount_Radius` (24) |
 | `Cops.Radio.Cooldown_Ticks` | `K9_*` and `Chopper_*` keys (in ticks; 20 per second) |
 | `wanted.yml` `Wanted.Heat.Crimes` | `Horse_Theft` (60), `Chopper_Down` (250) |
@@ -1487,6 +1509,7 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
   `K9 <dog> stuck-teleport recall from TRACK fires=<n>` (a frozen dog on a far goal is recalled to RETURN).
 - `CHOPPER <player> lit=<true|false>`, `CHOPPER <player> slot=<n> state=<s> at=<x,y,z>`,
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
+  `CHOPPER <player> slot=<n> type=<id> callsign=<name> health=<n>` (only for a helicopter with a type),
   `CHOPPER <player> hit by=<name> hp=<health left> damage=<damage taken>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
