@@ -1,5 +1,7 @@
 package org.luckyraven.gangland.gadget.car.message;
 
+import org.luckyraven.gangland.data.region.RegionShape;
+import org.luckyraven.gangland.gadget.car.garage.Garage;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.util.ChatUtil;
 
@@ -44,6 +46,70 @@ public class GarageMessages {
 	 */
 	public String parkInside() {
 		return read("Garage_Park_Inside", "&cPark your car inside the garage first.");
+	}
+
+	public String cornerSet(int corner, int x, int y, int z) {
+		return read("Garage_Corner_Set", "&aGarage corner %corner% set at &f%x%, %y%, %z%&a.").replace("%corner%", String.valueOf(corner))
+				.replace("%x%", String.valueOf(x)).replace("%y%", String.valueOf(y)).replace("%z%", String.valueOf(z));
+	}
+
+	public String cornersMissing() {
+		return read("Garage_Corners_Missing", "&cSet both corners first: /glw garage pos1 and /glw garage pos2.");
+	}
+
+	public String cornersInTwoWorlds() {
+		return read("Garage_Corners_Two_Worlds", "&cThe two corners are in different worlds.");
+	}
+
+	public String garageNameTaken(String name) {
+		return read("Garage_Name_Taken", "&cThere is already a garage named '%name%'.").replace("%name%", name);
+	}
+
+	public String garageCreated(String name) {
+		return read("Garage_Created", "&aGarage '%name%' created. &7Stand inside and use /glw garage mechanic %name%.").replace("%name%", name);
+	}
+
+	public String unknownGarage(String name) {
+		return read("Garage_Unknown", "&cThere is no garage named '%name%'.").replace("%name%", name);
+	}
+
+	public String garageRemoved(String name) {
+		return read("Garage_Removed", "&aGarage '%name%' removed.").replace("%name%", name);
+	}
+
+	public String mechanicOutside(String name) {
+		return read("Garage_Mechanic_Outside", "&cStand inside the garage '%name%' to place its mechanic.").replace("%name%", name);
+	}
+
+	public String mechanicPlaced(String name) {
+		return read("Garage_Mechanic_Placed", "&aThe mechanic of '%name%' stands here now.").replace("%name%", name);
+	}
+
+	public String mechanicWithoutCitizens(String name) {
+		return read("Garage_Mechanic_No_Citizens", "&eThe spot in '%name%' is saved, but Citizens is not installed, so no mechanic appears.").replace("%name%", name);
+	}
+
+	public String noGarages() {
+		return read("Garage_List_Empty", "&7There are no garages.");
+	}
+
+	public String garageEntry(Garage garage) {
+		RegionShape.Cuboid box  = garage.box();
+		String             line = read("Garage_List_Entry", "&b%name% &7in %world% at %x%, %y%, %z%")
+				.replace("%name%", garage.name()).replace("%world%", garage.world())
+				.replace("%x%", String.valueOf((box.minX() + box.maxX()) / 2))
+				.replace("%y%", String.valueOf(box.minY() + 1))
+				.replace("%z%", String.valueOf((box.minZ() + box.maxZ()) / 2));
+		return garage.mechanic() != null ? line : line + read("Garage_List_No_Mechanic", " &c(no mechanic)");
+	}
+
+	public String garageTeleported(String name) {
+		return read("Garage_Teleported", "&aTeleported to the garage '%name%'.").replace("%name%", name);
+	}
+
+	public String garageWorldMissing(Garage garage) {
+		return read("Garage_World_Missing", "&cThe world '%world%' of the garage '%name%' is not loaded.")
+				.replace("%name%", garage.name()).replace("%world%", garage.world());
 	}
 
 	private String read(String key, String fallback) {

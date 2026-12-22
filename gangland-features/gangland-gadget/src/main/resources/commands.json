@@ -19,6 +19,42 @@
 		"usage": "/glw car list",
 		"description": "Shows all registered cars."
 	},
+	"garage": {
+		"usage": "/glw garage",
+		"description": "Shows garage help page."
+	},
+	"garage_help": {
+		"usage": "/glw garage help <page>",
+		"description": "Shows the specified page in garage menu."
+	},
+	"garage_pos1": {
+		"usage": "/glw garage pos1",
+		"description": "Sets the first corner of a new garage at your feet."
+	},
+	"garage_pos2": {
+		"usage": "/glw garage pos2",
+		"description": "Sets the second corner of a new garage at your feet."
+	},
+	"garage_create": {
+		"usage": "/glw garage create <name>",
+		"description": "Creates a garage between the two corners."
+	},
+	"garage_mechanic": {
+		"usage": "/glw garage mechanic <name>",
+		"description": "Puts the mechanic of the garage where you stand."
+	},
+	"garage_remove": {
+		"usage": "/glw garage remove <name>",
+		"description": "Removes the garage and its mechanic."
+	},
+	"garage_list": {
+		"usage": "/glw garage list",
+		"description": "Lists the garages."
+	},
+	"garage_tp": {
+		"usage": "/glw garage tp <name>",
+		"description": "Teleports you to the garage."
+	},
 	"jetpack": {
 		"usage": "/glw jetpack",
 		"description": "Shows jetpack help page."

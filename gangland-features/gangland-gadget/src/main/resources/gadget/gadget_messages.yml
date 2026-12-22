@@ -30,3 +30,20 @@ Car_Color_Not_Paintable: "&cThe car '%name%' cannot be painted."
 
 # 0.24.0: garages
 Garage_Park_Inside: "&cPark your car inside the garage first."
+
+# 0.24.0: /glw garage, for admins
+Garage_Corner_Set: "&aGarage corner %corner% set at &f%x%, %y%, %z%&a."
+Garage_Corners_Missing: "&cSet both corners first: /glw garage pos1 and /glw garage pos2."
+Garage_Corners_Two_Worlds: "&cThe two corners are in different worlds."
+Garage_Name_Taken: "&cThere is already a garage named '%name%'."
+Garage_Created: "&aGarage '%name%' created. &7Stand inside and use /glw garage mechanic %name%."
+Garage_Unknown: "&cThere is no garage named '%name%'."
+Garage_Removed: "&aGarage '%name%' removed."
+Garage_Mechanic_Outside: "&cStand inside the garage '%name%' to place its mechanic."
+Garage_Mechanic_Placed: "&aThe mechanic of '%name%' stands here now."
+Garage_Mechanic_No_Citizens: "&eThe spot in '%name%' is saved, but Citizens is not installed, so no mechanic appears."
+Garage_List_Empty: "&7There are no garages."
+Garage_List_Entry: "&b%name% &7in %world% at %x%, %y%, %z%"
+Garage_List_No_Mechanic: " &c(no mechanic)"
+Garage_Teleported: "&aTeleported to the garage '%name%'."
+Garage_World_Missing: "&cThe world '%world%' of the garage '%name%' is not loaded."
