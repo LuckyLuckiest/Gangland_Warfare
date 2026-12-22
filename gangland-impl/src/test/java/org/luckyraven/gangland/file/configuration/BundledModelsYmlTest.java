@@ -138,6 +138,42 @@ class BundledModelsYmlTest {
 		}
 	}
 
+	/** Whether a point in the middle of the car (no zone on its center line is mirrored) lies in one of its zones. */
+	private static boolean inZone(ConfigurationSection zones, double up, double forward) {
+		return zones.getKeys(false).stream().map(zones::getConfigurationSection)
+		            .filter(zone -> !zone.getBoolean("Mirror"))
+		            .anyMatch(zone -> Math.abs(up - zone.getDouble("Up")) <= zone.getDouble("Height") / 2 &&
+		                              Math.abs(forward - zone.getDouble("Forward")) <= zone.getDouble("Length") / 2);
+	}
+
+	@Test
+	@DisplayName("a car's zones hold no block of air over the hood or the trunk, and no gap between the hood and the roof")
+	void cars_zonesFollowTheShape() throws Exception {
+		// sports_car is left out: it is low, and one box is what the owner accepted
+		for (String id : List.of("pickup_truck", "sedan", "van", "police_cruiser")) {
+			ConfigurationSection built = shippedModels().getConfigurationSection(id + ".Built");
+			ConfigurationSection zones = shippedModels().getConfigurationSection(id + ".Zones");
+
+			for (String low : List.of("Hood", "Trunk")) {
+				if (!built.isSet(low)) continue;
+				double up      = built.getDouble(low + ".Up");
+				double forward = built.getDouble(low + ".Forward");
+				// the end away from the cabin, where the hood stands clear of the windshield
+				double end = forward + Math.signum(forward) * (built.getDouble(low + ".Length") / 2 - 0.1);
+				assertTrue(inZone(zones, up, forward), id + "." + low);
+				assertFalse(inZone(zones, up + 0.45, end), id + ": a zone in the air over " + low);
+			}
+
+			double roof = built.getDouble("Roof.Up");
+			for (double up = built.getDouble("Body.Up"); up <= roof; up += 0.01) {
+				assertTrue(inZone(zones, up, built.getDouble("Roof.Forward")), id + ": no zone at Up " + up);
+			}
+			if (built.isSet("Light_Red")) {
+				assertTrue(inZone(zones, built.getDouble("Light_Red.Up"), built.getDouble("Light_Red.Forward")), id);
+			}
+		}
+	}
+
 	@Test
 	@DisplayName("every helicopter model has a hitbox, a Cabin and a Tail zone, a zone per rotor group, and stays in its display limit")
 	void choppers_followTheChopperRules() throws Exception {

@@ -13,9 +13,9 @@ Models need **Minecraft 1.19.4 or newer** (item displays) and **Keystone 1.18.0*
 | `police_chopper` | The helicopter type `patrol`, and a police helicopter without a type | Cabin, nose, glass, stripes, engine, mast, a spinning hub and rotor, tail boom, stabilizer and fin, tail rotor, skids and struts, searchlight, red and blue beacons | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
 | `sports_car` | The cars `sports_car` and `sports_car_black` (`Model: sports_car` in `items/cars.yml`) | Body, hood, roof, glass, grille, head and tail lights, spoiler, spinning wheels with hubcaps | `Body`, and `Front_Tyre` and `Rear_Tyre` on both sides (`Front_Tyre_Right`, `Front_Tyre_Left`, `Rear_Tyre_Right`, `Rear_Tyre_Left`) | none (the minecart seats the driver) |
 | `pickup_truck` | The car `pickup_truck` | A high cab, an open bed with a tailgate, a front bumper | As `sports_car`, and `Cab` | none |
-| `sedan` | The car `sedan` | Four doors with handles, a hood and a trunk | As `sports_car` | none |
-| `van` | The car `van` | A tall closed box behind a short hood | As `sports_car` | none |
-| `police_cruiser` | The car `police_cruiser`, which the police drive | The shape of the sedan in black with white doors, and a red and blue light bar on the roof | As `sports_car` | none |
+| `sedan` | The car `sedan` | Four doors with handles, a hood and a trunk | As `sports_car`, and `Cabin` | none |
+| `van` | The car `van` | A tall closed box behind a short hood | As `sports_car`, and `Cabin` | none |
+| `police_cruiser` | The car `police_cruiser`, which the police drive | The shape of the sedan in black with white doors, and a red and blue light bar on the roof | As `sports_car`, and `Cabin` | none |
 | `heavy_chopper` | The helicopter type `heavy`, the second helicopter | A long transport body, a rotor at each end on a pylon, two engines, fuel pods, wheels | `Cabin`, `Tail`, `Rotor_Front`, `Rotor_Rear`; hitboxes `Front`, `Middle` and `Rear` on both sides, `Pylon` | none |
 | `scout_chopper` | The helicopter type `scout`, which no helicopter uses by default | A small glass cabin, a thin tail boom, one rotor, a tail rotor, skids | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
 
@@ -81,7 +81,8 @@ With `Mirror: true`, a part's `Group` and a zone's name get `_Right` and `_Left`
 - **Seat** (`Seats`): where a player sits on a placed model. Keys `Right`, `Up`, `Forward`, `Mirror`. No Gangland model uses seats: a car seats its driver in the minecart.
 - **Zone** (`Zones`): a named box in the model's own axes, with no entity. A bullet is tested against zones, which is how a
   shot finds a car and which part of it was hit. Keys `Right`, `Up`, `Forward` (the centre), `Width`, `Height`, `Length`
-  (default 1.0), `Mirror`.
+  (default 1.0), `Mirror`. A zone also stops a bullet where it holds only air. Give a car with a high roof two zones, one
+  for the lower body and one for the cabin, so a shot over the hood goes on.
 
 ### Limits
 | Limit | Value |

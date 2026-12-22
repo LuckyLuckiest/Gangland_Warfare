@@ -795,10 +795,16 @@ Models:
             Spin_Speed: 360.0
       Zones:
          Body:
-            Up: 1.0125
+            Up: 0.73
             Width: 2.2
-            Height: 1.275
+            Height: 0.71
             Length: 5.5
+         Cabin:
+            Up: 1.365
+            Forward: -0.24
+            Width: 1.98
+            Height: 0.57
+            Length: 2.86
          Front_Tyre:
             Right: 1.0875
             Up: 0.425
@@ -974,10 +980,16 @@ Models:
             Spin_Speed: 360.0
       Zones:
          Body:
-            Up: 1.395
+            Up: 0.685
             Width: 2.25
-            Height: 2.05
+            Height: 0.63
             Length: 5.6
+         Cabin:
+            Up: 1.7
+            Forward: -0.525
+            Width: 2.2
+            Height: 1.44
+            Length: 4.55
          Front_Tyre:
             Right: 1.1125
             Up: 0.425
@@ -1186,10 +1198,16 @@ Models:
             Spin_Speed: 360.0
       Zones:
          Body:
-            Up: 1.1025
+            Up: 0.73
             Width: 2.2
-            Height: 1.455
+            Height: 0.71
             Length: 5.5
+         Cabin:
+            Up: 1.455
+            Forward: -0.24
+            Width: 1.98
+            Height: 0.75
+            Length: 2.86
          Front_Tyre:
             Right: 1.0875
             Up: 0.425
