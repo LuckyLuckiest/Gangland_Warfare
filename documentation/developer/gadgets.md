@@ -114,9 +114,27 @@ public enum CarKey {
 	CAR_OWNER("car_owner"),
 	CAR_DURABILITY("car_durability"),
 	CAR_MAX_DURABILITY("car_max_durability"),
-	CAR_EXHAUST_SIDE("car_exhaust_side");
+	CAR_EXHAUST_SIDE("car_exhaust_side"),
+	CAR_PAINT("car_paint"),            // only on a car with its own paint
+	CAR_COLOR_NAME("car_color_name");
 }
 ```
+
+### CarPaint (a color per car, 0.24.0)
+
+`CarPaint(String slots, String colorName)` is one car's own paint over its type's `Paint` and `Color_Name`: the stored text
+(`Body=BLUE_CONCRETE,Doors=WHITE_CONCRETE`) and the word for the color. It is immutable and `CarPaint.NONE` is the factory
+paint, so every place that carries a car's state copies the reference: `ParkedCar`, `ParkedVehicle`, `VehicleSession`
+(`getPaint`/`setPaint`), `Car.buildItem(player, paint)` and `CarPaint.of(item)`. Unlike the hidden parts it does not depend on
+flat tyres. `with(slot, material, name)` paints one slot over; the color name is the one of `Body` when that slot is painted,
+else of the first painted slot. An entry whose material does not exist stays in the text and is skipped when the car is
+drawn. `Car.colorNameOf(paint)` is the car's own name, else the type's.
+
+- `CarModels.paintSlots(car)` lists the slots of a type's model; empty = it cannot be painted.
+- `CarModels.repaint(cart, slot, material, colorName)` paints a parked or driven car: the drawn model at once, the car's state,
+  and its row. False when the cart is no car or its model lacks the slot.
+- `CarService.setPaint(cart, paint)` changes the state and saves the row, and draws nothing.
+- `GadgetPhysicsConfig.getGaragePalette()` is `Garage.Palette` as `PaletteColor(id, name, material, price)` by id.
 
 ### CarManager
 
@@ -191,7 +209,7 @@ Item in inventory ──> placeCar() ──> Parked in world ──> mountCar() 
 
 | Method         | Signature                                                                              | Description                                                                                                                                                                                                                                                                         |
 |----------------|----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **placeCar**   | `(Player, String carId, Location, int fuel, int maxFuel, int durability, ExhaustSide)` | Spawns a Minecart entity at the location. Writes PDC tags. Creates a `ParkedVehicle` in memory and a `ParkedCar` DB record. Returns `true` on success.                                                                                                                              |
+| **placeCar**   | `(Player, String carId, Location, int fuel, int maxFuel, int durability, ExhaustSide, CarPaint)` | Spawns a Minecart entity at the location. Writes PDC tags. Creates a `ParkedVehicle` in memory and a `ParkedCar` DB record. Returns `true` on success.                                                                                                                              |
 | **mountCar**   | `(Player, UUID entityUUID)`                                                            | Moves vehicle from parked to active. Creates a `VehicleSession`, registers in `VehicleRegistry`, injects `VehicleInputInterceptor` into the player's Netty pipeline, and starts `VehicleMovementTask`. Handles entity re-spawn if the Minecart died between reload and interaction. |
 | **parkCar**    | `(UUID entityUUID)`                                                                    | Ends an active session. Cancels the movement task, removes the Netty handler, saves fuel/durability to PDC and DB, and returns the vehicle to the parked registry.                                                                                                                  |
 | **pickupCar**  | `(Player, UUID entityUUID)`                                                            | Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, exhaust side) to the player's inventory. Deletes the DB record.                                                                                                                      |
@@ -494,6 +512,7 @@ live entity references.
 | `durability`  | int         | Current durability (mutable) |
 | `placerUUID`  | UUID        | Who placed it (nullable)     |
 | `exhaustSide` | ExhaustSide | LEFT/RIGHT/BOTH (nullable)   |
+| `paint`       | CarPaint    | Own paint, never null (mutable) |
 
 ### ExhaustSide
 
@@ -583,6 +602,7 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 | `Hotwire.Max_Distance`           | `3.0`     |
 | `Hotwire.Consume_Lockpick`       | `true`    |
 | `Hotwire.Lockpick_Item`          | `lockpick` |
+| `Garage.Palette` (0.24.0)        | the sixteen concrete colors |
 
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
 
@@ -606,7 +626,7 @@ this one. The gadget module offers it through the `npcCars` bean in `GadgetModul
   than `Gadgets.Car.Npc_Corner_Angle` (45) slows the car to `Gadgets.Car.Npc_Corner_Speed` (0.3) until it is through; both
   are in `gadget/gadget_settings.yml` and affect NPC drives only.
 - **Facts (api 3.2, 0.24.0).** `factsOf(entity)` answers what any gadget car is, driven or parked, a player's or an NPC's:
-  `CarFacts` with the type id, the name without color codes and the `Color_Name`. Empty for anything else.
+  `CarFacts` with the type id, the name without color codes and the car's own color name, else the `Color_Name`. Empty for anything else.
 - **Ending a drive.** `park` ejects the driver and leaves the car parked. `VehicleEntity.release` hands the car back to
   vanilla drag, so a parked car does not keep the driven speed.
 

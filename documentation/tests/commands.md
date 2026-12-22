@@ -149,6 +149,7 @@ input must be chained `OptionalArgument` nodes with tab-completion — verify ta
 |-------------------------------------|-----------------------------|
 | `/glw car list`                     | Cars listed.                |
 | `/glw car give <name> <amount>`     | Car item delivered.         |
+| `/glw car give <name> <amount> <color>` | Car item in that color.  |
 | `/glw car info`                     | Details of held car item.   |
 | `/glw fuel add <amount>` / `remove` | Fuel adjusted on held item. |
 | `/glw fuel info`                    | Fuel shown.                 |

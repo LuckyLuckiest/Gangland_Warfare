@@ -177,8 +177,23 @@ sports_car_black:
 - A material that is not an item is one console warning with the car and the key, for example `Paint.Body`. A slot the
   model does not have is one warning per car type each time `cars.yml` or `models.yml` is loaded, within a second and
   also when no such car is in the world. The other slots still apply.
-- The color belongs to the car type, not to one car. Two car types ship on the model `sports_car`: `sports_car` (red, the
-  model's own material) and `sports_car_black`.
+- Two car types ship on the model `sports_car`: `sports_car` (red, the model's own material) and `sports_car_black`.
+
+**A color per car.** `Paint` and `Color_Name` are the factory color of a type. One car can have a paint and a color name of its
+own on top of it.
+- `/glw car give <name> <amount> <color>` gives a car in a color of the palette, for example
+  `/glw car give sports_car 1 blue`. It paints the slot `Body`, or the model's first slot when it has no `Body`. A car type
+  with no model, or a model with no paint slot, cannot be painted.
+- **The palette** is `Garage.Palette` in `gadget/gadget_settings.yml`: an id, a `Name` (the word for the color), a `Material`
+  and an optional `Price`. The sixteen concrete colors ship. A color whose `Material` is not an item is one console warning
+  and is left out.
+- The car keeps its color when it is placed, driven, parked, picked up and over a restart (columns `paint` and `color_name` of
+  `parked_car`, tags `car_paint` and `car_color_name` on the item). The police say its own color name.
+- The last lore line of a car item is its color: its own, or the `Color_Name` of its type. `Car_Color_Line` in
+  `gadget/gadget_messages.yml` is the text; `""` turns it off. Two cars in different paint do not stack.
+- A paint slot or a material that no longer exists is skipped without a warning, and the type's color shows there.
+- Debug lines: `CAR_EVENT paint <cart uuid> car=<type> paint=<slot>=<MATERIAL> color=<name>` each time a car with its own
+  paint is drawn or repainted, and `CAR_EVENT give <player> car=<type> amount=<n> paint=<slot>=<MATERIAL> color=<name>`.
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain

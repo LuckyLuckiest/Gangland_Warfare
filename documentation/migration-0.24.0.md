@@ -189,13 +189,27 @@ jars are refused by an older Gangland.
   The cruiser's `Max_Speed` is 0.9, a little above the sports car's 0.8. If your `items/cars.yml` has a `police_cruiser`
   from a 0.24.0 test build, set it to 0.9 yourself. Police who keep driving `sports_car`, or a cruiser at 0.8, stay behind a
   sports car at full speed and never close in. The shipped `Bail_Distance` (10) needs no change for 0.9.
+- **`gadget/gadget_settings.yml`** gains the block `Garage` with `Palette`: the colors a car can be painted in. A file you
+  keep needs no change: without the block the sixteen concrete colors are used. To change them, copy the block from the new
+  file (it is inside the gadget module jar); once the block is there, only the colors in it exist. One entry:
+
+  ```yaml
+  Garage:
+     Palette:
+        light_blue:
+           Name: light blue
+           Material: LIGHT_BLUE_CONCRETE
+  ```
+
+  `Name` is the word the police say. `Price` is an optional number.
 - **Both module `module.yml` files** change `Host_Api` from 3.1 to 3.2. Nothing to do; it is inside the jars.
 
 ## 3. Database
 All changes add to the schema and are made when the server starts. Nothing is dropped.
 - **Parked cars** (table `parked_car`): a new nullable column `hidden_parts` holds the names of the hidden part groups,
   that is the missing tyres. A parked car with no value loads with all its tyres. Its heading (`yaw`) and its
-  `tyre_multiplier` were already saved.
+  `tyre_multiplier` were already saved. Two more nullable columns, `paint` and `color_name`, hold the car's own paint and the
+  word for its color. A car with no value keeps the color of its type.
 - **No furniture table.** Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer. A `furniture` table left by a 0.24.0 test build
   stays as it is: Gangland neither reads nor drops it.
 
@@ -242,6 +256,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 | Command | Permission | Does |
 |---------|------------|------|
 | `/glw reload models` | `gangland.command.reload` | Reloads `models.yml`. Cars are redrawn within a second; a helicopter in flight keeps its look until it leaves. |
+| `/glw car give <name> <amount> <color>` | as before | The new optional `<color>` is an id of `Garage.Palette`, such as `blue`. |
 
 ## 6. New message keys
 The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
@@ -264,6 +279,12 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `copsncrooks/wanted_messages.yml` | `Suspect.Vehicle` | `vehicle` (`%vehicle%` when it is not a car of `items/cars.yml`) |
 | `copsncrooks/wanted_messages.yml` | `Arrest.Taken_Out_Of_Car` | `&cYou are pulled out of your car.` (`""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Wrecked` | `&cYour car is wrecked.` (`""` turns it off; this file has no Spanish version) |
+| `gadget/gadget_messages.yml` | `Car_Color_Line` | `&7Color: &f%color%` (last lore line of a car item; `""` turns it off) |
+| `gadget/gadget_messages.yml` | `Car_Color_Unknown` | `&cThere is no car color '%color%'.` |
+| `gadget/gadget_messages.yml` | `Car_Color_Not_Paintable` | `&cThe car '%name%' cannot be painted.` |
+
+The gadget module's texts are English only. The color words of `Garage.Palette` are not translated either: on a server in
+another language, set each `Name` yourself.
 
 The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo`, `en un
 vehículo`, `%car% %color%`, `vehículo` and `&cTe sacan a la fuerza de tu auto.` `Suspect.In_Car` stays and is said only without the gadget module.
