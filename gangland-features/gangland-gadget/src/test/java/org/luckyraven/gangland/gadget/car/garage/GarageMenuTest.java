@@ -263,10 +263,10 @@ class GarageMenuTest {
 	}
 
 	@Test
-	@DisplayName("several cars: a list of the usable ones, and the click opens the services of that car")
+	@DisplayName("several cars: a list of the usable ones, and the click opens the services of that car, which alone is paid for")
 	void severalCars() {
-		park(me, 500, 5);
-		park(null, 500, 6);
+		UUID first  = park(me, 450, 5);
+		UUID second = park(null, 350, 6);
 		park(UUID.randomUUID(), 500, 5);
 
 		menu.open(player, garage);
@@ -275,6 +275,10 @@ class GarageMenuTest {
 		assertEquals(2, carsOffered());
 		click(1);
 		assertEquals(27, open().size());
+		click(REPAIR);
+		verify(cars).repair(second);
+		verify(cars, never()).repair(first);
+		assertBalance("700");
 	}
 
 	@Test
