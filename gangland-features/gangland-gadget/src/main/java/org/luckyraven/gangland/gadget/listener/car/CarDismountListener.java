@@ -2,8 +2,6 @@ package org.luckyraven.gangland.gadget.listener.car;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,6 +13,7 @@ import org.luckyraven.gangland.events.vehicle.CarExitEvent;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
+import org.luckyraven.gangland.gadget.car.CarExitSpot;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 
@@ -58,7 +57,7 @@ public class CarDismountListener implements Listener {
 		}
 
 		// Capture safe exit location before any entity manipulation
-		Location safeExit = findSafeExitLocation(vehicle.getLocation());
+		Location safeExit = CarExitSpot.above(vehicle.getLocation());
 
 		String type = session.getCar().getCarId();
 		carService.parkCar(vehicle.getUniqueId());
@@ -71,27 +70,5 @@ public class CarDismountListener implements Listener {
 				player.teleport(safeExit);
 			}
 		}, 1L);
-	}
-
-	/**
-	 * Scans upward from the minecart position until a 2-block-tall gap is found. Falls back to 1 block above base if
-	 * nothing clear is found within 5 blocks.
-	 */
-	private Location findSafeExitLocation(Location base) {
-		World world = base.getWorld();
-		if (world == null) {
-			return base.clone().add(0, 1, 0);
-		}
-
-		for (int dy = 0; dy <= 5; dy++) {
-			Location candidate = base.clone().add(0, dy, 0);
-			Block    feet      = world.getBlockAt(candidate);
-			Block    head      = world.getBlockAt(candidate.clone().add(0, 1, 0));
-			if (feet.isPassable() && head.isPassable()) {
-				return candidate;
-			}
-		}
-
-		return base.clone().add(0, 1, 0);
 	}
 }

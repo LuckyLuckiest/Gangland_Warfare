@@ -103,6 +103,7 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
 |---|---|---|
 | `ModelService` bean | `org.luckyraven.keystone.model` (Keystone), provided by gangland-impl `ModelConfig` | Container bean: one per plugin, fed by `models.yml`. Inject it as a `@Bean` parameter. |
 | `NpcCars.factsOf(Entity)` | `org.luckyraven.gangland.vehicle` | Read-only lookup, `Optional<CarFacts>`: what a gadget car is, driven or parked. Empty for any other entity. |
+| `NpcCars.putOut(Player)` | `org.luckyraven.gangland.vehicle` | Puts the player who drives a gadget car out of it, without his consent. The car stays parked as after his own exit, `CarExitEvent` is called, and he stands beside the car when it returns, so he can be teleported at once. `false` when he drives none, or when another plugin refused the exit (the car is parked all the same). |
 | `CarFacts` | `org.luckyraven.gangland.vehicle` | Record: `typeId` (the key in `cars.yml`), `displayName` without color codes, `colorName` (`Color_Name`, empty when the type has none). |
 
 ## Api 3.1 (0.23.1)

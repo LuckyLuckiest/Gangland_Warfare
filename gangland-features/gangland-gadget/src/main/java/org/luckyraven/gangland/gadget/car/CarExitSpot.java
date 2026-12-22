@@ -1,0 +1,54 @@
+package org.luckyraven.gangland.gadget.car;
+
+import org.bukkit.Location;
+import org.bukkit.World;
+
+/** Where a player stands after he left a car: a spot his body fits in. */
+public final class CarExitSpot {
+
+	/** From the middle of the car to the middle of a player standing at its door. */
+	private static final double DOOR = 1.6;
+
+	private CarExitSpot() {
+	}
+
+	/**
+	 * Scans upward from the minecart position until a 2-block-tall gap is found. Falls back to 1 block above base if
+	 * nothing clear is found within 5 blocks.
+	 */
+	public static Location above(Location base) {
+		if (base.getWorld() == null) return base.clone().add(0, 1, 0);
+
+		for (int dy = 0; dy <= 5; dy++) {
+			Location candidate = base.clone().add(0, dy, 0);
+			if (fits(candidate)) return candidate;
+		}
+
+		return base.clone().add(0, 1, 0);
+	}
+
+	/**
+	 * On the ground beside a car that heads for {@code yaw}: the driver's side (left), else the other side, else
+	 * {@link #above}. A side with a wall between the car and the spot is not taken.
+	 */
+	public static Location beside(Location car, float yaw) {
+		World world = car.getWorld();
+		if (world == null) return above(car);
+
+		double x = Math.cos(Math.toRadians(yaw)) * DOOR;
+		double z = Math.sin(Math.toRadians(yaw)) * DOOR;
+		for (int side = 1; side >= -1; side -= 2) {
+			Location spot = car.clone().add(side * x, 0, side * z);
+			if (fits(car.clone().add(side * x / 2, 0, side * z / 2)) && fits(spot)
+			    && !world.getBlockAt(spot.clone().add(0, -1, 0)).isPassable()) {
+				return spot;
+			}
+		}
+		return above(car);
+	}
+
+	private static boolean fits(Location feet) {
+		World world = feet.getWorld();
+		return world.getBlockAt(feet).isPassable() && world.getBlockAt(feet.clone().add(0, 1, 0)).isPassable();
+	}
+}

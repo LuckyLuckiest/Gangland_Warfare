@@ -1,11 +1,15 @@
 package org.luckyraven.gangland.gadget.car.npc;
 
+import lombok.CustomLog;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.luckyraven.gangland.events.vehicle.CarExitEvent;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarExitSpot;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
@@ -22,6 +26,7 @@ import java.util.UUID;
 /**
  * The gadget module's {@link NpcCars}: a thin adapter over {@link CarService}.
  */
+@CustomLog
 public class GadgetNpcCars implements NpcCars {
 
 	private final CarService carService;
@@ -98,5 +103,32 @@ public class GadgetNpcCars implements NpcCars {
 		Car car = session != null ? session.getCar() : parked.getCar();
 		return Optional.of(new CarFacts(car.getCarId(), ChatColor.stripColor(ChatUtil.color(car.getDisplayName())),
 		                                car.getColorName()));
+	}
+
+	@Override
+	public boolean putOut(Player driver) {
+		VehicleSession session = carService.getSession(driver);
+		Entity         car     = session == null ? null : session.getEntity().getBukkitEntity();
+		if (car == null) {
+			return false;
+		}
+
+		Location at   = car.getLocation();
+		Location exit = CarExitSpot.beside(at, session.getTask() == null ? at.getYaw() : session.getTask().getCurrentYaw());
+
+		// parkCar ends the session before it ejects him, so CarDismountListener does not hold him in
+		carService.parkCar(car.getUniqueId());
+		if (car.equals(driver.getVehicle())) {
+			return false;
+		}
+
+		Bukkit.getPluginManager().callEvent(new CarExitEvent(driver, car, true));
+		log.debug("CAR_EVENT exit {} car={}", driver.getName(), session.getCar().getCarId());
+
+		// At once, unlike his own exit: he has left the car already, and the caller may move him on right after (jail)
+		exit.setYaw(driver.getLocation().getYaw());
+		exit.setPitch(driver.getLocation().getPitch());
+		driver.teleport(exit);
+		return true;
 	}
 }

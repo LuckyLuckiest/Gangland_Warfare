@@ -39,12 +39,12 @@ class NpcCarsApiTest {
 	}
 
 	@Test
-	@DisplayName("sixMethodsExactly: spawn, seat, steer, park, remove, factsOf with the designed signatures")
-	void sixMethodsExactly() throws NoSuchMethodException {
+	@DisplayName("sevenMethodsExactly: spawn, seat, steer, park, remove, factsOf, putOut with the designed signatures")
+	void sevenMethodsExactly() throws NoSuchMethodException {
 		Set<String> names = Arrays.stream(NpcCars.class.getDeclaredMethods()).map(Method::getName)
 		                          .collect(Collectors.toSet());
-		assertEquals(Set.of("spawn", "seat", "steer", "park", "remove", "factsOf"), names, "declared method names");
-		assertEquals(6, NpcCars.class.getDeclaredMethods().length, "no overloads");
+		assertEquals(Set.of("spawn", "seat", "steer", "park", "remove", "factsOf", "putOut"), names, "declared method names");
+		assertEquals(7, NpcCars.class.getDeclaredMethods().length, "no overloads");
 
 		Method spawn = method("spawn", String.class, Location.class, UUID.class);
 		assertEquals("java.util.Optional<org.bukkit.entity.Entity>", spawn.getGenericReturnType().getTypeName());
@@ -61,7 +61,7 @@ class NpcCarsApiTest {
 	@Test
 	@DisplayName("every method is abstract (no default behaviour in the api)")
 	void methodsAreAbstract() {
-		assertEquals(6, NpcCars.class.getDeclaredMethods().length, "the interface declares its six methods");
+		assertEquals(7, NpcCars.class.getDeclaredMethods().length, "the interface declares its seven methods");
 		for (Method m : NpcCars.class.getDeclaredMethods()) {
 			assertTrue(Modifier.isAbstract(m.getModifiers()), m.getName());
 		}

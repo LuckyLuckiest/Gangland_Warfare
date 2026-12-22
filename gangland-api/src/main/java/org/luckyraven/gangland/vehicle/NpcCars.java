@@ -3,6 +3,7 @@ package org.luckyraven.gangland.vehicle;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.Optional;
@@ -79,4 +80,18 @@ public interface NpcCars {
 	 * @since 3.2
 	 */
 	Optional<CarFacts> factsOf(Entity entity);
+
+	/**
+	 * Puts the player who drives a gadget car out of it, whether he wants to leave or not (the police, before they cuff
+	 * him). The car stays where it is, parked as when he leaves it himself, with its fuel, durability and tyres; the
+	 * {@code CarExitEvent} is called. He stands beside the car when this returns and is not moved again afterwards, so
+	 * the caller can teleport him at once. When another plugin refuses the exit the answer is {@code false}: he is still
+	 * seated, but the car is parked and does not drive.
+	 *
+	 * @param driver the player to put out
+	 * @return {@code true} when he drove a gadget car and is out of it; {@code false} when he drives none, or is still
+	 * seated
+	 * @since 3.2
+	 */
+	boolean putOut(Player driver);
 }
