@@ -14,7 +14,10 @@ public enum CarKey {
 	CAR_OWNER("car_owner"),
 	CAR_DURABILITY("car_durability"),
 	CAR_MAX_DURABILITY("car_max_durability"),
-	CAR_EXHAUST_SIDE("car_exhaust_side");
+	CAR_EXHAUST_SIDE("car_exhaust_side"),
+	/** The car's own paint and color name ({@link CarPaint}); absent on a car in its factory paint. */
+	CAR_PAINT("car_paint"),
+	CAR_COLOR_NAME("car_color_name");
 
 	private final String key;
 }

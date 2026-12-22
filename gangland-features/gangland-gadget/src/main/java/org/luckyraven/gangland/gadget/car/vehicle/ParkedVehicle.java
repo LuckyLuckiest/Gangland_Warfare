@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 
@@ -38,6 +39,13 @@ public class ParkedVehicle {
 	private final Set<String>   hiddenParts    = new LinkedHashSet<>();
 	@Setter
 	private       float         yaw            = Float.NaN;
+	/**
+	 * The car's own paint over its type's; the same value as on its {@code ParkedCar} record, when it has one.
+	 *
+	 * @since 0.24.0
+	 */
+	@Setter
+	private       CarPaint      paint          = CarPaint.NONE;
 
 	public ParkedVehicle(VehicleEntity entity, Car car, UUID placerUUID, int fuel, int maxFuel, int durability,
 	                     @Nullable ExhaustSide exhaustSide) {
@@ -68,10 +76,11 @@ public class ParkedVehicle {
 		hiddenParts.addAll(parts);
 	}
 
-	/** Copies the in-memory tyre state and heading of {@code from}, for a rebuilt entry of the same car. */
+	/** Copies the in-memory tyre state, heading and paint of {@code from}, for a rebuilt entry of the same car. */
 	public void keepStateOf(ParkedVehicle from) {
 		tyreMultiplier = from.tyreMultiplier;
 		yaw            = from.yaw;
+		paint          = from.paint;
 		setHiddenParts(from.hiddenParts);
 	}
 }

@@ -20,7 +20,7 @@ class ParkedCarHiddenPartsSnapshotTest {
 
 	private static Object column(ParkedCar car) {
 		Object[] row = new ParkedCarTable().getData(car);
-		return row[row.length - 1];
+		return row[13];
 	}
 
 	@Test

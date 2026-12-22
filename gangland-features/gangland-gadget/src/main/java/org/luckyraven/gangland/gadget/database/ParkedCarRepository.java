@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.gadget.database;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.keystone.persistence.database.DatabaseHandler;
@@ -53,6 +54,10 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 			Object tyreRaw        = result.length > v ? result[v] : null;
 			v++;
 			Object hiddenRaw      = result.length > v ? result[v] : null;
+			v++;
+			Object paintRaw       = result.length > v ? result[v] : null;
+			v++;
+			Object colorNameRaw   = result.length > v ? result[v] : null;
 
 			UUID placerUUID = null;
 			if (placerRaw != null) {
@@ -82,6 +87,8 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 					if (!name.isEmpty()) car.getHiddenParts().add(name);
 				}
 			}
+			car.setPaint(CarPaint.of(paintRaw == null ? null : paintRaw.toString(),
+			                         colorNameRaw == null ? null : colorNameRaw.toString()));
 			cars.add(car);
 		}
 

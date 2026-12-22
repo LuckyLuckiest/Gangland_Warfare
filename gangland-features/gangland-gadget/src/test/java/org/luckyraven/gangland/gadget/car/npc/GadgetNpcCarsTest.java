@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
@@ -120,6 +121,7 @@ class GadgetNpcCarsTest {
 	void factsOf_drivenCar() {
 		VehicleSession session = session(false);
 		when(session.getCar()).thenReturn(sportsCar("red"));
+		when(session.getPaint()).thenReturn(CarPaint.NONE);
 
 		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "red")), npcCars.factsOf(car));
 	}
@@ -129,9 +131,27 @@ class GadgetNpcCarsTest {
 	void factsOf_parkedCar_noColor() {
 		ParkedVehicle parked = mock(ParkedVehicle.class);
 		when(parked.getCar()).thenReturn(sportsCar(null));
+		when(parked.getPaint()).thenReturn(CarPaint.NONE);
 		when(carService.getParkedVehicle(carId)).thenReturn(parked);
 
 		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "")), npcCars.factsOf(car));
+	}
+
+	@Test
+	@DisplayName("factsOf: a repainted car -> its own color name, driven and parked")
+	void factsOf_ownColor() {
+		CarPaint       blue    = new CarPaint("Body=BLUE_CONCRETE", "blue");
+		VehicleSession session = session(false);
+		when(session.getCar()).thenReturn(sportsCar("red"));
+		when(session.getPaint()).thenReturn(blue);
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "blue")), npcCars.factsOf(car));
+
+		when(carService.sessionOf(carId)).thenReturn(null);
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		when(parked.getCar()).thenReturn(sportsCar("red"));
+		when(parked.getPaint()).thenReturn(blue);
+		when(carService.getParkedVehicle(carId)).thenReturn(parked);
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "blue")), npcCars.factsOf(car));
 	}
 
 	@Test

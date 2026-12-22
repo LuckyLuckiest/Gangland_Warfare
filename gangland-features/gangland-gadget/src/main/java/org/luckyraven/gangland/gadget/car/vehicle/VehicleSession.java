@@ -16,6 +16,7 @@ import org.luckyraven.keystone.util.ActionBarManager;
 import org.luckyraven.keystone.util.ChatUtil;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarKey;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.gangland.item.fuel.FuelService;
@@ -85,6 +86,11 @@ public class VehicleSession {
 	 * The names of the model groups hidden on this car while it is flat (a shot tyre); the live set, insertion order.
 	 */
 	private final Set<String>         hiddenParts = new LinkedHashSet<>();
+	/**
+	 * The car's own paint over its type's, handed on when the car is parked.
+	 */
+	@Setter
+	private       CarPaint            paint = CarPaint.NONE;
 	/**
 	 * NPC steering path, replaced whole by {@link #setSteerPath(List)}. Empty for a player session.
 	 */
@@ -244,7 +250,7 @@ public class VehicleSession {
 	 * Builds the car item with updated durability and fuel NBT values to return to the player.
 	 */
 	public ItemStack buildReturnItem() {
-		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID));
+		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID), paint);
 		ItemBuilder builder = new ItemBuilder(item);
 
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), currentDurability);

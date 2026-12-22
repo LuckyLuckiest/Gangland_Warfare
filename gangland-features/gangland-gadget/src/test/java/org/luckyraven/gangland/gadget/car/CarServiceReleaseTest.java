@@ -285,7 +285,7 @@ class CarServiceReleaseTest {
 		when(player.getLocation()).thenReturn(mock(Location.class));
 		when(player.getUniqueId()).thenReturn(OWNER);
 
-		boolean placed = carService.placeCar(player, "car", where, 0, 0, 100, null);
+		boolean placed = carService.placeCar(player, "car", where, 0, 0, 100, null, CarPaint.NONE);
 
 		assertTrue(placed);
 		verify(cart, never()).setDerailedVelocityMod(any(Vector.class));

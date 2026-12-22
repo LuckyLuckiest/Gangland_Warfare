@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.luckyraven.gangland.events.vehicle.CarExitEvent;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarExitSpot;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
@@ -100,9 +101,10 @@ public class GadgetNpcCars implements NpcCars {
 			return Optional.empty();
 		}
 
-		Car car = session != null ? session.getCar() : parked.getCar();
+		Car      car = session != null ? session.getCar() : parked.getCar();
+		CarPaint own = session != null ? session.getPaint() : parked.getPaint();
 		return Optional.of(new CarFacts(car.getCarId(), ChatColor.stripColor(ChatUtil.color(car.getDisplayName())),
-		                                car.getColorName()));
+		                                car.colorNameOf(own)));
 	}
 
 	@Override

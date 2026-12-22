@@ -13,6 +13,7 @@ import org.luckyraven.gangland.item.fuel.FuelKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 @Builder
 @Getter
@@ -73,6 +74,14 @@ public class Car {
 	private final double flatTyreSpeed = 0.5;
 
 	/**
+	 * The item's lore line for the color ({@code %color%}), injected by {@code CarAddon}; empty = no line.
+	 *
+	 * @since 0.24.0
+	 */
+	@Builder.Default
+	private final Supplier<String> colorLine = () -> "";
+
+	/**
 	 * Placeholder resolver injected by {@code CarAddon} via the builder so {@link #buildItem(Player)} can resolve
 	 * {@code %gangland_*%} tokens in the display name and lore.
 	 */
@@ -109,6 +118,12 @@ public class Car {
 		return "gangland.cars." + carId;
 	}
 
+	/** The word for the color of a car of this type with that paint of its own: its own name, else the type's; or null. */
+	@Nullable
+	public String colorNameOf(CarPaint own) {
+		return own.colorName() != null ? own.colorName() : colorName;
+	}
+
 	/**
 	 * Builds an ItemStack representing this car in inventory form, stamped with identifying NBT tags.
 	 */
@@ -117,10 +132,25 @@ public class Car {
 	}
 
 	public ItemStack buildItem(@Nullable Player player) {
+		return buildItem(player, CarPaint.NONE);
+	}
+
+	/**
+	 * The item of a car with its own paint: the paint rides on the item's tags and its color is the last lore line.
+	 *
+	 * @since 0.24.0
+	 */
+	public ItemStack buildItem(@Nullable Player player, CarPaint own) {
 		ItemBuilder builder = new ItemBuilder(itemMaterial);
 		builder.setDisplayName(resolvePlaceholder(player, displayName));
 
 		List<String> resolvedLore = resolvePlaceholder(player, lore);
+		String       color        = colorNameOf(own);
+		String       line         = colorLine.get();
+		if (color != null && !line.isBlank()) {
+			resolvedLore = resolvedLore == null ? new ArrayList<>() : new ArrayList<>(resolvedLore);
+			resolvedLore.add(line.replace("%color%", color));
+		}
 		if (resolvedLore != null && !resolvedLore.isEmpty()) {
 			builder.setLore(resolvedLore);
 		}
@@ -132,6 +162,11 @@ public class Car {
 		builder.addTag(CarKey.CAR_ID.getKey(), carId);
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), maxDurability);
 		builder.addTag(CarKey.CAR_MAX_DURABILITY.getKey(), maxDurability);
+
+		if (!own.isNone()) {
+			builder.addTag(CarKey.CAR_PAINT.getKey(), own.slots());
+			if (own.colorName() != null) builder.addTag(CarKey.CAR_COLOR_NAME.getKey(), own.colorName());
+		}
 
 		if (fuelEnabled && fuelKey != null && !fuelKey.isEmpty() && maxFuel > 0) {
 			builder.addTag(FuelKey.FUEL_ID.getKey(), fuelKey);

@@ -26,6 +26,7 @@ import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.gangland.events.vehicle.CarExitEvent;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarManager;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.FakePdc;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
@@ -72,7 +73,8 @@ import static org.mockito.Mockito.when;
 @DisplayName("GadgetNpcCars.putOut - the driver is taken out and the car stays parked")
 class GadgetNpcCarsPutOutTest {
 
-	private static final String CAR_ID = "sports_car";
+	private static final String   CAR_ID = "sports_car";
+	private static final CarPaint BLUE   = new CarPaint("Body=BLUE_CONCRETE", "blue");
 
 	private BukkitStatics                        bukkit;
 	private MockedStatic<PlayerInputInterceptor> interceptor;
@@ -161,7 +163,7 @@ class GadgetNpcCarsPutOutTest {
 			return true;
 		}).when(cart).eject();
 
-		assertTrue(carService.placeCar(driver, CAR_ID, new Location(world, 0.5, 64, 0.5), 700, 1000, 321, null));
+		assertTrue(carService.placeCar(driver, CAR_ID, new Location(world, 0.5, 64, 0.5), 700, 1000, 321, null, BLUE));
 		assertTrue(carService.mountCar(driver, cartUuid));
 		assertEquals(cart, driver.getVehicle(), "he drives");
 	}
@@ -204,6 +206,17 @@ class GadgetNpcCarsPutOutTest {
 		assertEquals(1, saved.getAllValues().stream().map(ParkedCar::getDbId).distinct().count(), "one saved car");
 		verify(cart, never()).remove();
 		verify(world).spawn(any(Location.class), eq(Minecart.class)); // the one it was placed as: no second car
+	}
+
+	@Test
+	@DisplayName("the car keeps its own paint, parked and in its saved row")
+	void keepsItsPaint() {
+		assertTrue(npcCars.putOut(driver));
+
+		assertEquals(BLUE, carService.getParkedVehicle(cartUuid).getPaint());
+		ArgumentCaptor<ParkedCar> saved = ArgumentCaptor.forClass(ParkedCar.class);
+		verify(repository, atLeastOnce()).save(saved.capture());
+		assertEquals(BLUE, saved.getValue().getPaint());
 	}
 
 	@Test

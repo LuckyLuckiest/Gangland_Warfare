@@ -142,11 +142,12 @@ public class CarService implements BeanLifecycle {
 	 * @param fuel initial fuel value (read from the item's NBT)
 	 * @param maxFuel max fuel capacity (read from the item's NBT; falls back to the car config value)
 	 * @param durability initial durability value (read from the item's NBT)
+	 * @param paint the car's own paint (read from the item's NBT)
 	 *
 	 * @return {@code true} if the entity was placed successfully
 	 */
 	public boolean placeCar(Player player, String carId, Location location, int fuel, int maxFuel, int durability,
-	                        @Nullable ExhaustSide exhaustSide) {
+	                        @Nullable ExhaustSide exhaustSide, CarPaint paint) {
 		Car car = carManager.getCar(carId);
 		if (car == null) return false;
 
@@ -164,6 +165,7 @@ public class CarService implements BeanLifecycle {
 
 		ParkedVehicle pv = new ParkedVehicle(entity, car, player.getUniqueId(), fuel, maxFuel, durability,
 		                                     exhaustSide);
+		pv.setPaint(paint);
 		ParkedCar record = buildRecord(entityUUID, pv, spawnLoc);
 		parkedVehicles.put(entityUUID, pv);
 		if (record != null) {
@@ -242,6 +244,7 @@ public class CarService implements BeanLifecycle {
 		VehicleSession session = new VehicleSession(entity, car, player, parked.getPlacerUUID(),
 		                                            parked.getDurability(), parked.getFuel(), maxFuel,
 		                                            parked.getExhaustSide());
+		session.setPaint(parked.getPaint());
 		applyStoredTyres(session, parked);
 		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
 		seedHeading(task, parked);
@@ -296,6 +299,7 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle pv = new ParkedVehicle(session.getEntity(), session.getCar(), placerUUID, currentFuel, maxFuel,
 		                                     durability, session.getExhaustSide());
 		// what a car with no record (a transient car) is drawn and re-seated from; in memory only
+		pv.setPaint(session.getPaint());
 		pv.setTyreMultiplier(tyreMultiplierOf(session));
 		pv.setHiddenParts(hiddenPartsOf(session));
 		pv.setYaw(savedYaw(session.getCar(), driveYaw, Float.NaN));
@@ -320,6 +324,7 @@ public class CarService implements BeanLifecycle {
 			                                 currentFuel, maxFuel, durability, placerUUID, session.getExhaustSide());
 			record.setTyreMultiplier(tyreMultiplierOf(session));
 			record.setHiddenParts(hiddenPartsOf(session));
+			record.setPaint(session.getPaint());
 			parkedCarRecords.put(entityUUID, record);
 			parkedCarRepository.save(record);
 		}
@@ -408,6 +413,7 @@ public class CarService implements BeanLifecycle {
 		                                 placerUUID, session.getExhaustSide());
 		record.setTyreMultiplier(tyreMultiplierOf(session));
 		record.setHiddenParts(hiddenPartsOf(session));
+		record.setPaint(session.getPaint());
 		syncFlatPdc(session);
 		parkedCarRecords.put(entityUUID, record);
 		parkedCarRepository.save(record);
@@ -439,7 +445,7 @@ public class CarService implements BeanLifecycle {
 			parkedCarRepository.delete(record);
 		}
 
-		ItemStack   item    = parked.getCar().buildItem(player);
+		ItemStack   item    = parked.getCar().buildItem(player, parked.getPaint());
 		ItemBuilder builder = new ItemBuilder(item);
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), parked.getDurability());
 		builder.addTag(FuelKey.FUEL_CURRENT.getKey(), parked.getFuel());
@@ -578,6 +584,7 @@ public class CarService implements BeanLifecycle {
 				                                 session.getExhaustSide());
 				record.setTyreMultiplier(tyreMultiplierOf(session));
 				record.setHiddenParts(hiddenPartsOf(session));
+				record.setPaint(session.getPaint());
 				parkedCarRecords.put(entityUUID, record);
 				// Persist the driven-location record immediately. Relying on PeriodicalUpdates.forceUpdate() is
 				// unreliable here: whichever order the bean shutdown visits us in, parkedCarRecords.clear() below
@@ -691,6 +698,7 @@ public class CarService implements BeanLifecycle {
 
 			ParkedVehicle parkedVehicle = new ParkedVehicle(entity, car, record.getPlacerUUID(), record.getFuel(),
 			                                                maxFuel, record.getDurability(), record.getExhaustSide());
+			parkedVehicle.setPaint(record.getPaint());
 			parkedVehicles.put(entityUUID, parkedVehicle);
 			parkedCarRecords.put(entityUUID, record);
 		}
@@ -797,6 +805,23 @@ public class CarService implements BeanLifecycle {
 	 */
 	private float savedYaw(Car car, float driveYaw, float cartYaw) {
 		return drawable.test(car) && !Float.isNaN(driveYaw) ? driveYaw : cartYaw;
+	}
+
+	/**
+	 * Gives a parked or driven car that paint of its own and saves its row; {@link CarModels#repaint} also draws it.
+	 *
+	 * @since 0.24.0
+	 */
+	public void setPaint(UUID entityUUID, CarPaint paint) {
+		VehicleSession session = vehicleRegistry.getByEntity(entityUUID);
+		if (session != null) session.setPaint(paint);
+		ParkedVehicle parked = parkedVehicles.get(entityUUID);
+		if (parked != null) parked.setPaint(paint);
+		ParkedCar record = parkedCarRecords.get(entityUUID);
+		if (record != null) {
+			record.setPaint(paint);
+			parkedCarRepository.save(record);
+		}
 	}
 
 	/** The chat line a driver gets when his car is destroyed under him; blank = none. */
@@ -961,6 +986,7 @@ public class CarService implements BeanLifecycle {
 		VehicleSession session = VehicleSession.npcDriven(entity, parked.getCar(), body, parked.getPlacerUUID(),
 		                                                  parked.getDurability(), parked.getFuel(), parked.getMaxFuel(),
 		                                                  parked.getExhaustSide());
+		session.setPaint(parked.getPaint());
 		applyStoredTyres(session, parked);
 		VehicleMovementTask task = new VehicleMovementTask(session, this, physicsConfig);
 		seedHeading(task, parked);
@@ -1028,6 +1054,7 @@ public class CarService implements BeanLifecycle {
 		ParkedCar record = new ParkedCar(dbId, pv.getCar().getCarId(), loc.getWorld().getName(), loc.getX(), loc.getY(),
 		                                 loc.getZ(), yaw, pv.getFuel(), pv.getMaxFuel(), pv.getDurability(),
 		                                 pv.getPlacerUUID(), pv.getExhaustSide());
+		record.setPaint(pv.getPaint());
 		if (existing != null) {
 			record.setTyreMultiplier(existing.getTyreMultiplier());
 			record.setHiddenParts(existing.getHiddenParts());

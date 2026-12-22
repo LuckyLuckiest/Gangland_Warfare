@@ -43,6 +43,13 @@ public class ParkedCar {
 	 */
 	@Setter
 	private       double      tyreMultiplier = 1.0;
+	/**
+	 * The car's own paint over its type's.
+	 *
+	 * @since 0.24.0
+	 */
+	@Setter
+	private       CarPaint    paint          = CarPaint.NONE;
 	@Getter(AccessLevel.NONE)
 	private final Set<String> liveHiddenParts = new LinkedHashSet<>();
 	/**
