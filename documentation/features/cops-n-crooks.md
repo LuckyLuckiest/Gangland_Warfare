@@ -97,7 +97,7 @@ cuffing, switches to combat and radios "Suspect is resisting!" The group stays h
 
 **A suspect in a vehicle (0.24.0).** A cop who starts to cuff a player seated in a vehicle that stands takes them out
 first and goes on cuffing them on foot. A gadget car stays parked there with its fuel, durability, tyres and tracker tag,
-the player stands beside it, and chat says "You are pulled out of your car." (`Arrest.Taken_Out_Of_Car` in
+the player stands beside it (over it when both sides are walled off or hold lava, fire or deep water), and chat says "You are pulled out of your car." (`Arrest.Taken_Out_Of_Car` in
 `wanted_messages.yml`, `""` turns it off). A rider is taken off the horse. A cop does not pull a driver out of a car that
 moves; whoever still sits in a vehicle when the cuffs go on is taken out at that moment, however the arrest came about
 (a cop, a bust, a bounty hunter, `/glw cuff`). The same happens before the move to the jail.

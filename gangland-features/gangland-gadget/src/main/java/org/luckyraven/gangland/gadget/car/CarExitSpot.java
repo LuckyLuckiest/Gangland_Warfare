@@ -1,7 +1,9 @@
 package org.luckyraven.gangland.gadget.car;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 
 /** Where a player stands after he left a car: a spot his body fits in. */
 public final class CarExitSpot {
@@ -29,7 +31,7 @@ public final class CarExitSpot {
 
 	/**
 	 * On the ground beside a car that heads for {@code yaw}: the driver's side (left), else the other side, else
-	 * {@link #above}. A side with a wall between the car and the spot is not taken.
+	 * {@link #above}. A side with a wall between the car and the spot is not taken, nor one with lava, fire or deep water.
 	 */
 	public static Location beside(Location car, float yaw) {
 		World world = car.getWorld();
@@ -47,8 +49,16 @@ public final class CarExitSpot {
 		return above(car);
 	}
 
+	/** Two blocks he can stand in: nothing solid, nothing that burns him, and his head out of the water. */
 	private static boolean fits(Location feet) {
 		World world = feet.getWorld();
-		return world.getBlockAt(feet).isPassable() && world.getBlockAt(feet.clone().add(0, 1, 0)).isPassable();
+		Block legs  = world.getBlockAt(feet);
+		Block head  = world.getBlockAt(feet.clone().add(0, 1, 0));
+		return legs.isPassable() && !burns(legs) && head.isPassable() && !burns(head) && !head.isLiquid();
+	}
+
+	private static boolean burns(Block block) {
+		Material type = block.getType();
+		return type == Material.LAVA || type == Material.FIRE || type == Material.SOUL_FIRE;
 	}
 }
