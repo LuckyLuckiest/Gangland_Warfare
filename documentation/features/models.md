@@ -113,8 +113,8 @@ the first helicopter (shipped: `patrol`) and `Second_Type` of the second (`heavy
 `Cops.Chopper.Parts` are the three shipped parts. `Model: ""` keeps the Parts. An unknown id uses the Parts with one warning.
 Below Minecraft 1.19.4 the Parts are always used. The rest of the helicopter is in [cops-n-crooks.md](./cops-n-crooks.md).
 
-**The hit rule.** A helicopter has the `Health` of its type (`patrol` 100, `heavy` 250, `scout` 60), or `Cops.Chopper.Health`
-(100) without a type, counted in weapon damage. With Bartizan 0.6.3 a
+**The hit rule.** A helicopter has the `Health` of its type, counted in weapon damage; each shipped type sets its own (`patrol`
+100, `heavy` 250, `scout` 60). `Cops.Chopper.Health` (100) applies to a file without types and to a type without the key. With Bartizan 0.6.3 a
 bullet stops on the helicopter's hitboxes, and the gun's own range decides how far it flies. Without it,
 `Cops.Chopper.Gun_Range` decides.
 - Every bullet and every shotgun pellet that reaches the helicopter takes away its own damage. Eight pellets of 3 take 24.
@@ -128,9 +128,11 @@ bullet stops on the helicopter's hitboxes, and the gun's own range decides how f
 - `Cops.Chopper.Hit_Points` (a count of hits) is no longer read. A server that still has it gets the default health and one
   warning per load.
 
-**Room to fly.** A type that flies one of the three shipped models keeps the whole model out of blocks. The size of a model
-of your own is not known to Gangland, so it keeps the small box of 1.5 blocks and may cut into a wall. If you make a
-shipped model larger in `models.yml`, the room does not grow with it.
+**Room to fly.** The box that keeps a helicopter out of blocks covers its cabin. Rotors and tail may pass through blocks, as
+before. The box is larger for `heavy_chopper` and smaller for `scout_chopper`; the sizes are in
+[cops-n-crooks.md](./cops-n-crooks.md#police-chopper-copschopper). The size of a model of your own is not known to Gangland,
+so it gets the box of `police_chopper`, 1.5 blocks to each side of its middle. If you make a shipped model larger in
+`models.yml`, the box does not grow with it. A shot hits the box and the zones of the model.
 
 ## The cars
 `Model` (for example `Model: sports_car`) in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,

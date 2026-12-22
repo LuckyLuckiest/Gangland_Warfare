@@ -1441,19 +1441,21 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
     So does a helicopter whose type id is unknown, with one warning per load.
   - A type belongs to the first or the second helicopter, not to a wanted level. A level change never swaps the type of a
     helicopter in the air, and a new one after a shoot-down is of the same type.
-  - **Clearance.** A helicopter of a type with a shipped model keeps its whole model, rotors included, out of blocks: it
-    stays 5 (`police_chopper`), 5.5 (`heavy_chopper`) or 3.75 (`scout_chopper`) blocks away from walls, and does not come
-    while there is no such room where it starts. A helicopter without a type, or with a model of your own, keeps the 1.5 blocks
-    of before. This room does not change where a shot hits.
+  - **Clearance.** The box that keeps a helicopter out of blocks covers its cabin. Rotors and tail may pass through blocks,
+    as before. Measured from the middle of the helicopter, the box reaches 1.5 blocks to each side and 1 up and down for
+    `police_chopper`, a model of your own, the Parts and a helicopter without a type; 2.8 and 1.5 for `heavy_chopper`; 1.2
+    and 0.9 for `scout_chopper`. A helicopter does not come while its box does not fit where it starts. A shot hits this
+    box and the zones of the model.
 - **Station.** It hovers `Above` (25) blocks over the squad's last known position and orbits it at `Orbit_Radius` (12)
   every `Orbit_Seconds` (30). `Orbit_Radius: 0` hovers in place. It spawns `Spawn_Distance` (48) blocks behind you.
 - **Spotlight.** You are lit when you are within `Beam_Radius` (24) blocks horizontally of a live chopper and a clear ray
   from your eye to the chopper's height reaches the sky. Leaves, glass, roofs and tunnels block the ray; fluids do not.
   A chopper level with or below your eye never lights you. While lit you glow for everyone (`setGlowing`); the glow is
   cleared when the light goes, on stand-down, reload and quit, and never clears a glow the chopper did not set.
-- **Shoot it down.** The chopper has `Health` (100), counted in weapon damage. Every player bullet, shotgun pellet,
-  arrow and blast that reaches it takes away its own damage, and it goes down at 0 or below. No bullet or pellet is
-  merged or dropped: eight pellets of 3 that land in one tick take 24.
+- **Shoot it down.** The chopper has the `Health` of its type, counted in weapon damage; each shipped type sets its own
+  (table above). `Cops.Chopper.Health` (100) applies to a file without types and to a type without the key. Every player
+  bullet, shotgun pellet, arrow and blast that reaches it takes away its own damage, and it goes down at 0 or below. No
+  bullet or pellet is merged or dropped: eight pellets of 3 that land in one tick take 24.
   - **Distance.** With Bartizan 0.6.3 or newer a bullet stops on the helicopter's hitboxes and its damage is the one
     Bartizan gives it there, the gun's distance drop included, as on a player. A gun with `Damage.Dropoff` takes away
     less from far away. Of the shipped weapons only the pistol has a Dropoff (Bartizan 0.6.3 `weapon/pistol.yml`), so
