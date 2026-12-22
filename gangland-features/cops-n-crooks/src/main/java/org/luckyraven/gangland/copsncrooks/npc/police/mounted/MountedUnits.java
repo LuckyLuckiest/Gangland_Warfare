@@ -71,6 +71,8 @@ public class MountedUnits {
 	private final BiFunction<NPC, Location, CopHorse> horseOf;
 	/** C-77: a cop is never both a dog handler and a rider. */
 	private final Predicate<CopNpc>                 handlerOf;
+	/** The suspect drives a gadget car: the police come by car, no cop is put on a horse (0.24.0). */
+	private final Predicate<Player>                 drivesCar;
 
 	/** A cop spawned less than this long ago is a fresh ring dispatch. */
 	private static final long FRESH_MILLIS = 1_000L;
@@ -88,6 +90,8 @@ public class MountedUnits {
 	private final Map<CopNpc, Mount> mounts = new LinkedHashMap<>();
 	/** One attempt per cop, success or not. */
 	private final Set<CopNpc>        tried  = Collections.newSetFromMap(new WeakHashMap<>());
+	/** Cops already logged as left without a horse because the suspect drives. */
+	private final Set<CopNpc>        passedOver = Collections.newSetFromMap(new WeakHashMap<>());
 	private final Map<UUID, Freed>   freed  = new LinkedHashMap<>();
 	private       boolean            disabled;
 	private       boolean            started;
@@ -106,7 +110,8 @@ public class MountedUnits {
 	MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager, CopSpawnManager spawns,
 	             CrimeService crimes, ToIntFunction<Player> levelOf, Predicate<Location> turfClaimed, LongSupplier clock,
 	             DoubleSupplier rng, Supplier<Optional<NPC>> horseNpcs, BiPredicate<NPC, NPC> mounter,
-	             Consumer<NPC> dismounter, BiFunction<NPC, Location, CopHorse> horseOf, Predicate<CopNpc> handlerOf) {
+	             Consumer<NPC> dismounter, BiFunction<NPC, Location, CopHorse> horseOf, Predicate<CopNpc> handlerOf,
+	             Predicate<Player> drivesCar) {
 		this.plugin      = plugin;
 		this.provider    = provider;
 		this.copManager  = copManager;
@@ -121,6 +126,7 @@ public class MountedUnits {
 		this.dismounter  = dismounter;
 		this.horseOf     = horseOf;
 		this.handlerOf   = handlerOf;
+		this.drivesCar   = drivesCar;
 	}
 
 	MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager, CopSpawnManager spawns,
@@ -128,22 +134,23 @@ public class MountedUnits {
 	             DoubleSupplier rng, Supplier<Optional<NPC>> horseNpcs, BiPredicate<NPC, NPC> mounter,
 	             Consumer<NPC> dismounter, BiFunction<NPC, Location, CopHorse> horseOf) {
 		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock, rng, horseNpcs, mounter,
-		     dismounter, horseOf, cop -> false);
+		     dismounter, horseOf, cop -> false, player -> false);
 	}
 
 	public MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                    CopSpawnManager spawns, CrimeService crimes, ToIntFunction<Player> levelOf,
 	                    Predicate<Location> turfClaimed, LongSupplier clock) {
-		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock, cop -> false);
+		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock, cop -> false, player -> false);
 	}
 
 	public MountedUnits(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                    CopSpawnManager spawns, CrimeService crimes, ToIntFunction<Player> levelOf,
-	                    Predicate<Location> turfClaimed, LongSupplier clock, Predicate<CopNpc> handlerOf) {
+	                    Predicate<Location> turfClaimed, LongSupplier clock, Predicate<CopNpc> handlerOf,
+	                    Predicate<Player> drivesCar) {
 		this(plugin, provider, copManager, spawns, crimes, levelOf, turfClaimed, clock,
 		     () -> ThreadLocalRandom.current().nextDouble(), () -> NpcSupport.create(EntityType.HORSE, "Police Horse"),
 		     new Mounter(), new Dismounter(),
-		     new DefaultHorseFactory(plugin, provider), handlerOf);
+		     new DefaultHorseFactory(plugin, provider), handlerOf, drivesCar);
 	}
 
 	/** Mounts through NpcSupport as a record, so the reflected unit names no Citizens type in a synthetic method (CitizensBlindScan). */
@@ -204,7 +211,10 @@ public class MountedUnits {
 		          at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 
-	/** One attempt per cop: a fresh PURSUING/COMBAT ring cop in open country gets a horse, or stays on foot. */
+	/**
+	 * One attempt per cop: a fresh PURSUING/COMBAT ring cop in open country gets a horse, or stays on foot. While the
+	 * suspect drives a gadget car nobody gets one and nobody's attempt is used up: the police come by car (0.24.0).
+	 */
 	private void tryMount(Player target, CopGroup group, CopNpc cop, MountedSettings s) {
 		if (!cop.isValid() || cop.isMounted() || tried.contains(cop) || handlerOf.test(cop)) return;
 		CopState state = cop.getCurrentState();
@@ -217,6 +227,13 @@ public class MountedUnits {
 		if (world == null || world.getHighestBlockYAt(at.getBlockX(), at.getBlockZ()) > at.getBlockY()) return;
 		if (nearStationSpawner(cop.getSpawnLocation() == null ? at : cop.getSpawnLocation()) || turfClaimed.test(at)
 		    || spawns.watched(at)) return;
+		if (drivesCar.test(target)) {
+			if (passedOver.add(cop)) {
+				log.debug("MOUNTED {} cop={} horse=- state=not_mounted_suspect_drives at={},{},{}", target.getName(),
+				          cop.getNpc().getId(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+			}
+			return;
+		}
 
 		tried.add(cop);
 		Optional<NPC> made = horseNpcs.get();

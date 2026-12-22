@@ -1248,6 +1248,11 @@ Debug line: `LOOKOUT <hearer> -> <hunted>`.
 
 ## Mounted units (0.23.0)
 
+While you drive a car of the gadget module no cop is given a horse (0.24.0): the police come for a driver by car, see
+[Police cars](#police-cars-0231). A cop already on a horse when you get into a car keeps it. On foot, on a horse or in any
+other vehicle you meet mounted cops as before, and a cop left without a horse can still get one when you leave the car
+within a second of his arrival.
+
 A mounted cop (police horse) dismounts when it leaves the chase for any state other than PURSUING, COMBAT, RETURNING or
 IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. A tier that skips cuffing never
 enters CUFFING, so it stays mounted for that reason.
@@ -1274,7 +1279,8 @@ A player cannot mount or leash a police horse, ridden or waiting; a freed horse 
 bounty hunter, civilian) hurts police horses, ridden or waiting; a player's hit still lands.
 
 Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
-logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
+logs `state=remounted` when the cop mounts again, `horse=- state=not_mounted_suspect_drives` (once per cop) when he would
+have had a horse but the suspect drives a car, `state=abandoned` when the horse is given up, and `state=freed` when
 the cop dies or is downed while the horse waits.
 
 ## API
@@ -1527,7 +1533,8 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
   `CHOPPER <player> hit by=<name> hp=<health left> damage=<damage taken>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
-  (see the mounted section above).
+  (see the mounted section above). `horse=- state=not_mounted_suspect_drives` is a cop left without a horse because the suspect
+  drives a car.
 - `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `parked`, `remounted`,
   `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
   [Police cars (0.23.1)](#police-cars-0231) below).

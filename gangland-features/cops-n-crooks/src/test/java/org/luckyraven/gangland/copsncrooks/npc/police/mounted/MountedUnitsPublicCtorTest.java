@@ -37,7 +37,7 @@ class MountedUnitsPublicCtorTest {
 		Predicate<CopNpc> handlerOf = cop -> cop == rider;
 		MountedUnits units = new MountedUnits(fx.plugin, () -> fx.provider, fx.copManager, fx.spawns, fx.crimes,
 		                                      p -> fx.level.get(), location -> fx.turfClaimed.get(), fx.clock::get,
-		                                      handlerOf);
+		                                      handlerOf, player -> false);
 
 		try (MockedStatic<NpcSupport> support = mockStatic(NpcSupport.class)) {
 			units.tick(fx.target, fx.group);
@@ -58,7 +58,7 @@ class MountedUnitsPublicCtorTest {
 					Class.forName("org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager", false, blind),
 					Class.forName("org.luckyraven.gangland.crime.CrimeService", false, blind),
 					java.util.function.ToIntFunction.class, Predicate.class, java.util.function.LongSupplier.class,
-					Predicate.class};
+					Predicate.class, Predicate.class};
 			Object[] args = new Object[sig.length];
 			assertDoesNotThrow(() -> {
 				try {

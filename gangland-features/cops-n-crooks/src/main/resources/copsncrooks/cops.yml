@@ -1117,7 +1117,8 @@ Cops:
    Mounted:
       # true = mounted cops on; false = no mounted cops.
       Enabled: true
-      # Lowest wanted level (1..5) that sends mounted cops.
+      # Lowest wanted level (1..5) that sends mounted cops. While the suspect drives a car of the gadget module no cop is
+      # given a horse (cops already riding keep theirs): Police_Cars below come for him.
       Min_Level: 2
       # Horse speed (0.1..3).
       Speed: 1.6

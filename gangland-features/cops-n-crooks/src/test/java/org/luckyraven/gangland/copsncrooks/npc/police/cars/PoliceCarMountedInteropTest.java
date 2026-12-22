@@ -70,6 +70,9 @@ class PoliceCarMountedInteropTest {
 	/** How many horse bodies {@link MountedUnits} asked for. */
 	private final AtomicInteger horsesMade = new AtomicInteger();
 
+	/** The suspect drives a gadget car. */
+	private boolean drives;
+
 	@BeforeEach
 	@SuppressWarnings("unchecked")
 	void setUp() throws Exception {
@@ -99,6 +102,19 @@ class PoliceCarMountedInteropTest {
 		                           () -> Optional.of(fx.cars), fx.handlers::contains, horseOf);
 	}
 
+	@Test
+	@DisplayName("freshCop_whileSuspectDrives_getsTheCar (F1): both units on at level 2, mounted ticks first: no horse, a police car")
+	void freshCop_whileSuspectDrives_getsTheCar() {
+		chase();
+		drives = true;
+		mountedTick();
+		carTick();
+		assertEquals(0, horsesMade.get());
+		assertFalse(mounted.holds(cop));
+		assertEquals(1, fx.carsMade.size());
+		assertEquals(1, fx.log.state("spawned").size());
+	}
+
 	@AfterEach
 	void tearDown() {
 		fx.close();
@@ -112,7 +128,8 @@ class PoliceCarMountedInteropTest {
 		                                                                           Predicate.class, LongSupplier.class,
 		                                                                           DoubleSupplier.class, Supplier.class,
 		                                                                           BiPredicate.class, Consumer.class,
-		                                                                           BiFunction.class, Predicate.class);
+		                                                                           BiFunction.class, Predicate.class,
+		                                                                           Predicate.class);
 		seam.setAccessible(true);
 		Supplier<CopConfigProvider>             provider  = () -> fx.provider;
 		ToIntFunction<Player>                   level     = p -> fx.level.get();
@@ -126,7 +143,7 @@ class PoliceCarMountedInteropTest {
 		BiFunction<NPC, Location, CopHorse>     horseOf   = (npc, at) -> newHorse(npc);
 		Predicate<CopNpc>                       handler   = fx.handlers::contains;
 		return seam.newInstance(fx.plugin, provider, fx.copManager, fx.spawns, mock(CrimeService.class), level, turf, clock,
-		                        roll, horseNpcs, mount, dismount, horseOf, handler);
+		                        roll, horseNpcs, mount, dismount, horseOf, handler, (Predicate<Player>) p -> drives);
 	}
 
 	private Optional<NPC> newHorseNpc() {

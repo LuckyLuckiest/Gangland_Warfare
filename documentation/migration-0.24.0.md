@@ -185,6 +185,11 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   `Color_Name` in `items/cars.yml`: a file you keep has none, so add it to your cars (`Color_Name: red` for `sports_car`), or the
   cops say `in a Sports Car`.
 
+- **No horses for a driver.** While the suspect drives a car of the gadget module, no cop is put on a horse; police cars
+  come instead. This needs no config change. Before, with `Cops.Mounted` and `Cops.Police_Cars` both on, nearly every new
+  cop outdoors got a horse and a mounted cop never gets a car, so police cars hardly came. If you run with
+  `Cops.Police_Cars.Enabled: false`, a driver now meets cops on foot only.
+
 ## 5. Commands and permissions
 | Command | Permission | Does |
 |---------|------------|------|
