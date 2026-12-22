@@ -95,6 +95,23 @@ around them. Only one cop can cuff a player at a time. Every cuff the player bre
 group: after `Max_Cuff_Attempts` escapes (3 by default), or as soon as the player hits a cop, the whole group stops
 cuffing, switches to combat and radios "Suspect is resisting!" The group stays hostile until the wanted level clears.
 
+**A suspect in a vehicle (0.24.0).** A cop who starts to cuff a player seated in a vehicle that stands takes them out
+first and goes on cuffing them on foot. A gadget car stays parked there with its fuel, durability, tyres and tracker tag,
+the player stands beside it, and chat says "You are pulled out of your car." (`Arrest.Taken_Out_Of_Car` in
+`wanted_messages.yml`, `""` turns it off). A rider is taken off the horse. A cop does not pull a driver out of a car that
+moves; whoever still sits in a vehicle when the cuffs go on is taken out at that moment, however the arrest came about
+(a cop, a bust, a bounty hunter, `/glw cuff`). The same happens before the move to the jail.
+
+A cuffed or jailed player gets into no gadget car. If one drives all the same (another plugin seated them), they are taken
+out as soon as the car moves.
+
+Debug lines:
+
+- `TAKEN_OUT <player> step=<cuffing|cuffs|jail|steer> vehicle=<car type or entity type> out=<true|false> at=<x>,<y>,<z>`:
+  `cuffing` is a cop's wind-up, `cuffs` the moment the cuffs go on, `jail` the move to the cell, `steer` a restrained
+  player's car that moved. `out=false` means another plugin refused the exit; a gadget car is parked all the same.
+- `DRIVE_REFUSED <player> by=<board|steer> car=<type>`: once per click on a car, or once per drive.
+
 ---
 
 ## Squad Tactics

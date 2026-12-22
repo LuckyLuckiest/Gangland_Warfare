@@ -198,6 +198,12 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   wheel sees him within `Cops.Spawn.Visibility_Check_Distance` (48). Before, it was given up a few seconds after the start
   because the gap had passed `Alert_Range` (40). A smaller `Visibility_Check_Distance` in a file you keep shortens the chase.
 
+- **A driver is pulled out before the cuffs.** Whoever is cuffed or jailed while seated in a car, on a horse or in any other
+  vehicle is taken out first; a car stays parked where it stood. Before, a driver was cuffed in his seat, could drive on, and
+  stayed at the arrest spot instead of going to jail. A cuffed or jailed player can no longer get into a car. This needs no
+  config change. Replace the gadget and the cops-n-crooks jar together: with an older gadget jar of a 0.24.0 test build the
+  arrest of a driver fails.
+
 ## 5. Commands and permissions
 | Command | Permission | Does |
 |---------|------------|------|
@@ -214,10 +220,11 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `copsncrooks/wanted_messages.yml` | `Suspect.In_Named_Car` | `in a %color% %car%` |
 | `copsncrooks/wanted_messages.yml` | `Suspect.On_Horse` | `on a horse` |
 | `copsncrooks/wanted_messages.yml` | `Suspect.In_Vehicle` | `in a vehicle` |
+| `copsncrooks/wanted_messages.yml` | `Arrest.Taken_Out_Of_Car` | `&cYou are pulled out of your car.` (`""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Wrecked` | `&cYour car is wrecked.` (`""` turns it off; this file has no Spanish version) |
 
-The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo` and `en un
-vehículo`. `Suspect.In_Car` stays and is said only without the gadget module.
+The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo`, `en un
+vehículo` and `&cTe sacan a la fuerza de tu auto.` `Suspect.In_Car` stays and is said only without the gadget module.
 
 Changed text: `Disguise.Lost` ends `%changes% of head, chest, legs, boots, vehicle must differ.` in place of `on foot / in a car`.
 A file you keep has the old words, which still work.

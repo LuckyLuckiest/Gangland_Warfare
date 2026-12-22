@@ -2,6 +2,9 @@ package org.luckyraven.gangland.copsncrooks.npc.police.state.behavior;
 
 import net.citizensnpcs.api.npc.NPC;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,6 +87,69 @@ class CuffingBehaviorTest {
 		verify(bukkit.pluginManager(), atLeastOnce()).callEvent(captor.capture());
 		return captor.getAllValues().stream().filter(CuffedEvent.class::isInstance).map(CuffedEvent.class::cast)
 		                            .findFirst().orElseThrow();
+	}
+
+	/** A cop in reach of a player who sits in a vehicle at the x the test moves. */
+	private DetainmentService seatedSuspect(double[] x) {
+		DetainmentService detainment = mock(DetainmentService.class);
+		behavior = new CuffingBehavior(CUFF_RADIUS, MAX_ATTEMPTS, 6, 5, locks, detainment, id -> false);
+		when(cop.distanceTo(player)).thenReturn(1.0);
+		when(cop.hasLineOfSight(player)).thenReturn(true);
+		Entity[] seat = {mock(Entity.class)};
+		when(player.getVehicle()).thenAnswer(invocation -> seat[0]);
+		World world = mock(World.class);
+		when(player.getLocation()).thenAnswer(invocation -> new Location(world, x[0], 64, 0));
+		when(detainment.takeOutOfVehicle(player, "cuffing")).thenAnswer(invocation -> {
+			seat[0] = null;
+			return true;
+		});
+		behavior.onEnter(cop);
+		return detainment;
+	}
+
+	@Test
+	@DisplayName("0.24.0 F3: a driver who stands is taken out once, then the wind-up goes on and he is cuffed on foot")
+	void standingDriverIsTakenOutFirst() {
+		DetainmentService detainment = seatedSuspect(new double[]{0});
+		when(cop.attemptCuff(player)).thenReturn(true);
+
+		behavior.tick(cop);
+		verify(detainment, never()).takeOutOfVehicle(player, "cuffing");
+		behavior.tick(cop);
+		verify(detainment).takeOutOfVehicle(player, "cuffing");
+		assertTrue(locks.isOwner(playerId, cop.getNpc().getUniqueId()), "the cop keeps the cuff");
+
+		for (int i = 0; i < 6; i++) behavior.tick(cop);
+		verify(detainment).takeOutOfVehicle(player, "cuffing");
+		verify(cop).transitionTo(CopState.GUARDING);
+		verify(cop, never()).transitionTo(CopState.PURSUING);
+	}
+
+	@Test
+	@DisplayName("0.24.0 F3: a cop does not pull a driver out of a car that moves")
+	void movingDriverStaysIn() {
+		double[]          x          = {0};
+		DetainmentService detainment = seatedSuspect(x);
+
+		for (int i = 0; i < 4; i++) {
+			behavior.tick(cop);
+			x[0] += 2;
+		}
+
+		verify(detainment, never()).takeOutOfVehicle(player, "cuffing");
+	}
+
+	@Test
+	@DisplayName("0.24.0 F3: he lands out of the cop's reach: the cop walks up again, and it is no failed cuff")
+	void takenOutBeyondReachIsNoFailure() {
+		seatedSuspect(new double[]{0});
+		behavior.tick(cop);
+		when(cop.distanceTo(player)).thenReturn(1.0, 4.0);
+
+		behavior.tick(cop);
+
+		verify(cop).transitionTo(CopState.PURSUING);
+		assertFalse(group.recordCuffFailure(playerId, 2), "the first failure of two, so none was counted before");
 	}
 
 	@Test

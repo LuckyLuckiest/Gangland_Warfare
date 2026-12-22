@@ -70,6 +70,7 @@ public class WantedMessages extends LocalizedModuleYaml {
 		SURRENDER_TOO_HOT("Surrender.Too_Hot", "&cAt this heat they are not taking you alive."),
 		BUSTED_TITLE("Busted.Title", "&c&lBUSTED"),
 		BUSTED_SUBTITLE("Busted.Subtitle", "&7A cop got the cuffs on you"),
+		TAKEN_OUT_OF_CAR("Arrest.Taken_Out_Of_Car", "&cYou are pulled out of your car."),
 		LOCKPICK_SNAPPED("Lockpick.Snapped", "&7Your lockpick snapped."),
 		CREW_HEAT_SHARED("Crew_Heat.Shared", "&c%player%'s %crime% is on you too."),
 		RESCUE_PROGRESS("Rescue.Progress", "&eFreeing %player%... &f%seconds%s"),

@@ -70,3 +70,7 @@ No_Cell:
 Seized:
    # La línea cuando los objetos incautados aún no se pueden devolver
    Restore_Failed: "&cNo se pueden devolver tus objetos incautados por ahora. Se guardan y vuelven cuando entres de nuevo."
+# El arresto de un conductor
+Arrest:
+   # Un policía te sacó de tu auto para esposarte; el auto queda estacionado allí (vacío = sin línea)
+   Taken_Out_Of_Car: "&cTe sacan a la fuerza de tu auto."

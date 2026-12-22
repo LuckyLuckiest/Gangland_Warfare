@@ -1,11 +1,13 @@
 package org.luckyraven.gangland.copsncrooks.detainment;
 
 import com.cryptomorin.xseries.XPotion;
+import lombok.CustomLog;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -14,15 +16,22 @@ import org.luckyraven.gangland.copsncrooks.detainment.message.DetainmentMessageC
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.core.downed.DownedPlayerRegistry;
+import org.luckyraven.gangland.vehicle.CarFacts;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.util.ActionBarManager;
 import org.luckyraven.keystone.util.ChatUtil;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
+@CustomLog
 public class DetainmentService {
 
 	private final JavaPlugin                plugin;
@@ -109,6 +118,65 @@ public class DetainmentService {
 		return jailbreakWall.test(player, block);
 	}
 
+	/** 0.24.0 arrest of a driver: the gadget module's cars, looked up per call; none without that module. */
+	private Supplier<Optional<NpcCars>> cars = Optional::empty;
+
+	/** 0.24.0: the chat line of a driver who was taken out of his car; blank = none. */
+	private Supplier<String> takenOutLine = () -> "";
+
+	/** Who is being taken out right now ({@link #isLeavingVehicle}). Main thread only. */
+	private final Set<UUID> leavingVehicle = new HashSet<>();
+
+	/** @since 0.24.0 */
+	public void setCars(Supplier<Optional<NpcCars>> cars, Supplier<String> takenOutLine) {
+		this.cars         = cars;
+		this.takenOutLine = takenOutLine;
+	}
+
+	/** The type id of the gadget car {@code entity} is, or empty. @since 0.24.0 */
+	public Optional<String> carType(Entity entity) {
+		return cars.get().flatMap(found -> found.factsOf(entity)).map(CarFacts::typeId);
+	}
+
+	/**
+	 * Takes {@code player} out of whatever he sits in: a gadget car is parked and he stands beside it, anything else he
+	 * just leaves. Works on a restrained player too, whose own leaving stays refused. Main thread.
+	 *
+	 * @param step what it is for, as logged: {@code cuffing} (a cop starts to cuff), {@code cuffs} (the cuffs go on),
+	 * {@code jail} (before the move to the cell), {@code steer} (a restrained player's car moved)
+	 * @return {@code true} when he sat in something and is out of it now
+	 * @since 0.24.0
+	 */
+	public boolean takeOutOfVehicle(Player player, String step) {
+		Entity vehicle = player.getVehicle();
+		if (vehicle == null) return false;
+
+		Optional<String> car = carType(vehicle);
+		leavingVehicle.add(player.getUniqueId());
+		try {
+			if (car.isEmpty() || !cars.get().map(found -> found.putOut(player)).orElse(false)) player.leaveVehicle();
+		} finally {
+			leavingVehicle.remove(player.getUniqueId());
+		}
+
+		boolean  out = player.getVehicle() == null;
+		Location at  = player.getLocation();
+		log.debug("TAKEN_OUT {} step={} vehicle={} out={} at={},{},{}", player.getName(), step,
+		          car.orElseGet(() -> String.valueOf(vehicle.getType())), out, at.getBlockX(), at.getBlockY(),
+		          at.getBlockZ());
+
+		if (out && car.isPresent()) {
+			String line = takenOutLine.get();
+			if (!line.isBlank()) player.sendMessage(line);
+		}
+		return out;
+	}
+
+	/** Whether {@link #takeOutOfVehicle} is taking him out right now: his exit must not be refused then. @since 0.24.0 */
+	public boolean isLeavingVehicle(Player player) {
+		return leavingVehicle.contains(player.getUniqueId());
+	}
+
 	public DetainmentState getState(Player player) {
 		return getState(player.getUniqueId());
 	}
@@ -140,6 +208,8 @@ public class DetainmentService {
 
 	/** 0.21.0: {@link #handcuff(Player)} that records how the arrest happened, in one registry save. */
 	public void handcuff(Player player, ArrestOrigin origin) {
+		// while he is still free: every way to be cuffed comes through here, with or without a cop's wind-up
+		takeOutOfVehicle(player, "cuffs");
 		detainmentRegistry.setState(player.getUniqueId(), DetainmentState.HANDCUFFED, origin);
 		applyVisuals(player, false);
 		applyVisuals(player, true);
@@ -235,6 +305,9 @@ public class DetainmentService {
 	}
 
 	private void teleportToJail(Player player) {
+		// a seated player does not move: the exit the teleport makes is refused for a restrained one
+		takeOutOfVehicle(player, "jail");
+
 		DetainedPlayer detainedPlayer = detainmentRegistry.getDetainedPlayers().get(player.getUniqueId());
 		if (detainedPlayer == null || detainedPlayer.getJailId() == null) return;
 

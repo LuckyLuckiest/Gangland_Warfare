@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.state.behavior;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.copsncrooks.detainment.ArrestOrigin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
@@ -12,6 +13,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.state.CopBehavior;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -25,6 +27,9 @@ import java.util.function.Predicate;
  * lock.
  */
 public class CuffingBehavior implements CopBehavior {
+
+	/** A vehicle that moved no further than this since the previous AI tick stands. */
+	private static final double STANDING_BLOCKS = 1.0;
 
 	private final double            cuffRadius;
 	private final int               maxAttempts;
@@ -43,6 +48,8 @@ public class CuffingBehavior implements CopBehavior {
 	 */
 	private int  failedCuffs;
 	private UUID failTarget;
+	/** Where the target sat in a vehicle at the previous tick, null when he did not. */
+	private Location seatedAt;
 
 	public CuffingBehavior(double cuffRadius, int maxAttempts, long cuffingCooldown, int aiTickRate,
 	                       CuffLockRegistry cuffLockRegistry, DetainmentService detainmentService,
@@ -113,6 +120,8 @@ public class CuffingBehavior implements CopBehavior {
 			return;
 		}
 
+		if (pullsOut(cop, target)) return;
+
 		if (cuffingTicks > 0) {
 			// Pass remaining time in game ticks so the listener's seconds display is accurate
 			long remainingGameTicks = cuffingTicks * aiTickRate;
@@ -147,6 +156,31 @@ public class CuffingBehavior implements CopBehavior {
 		// Target moved out of range or lost LOS at the last moment.
 		// Release the lock and return to pursuit so the next closest cop may try.
 		failCuff(cop, targetId);
+	}
+
+	/**
+	 * A target who sits in a vehicle that stands (0.24.0) is taken out of it, and the wind-up goes on with him on foot. A
+	 * moving driver is not pulled out: he drives out of reach, or the cuffs that go on take him out. A cop that no longer
+	 * reaches him where he landed walks up again, which is no failed cuff.
+	 *
+	 * @return true when he was taken out on this tick
+	 */
+	private boolean pullsOut(CopNpc cop, Player target) {
+		if (target.getVehicle() == null) {
+			seatedAt = null;
+			return false;
+		}
+
+		Location before = seatedAt;
+		seatedAt = target.getLocation();
+		if (before == null || !Objects.equals(before.getWorld(), seatedAt.getWorld())
+		    || before.distanceSquared(seatedAt) > STANDING_BLOCKS * STANDING_BLOCKS) {
+			return false;
+		}
+		if (!detainmentService.takeOutOfVehicle(target, "cuffing")) return false;
+
+		if (cop.distanceTo(target) > cuffRadius) cop.transitionTo(CopState.PURSUING);
+		return true;
 	}
 
 	/**
@@ -204,5 +238,6 @@ public class CuffingBehavior implements CopBehavior {
 
 	private void reset() {
 		this.cuffingTicks = cuffingCooldown;
+		this.seatedAt     = null;
 	}
 }

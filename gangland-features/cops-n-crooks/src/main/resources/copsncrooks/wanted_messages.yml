@@ -133,6 +133,10 @@ Busted:
    Title: "&c&lBUSTED"
    # The subtitle under the title
    Subtitle: "&7A cop got the cuffs on you"
+# The arrest of a driver
+Arrest:
+   # A cop took you out of your car to cuff you; the car stays parked there (empty = no line)
+   Taken_Out_Of_Car: "&cYou are pulled out of your car."
 # Breaking the lock on a cuff with a lockpick (Detainment.Break_Free.Lockpick)
 Lockpick:
    # A lockpick broke while you were picking the lock

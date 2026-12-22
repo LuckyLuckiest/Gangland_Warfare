@@ -19,6 +19,7 @@ import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.vehicle.VehicleExitEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentState;
@@ -30,12 +31,14 @@ import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
 import org.luckyraven.gangland.core.downed.PlayerUndownedEvent;
+import org.luckyraven.gangland.events.vehicle.CarMoveEvent;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.bartizan.api.event.WeaponShootEvent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @CustomLog
@@ -299,6 +302,33 @@ public class DetainmentListener implements Listener {
 		detainmentService.tickVisuals(player);
 	}
 
+	/** 0.24.0: a restrained player gets into no gadget car. LOWEST, before the gadget module seats him on this click. */
+	@EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+	public void onBoardCar(PlayerInteractEntityEvent event) {
+		Player player = event.getPlayer();
+		if (!detainmentService.isRestrained(player)) return;
+
+		Optional<String> car = detainmentService.carType(event.getRightClicked());
+		if (car.isEmpty()) return;
+
+		blockWhileRestrained(player, event);
+		// one click fires the event once per hand
+		if (event.getHand() == EquipmentSlot.HAND) {
+			log.debug("DRIVE_REFUSED {} by=board car={}", player.getName(), car.get());
+		}
+	}
+
+	/** 0.24.0: a restrained player who drives a gadget car all the same is taken out of it as soon as it moves. */
+	@EventHandler
+	public void onCarMove(CarMoveEvent event) {
+		Player player = event.getDriver();
+		if (!detainmentService.isRestrained(player)) return;
+
+		log.debug("DRIVE_REFUSED {} by=steer car={}", player.getName(),
+		          detainmentService.carType(event.getVehicle()).orElse("-"));
+		detainmentService.takeOutOfVehicle(player, "steer");
+	}
+
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onInteractEntity(PlayerInteractEntityEvent event) {
 		blockWhileRestrained(event.getPlayer(), event);
@@ -380,6 +410,8 @@ public class DetainmentListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onVehicleExit(VehicleExitEvent event) {
 		if (!(event.getExited() instanceof Player player)) return;
+		// 0.24.0: the police take him out, for the cuffs or for the move to the cell
+		if (detainmentService.isLeavingVehicle(player)) return;
 		blockWhileRestrained(player, event);
 	}
 
