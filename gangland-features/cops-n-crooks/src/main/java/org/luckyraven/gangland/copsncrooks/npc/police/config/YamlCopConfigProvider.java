@@ -896,7 +896,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	 * 0.23.0 Cops.Chopper. {@code Health} (0.24.0) replaces {@code Hit_Points}: an old {@code Hit_Points} is not read and
 	 * gives one warning that names both keys. An absent {@code Parts} list is the three DEFAULT parts; a present one is
 	 * parsed and any part outside the helicopter box is dropped with one warning. If nothing survives (empty list or all dropped), the DEFAULT
-	 * parts are used so the chopper is never invisible.
+	 * parts are used so the chopper is never invisible. {@code Types}, {@code Type} and {@code Second_Type} (0.24.0) name
+	 * what each helicopter is.
 	 */
 	private ChopperSettings parseChopperSettings(@Nullable NodeReader cops, ConfigReport report) {
 		ChopperSettings defaults = ChopperSettings.DEFAULT;
@@ -913,7 +914,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		}
 		// DECISIONS-DEFAULTED: Bark_Radius floor 0.5 lives in K9Settings, not here; negative Second_Min_Level
 		// becomes 0 in the ChopperSettings record; empty or all-dropped Parts fall back to ChopperSettings.DEFAULT.
-		return new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
+		ChopperSettings plain = new ChopperSettings(chopperReader.get("Enabled").asBool().orDefault(defaults.enabled()),
 		                           chopperReader.get("Min_Level").asInt().orDefault(defaults.minLevel()),
 		                           chopperReader.get("Second_Min_Level").asInt().orDefault(defaults.secondMinLevel()),
 		                           chopperReader.get("Above").asDouble().orDefault(defaults.above()),
@@ -926,6 +927,53 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		                           chopperReader.get("Search_Time_Bought").asInt().orDefault(defaults.searchTimeBought()),
 		                           chopperReader.get("Crash_Seconds").asInt().orDefault(defaults.crashSeconds()),
 		                           parts, chopperReader.get("Model").asString().orNull());
+
+		Map<String, ChopperSettings.Type> types   = parseChopperTypes(sectionOf(chopperReader, "Types"), plain.type(1), report);
+		Set<String>                       unknown = new HashSet<>();
+		ChopperSettings.Type              first   = chopperType(chopperReader, "Type", types, unknown, report);
+		ChopperSettings.Type              second  = chopperType(chopperReader, "Second_Type", types, unknown, report);
+		return new ChopperSettings(plain.enabled(), plain.minLevel(), plain.secondMinLevel(), plain.above(),
+		                           plain.orbitRadius(), plain.orbitSeconds(), plain.spawnDistance(), plain.beamRadius(),
+		                           plain.health(), plain.gunRange(), plain.searchTimeBought(), plain.crashSeconds(),
+		                           plain.parts(), plain.model(), first, second);
+	}
+
+	/** {@code Cops.Chopper.Types}: a key left out of a type takes {@code plain}'s value. */
+	private static Map<String, ChopperSettings.Type> parseChopperTypes(@Nullable MappingNode section,
+	                                                                   ChopperSettings.Type plain, ConfigReport report) {
+		Map<String, ChopperSettings.Type> types = new HashMap<>();
+		if (section == null) return types;
+		NodeReader reader = NodeReader.of(section, report);
+		for (String id : reader.keys()) {
+			MappingNode node = reader.get(id).asMapping().required().orNull();
+			if (node == null) continue;
+			NodeReader type  = NodeReader.of(node, report);
+			String     model = type.get("Model").asString().orNull();
+			types.put(id, new ChopperSettings.Type(id, model == null ? plain.model() : model,
+			                                       type.get("Health").asDouble().orDefault(plain.health()),
+			                                       type.get("Callsign").asString().orDefault(plain.callsign()),
+			                                       type.get("Speed").asDouble().orDefault(plain.speed()),
+			                                       type.get("Above").asDouble().orDefault(plain.above()),
+			                                       type.get("Orbit_Radius").asDouble().orDefault(plain.orbitRadius()),
+			                                       type.get("Orbit_Seconds").asDouble().orDefault(plain.orbitSeconds()),
+			                                       type.get("Beam_Radius").asDouble().orDefault(plain.beamRadius())));
+		}
+		return types;
+	}
+
+	/** The type {@code key} names; null (the plain values) when it names none or an unknown one, one warning per id. */
+	private static @Nullable ChopperSettings.Type chopperType(NodeReader chopper, String key,
+	                                                          Map<String, ChopperSettings.Type> types, Set<String> unknown,
+	                                                          ConfigReport report) {
+		String id = chopper.get(key).asString().orNull();
+		if (id == null || id.isBlank()) return null;
+		ChopperSettings.Type type = types.get(id);
+		if (type == null && unknown.add(id)) {
+			report.add(Severity.WARNING, locationOf(chopper.get(key), chopper), "Cops.Chopper." + key,
+			           "unknown helicopter type '" + id + "' (an id from Cops.Chopper.Types); the values directly under "
+			           + "Cops.Chopper are used", "config.unknown_type");
+		}
+		return type;
 	}
 
 	private static List<ChopperSettings.Part> parseChopperParts(List<MappingNode> sections, ConfigReport report) {

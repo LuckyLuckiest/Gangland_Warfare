@@ -37,10 +37,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 /**
@@ -55,6 +55,15 @@ public class ChopperModuleConfig {
 
 	/** The model a chopper with the shipped Parts and no {@code Model} key flies. */
 	static final String DEFAULT_MODEL = "police_chopper";
+
+	/**
+	 * Half width and half height of the flight box of a type that flies a shipped model: every part and the turning
+	 * rotors, at any heading. Keystone does not tell a model's size, so these follow gangland-impl's models.yml by hand
+	 * (ChopperModuleConfigTest checks them against its zones); any other model keeps the stock box.
+	 */
+	private static final Map<String, double[]> BOXES = Map.of("police_chopper", new double[] {5.0, 1.5},
+	                                                          "heavy_chopper", new double[] {5.5, 2.9},
+	                                                          "scout_chopper", new double[] {3.75, 1.4});
 
 	private final JavaPlugin          plugin;
 	private final DependencyContainer container;
@@ -136,15 +145,16 @@ public class ChopperModuleConfig {
 	}
 
 	/**
-	 * The model to fly, or empty for {@code Parts}: an explicit {@code Model} when the service has it; an absent key when
+	 * The model {@code type} flies, or empty for {@code Parts}: an explicit {@code Model} when the service has it; an absent key when
 	 * the Parts are the shipped defaults; never when the service is unavailable. Warns once per unknown id.
 	 */
-	static Optional<String> modelOf(ChopperSettings settings, ModelService models, Set<String> warned) {
+	static Optional<String> modelOf(ChopperSettings.Type type, ChopperSettings settings, ModelService models,
+	                                Set<String> warned) {
 		if (!models.available()) {
 			return Optional.empty();
 		}
 
-		String id = settings.model();
+		String id = type.model();
 		if (id == null) {
 			id = settings.parts().equals(ChopperSettings.DEFAULT.parts()) ? DEFAULT_MODEL : "";
 			return id.isEmpty() || !models.has(id) ? Optional.empty() : Optional.of(id);
@@ -154,33 +164,48 @@ public class ChopperModuleConfig {
 		}
 		if (!models.has(id)) {
 			if (warned.add(id)) {
-				log.warn("Cops.Chopper.Model: unknown model '{}', the Parts are used", id);
+				log.warn("Cops.Chopper{}.Model: unknown model '{}', the Parts are used",
+				         type.id().isEmpty() ? "" : ".Types." + type.id(), id);
 			}
 			return Optional.empty();
 		}
 		return Optional.of(id);
 	}
 
-	/** (centre, anchor) to a flying body; the settings are read on every launch. */
-	static BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher(
-			FlightService flight, ModelService models, Supplier<ChopperSettings> settings) {
+	/** The stock helicopter; a configured type adds its top speed and, for a model of a known size, that model's box. */
+	static FlightProfile profile(ChopperSettings.Type type, @Nullable String model) {
+		FlightProfile stock = FlightProfile.helicopter();
+		if (type.id().isEmpty()) {
+			return stock;
+		}
+
+		FlightProfile profile = stock.withMaxForward(type.speed());
+		double[]      box     = model == null ? null : BOXES.get(model);
+		return box == null ? profile : profile.withHalfWidth(box[0]).withHalfHeight(box[1]);
+	}
+
+	/** Flies a helicopter of a type; the settings are read on every launch. */
+	static ChopperController.Launcher launcher(FlightService flight, ModelService models,
+	                                           Supplier<ChopperSettings> settings) {
 		AtomicBoolean warned = new AtomicBoolean();
 		Set<String>   unknown = new HashSet<>();
 		Set<String>   unknownModels = new HashSet<>();
 
-		return (centre, anchor) -> {
+		return (type, centre, anchor) -> {
 			ChopperSettings s     = settings.get();
-			HoverPilot      pilot = new HoverPilot(anchor, s.above(), s.orbitRadius(), s.orbitSeconds());
+			HoverPilot      pilot = new HoverPilot(anchor, type.above(), type.orbitRadius(), type.orbitSeconds());
 
-			Optional<String> model = modelOf(s, models, unknownModels);
+			Optional<String> model = modelOf(type, s, models, unknownModels);
 			if (model.isPresent()) {
-				return flight.spawn(centre, FlightProfile.helicopter(), models, model.get(), pilot)
-				             .map(body -> new FlightChopperBody(body, List.of()));
+				FlightProfile profile = profile(type, model.get());
+				boolean       wideBox = profile.halfWidth() > FlightProfile.helicopter().halfWidth();
+				return flight.spawn(centre, profile, models, model.get(), pilot)
+				             .map(body -> new FlightChopperBody(body, List.of(), wideBox));
 			}
 
 			List<FlightPart> parts = parts(s, unknown);
 			try {
-				return flight.spawn(centre, FlightProfile.helicopter(), parts, pilot)
+				return flight.spawn(centre, profile(type, null), parts, pilot)
 				             .map(body -> new FlightChopperBody(body, parts.stream().map(ChopperModuleConfig::modelData)
 				                                                           .toList()));
 			} catch (IllegalArgumentException exception) {

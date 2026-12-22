@@ -180,10 +180,99 @@ class ChopperModuleConfigTest {
 		return new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 15, 96.0, 30, 8, parts, model);
 	}
 
+	/** The launcher as the first helicopter of the settings calls it. */
+	private static BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher(
+			FlightService flight, ModelService models, Supplier<ChopperSettings> settings) {
+		ChopperController.Launcher launcher = ChopperModuleConfig.launcher(flight, models, settings);
+		return (centre, anchor) -> launcher.launch(settings.get().type(1), centre, anchor);
+	}
+
+	/** The model of the first helicopter of the settings. */
+	private static Optional<String> modelOf(ChopperSettings settings, ModelService models, Set<String> warned) {
+		return ChopperModuleConfig.modelOf(settings.type(1), settings, models, warned);
+	}
+
+	private static ChopperSettings.Type type(String id, @Nullable String model, double speed) {
+		return new ChopperSettings.Type(id, model, 60.0, "Air Three", speed, 30.0, 8.0, 15.0, 24.0);
+	}
+
+	private static ChopperSettings withType(ChopperSettings.Type type) {
+		return new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 100.0, 96.0, 30, 8,
+		                           ChopperSettings.DEFAULT.parts(), null, type, null);
+	}
+
+	@Test
+	@DisplayName("launcher: a type flies its own model, top speed, box, height and orbit; the other flight values stay the stock ones")
+	void launcher_type() {
+		ModelService service = service(true, "police_chopper", "scout_chopper");
+		when(flight.spawn(any(), any(), eq(service), any(), any())).thenReturn(Optional.empty());
+		List<List<?>> args = new ArrayList<>();
+
+		try (MockedConstruction<HoverPilot> built = mockConstruction(HoverPilot.class,
+		                                                             (pilot, context) -> args.add(new ArrayList<>(context.arguments())))) {
+			launcher(flight, service, () -> withType(type("scout", "scout_chopper", 16.0))).apply(centre(), () -> null);
+		}
+
+		ArgumentCaptor<FlightProfile> profile = ArgumentCaptor.forClass(FlightProfile.class);
+		verify(flight, times(1)).spawn(any(), profile.capture(), eq(service), eq("scout_chopper"), any());
+		FlightProfile flown = profile.getValue();
+		assertEquals(16.0, flown.maxForward());
+		assertTrue(flown.halfWidth() > 1.5 && flown.halfHeight() > 1.0, flown.toString());
+		assertEquals(FlightProfile.helicopter(), flown.withMaxForward(12.0).withHalfWidth(1.5).withHalfHeight(1.0));
+		assertEquals(List.of(30.0, 8.0, 15.0), args.get(0).subList(1, 4));
+	}
+
+	@Test
+	@DisplayName("launcher: a type whose model is unknown flies the Parts in the stock box at its own speed, with one warning that names the type")
+	void launcher_typeWithUnknownModel() {
+		ModelService service = service(true, "police_chopper");
+		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.empty());
+		BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher =
+				launcher(flight, service, () -> withType(type("scout", "scout_chopper", 16.0)));
+
+		launcher.apply(centre(), () -> null);
+		launcher.apply(centre(), () -> null);
+
+		verify(flight, times(2)).spawn(any(), eq(FlightProfile.helicopter().withMaxForward(16.0)), anyList(), any());
+		assertEquals(1, warnings.size(), warnings.toString());
+		assertTrue(warnings.get(0).contains("scout") && warnings.get(0).contains("scout_chopper"), warnings.get(0));
+	}
+
+	@Test
+	@DisplayName("profile: a type with a server's own model, whose size Keystone does not tell, keeps the stock box")
+	void profile_customModel_stockBox() {
+		assertEquals(FlightProfile.helicopter(), ChopperModuleConfig.profile(type("own", "sofa", 12.0), "sofa"));
+	}
+
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(strings = {"police_chopper", "heavy_chopper", "scout_chopper"})
+	@DisplayName("profile: the box of a type contains every zone (cabin, tail, rotors) of its shipped model")
+	void profile_boxContainsTheShippedModel(String model) {
+		java.io.File file = new java.io.File("../../gangland-impl/src/main/resources/models.yml");
+		assertTrue(file.isFile(), "run from the module directory: " + file.getAbsolutePath());
+		org.bukkit.configuration.ConfigurationSection zones =
+				org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file)
+				                                               .getConfigurationSection("Models." + model + ".Zones");
+		assertNotNull(zones, model);
+
+		FlightProfile flown = ChopperModuleConfig.profile(type("t", model, 12.0), model);
+
+		assertTrue(zones.getKeys(false).size() >= 4, zones.getKeys(false).toString());
+		for (String key : zones.getKeys(false)) {
+			org.bukkit.configuration.ConfigurationSection zone = zones.getConfigurationSection(key);
+			assertNotNull(zone, key);
+			double right   = Math.abs(zone.getDouble("Right")) + zone.getDouble("Width") / 2;
+			double forward = Math.abs(zone.getDouble("Forward")) + zone.getDouble("Length") / 2;
+			double up      = Math.abs(zone.getDouble("Up")) + zone.getDouble("Height") / 2;
+			assertTrue(Math.max(right, forward) <= flown.halfWidth() && up <= flown.halfHeight(),
+			           model + "." + key + " reaches " + right + " / " + up + " / " + forward + " out of " + flown);
+		}
+	}
+
 	@Test
 	@DisplayName("modelOf: a set and known id is that model, whatever the Parts")
 	void modelOf_known() {
-		assertEquals(Optional.of("sofa"), ChopperModuleConfig.modelOf(withModel("sofa", List.of()),
+		assertEquals(Optional.of("sofa"), modelOf(withModel("sofa", List.of()),
 		                                                              service(true, "sofa"), new HashSet<>()));
 	}
 
@@ -191,7 +280,7 @@ class ChopperModuleConfigTest {
 	@DisplayName("modelOf: an empty Model is the Parts, with no warning")
 	void modelOf_emptyKey() {
 		ModelService service = service(true, "police_chopper");
-		assertTrue(ChopperModuleConfig.modelOf(withModel("", ChopperSettings.DEFAULT.parts()), service, new HashSet<>())
+		assertTrue(modelOf(withModel("", ChopperSettings.DEFAULT.parts()), service, new HashSet<>())
 		                              .isEmpty());
 		assertEquals(0, warnings.size());
 	}
@@ -201,8 +290,8 @@ class ChopperModuleConfigTest {
 	void modelOf_unknownWarnsOnce() {
 		ModelService service = service(true);
 		Set<String>  warned  = new HashSet<>();
-		assertTrue(ChopperModuleConfig.modelOf(withModel("typo", List.of()), service, warned).isEmpty());
-		assertTrue(ChopperModuleConfig.modelOf(withModel("typo", List.of()), service, warned).isEmpty());
+		assertTrue(modelOf(withModel("typo", List.of()), service, warned).isEmpty());
+		assertTrue(modelOf(withModel("typo", List.of()), service, warned).isEmpty());
 		assertEquals(1, warnings.size());
 	}
 
@@ -210,21 +299,21 @@ class ChopperModuleConfigTest {
 	@DisplayName("modelOf: an absent key with the shipped Parts is police_chopper")
 	void modelOf_absentDefaultParts() {
 		assertEquals(Optional.of("police_chopper"),
-		             ChopperModuleConfig.modelOf(withModel(null, ChopperSettings.DEFAULT.parts()),
+		             modelOf(withModel(null, ChopperSettings.DEFAULT.parts()),
 		                                         service(true, "police_chopper"), new HashSet<>()));
 	}
 
 	@Test
 	@DisplayName("modelOf: an absent key with customised Parts is the Parts")
 	void modelOf_absentCustomParts() {
-		assertTrue(ChopperModuleConfig.modelOf(withModel(null, List.of(part("STONE", 0, 0.0, 0.0, false))),
+		assertTrue(modelOf(withModel(null, List.of(part("STONE", 0, 0.0, 0.0, false))),
 		                                       service(true, "police_chopper"), new HashSet<>()).isEmpty());
 	}
 
 	@Test
 	@DisplayName("modelOf: an absent key and a missing police_chopper is the Parts, with no warning")
 	void modelOf_absentModelMissing() {
-		assertTrue(ChopperModuleConfig.modelOf(withModel(null, ChopperSettings.DEFAULT.parts()), service(true),
+		assertTrue(modelOf(withModel(null, ChopperSettings.DEFAULT.parts()), service(true),
 		                                       new HashSet<>()).isEmpty());
 		assertEquals(0, warnings.size());
 	}
@@ -232,7 +321,7 @@ class ChopperModuleConfigTest {
 	@Test
 	@DisplayName("modelOf: an unavailable service is always the Parts")
 	void modelOf_unavailable() {
-		assertTrue(ChopperModuleConfig.modelOf(withModel("sofa", List.of()), service(false, "sofa"), new HashSet<>())
+		assertTrue(modelOf(withModel("sofa", List.of()), service(false, "sofa"), new HashSet<>())
 		                              .isEmpty());
 	}
 
@@ -245,7 +334,7 @@ class ChopperModuleConfigTest {
 		ModelService service = service(true, "sofa");
 		when(flight.spawn(any(), any(), eq(service), eq("sofa"), any())).thenReturn(Optional.of(body));
 
-		ChopperBody made = ChopperModuleConfig.launcher(flight, service, () -> withModel("sofa", List.of()))
+		ChopperBody made = launcher(flight, service, () -> withModel("sofa", List.of()))
 		                                      .apply(centre(), () -> null).orElseThrow();
 
 		verify(flight, times(1)).spawn(any(), any(), eq(service), eq("sofa"), any());
@@ -259,7 +348,7 @@ class ChopperModuleConfigTest {
 		ModelService service = service(true, "police_chopper");
 		when(flight.spawn(any(), any(), eq(service), any(), any())).thenReturn(Optional.empty());
 
-		ChopperModuleConfig.launcher(flight, service, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null);
+		launcher(flight, service, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null);
 
 		verify(flight, times(1)).spawn(any(), eq(FlightProfile.helicopter()), eq(service), eq("police_chopper"), any());
 	}
@@ -450,7 +539,7 @@ class ChopperModuleConfigTest {
 		when(body.id()).thenReturn(id);
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.of(body));
 		BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher =
-				ChopperModuleConfig.launcher(flight, models, () -> ChopperSettings.DEFAULT);
+				launcher(flight, models, () -> ChopperSettings.DEFAULT);
 		Location centre = centre();
 
 		Optional<ChopperBody> made = launcher.apply(centre, () -> null);
@@ -474,7 +563,7 @@ class ChopperModuleConfigTest {
 	void launcher_emptySpawn() {
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.empty());
 
-		assertTrue(ChopperModuleConfig.launcher(flight, models, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null).isEmpty());
+		assertTrue(launcher(flight, models, () -> ChopperSettings.DEFAULT).apply(centre(), () -> null).isEmpty());
 		assertTrue(warnings.isEmpty(), "a plain retry logs nothing: " + warnings);
 	}
 
@@ -488,7 +577,7 @@ class ChopperModuleConfigTest {
 
 		try (MockedConstruction<HoverPilot> built = mockConstruction(HoverPilot.class,
 		                                                             (pilot, context) -> args.add(new ArrayList<>(context.arguments())))) {
-			ChopperModuleConfig.launcher(flight, models, () -> settings(25.0, 12.0, 45.0, List.of())).apply(centre(), anchors);
+			launcher(flight, models, () -> settings(25.0, 12.0, 45.0, List.of())).apply(centre(), anchors);
 		}
 
 		assertEquals(1, args.size());
@@ -501,7 +590,7 @@ class ChopperModuleConfigTest {
 	void launcher_spawnThrows() {
 		when(flight.spawn(any(), any(), any(), any())).thenThrow(new IllegalArgumentException("part outside the box"));
 		BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher =
-				ChopperModuleConfig.launcher(flight, models, () -> ChopperSettings.DEFAULT);
+				launcher(flight, models, () -> ChopperSettings.DEFAULT);
 
 		assertTrue(launcher.apply(centre(), () -> null).isEmpty());
 		assertTrue(launcher.apply(centre(), () -> null).isEmpty());
@@ -515,7 +604,7 @@ class ChopperModuleConfigTest {
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.empty());
 		ChopperSettings configured = settings(List.of(part("NOT_A_MATERIAL", 0, 0.0, 0.0, false)));
 		BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher =
-				ChopperModuleConfig.launcher(flight, models, () -> configured);
+				launcher(flight, models, () -> configured);
 
 		launcher.apply(centre(), () -> null);
 		launcher.apply(centre(), () -> null);
@@ -530,7 +619,7 @@ class ChopperModuleConfigTest {
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.of(mock(FlightBody.class)));
 		ChopperSettings configured = settings(List.of(new Part("AIR", 7, 0.0, 0.0, 0.0, false)));
 
-		assertDoesNotThrow(() -> ChopperModuleConfig.launcher(flight, models, () -> configured).apply(centre(), () -> null));
+		assertDoesNotThrow(() -> launcher(flight, models, () -> configured).apply(centre(), () -> null));
 	}
 
 	@Test
@@ -540,7 +629,7 @@ class ChopperModuleConfigTest {
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.of(mock(FlightBody.class)));
 		AtomicReference<ChopperSettings> current = new AtomicReference<>(ChopperSettings.DEFAULT);
 		BiFunction<Location, Supplier<Location>, Optional<ChopperBody>> launcher =
-				ChopperModuleConfig.launcher(flight, models, current::get);
+				launcher(flight, models, current::get);
 
 		launcher.apply(centre(), () -> null);
 		current.set(settings(List.of(part("IRON_TRAPDOOR", 0, 0.9, 0.0, false))));
@@ -561,7 +650,7 @@ class ChopperModuleConfigTest {
 		                                             part("GRAY_CONCRETE", 0, 0.0, 0.0, false),
 		                                             part("GRAY_CONCRETE", 0, 0.2, -1.4, true)));
 
-		ChopperBody body = ChopperModuleConfig.launcher(flight, models, () -> configured).apply(centre(), () -> null).orElseThrow();
+		ChopperBody body = launcher(flight, models, () -> configured).apply(centre(), () -> null).orElseThrow();
 
 		assertEquals(List.of(1001, 0, 0), body.partModelData());
 		ArgumentCaptor<List<FlightPart>> parts = ArgumentCaptor.forClass(List.class);
@@ -575,7 +664,7 @@ class ChopperModuleConfigTest {
 	void partModelData_hitboxOnly() {
 		when(flight.spawn(any(), any(), any(), any())).thenReturn(Optional.of(mock(FlightBody.class)));
 
-		ChopperBody body = ChopperModuleConfig.launcher(flight, models, () -> settings(List.of())).apply(centre(), () -> null).orElseThrow();
+		ChopperBody body = launcher(flight, models, () -> settings(List.of())).apply(centre(), () -> null).orElseThrow();
 
 		assertEquals(List.of(0), body.partModelData());
 	}
@@ -595,7 +684,7 @@ class ChopperModuleConfigTest {
 		ArgumentCaptor<FlightPilot>     pilot   = ArgumentCaptor.forClass(FlightPilot.class);
 
 		// above 25, orbit radius 12: on station (y = anchor + 25) the vertical input is zero, the orbit still drives it
-		ChopperModuleConfig.launcher(flight, models, () -> settings(25.0, 12.0, 30.0, List.of())).apply(centre(), anchors);
+		launcher(flight, models, () -> settings(25.0, 12.0, 30.0, List.of())).apply(centre(), anchors);
 		verify(flight, times(1)).spawn(any(), any(), any(), pilot.capture());
 		FlightInput orbiting = pilot.getValue().sample(new FlightState(10, 95, 10, 0, 0, 0, 0, 0, 0, 0, 0), profile);
 		assertTrue(reads.get() >= 1, "the controller's anchor supplier feeds the pilot");
@@ -603,7 +692,7 @@ class ChopperModuleConfigTest {
 		assertTrue(Math.abs(orbiting.forward()) + Math.abs(orbiting.strafe()) > 0.0);
 
 		// above 40, no orbit: climbs to anchor + 40 and holds the column
-		ChopperModuleConfig.launcher(flight, models, () -> settings(40.0, 0.0, 30.0, List.of())).apply(centre(), anchors);
+		launcher(flight, models, () -> settings(40.0, 0.0, 30.0, List.of())).apply(centre(), anchors);
 		verify(flight, times(2)).spawn(any(), any(), any(), pilot.capture());
 		FlightInput holding = pilot.getValue().sample(new FlightState(10, 95, 10, 0, 0, 0, 0, 0, 0, 0, 0), profile);
 		assertTrue(holding.vertical() > 0.0);
@@ -679,7 +768,7 @@ class ChopperModuleConfigTest {
 
 		ChopperController controller = new ChopperController(plugin, () -> null, mock(CopManager.class), null, null,
 		                                                     null, null, player -> 0, () -> 0L,
-		                                                     (centre, anchor) -> Optional.empty());
+		                                                     (type, centre, anchor) -> Optional.empty());
 		when(container.getInstance(CopManager.class)).thenReturn(mock(CopManager.class));
 		when(container.getInstance(ChopperController.class)).thenReturn(controller);
 
@@ -715,7 +804,9 @@ class ChopperModuleConfigTest {
 				org.luckyraven.keystone.persistence.config.NodeReader.of(document.root(), report), report, null, null);
 
 		assertEquals(Optional.of("police_chopper"),
-		             ChopperModuleConfig.modelOf(provider.getChopperSettings(), service(true, "police_chopper"),
-		                                         new HashSet<>()));
+		             modelOf(provider.getChopperSettings(), service(true, "police_chopper"), new HashSet<>()));
+		assertEquals(Optional.of("heavy_chopper"),
+		             ChopperModuleConfig.modelOf(provider.getChopperSettings().type(2), provider.getChopperSettings(),
+		                                         service(true, "heavy_chopper"), new HashSet<>()));
 	}
 }

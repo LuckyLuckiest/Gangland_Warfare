@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.UUID;
-import java.util.function.BiFunction;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
@@ -53,6 +52,8 @@ public class ChopperController implements BeanLifecycle {
 		Player              target;
 		final ChopperUnit[] slots = {new ChopperUnit(1), new ChopperUnit(2)};
 		boolean             lit;
+		/** The slot whose spotlight reached him last, for the callsign of the line that says he is lost. */
+		@Nullable ChopperUnit spotter;
 		boolean             ownsGlow;
 
 		Chase(UUID id, Player target) {
@@ -61,16 +62,30 @@ public class ChopperController implements BeanLifecycle {
 		}
 	}
 
-	private final JavaPlugin                                                                  plugin;
-	private final Supplier<CopConfigProvider>                                                 provider;
-	private final CopManager                                                                  copManager;
-	private final CopRadio                                                                    radio;
-	private final ChaseArcs                                                                   chaseArcs;
-	private final CrimeService                                                                crimeService;
-	private final WantedMessages                                                              messages;
-	private final ToIntFunction<Player>                                                       levelOf;
-	private final LongSupplier                                                                clock;
-	private final BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher;
+	/** Builds the flying body of one helicopter. */
+	@FunctionalInterface
+	public interface Launcher {
+
+		/**
+		 * @param type   what the helicopter is, from {@link ChopperSettings#type(int)}
+		 * @param centre where the body starts
+		 * @param anchor the squad's last-known location, null in another world
+		 *
+		 * @return empty when the body cannot be placed (the controller retries next tick)
+		 */
+		Optional<ChopperBody> launch(ChopperSettings.Type type, Location centre, Supplier<@Nullable Location> anchor);
+	}
+
+	private final JavaPlugin                  plugin;
+	private final Supplier<CopConfigProvider> provider;
+	private final CopManager                  copManager;
+	private final CopRadio                    radio;
+	private final ChaseArcs                   chaseArcs;
+	private final CrimeService                crimeService;
+	private final WantedMessages              messages;
+	private final ToIntFunction<Player>       levelOf;
+	private final LongSupplier                clock;
+	private final Launcher                    launcher;
 
 	private final Map<UUID, Chase> chases = new HashMap<>();
 	private @Nullable BukkitTask   task;
@@ -83,14 +98,9 @@ public class ChopperController implements BeanLifecycle {
 	private long                          lastHitTick  = Long.MIN_VALUE;
 	private final Map<List<UUID>, Double> hitsThisTick = new HashMap<>();
 
-	/**
-	 * @param launcher builds a body at the centre; the supplier is its anchor (the squad's last-known location, null in
-	 *                 another world); empty when the body cannot be placed (the controller retries next tick)
-	 */
 	public ChopperController(JavaPlugin plugin, Supplier<CopConfigProvider> provider, CopManager copManager,
 	                         CopRadio radio, ChaseArcs chaseArcs, CrimeService crimeService, WantedMessages messages,
-	                         ToIntFunction<Player> levelOf, LongSupplier clock,
-	                         BiFunction<Location, Supplier<@Nullable Location>, Optional<ChopperBody>> launcher) {
+	                         ToIntFunction<Player> levelOf, LongSupplier clock, Launcher launcher) {
 		this.plugin       = plugin;
 		this.provider     = provider;
 		this.copManager   = copManager;
@@ -158,7 +168,7 @@ public class ChopperController implements BeanLifecycle {
 		for (ChopperUnit unit : chase.slots) {
 			upkeep(chase, unit, group, level, now, cfg);
 		}
-		beam(chase, group, level, cfg);
+		beam(chase, group, level);
 	}
 
 	private static boolean live(ChopperUnit unit) {
@@ -167,17 +177,20 @@ public class ChopperController implements BeanLifecycle {
 	}
 
 	/** The spotlight: lit while ANY live body's beam reaches the target; one chase-wide lit state, edges drive glow and radio. */
-	private void beam(Chase chase, CopGroup group, int level, ChopperSettings cfg) {
-		Player  target  = chase.target;
-		boolean anyLive = false;
-		boolean lit     = false;
+	private void beam(Chase chase, CopGroup group, int level) {
+		Player      target = chase.target;
+		ChopperUnit flying = null;
+		boolean     lit    = false;
 		for (ChopperUnit unit : chase.slots) {
 			if (!live(unit)) {
 				continue;
 			}
-			anyLive = true;
-			if (lit(target, unit.body().location(), cfg.beamRadius())) {
+			if (flying == null) {
+				flying = unit;
+			}
+			if (lit(target, unit.body().location(), unit.type().beamRadius())) {
 				lit = true;
+				chase.spotter = unit;
 				break;
 			}
 		}
@@ -191,17 +204,24 @@ public class ChopperController implements BeanLifecycle {
 				if (chase.ownsGlow) {
 					target.setGlowing(true);
 				}
-				radio.dispatch(group, target, "Chopper_Spotted", level, group.getTierName());
+				say(chase, chase.spotter, group, "Chopper_Spotted", level);
 				log.debug("CHOPPER {} lit=true", target.getName());
 			}
 		} else if (chase.lit) {
 			chase.lit = false;
 			clearGlow(chase, target);
 			log.debug("CHOPPER {} lit=false", target.getName());
-			if (anyLive) {
-				radio.dispatch(group, target, "Chopper_Lost", level, group.getTierName());
+			if (flying != null) {
+				// never the voice of a helicopter that is down or gone
+				say(chase, live(chase.spotter) ? chase.spotter : flying, group, "Chopper_Lost", level);
 			}
 		}
+	}
+
+	/** A dispatch line about one helicopter: {@code %callsign%} is its type's. */
+	private void say(Chase chase, ChopperUnit unit, CopGroup group, String key, int level) {
+		radio.dispatch(group, chase.target, key, level, group.getTierName(),
+		               Map.of("callsign", unit.type().callsign()));
 	}
 
 	private void upkeep(Chase chase, ChopperUnit unit, CopGroup group, int level, long now, ChopperSettings cfg) {
@@ -245,6 +265,7 @@ public class ChopperController implements BeanLifecycle {
 			return;
 		}
 
+		ChopperSettings.Type type = cfg.type(unit.slot());
 		Location lastKnown = group.getSquad().lastKnownLocation();
 		double   baseY     = (lastKnown != null && lastKnown.getWorld() == world ? lastKnown : base).getY();
 		Vector   facing    = base.getDirection().setY(0);
@@ -252,7 +273,7 @@ public class ChopperController implements BeanLifecycle {
 			facing = new Vector(0, 0, 1);
 		}
 		facing.normalize();
-		Location centre = new Location(world, base.getX() - facing.getX() * cfg.spawnDistance(), baseY + cfg.above(),
+		Location centre = new Location(world, base.getX() - facing.getX() * cfg.spawnDistance(), baseY + type.above(),
 		                               base.getZ() - facing.getZ() * cfg.spawnDistance());
 
 		// Resolved on every call: the squad may be replaced after the launch.
@@ -261,19 +282,23 @@ public class ChopperController implements BeanLifecycle {
 			Location last    = current == null ? null : current.getSquad().lastKnownLocation();
 			return last != null && last.getWorld() == world ? last : null;
 		};
-		Optional<ChopperBody> made = launcher.apply(centre, anchor);
+		Optional<ChopperBody> made = launcher.launch(type, centre, anchor);
 		if (made.isEmpty()) {
 			log.debug("CHOPPER {} slot={} launch deferred", target.getName(), unit.slot());
 			return;
 		}
 
 		ChopperBody body = made.get();
-		unit.launch(body, cfg.health(), now);
+		unit.launch(body, type, now);
 		state(chase, unit, "up", body);
 		List<Integer> parts = body.partModelData();
 		log.debug("CHOPPER {} slot={} parts={} cmd={}", target.getName(), unit.slot(), parts.size(),
 		          parts.stream().map(String::valueOf).collect(Collectors.joining(",")));
-		radio.dispatch(group, target, "Chopper_Up", level, group.getTierName());
+		if (!type.id().isEmpty()) {
+			log.debug("CHOPPER {} slot={} type={} callsign={} health={}", target.getName(), unit.slot(), type.id(),
+			          type.callsign(), unit.health());
+		}
+		say(chase, unit, group, "Chopper_Up", level);
 	}
 
 	private static void clearGlow(Chase chase, @Nullable Player player) {
@@ -372,7 +397,7 @@ public class ChopperController implements BeanLifecycle {
 		chaseArcs.chopperDown(chase.id);
 		CopGroup group = copManager.groupOf(chase.id);
 		if (group != null) {
-			radio.dispatch(group, chase.target, "Chopper_Down", levelOf.applyAsInt(chase.target), group.getTierName());
+			say(chase, unit, group, "Chopper_Down", levelOf.applyAsInt(chase.target));
 		}
 		state(chase, unit, "down", body);
 	}

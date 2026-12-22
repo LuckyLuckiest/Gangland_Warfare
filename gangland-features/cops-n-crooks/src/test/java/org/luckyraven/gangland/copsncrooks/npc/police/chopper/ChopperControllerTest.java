@@ -16,6 +16,7 @@ import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +47,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.UUID;
@@ -85,6 +87,9 @@ import static org.mockito.Mockito.when;
 class ChopperControllerTest {
 
 	private static final long SECOND = 1000L;
+
+	/** What the radio gets with every helicopter line while no types are configured. */
+	private static final Map<String, String> AIR_ONE = Map.of("callsign", "Air One");
 
 	/** A body whose state the test drives. */
 	static final class FakeBody implements ChopperBody {
@@ -167,8 +172,8 @@ class ChopperControllerTest {
 		}
 	}
 
-	/** One launcher call: where the body was asked for and its anchor supplier. */
-	record Launch(Location centre, Supplier<Location> anchor) {
+	/** One launcher call: what helicopter, where the body was asked for and its anchor supplier. */
+	record Launch(ChopperSettings.Type type, Location centre, Supplier<Location> anchor) {
 
 	}
 
@@ -276,8 +281,8 @@ class ChopperControllerTest {
 
 	private ChopperController newController() {
 		return new ChopperController(plugin, () -> provider, copManager, radio, chaseArcs, crimeService, messages,
-		                             p -> level.get(), now::get, (centre, anchor) -> {
-			launches.add(new Launch(centre, anchor));
+		                             p -> level.get(), now::get, (type, centre, anchor) -> {
+			launches.add(new Launch(type, centre, anchor));
 			return Optional.ofNullable(queue.poll());
 		});
 	}
@@ -288,6 +293,19 @@ class ChopperControllerTest {
 		return new ChopperSettings(enabled, min, second, d.above(), d.orbitRadius(), d.orbitSeconds(), d.spawnDistance(),
 		                           d.beamRadius(), health, d.gunRange(), d.searchTimeBought(), d.crashSeconds(),
 		                           d.parts());
+	}
+
+	private static final ChopperSettings.Type PATROL =
+			new ChopperSettings.Type("patrol", "police_chopper", 100.0, "Air One", 12.0, 25.0, 12.0, 30.0, 24.0);
+	private static final ChopperSettings.Type HEAVY  =
+			new ChopperSettings.Type("heavy", "heavy_chopper", 250.0, "Air Two", 9.0, 40.0, 12.0, 30.0, 32.0);
+
+	/** The shipped defaults with a type for each of the two helicopters. */
+	private static ChopperSettings typed(@Nullable ChopperSettings.Type first, @Nullable ChopperSettings.Type second) {
+		ChopperSettings d = ChopperSettings.DEFAULT;
+		return new ChopperSettings(true, 3, 5, d.above(), d.orbitRadius(), d.orbitSeconds(), d.spawnDistance(),
+		                           d.beamRadius(), d.health(), d.gunRange(), d.searchTimeBought(), d.crashSeconds(),
+		                           d.parts(), null, first, second);
 	}
 
 	/** A body 10 blocks east of the player at 89 (inside the beam radius, 24 above his eye). */
@@ -334,7 +352,7 @@ class ChopperControllerTest {
 
 	/** D-23-34: no Chopper_Lost when the last live body went (it would follow Air One is down / stand-down). */
 	private void verifyNeverLost() {
-		verify(radio, never()).dispatch(any(), any(), eq("Chopper_Lost"), anyInt(), anyString());
+		verify(radio, never()).dispatch(any(), any(), eq("Chopper_Lost"), anyInt(), anyString(), anyMap());
 	}
 
 	@Nested
@@ -350,7 +368,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertTrue(launches.isEmpty());
-			verify(radio, never()).dispatch(any(), any(), anyString(), org.mockito.ArgumentMatchers.anyInt(), anyString());
+			verify(radio, never()).dispatch(any(), any(), anyString(), org.mockito.ArgumentMatchers.anyInt(), anyString(), anyMap());
 		}
 
 		@Test
@@ -362,7 +380,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(1, launches.size());
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier", AIR_ONE);
 			assertTrue(hasLine("CHOPPER Raven slot=1 state=up at=100,90,52"), lines.toString());
 			assertEquals(0, body.removeCalls);
 		}
@@ -378,7 +396,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(2, launches.size());
-			verify(radio, times(2)).dispatch(eq(group), eq(player), eq("Chopper_Up"), eq(5), eq("Tier"));
+			verify(radio, times(2)).dispatch(eq(group), eq(player), eq("Chopper_Up"), eq(5), eq("Tier"), eq(AIR_ONE));
 			assertTrue(hasLine("CHOPPER Raven slot=2 state=up at=100,90,148"), lines.toString());
 		}
 
@@ -469,7 +487,7 @@ class ChopperControllerTest {
 			assertDoesNotThrow(() -> tick());
 			assertEquals(1, launches.size());
 			verify(radio, never()).dispatch(any(), any(), eq("Chopper_Up"), org.mockito.ArgumentMatchers.anyInt(),
-			                                anyString());
+			                                anyString(), anyMap());
 			assertEquals(1, lines.size(), "one debug line per empty launch: " + lines);
 			assertTrue(lines.get(0).contains("Raven") && lines.get(0).contains("slot=1"), lines.toString());
 
@@ -481,7 +499,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(3, launches.size());
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 3, "Tier", AIR_ONE);
 		}
 
 		@Test
@@ -496,7 +514,7 @@ class ChopperControllerTest {
 			tick();
 
 			assertEquals(1, launches.size());
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 4, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Up", 4, "Tier", AIR_ONE);
 			assertEquals(0, countLines("slot=2"), lines.toString());
 		}
 
@@ -573,6 +591,146 @@ class ChopperControllerTest {
 	}
 
 	@Nested
+	@DisplayName("types (0.24.0)")
+	class Types {
+
+		private void says(String key, int atLevel, String callsign) {
+			verify(radio, times(1)).dispatch(group, player, key, atLevel, "Tier", Map.of("callsign", callsign));
+		}
+
+		@Test
+		@DisplayName("slot 1 flies Type and slot 2 Second_Type: own height, own callsign, own health")
+		void eachSlotFliesItsType() {
+			settings.set(typed(PATROL, HEAVY));
+			level.set(5);
+			FakeBody patrol = bodyAt(100.0, 90.0, 52.0);
+			FakeBody heavy  = bodyAt(100.0, 90.0, 148.0);
+
+			tick();
+
+			assertEquals(List.of(PATROL, HEAVY), launches.stream().map(Launch::type).toList());
+			assertEquals(89.0, launches.get(0).centre().getY(), 1e-6);
+			assertEquals(104.0, launches.get(1).centre().getY(), 1e-6, "the heavy type's Above is 40");
+			says("Chopper_Up", 5, "Air One");
+			says("Chopper_Up", 5, "Air Two");
+			assertTrue(hasLine("CHOPPER Raven slot=2 type=heavy callsign=Air Two health=250.0"), lines.toString());
+
+			controller.onHit(shooter, patrol.id, 100.0);
+			controller.onHit(shooter, heavy.id, 249.0);
+			assertEquals(1, patrol.crashCalls);
+			assertEquals(0, heavy.crashCalls);
+			says("Chopper_Down", 5, "Air One");
+
+			controller.onHit(shooter, heavy.id, 1.0);
+			assertEquals(1, heavy.crashCalls);
+			says("Chopper_Down", 5, "Air Two");
+		}
+
+		@Test
+		@DisplayName("without a type both helicopters fly the plain values as Air One, and log no type line")
+		void noTypes_plainValues() {
+			level.set(5);
+			bodyAt(100.0, 90.0, 52.0);
+			bodyAt(100.0, 90.0, 148.0);
+
+			tick();
+
+			ChopperSettings.Type plain = new ChopperSettings.Type("", null, 100.0, "Air One", 12.0, 25.0, 12.0, 30.0, 24.0);
+			assertEquals(List.of(plain, plain), launches.stream().map(Launch::type).toList());
+			assertEquals(0, countLines(" type="), lines.toString());
+		}
+
+		@Test
+		@DisplayName("a level change never swaps a live helicopter's type; a new helicopter in the slot takes the slot's type again")
+		void levelChange_keepsTheTypes() {
+			settings.set(typed(PATROL, HEAVY));
+			FakeBody patrol = bodyAt(100.0, 90.0, 52.0);
+			tick();
+			level.set(5);
+			FakeBody heavy = bodyAt(100.0, 90.0, 148.0);
+			tick();
+			level.set(3);
+			tick();
+			level.set(5);
+			bodyAt(100.0, 90.0, 148.0);
+			tick();
+
+			assertEquals(List.of(PATROL, HEAVY, HEAVY), launches.stream().map(Launch::type).toList());
+			assertEquals(0, patrol.removeCalls);
+			assertEquals(1, heavy.removeCalls);
+		}
+
+		@Test
+		@DisplayName("a live helicopter keeps its own type when the settings change under it")
+		void settingsChange_keepsTheLiveType() {
+			settings.set(typed(HEAVY, null));
+			FakeBody heavy = bodyAt(130.0, 89.0, 100.0);
+			tick();
+			settings.set(typed(PATROL, null));
+
+			tick();
+			controller.onHit(shooter, heavy.id, 249.0);
+
+			assertEquals(1, launches.size());
+			verify(squad, times(2)).reportSighting(eye);
+			assertEquals(0, heavy.crashCalls);
+		}
+
+		@Test
+		@DisplayName("a shot-down helicopter's slot waits its Search_Time_Bought and then sends the same type; the other slot flies on")
+		void cooldown_sameTypeAgain() {
+			settings.set(typed(PATROL, HEAVY));
+			level.set(5);
+			bodyAt(100.0, 90.0, 52.0);
+			FakeBody heavy = bodyAt(100.0, 90.0, 148.0);
+			tick();
+			controller.onHit(shooter, heavy.id, 250.0);
+			heavy.grounded = true;
+			tick();
+			bodyAt(100.0, 90.0, 148.0);
+
+			now.set(30 * SECOND - 1);
+			tick();
+			assertEquals(2, launches.size());
+
+			now.set(30 * SECOND);
+			tick();
+			assertEquals(List.of(PATROL, HEAVY, HEAVY), launches.stream().map(Launch::type).toList());
+		}
+
+		@Test
+		@DisplayName("the spotlight is the type's Beam_Radius, and the helicopter that lights him says so")
+		void beamRadiusAndCallsign_perType() {
+			settings.set(typed(PATROL, HEAVY));
+			level.set(5);
+			bodyAt(130.0, 89.0, 100.0);
+			bodyAt(100.0, 89.0, 130.0);
+
+			tick();
+			says("Chopper_Spotted", 5, "Air Two");
+
+			roof.set(mock(RayTraceResult.class));
+			tick();
+			says("Chopper_Lost", 5, "Air Two");
+		}
+
+		@Test
+		@DisplayName("when the helicopter that lit him is gone, the one still flying says it lost him")
+		void spotterGone_theOtherSaysLost() {
+			settings.set(typed(PATROL, HEAVY));
+			level.set(5);
+			bodyAt(130.0, 89.0, 100.0);
+			FakeBody heavy = bodyAt(100.0, 89.0, 130.0);
+			tick();
+
+			controller.onHit(shooter, heavy.id, 250.0);
+			tick();
+
+			says("Chopper_Lost", 5, "Air One");
+		}
+	}
+
+	@Nested
 	@DisplayName("spotlight (P-CH-3, P-CH-4)")
 	class Spotlight {
 
@@ -586,7 +744,7 @@ class ChopperControllerTest {
 			verify(player).setGlowing(true);
 			verify(squad).reportSighting(eye);
 			actionBar.verify(() -> ActionBarManager.send(plugin, player, "OVERHEAD", 25L));
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 3, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 3, "Tier", AIR_ONE);
 			assertTrue(hasLine("CHOPPER Raven lit=true"), lines.toString());
 		}
 
@@ -600,7 +758,7 @@ class ChopperControllerTest {
 			tick();
 
 			verify(squad, times(3)).reportSighting(eye);
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 3, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 3, "Tier", AIR_ONE);
 			verify(player, times(1)).setGlowing(true);
 			assertEquals(1, countLines("lit=true"));
 		}
@@ -616,7 +774,7 @@ class ChopperControllerTest {
 			tick();
 
 			verify(player).setGlowing(false);
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Lost", 3, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Lost", 3, "Tier", AIR_ONE);
 			verify(squad, times(1)).reportSighting(eye);
 			assertTrue(hasLine("CHOPPER Raven lit=false"), lines.toString());
 			assertEquals(1, countLines("lit=false"));
@@ -645,7 +803,7 @@ class ChopperControllerTest {
 			verify(player, never()).setGlowing(anyBoolean());
 			verify(squad, never()).reportSighting(any(Location.class));
 			verify(radio, never()).dispatch(any(), any(), eq("Chopper_Spotted"), org.mockito.ArgumentMatchers.anyInt(),
-			                                anyString());
+			                                anyString(), anyMap());
 		}
 
 		@Test
@@ -676,7 +834,7 @@ class ChopperControllerTest {
 
 			verify(player).setGlowing(true);
 			verify(squad, times(1)).reportSighting(eye);
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 5, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Spotted", 5, "Tier", AIR_ONE);
 		}
 
 		@Test
@@ -725,7 +883,7 @@ class ChopperControllerTest {
 			assertEquals(1, body.crashCalls);
 			verify(crimeService).commit(shooter, "Chopper_Down", body.location(), true, 0);
 			verify(chaseArcs).chopperDown(playerId);
-			verify(radio, times(1)).dispatch(group, player, "Chopper_Down", 3, "Tier");
+			verify(radio, times(1)).dispatch(group, player, "Chopper_Down", 3, "Tier", AIR_ONE);
 			assertTrue(hasLine("CHOPPER Raven hit by=Shooter hp=-20.0 damage=30.0"), lines.toString());
 			assertTrue(hasLine("CHOPPER Raven slot=1 state=down at=110,89,100"), lines.toString());
 
@@ -1174,8 +1332,8 @@ class ChopperControllerTest {
 			verify(chaseArcs, never()).chopperDown(playerId);
 			verify(crimeService, times(1)).commit(any(), anyString(), any(Location.class), anyBoolean(), anyInt());
 			verify(crimeService).commit(shooter, "Chopper_Down", bodyB.location(), true, 0);
-			verify(radio).dispatch(group2, player2, "Chopper_Down", 3, "Tier2");
-			verify(radio, never()).dispatch(eq(group), any(), eq("Chopper_Down"), anyInt(), anyString());
+			verify(radio).dispatch(group2, player2, "Chopper_Down", 3, "Tier2", AIR_ONE);
+			verify(radio, never()).dispatch(eq(group), any(), eq("Chopper_Down"), anyInt(), anyString(), anyMap());
 			assertEquals(1, controller.locationsOf(playerId).size());
 			assertTrue(controller.locationsOf(id2).isEmpty());
 

@@ -162,6 +162,34 @@ class FlightChopperBodyTest {
 	}
 
 	@Test
+	@DisplayName("rayHit_wideFlightBox: a box that only keeps the model off walls stops no shot; the stock 1.5 / 1.0 box and the zones do")
+	void rayHit_wideFlightBox() {
+		World             world   = mock(World.class);
+		FlightChopperBody chopper = new FlightChopperBody(body, List.of(), true);
+		Vector            east    = new Vector(1, 0, 0);
+		when(body.location()).thenReturn(new Location(world, 20, 70, 0));
+
+		Location beside = new Location(world, 0, 70, 4.0);
+		modelZone(beside, east, OptionalDouble.of(15.0), null);
+		assertTrue(chopper.rayHit(beside, east, 96.0).isEmpty(), "4 blocks beside the cabin is a miss");
+		modelZone(beside, east, OptionalDouble.of(15.0), 19.0);
+		assertEquals(OptionalDouble.of(19.0), chopper.rayHit(beside, east, 96.0), "but a zone there is hit");
+
+		Location straight = new Location(world, 0, 70.9, 1.4);
+		modelZone(straight, east, OptionalDouble.of(15.0), null);
+		assertEquals(18.5, chopper.rayHit(straight, east, 96.0).orElseThrow(), 1e-6);
+		modelZone(straight, east, OptionalDouble.of(15.0), 17.0);
+		assertEquals(17.0, chopper.rayHit(straight, east, 96.0).orElseThrow(), 1e-6);
+
+		Location inside = new Location(world, 20, 70, 0);
+		modelZone(inside, east, OptionalDouble.of(0.0), null);
+		assertEquals(0.0, chopper.rayHit(inside, east, 96.0).orElseThrow(), 1e-6);
+
+		modelZone(straight, east, OptionalDouble.empty(), null);
+		assertTrue(chopper.rayHit(straight, east, 96.0).isEmpty(), "out of range or another world");
+	}
+
+	@Test
 	@DisplayName("rayHit_partsBody_unchanged: a parts body answers with the box alone")
 	void rayHit_partsBody_unchanged() {
 		Location origin = new Location(mock(World.class), 0, 70, 0);

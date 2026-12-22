@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.copsncrooks.npc.police.chopper;
 
 import org.jetbrains.annotations.Nullable;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
 
 /**
  * Pure state of one chopper slot of a chase: the body, its health (in weapon damage, 0.24.0), the shoot-down cooldown
@@ -13,7 +14,8 @@ public final class ChopperUnit {
 
 	private final int slot;
 
-	private @Nullable ChopperBody body;
+	private @Nullable ChopperBody          body;
+	private @Nullable ChopperSettings.Type type;
 	private double  health;
 	private long    cooldownUntil;
 	private boolean crashing;
@@ -34,12 +36,21 @@ public final class ChopperUnit {
 		return body;
 	}
 
-	/** Puts {@code body} in the slot with {@code health} left, not crashing; {@code now} starts the position-line clock. */
-	public void launch(ChopperBody body, double health, long now) {
+	/**
+	 * Puts {@code body}, a helicopter of {@code type}, in the slot with the type's full health, not crashing; {@code now}
+	 * starts the position-line clock.
+	 */
+	public void launch(ChopperBody body, ChopperSettings.Type type, long now) {
 		this.body = body;
-		this.health = health;
+		this.type = type;
+		this.health = type.health();
 		this.crashing = false;
 		this.lastPosAt = now;
+	}
+
+	/** What flies in this slot, or flew last: kept after {@link #free()}, null before the first launch. */
+	public @Nullable ChopperSettings.Type type() {
+		return type;
 	}
 
 	/** The health left, in weapon damage; at or below 0 once the body is down. */

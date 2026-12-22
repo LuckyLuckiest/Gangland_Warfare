@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.npc.police.chopper;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,8 +24,23 @@ class ChopperUnitTest {
 
 	private ChopperUnit launched(double health) {
 		ChopperUnit unit = new ChopperUnit(1);
-		unit.launch(body, health, 0L);
+		unit.launch(body, type(health), 0L);
 		return unit;
+	}
+
+	private static ChopperSettings.Type type(double health) {
+		return new ChopperSettings.Type("heavy", null, health, "Air Two", 9.0, 25.0, 12.0, 30.0, 32.0);
+	}
+
+	@Test
+	@DisplayName("a launch gives the slot its type, and the type's health; the type outlives the body (the last radio lines name it)")
+	void launch_remembersTheType() {
+		ChopperUnit unit = launched(250.0);
+
+		assertEquals(type(250.0), unit.type());
+		assertEquals(250.0, unit.health());
+		unit.free();
+		assertEquals("Air Two", unit.type().callsign());
 	}
 
 	@Test

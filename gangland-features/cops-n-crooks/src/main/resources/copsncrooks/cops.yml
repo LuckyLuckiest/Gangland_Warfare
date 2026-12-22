@@ -989,7 +989,8 @@ Cops:
       Overdue_Seconds: 20
       # Radius in blocks (>= 0) around the handler within which the dog answers the call.
       Answer_Radius: 32.0
-   # Police chopper: flies over a chase; one or two depending on the wanted level
+   # Police chopper: flies over a chase; one or two depending on the wanted level. A helicopter with a type takes the
+   # values of its type (Types below) over the ones directly in this block.
    Chopper:
       # true = chopper on; false = no chopper.
       Enabled: true
@@ -1021,11 +1022,56 @@ Cops:
       # Seconds from going down to the crash (>= 1).
       Crash_Seconds: 8
       # The helicopter's model, an id from models.yml (needs Minecraft 1.19.4 or newer; below that, or when the
-      # model service is unavailable, the Parts below are always used). Left out by default:
+      # model service is unavailable, the Parts below are always used). For a helicopter whose type names no Model
+      # of its own. Left out by default:
       #    Model: police_chopper   a model of that id
       #    Model: ""               the Parts below, as before
       #    an unknown id           the Parts below, with one warning
       #    (key absent)            police_chopper while Parts are the three shipped defaults, else the Parts
+      # 0.24.0: the type of the first helicopter, an id from Types below. Left out, or an id Types does not have (one
+      # warning): the values directly above.
+      Type: patrol
+      # The type of the second helicopter, as Type.
+      Second_Type: heavy
+      # Helicopter types. The name is the id; a new one can be added. Each key replaces the key of the same name above
+      # for a helicopter of that type, with the same range; a key left out keeps the value above. Two keys exist only
+      # here: Callsign, the name the police radio calls it by (%callsign% in cop_radio_messages.yml; left out: Air One),
+      # and Speed, its top speed in blocks a second (1..20; left out: 12).
+      Types:
+         # The standard helicopter
+         patrol:
+            # Model id from models.yml
+            Model: police_chopper
+            # Health in weapon damage
+            Health: 100.0
+            # Name on the police radio
+            Callsign: "Air One"
+         # Large, tandem rotors: takes more, flies slower, a wider searchlight
+         heavy:
+            # As patrol
+            Model: heavy_chopper
+            # As patrol
+            Health: 250.0
+            # As patrol
+            Callsign: "Air Two"
+            # Top speed in blocks a second
+            Speed: 9.0
+            # Radius in blocks of its searchlight beam
+            Beam_Radius: 32.0
+         # Small and fast, in a tighter circle; shipped, but no helicopter uses it until Type or Second_Type names it
+         scout:
+            # As patrol
+            Model: scout_chopper
+            # As patrol
+            Health: 60.0
+            # As patrol
+            Callsign: "Air Three"
+            # As heavy
+            Speed: 16.0
+            # Circle radius in blocks
+            Orbit_Radius: 8.0
+            # Seconds for one orbit
+            Orbit_Seconds: 15.0
       # The three vanilla-item parts that make up the chopper model. Each pivot must sit inside the helicopter
       # box (half width 1.5, half height 1.0); an invalid part is skipped with one warning.
       # If every part is dropped the default three parts are used.
