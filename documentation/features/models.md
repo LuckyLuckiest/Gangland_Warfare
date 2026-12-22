@@ -2,15 +2,37 @@
 [← Back to Documentation Index](../README.md) · [0.24.0 changelog](../v0.24.0/CHANGELOG.md) · [Migration to 0.24.0](../migration-0.24.0.md)
 
 A **model** is a drawn object made of vanilla items. It is a set of parts (item displays), invisible hitboxes, seats and named
-hit zones, read from `models.yml` in the plugin folder. Gangland ships two: the police helicopter and the sports car.
+hit zones, read from `models.yml` in the plugin folder. Gangland ships three
+helicopters and five cars.
 Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer.
 Models need **Minecraft 1.19.4 or newer** (item displays) and **Keystone 1.18.0**. No resource pack is needed or shipped.
 
-## The two shipped models
+## The shipped models
 | Id | Used by | Parts | Hit zones | Seats |
 |----|---------|-------|-----------|-------|
 | `police_chopper` | The police helicopter (`Cops.Chopper.Model`) | Cabin, nose, glass, stripes, engine, mast, a spinning hub and rotor, tail boom, stabilizer and fin, tail rotor, skids and struts, searchlight, red and blue beacons | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
 | `sports_car` | The cars `sports_car` and `sports_car_black` (`Model: sports_car` in `items/cars.yml`) | Body, hood, roof, glass, grille, head and tail lights, spoiler, spinning wheels with hubcaps | `Body`, and `Front_Tyre` and `Rear_Tyre` on both sides (`Front_Tyre_Right`, `Front_Tyre_Left`, `Rear_Tyre_Right`, `Rear_Tyre_Left`) | none (the minecart seats the driver) |
+| `pickup_truck` | The car `pickup_truck` | A high cab, an open bed with a tailgate, a front bumper | As `sports_car`, and `Cab` | none |
+| `sedan` | The car `sedan` | Four doors with handles, a hood and a trunk | As `sports_car` | none |
+| `van` | The car `van` | A tall closed box behind a short hood | As `sports_car` | none |
+| `police_cruiser` | The car `police_cruiser`, which the police drive | The shape of the sedan in black with white doors, and a red and blue light bar on the roof | As `sports_car` | none |
+| `heavy_chopper` | Nothing yet | A long transport body, a rotor at each end on a pylon, two engines, fuel pods, wheels | `Cabin`, `Tail`, `Rotor_Front`, `Rotor_Rear`; hitboxes `Front`, `Middle` and `Rear` on both sides, `Pylon` | none |
+| `scout_chopper` | Nothing yet | A small glass cabin, a thin tail boom, one rotor, a tail rotor, skids | `Cabin`, `Tail`, `Rotor`, `Tail_Rotor`; hitboxes `Front`, `Rear` | none |
+
+`heavy_chopper` and `scout_chopper` fly when you name one in `Cops.Chopper.Model`.
+
+### The car types
+Displays is the number of item displays a player's game draws for one car. No car model has more than 40. The helicopters have
+32 (`police_chopper`), 37 (`heavy_chopper`) and 25 (`scout_chopper`).
+
+| Type in `items/cars.yml` | Model | Color (`Color_Name`) | Displays | `Max_Speed` | `Max_Health` | `Max_Durability` | Fuel |
+|---|---|---|---|---|---|---|---|
+| `sports_car` | `sports_car` | red | 33 | 0.8 | 100 | 500 | none |
+| `sports_car_black` | `sports_car` | black | 33 | 0.8 | 100 | 500 | none |
+| `pickup_truck` | `pickup_truck` | blue | 40 | 0.5 | 200 | 800 | gasoline, 10600 |
+| `sedan` | `sedan` | white | 37 | 0.65 | 130 | 600 | gasoline, 5600 |
+| `van` | `van` | yellow | 36 | 0.55 | 170 | 700 | gasoline, 8000 |
+| `police_cruiser` | `police_cruiser` | black and white | 39 | 0.8 | 150 | 650 | none |
 
 ## models.yml
 Everything sits under the top key `Models`, then one key per model id. A model has a `Built` section (the parts) and may have
@@ -102,8 +124,8 @@ bullet stops on the helicopter's hitboxes, and the gun's own range decides how f
 - `Cops.Chopper.Hit_Points` (a count of hits) is no longer read. A server that still has it gets the default health and one
   warning per load.
 
-## The sports car
-`Model: sports_car` in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,
+## The cars
+`Model` (for example `Model: sports_car`) in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,
 stays the plain minecart.
 - **Zones.** With Bartizan 0.6.3 a bullet that meets one of the car's zones stops on the car and does its normal damage. A hit
   on a tyre zone hides that tyre and slows the car.
@@ -133,14 +155,15 @@ sports_car_black:
 ```
 
 - **`Paint`** maps a paint slot of the model to a material. The slots are the `Paint` names of the model's parts in
-  `models.yml`; `sports_car` has one, `Body` (body, hood, rear deck and roof). A slot left out keeps the material in
+  `models.yml`. Every shipped car model has `Body` (every part in the body color), and `police_cruiser` also has
+  `Doors`. A slot left out keeps the material in
   `models.yml`.
 - **`Color_Name`** is a word for the color, such as `red`. Nothing shows it yet.
 - A material that is not an item is one console warning with the car and the key, for example `Paint.Body`. A slot the
   model does not have is one warning per car type each time `cars.yml` or `models.yml` is loaded. The other slots still
   apply.
-- The color belongs to the car type, not to one car. Two cars ship on this model: `sports_car` (red, the model's own
-  material) and `sports_car_black`.
+- The color belongs to the car type, not to one car. Two car types ship on the model `sports_car`: `sports_car` (red, the
+  model's own material) and `sports_car_black`.
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain

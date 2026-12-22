@@ -1509,8 +1509,10 @@ need the gadget module; without it the cops chase on foot and the log says so on
 - One cop who is pursuing or in combat, is not on a horse, is not a K9 handler and is not in sight of a player gets into a
   new police car about 32 blocks behind you on your trail. A cop gets one try: if it fails he is never tried again. At
   most `Max_Per_Chase` (2) police cars run in one chase, driven or waiting.
-- `Car_Type` (`sports_car`) is the car the cops drive, an id from the gadget module's `items/cars.yml`. An unknown id means
-  no police cars. `Enabled: false` or `Max_Per_Chase: 0` turns them off.
+- `Car_Type` (`police_cruiser` in the shipped file, a black and white sedan with a light bar) is the car the cops drive, an
+  id from the gadget module's `items/cars.yml`. A file without the key means `sports_car`. When `items/cars.yml` does not
+  have the type, the cops drive `sports_car` and the console shows one warning; when it does not have `sports_car` either,
+  no police cars come. `Enabled: false` or `Max_Per_Chase: 0` turns them off.
 
 ### Trail
 The police car follows the road you drove, not a straight line: while cops hunt you, each move of your car is recorded as a
@@ -1565,7 +1567,7 @@ except for the new units. The text to paste is in
 |---|---|---|
 | `Enabled` | true | Cops chase drivers in police cars. |
 | `Min_Level` | 2 | Lowest wanted level (1 to 5) that sends police cars. |
-| `Car_Type` | `sports_car` | The car the cops drive. |
+| `Car_Type` | `sports_car` (the shipped file says `police_cruiser`) | The car the cops drive. An unknown type falls back to `sports_car`. |
 | `Max_Per_Chase` | 2 | Most police cars in one chase (0 to 6; 0 = none). |
 | `Bail_Distance` | 10.0 | Blocks from a non-driving suspect at which the cop gets out (4 to 32). |
 | `Remount_Radius` | 24.0 | Blocks within which a cop walks back to his car (0 to 64; 0 = never). |

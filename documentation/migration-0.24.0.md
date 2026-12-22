@@ -16,12 +16,13 @@ jars are refused by an older Gangland.
 - **Citizens 2.0.41** or newer, unchanged.
 - **Minecraft 1.19.4 or newer** to see drawn models (they are item displays). On an older server the helicopter stays the
   armor-stand body and the cars stay plain minecarts.
-- **No resource pack** is needed or shipped. The two models are built from vanilla items. Keystone can draw a pack look,
+- **No resource pack** is needed or shipped. The models are built from vanilla items. Keystone can draw a pack look,
   and this release does not use it.
 
 ## 2. New and changed files
-- **`models.yml`** (new, in the plugin folder). It is copied on the first start. It holds the two models:
-  `police_chopper` and `sports_car`. See [models.md](./features/models.md) for the format. Edit it and run
+- **`models.yml`** (new, in the plugin folder). It is copied on the first start. It holds the car models
+  `sports_car`, `pickup_truck`, `sedan`, `van` and `police_cruiser`, and the helicopter models `police_chopper`,
+  `heavy_chopper` and `scout_chopper`. See [models.md](./features/models.md) for the format. Edit it and run
   `/glw reload models`.
 - **`copsncrooks/cops.yml`**: the `Cops.Chopper` block gains an optional `Model` key. It is not in the shipped file; the
   shipped file only carries a comment for it. Left out, the helicopter uses `police_chopper` while `Cops.Chopper.Parts` are
@@ -74,6 +75,33 @@ jars are refused by an older Gangland.
 
   The slot `Body` is in the shipped `models.yml`. A `models.yml` kept from a 0.24.0 test build does not have it: the car
   stays red with one console warning. Delete that file to get the new one, or add `Paint: Body` to the red parts.
+
+  The new file also gives `pickup_truck` a model and adds the types `sedan`, `van` and `police_cruiser`. To get them on a
+  server that keeps its own `items/cars.yml`, copy the whole entries `sedan`, `van` and `police_cruiser` from the new file
+  (it is inside the gadget module jar), and add these lines to your `pickup_truck`:
+
+  ```yaml
+  pickup_truck:
+     Model: pickup_truck
+     Paint:
+        Body: BLUE_CONCRETE
+     Color_Name: blue
+  ```
+
+  A `models.yml` kept from a 0.24.0 test build does not have the new models, and a car type whose model is missing stays
+  the plain minecart. Delete that file to get the new one, or copy the new models into it.
+- **`copsncrooks/cops.yml`**: the shipped `Cops.Police_Cars.Car_Type` is now `police_cruiser`. An existing server keeps its
+  file, so its police keep driving the type named there (`sports_car` until you change it). To put them in the cruiser,
+  copy the `police_cruiser` entry into `items/cars.yml` first, then set:
+
+  ```yaml
+  Cops:
+     Police_Cars:
+        Car_Type: police_cruiser
+  ```
+
+  A `Car_Type` that `items/cars.yml` does not have now falls back to `sports_car` with one console warning. Before, no
+  police cars came. When `sports_car` is missing too, still none come.
 - **Both module `module.yml` files** change `Host_Api` from 3.1 to 3.2. Nothing to do; it is inside the jars.
 
 ## 3. Database
@@ -116,6 +144,8 @@ None.
    `ModelInstance.rayHit` with a zone filter, `ModelInstance.paint` and `ModelService.paintSlots`, and an earlier 1.18.0
    test build lacks them. Use a Keystone 1.18.0 jar built from commit 2b96e04 or later.
 2. Update Bartizan to 0.6.3 if you want shootable tyres and helicopter hitboxes.
-3. Add `Model: sports_car` to the sports car in `items/cars.yml` if you keep your own copy.
+3. If you keep your own `items/cars.yml`: add `Model: sports_car` to the sports car and the `pickup_truck` lines of section 2,
+   copy the entries `sports_car_black`, `sedan`, `van` and `police_cruiser`, then set `Car_Type: police_cruiser` in your
+   `copsncrooks/cops.yml`.
 4. Replace `Hit_Points` with `Health` under `Cops.Chopper` in `copsncrooks/cops.yml` if you keep your own copy.
 5. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.

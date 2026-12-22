@@ -13,9 +13,9 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ## New
 ### Models
-- **A model** is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new `models.yml`. Two models ship: `police_chopper` and `sports_car`. See [models.md](../features/models.md).
+- **A model** is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new `models.yml`. Five cars ship (`sports_car`, `pickup_truck`, `sedan`, `van`, `police_cruiser`) and three helicopters (`police_chopper`, `heavy_chopper`, `scout_chopper`). See [models.md](../features/models.md).
 - **`/glw reload models`** reads `models.yml` again. Cars are redrawn within a second. A helicopter in flight keeps its look until it leaves; the next one uses the new model. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
-- **No resource pack.** The two models are built from vanilla items. Nothing is downloaded and no pack is shipped.
+- **No resource pack.** The models are built from vanilla items. Nothing is downloaded and no pack is shipped.
 
 ### Police helicopter
 - **Model.** `Cops.Chopper.Model` in `copsncrooks/cops.yml` names the helicopter's model. Left out, the helicopter uses `police_chopper` while `Cops.Chopper.Parts` are the three shipped parts, and uses the Parts otherwise. `Model: ""` keeps the Parts. An unknown id uses the Parts and logs one warning.
@@ -23,8 +23,10 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **Health in weapon damage.** The helicopter has `Cops.Chopper.Health` (default 100). Every bullet and every shotgun pellet that reaches it takes away its own damage, the gun's distance drop included, so a far shot from a gun with `Damage.Dropoff` takes away less (of the shipped weapons only the pistol has one, see Bartizan 0.6.3 `weapon/pistol.yml`, so pistol shots take away less at range). Eight pellets of 3 take 24. Arrows, melee and blasts take away their damage; one blast on several parts in one tick counts once, with its largest damage. A rocket's direct hit and its blast both count, as on a player. Before Bartizan 0.6.3 a shot takes the gun's base damage once per trigger pull.
 - **`Gun_Range`** now applies only without Bartizan 0.6.3. With it, the gun's own range decides.
 
-### Sports car
+### Cars
 - **Model.** `Model: sports_car` in `items/cars.yml` draws the car on its minecart. A car entry with no `Model`, or an unknown id, stays the plain minecart.
+- **More cars.** `pickup_truck` has a model (blue), and there are three new car types: `sedan` (white), `van` (yellow) and `police_cruiser` (black with white doors and a light bar). See the [table of car types](../features/models.md#the-car-types).
+- **Police cruiser.** The shipped `Cops.Police_Cars.Car_Type` is `police_cruiser`, which drives as the sports car does. A `Car_Type` that `items/cars.yml` does not have falls back to `sports_car` with one warning; before, no police cars came.
 - **Colors.** A car type can paint its model: `Paint` in `items/cars.yml` gives a paint slot of the model another material (`Paint: <slot>` on a part in `models.yml`), and `Color_Name` is a word for the color. Both are optional. New car type `sports_car_black`: the sports car with a black body. See [models.md](../features/models.md#colors).
 - **Shoot the tyres.** A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by `Vehicle.Flat_Tyre_Speed` (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains `Tyre` is a tyre.
 - **Spike strips.** A car that ran over a spike strip stays without tyres.

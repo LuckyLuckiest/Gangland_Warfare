@@ -14,9 +14,9 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=6][B]New[/B][/SIZE]
 [SIZE=5][B]Models[/B][/SIZE]
 [LIST]
-[*][B]A model[/B] is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new [ICODE]models.yml[/ICODE]. Two models ship: [ICODE]police_chopper[/ICODE] and [ICODE]sports_car[/ICODE].
+[*][B]A model[/B] is a set of parts (item displays), invisible hitboxes, seats and named hit zones, read from the new [ICODE]models.yml[/ICODE]. Five cars ship ([ICODE]sports_car[/ICODE], [ICODE]pickup_truck[/ICODE], [ICODE]sedan[/ICODE], [ICODE]van[/ICODE], [ICODE]police_cruiser[/ICODE]) and three helicopters ([ICODE]police_chopper[/ICODE], [ICODE]heavy_chopper[/ICODE], [ICODE]scout_chopper[/ICODE]).
 [*][B][ICODE]/glw reload models[/ICODE][/B] reads [ICODE]models.yml[/ICODE] again. Cars are redrawn within a second. A helicopter in flight keeps its look until it leaves; the next one uses the new model. It prints how many models are loaded, then one line per problem with its severity, line and path. A file that does not parse is not loaded and the old models stay in use.
-[*][B]No resource pack.[/B] The two models are built from vanilla items. Nothing is downloaded and no pack is shipped.
+[*][B]No resource pack.[/B] The models are built from vanilla items. Nothing is downloaded and no pack is shipped.
 [/LIST]
 [SIZE=5][B]Police helicopter[/B][/SIZE]
 [LIST]
@@ -25,9 +25,11 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Health in weapon damage.[/B] The helicopter has [ICODE]Cops.Chopper.Health[/ICODE] (default 100). Every bullet and every shotgun pellet that reaches it takes away its own damage, the gun's distance drop included, so a far shot from a gun with [ICODE]Damage.Dropoff[/ICODE] takes away less (of the shipped weapons only the pistol has one, see Bartizan 0.6.3 [ICODE]weapon/pistol.yml[/ICODE], so pistol shots take away less at range). Eight pellets of 3 take 24. Arrows, melee and blasts take away their damage; one blast on several parts in one tick counts once, with its largest damage. A rocket's direct hit and its blast both count, as on a player. Before Bartizan 0.6.3 a shot takes the gun's base damage once per trigger pull.
 [*][B][ICODE]Gun_Range[/ICODE][/B] now applies only without Bartizan 0.6.3. With it, the gun's own range decides.
 [/LIST]
-[SIZE=5][B]Sports car[/B][/SIZE]
+[SIZE=5][B]Cars[/B][/SIZE]
 [LIST]
 [*][B]Model.[/B] [ICODE]Model: sports_car[/ICODE] in [ICODE]items/cars.yml[/ICODE] draws the car on its minecart. A car entry with no [ICODE]Model[/ICODE], or an unknown id, stays the plain minecart.
+[*][B]More cars.[/B] [ICODE]pickup_truck[/ICODE] has a model (blue), and there are three new car types: [ICODE]sedan[/ICODE] (white), [ICODE]van[/ICODE] (yellow) and [ICODE]police_cruiser[/ICODE] (black with white doors and a light bar).
+[*][B]Police cruiser.[/B] The shipped [ICODE]Cops.Police_Cars.Car_Type[/ICODE] is [ICODE]police_cruiser[/ICODE], which drives as the sports car does. A [ICODE]Car_Type[/ICODE] that [ICODE]items/cars.yml[/ICODE] does not have falls back to [ICODE]sports_car[/ICODE] with one warning; before, no police cars came.
 [*][B]Colors.[/B] A car type can paint its model: [ICODE]Paint[/ICODE] in [ICODE]items/cars.yml[/ICODE] gives a paint slot of the model another material ([ICODE]Paint: <slot>[/ICODE] on a part in [ICODE]models.yml[/ICODE]), and [ICODE]Color_Name[/ICODE] is a word for the color. Both are optional. New car type [ICODE]sports_car_black[/ICODE]: the sports car with a black body.
 [*][B]Shoot the tyres.[/B] A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by [ICODE]Vehicle.Flat_Tyre_Speed[/ICODE] (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains [ICODE]Tyre[/ICODE] is a tyre.
 [*][B]Spike strips.[/B] A car that ran over a spike strip stays without tyres.

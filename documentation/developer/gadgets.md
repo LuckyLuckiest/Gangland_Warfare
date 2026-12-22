@@ -137,6 +137,8 @@ Simple `Map<String, Car>` registry. Subclassed by `CarAddon` which loads from YA
 
 Extends `CarManager`. Reads `cars.yml` via `FileManager` and constructs `Car` objects.
 
+The shipped car types and their models are listed in [models.md](../features/models.md#the-car-types).
+
 **YAML structure:**
 
 ```yaml
