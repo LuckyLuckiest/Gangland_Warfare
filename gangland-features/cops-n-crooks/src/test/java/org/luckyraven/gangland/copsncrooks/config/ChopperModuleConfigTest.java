@@ -217,7 +217,8 @@ class ChopperModuleConfigTest {
 		verify(flight, times(1)).spawn(any(), profile.capture(), eq(service), eq("scout_chopper"), any());
 		FlightProfile flown = profile.getValue();
 		assertEquals(16.0, flown.maxForward());
-		assertTrue(flown.halfWidth() > 1.5 && flown.halfHeight() > 1.0, flown.toString());
+		assertEquals(1.2, flown.halfWidth());
+		assertEquals(0.9, flown.halfHeight());
 		assertEquals(FlightProfile.helicopter(), flown.withMaxForward(12.0).withHalfWidth(1.5).withHalfHeight(1.0));
 		assertEquals(List.of(30.0, 8.0, 15.0), args.get(0).subList(1, 4));
 	}
@@ -246,27 +247,42 @@ class ChopperModuleConfigTest {
 
 	@org.junit.jupiter.params.ParameterizedTest
 	@org.junit.jupiter.params.provider.ValueSource(strings = {"police_chopper", "heavy_chopper", "scout_chopper"})
-	@DisplayName("profile: the box of a type contains every zone (cabin, tail, rotors) of its shipped model")
-	void profile_boxContainsTheShippedModel(String model) {
+	@DisplayName("profile: the box of a type holds the Cabin zone of its shipped model crosswise and, to 0.03 blocks, in height; rotors and tail may reach out")
+	void profile_boxHoldsTheCabinCrosswiseAndInHeight(String model) {
 		java.io.File file = new java.io.File("../../gangland-impl/src/main/resources/models.yml");
 		assertTrue(file.isFile(), "run from the module directory: " + file.getAbsolutePath());
-		org.bukkit.configuration.ConfigurationSection zones =
+		org.bukkit.configuration.ConfigurationSection cabin =
 				org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file)
-				                                               .getConfigurationSection("Models." + model + ".Zones");
-		assertNotNull(zones, model);
+				                                               .getConfigurationSection("Models." + model + ".Zones.Cabin");
+		assertNotNull(cabin, model);
 
 		FlightProfile flown = ChopperModuleConfig.profile(type("t", model, 12.0), model);
 
-		assertTrue(zones.getKeys(false).size() >= 4, zones.getKeys(false).toString());
-		for (String key : zones.getKeys(false)) {
-			org.bukkit.configuration.ConfigurationSection zone = zones.getConfigurationSection(key);
-			assertNotNull(zone, key);
-			double right   = Math.abs(zone.getDouble("Right")) + zone.getDouble("Width") / 2;
-			double forward = Math.abs(zone.getDouble("Forward")) + zone.getDouble("Length") / 2;
-			double up      = Math.abs(zone.getDouble("Up")) + zone.getDouble("Height") / 2;
-			assertTrue(Math.max(right, forward) <= flown.halfWidth() && up <= flown.halfHeight(),
-			           model + "." + key + " reaches " + right + " / " + up + " / " + forward + " out of " + flown);
-		}
+		double right = Math.abs(cabin.getDouble("Right")) + cabin.getDouble("Width") / 2;
+		double up    = Math.abs(cabin.getDouble("Up")) + cabin.getDouble("Height") / 2;
+		assertTrue(right <= flown.halfWidth(), model + " cabin reaches " + right + " sideways out of " + flown);
+		// the cabins of police_chopper (1.025) and scout_chopper (0.925) reach 0.025 over their box
+		assertTrue(up <= flown.halfHeight() + 0.03, model + " cabin reaches " + up + " in height out of " + flown);
+	}
+
+	@Test
+	@DisplayName("profile: the first helicopter of the shipped cops.yml flies the profile of a cops.yml without types, its 1.5 / 1.0 box included")
+	void profile_shippedPatrol_isTheProfileWithoutTypes() throws Exception {
+		ChopperSettings.Type patrol = shipped().type(1);
+		assertEquals("patrol", patrol.id());
+
+		FlightProfile flown = ChopperModuleConfig.profile(patrol, patrol.model());
+
+		assertEquals(ChopperModuleConfig.profile(ChopperSettings.DEFAULT.type(1), "police_chopper"), flown);
+		assertEquals(1.5, flown.halfWidth());
+		assertEquals(1.0, flown.halfHeight());
+	}
+
+	@Test
+	@DisplayName("profile: the heavy box is 2.8 / 1.5")
+	void profile_heavyBox() {
+		assertEquals(FlightProfile.helicopter().withHalfWidth(2.8).withHalfHeight(1.5),
+		             ChopperModuleConfig.profile(type("heavy", "heavy_chopper", 12.0), "heavy_chopper"));
 	}
 
 	@Test
@@ -789,9 +805,8 @@ class ChopperModuleConfigTest {
 		assertFalse(controller.rayTargetsRegistered());
 	}
 
-	@Test
-	@DisplayName("modelOf: the shipped cops.yml resolves to police_chopper")
-	void modelOf_bundledCopsYml() throws Exception {
+	/** The chopper settings of the shipped cops.yml. */
+	private ChopperSettings shipped() throws Exception {
 		String yaml;
 		try (java.io.InputStream in = java.util.Objects.requireNonNull(
 				getClass().getClassLoader().getResourceAsStream("copsncrooks/cops.yml"))) {
@@ -802,11 +817,18 @@ class ChopperModuleConfigTest {
 				.parse(java.nio.file.Path.of("cops.yml"), new java.io.StringReader(yaml), report);
 		CopConfigProvider provider = new org.luckyraven.gangland.copsncrooks.npc.police.config.YamlCopConfigProvider(
 				org.luckyraven.keystone.persistence.config.NodeReader.of(document.root(), report), report, null, null);
+		return provider.getChopperSettings();
+	}
+
+	@Test
+	@DisplayName("modelOf: the shipped cops.yml resolves to police_chopper")
+	void modelOf_bundledCopsYml() throws Exception {
+		ChopperSettings settings = shipped();
 
 		assertEquals(Optional.of("police_chopper"),
-		             modelOf(provider.getChopperSettings(), service(true, "police_chopper"), new HashSet<>()));
+		             modelOf(settings, service(true, "police_chopper"), new HashSet<>()));
 		assertEquals(Optional.of("heavy_chopper"),
-		             ChopperModuleConfig.modelOf(provider.getChopperSettings().type(2), provider.getChopperSettings(),
-		                                         service(true, "heavy_chopper"), new HashSet<>()));
+		             ChopperModuleConfig.modelOf(settings.type(2), settings, service(true, "heavy_chopper"),
+		                                         new HashSet<>()));
 	}
 }

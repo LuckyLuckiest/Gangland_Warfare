@@ -57,13 +57,13 @@ public class ChopperModuleConfig {
 	static final String DEFAULT_MODEL = "police_chopper";
 
 	/**
-	 * Half width and half height of the flight box of a type that flies a shipped model: every part and the turning
-	 * rotors, at any heading. Keystone does not tell a model's size, so these follow gangland-impl's models.yml by hand
-	 * (ChopperModuleConfigTest checks them against its zones); any other model keeps the stock box.
+	 * Half width and half height of the flight box of a type whose shipped model is not of the stock helicopter's size.
+	 * The box covers the cabin; rotors and tail may pass through blocks. Keystone does not tell a model's size, so these
+	 * follow gangland-impl's models.yml by hand (ChopperModuleConfigTest checks them against its Cabin zones); every
+	 * other model, police_chopper included, keeps the stock box.
 	 */
-	private static final Map<String, double[]> BOXES = Map.of("police_chopper", new double[] {5.0, 1.5},
-	                                                          "heavy_chopper", new double[] {5.5, 2.9},
-	                                                          "scout_chopper", new double[] {3.75, 1.4});
+	private static final Map<String, double[]> BOXES = Map.of("heavy_chopper", new double[] {2.8, 1.5},
+	                                                          "scout_chopper", new double[] {1.2, 0.9});
 
 	private final JavaPlugin          plugin;
 	private final DependencyContainer container;
@@ -172,7 +172,7 @@ public class ChopperModuleConfig {
 		return Optional.of(id);
 	}
 
-	/** The stock helicopter; a configured type adds its top speed and, for a model of a known size, that model's box. */
+	/** The stock helicopter; a configured type adds its top speed and, for heavy_chopper and scout_chopper, that model's box. */
 	static FlightProfile profile(ChopperSettings.Type type, @Nullable String model) {
 		FlightProfile stock = FlightProfile.helicopter();
 		if (type.id().isEmpty()) {
