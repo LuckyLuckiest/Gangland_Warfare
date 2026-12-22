@@ -195,6 +195,7 @@ class CopRadioMessagesTest {
 			Map.entry("Negotiate", java.util.Set.of("seconds")),
 			Map.entry("Chopper_Up", java.util.Set.of("callsign")), Map.entry("Chopper_Spotted", java.util.Set.of("callsign")),
 			Map.entry("Chopper_Lost", java.util.Set.of("callsign")), Map.entry("Chopper_Down", java.util.Set.of("callsign")),
+			Map.entry("Vehicle_Pursuit", java.util.Set.of("vehicle")), Map.entry("Pull_Over_Fled", java.util.Set.of("vehicle")),
 
 			Map.entry("Suspect_Description", java.util.Set.of("suspect")));
 
@@ -380,6 +381,35 @@ class CopRadioMessagesTest {
 				assertTrue(at > previous, resource + ": " + key + " must follow the previous 0.21.0 key, after the comment");
 				previous = at;
 			}
+		}
+	}
+
+	/** 0.24.0: the eight lines of a chase with a car and of an arrest, by the first wording of the design. */
+	private static final Map<String, String> LINES_0_24 = Map.of(
+			"Vehicle_Pursuit", "In pursuit of a %vehicle%, heading %direction%.",
+			"Suspect_Bailed", "He's out of the car, on foot!",
+			"Roadblock_Set", "Roadblock is up near %place%.",
+			"Spikes_Hit", "Spikes got him, his tyres are gone!",
+			"Pull_Over_Fled", "He ran the stop, %vehicle%, heading %direction%.",
+			"Out_Of_Car", "Out of the car, hands where I can see them!",
+			"Cuffing", "Cuffing him, cover me.",
+			"In_Custody", "Suspect in custody.");
+
+	@Test
+	@DisplayName("0.24.0: the eight car and arrest lines have two or three wordings each in the code, the English and the Spanish file; a kept file hears the code default")
+	void carAndArrestLines_inCodeAndBothFiles() throws IOException {
+		CopRadioMessages kept    = build("Lines:\n   Contact:\n      - \"Contact!\"\n");
+		CopRadioMessages english = build(shipped("copsncrooks/cop_radio_messages.yml"));
+		CopRadioMessages spanish = build(shipped("copsncrooks/cop_radio_messages_es.yml"));
+
+		for (Map.Entry<String, String> entry : LINES_0_24.entrySet()) {
+			String       key  = entry.getKey();
+			List<String> code = kept.lines(key);
+			assertTrue(code.size() == 2 || code.size() == 3, key + ": " + code);
+			assertEquals(entry.getValue(), code.get(0));
+			assertEquals(code, english.lines(key), "bundled English " + key);
+			assertEquals(code.size(), spanish.lines(key).size(), "bundled Spanish " + key);
+			assertNotEquals(code, spanish.lines(key), "Spanish is translated, not copied: " + key);
 		}
 	}
 

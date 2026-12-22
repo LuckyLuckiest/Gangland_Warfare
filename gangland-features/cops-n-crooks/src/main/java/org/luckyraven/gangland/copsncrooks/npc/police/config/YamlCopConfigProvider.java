@@ -62,6 +62,8 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 	static final Set<String> K9_PRIORITY = Set.of("K9_Found", "K9_Overdue", "K9_Down");
 	/** 0.23.0: the chopper going down is never swallowed by the player gap either. */
 	static final Set<String> CHOPPER_PRIORITY = Set.of("Chopper_Down");
+	/** 0.24.0: the one-shot lines of a car chase and an arrest, never swallowed by the player gap either. */
+	static final Set<String> ARREST_PRIORITY = Set.of("Spikes_Hit", "Out_Of_Car", "In_Custody");
 
 	/**
 	 * Code default for a cop_roles.yml with no Squad_Composition block (or no such file): roles are on, filled in this
@@ -817,6 +819,7 @@ public class YamlCopConfigProvider implements CopConfigProvider {
 		priority.addAll(ONE_SHOT_PRIORITY);
 		priority.addAll(K9_PRIORITY);
 		priority.addAll(CHOPPER_PRIORITY);
+		priority.addAll(ARREST_PRIORITY);
 		return new RadioSettings(read.enabled(), read.range(), read.targetRange(), read.squadGapMs(), read.playerGapMs(),
 		                         read.ackDelayTicks(), read.responderMax(), read.cooldownMs(), priority, read.soundName(),
 		                         read.volume(), read.pitch());

@@ -61,7 +61,11 @@ public interface CopConfigProvider extends NpcNavigationConfig, SpawnConfigProvi
 					Map.entry("K9_Attack", 10000L), Map.entry("K9_Track", 10000L), Map.entry("K9_Found", 5000L),
 					Map.entry("K9_Recall", 10000L), Map.entry("K9_Back", 0L), Map.entry("K9_Overdue", 0L),
 					Map.entry("K9_Down", 0L), Map.entry("Chopper_Up", 30000L), Map.entry("Chopper_Spotted", 10000L),
-					Map.entry("Chopper_Lost", 15000L), Map.entry("Chopper_Down", 0L)),
+					Map.entry("Chopper_Lost", 15000L), Map.entry("Chopper_Down", 0L),
+					// 0.24.0 car chase and arrest lines (milliseconds; cops.yml Cooldown_Ticks x50)
+					Map.entry("Vehicle_Pursuit", 20000L), Map.entry("Suspect_Bailed", 10000L),
+					Map.entry("Roadblock_Set", 10000L), Map.entry("Spikes_Hit", 0L), Map.entry("Pull_Over_Fled", 10000L),
+					Map.entry("Out_Of_Car", 0L), Map.entry("Cuffing", 10000L), Map.entry("In_Custody", 0L)),
 			Set.of("Contact", "Man_Down", "Leader_Down", "Commander_Down", "Backup", "Resisting", "Dispatch_Wanted",
 			      "Escalate", "Stand_Down", "Fall_Back", "In_Cover", "Hit", "Patched_Up", "Marksman_Spotted",
 			      "Dispatch_En_Route", "Wipe_Refill", "Handoff", "Post_Up",

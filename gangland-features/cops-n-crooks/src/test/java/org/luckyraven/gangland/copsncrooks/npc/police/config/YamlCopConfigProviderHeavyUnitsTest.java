@@ -607,6 +607,30 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		}
 	}
 
+	/** 0.24.0: the car and arrest kinds -> Cooldown_Ticks. */
+	private static final Map<String, Long> CAR_COOLDOWN_TICKS = Map.of(
+			"Vehicle_Pursuit", 400L, "Suspect_Bailed", 200L, "Roadblock_Set", 200L, "Spikes_Hit", 0L,
+			"Pull_Over_Fled", 200L, "Out_Of_Car", 0L, "Cuffing", 200L, "In_Custody", 0L);
+
+	@Test
+	@DisplayName("0.24.0: the car and arrest kinds have their cooldowns, and the one-shot ones their priority, in the shipped cops.yml and with an old one")
+	void carKinds_cooldownsAndPriority() throws IOException {
+		RadioSettings old     = parse("Cops:\n   Radio:\n      Priority:\n         - \"Contact\"\n      Cooldown_Ticks:\n         Contact: 160\n"
+		                              + TIERS, new ConfigReport()).getRadioSettings();
+		RadioSettings shipped = parseBundled(new ConfigReport()).getRadioSettings();
+
+		for (RadioSettings settings : List.of(old, shipped)) {
+			CAR_COOLDOWN_TICKS.forEach((key, ticks) -> {
+				assertEquals(ticks * 50L, settings.cooldownFor(key), key);
+				assertEquals(List.of("Spikes_Hit", "Out_Of_Car", "In_Custody").contains(key), settings.isPriority(key), key);
+			});
+		}
+		String yaml = resource("copsncrooks/cops.yml");
+		CAR_COOLDOWN_TICKS.forEach((key, ticks) -> assertTrue(yaml.contains("\n         " + key + ": " + ticks), key));
+		for (String key : List.of("Spikes_Hit", "Out_Of_Car", "In_Custody"))
+			assertTrue(yaml.contains("\n         - \"" + key + "\""), key);
+	}
+
 	// ---------------------------------------------------------------------------------------------- bundled file
 
 	@Test

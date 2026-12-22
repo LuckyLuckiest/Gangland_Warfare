@@ -256,6 +256,10 @@ Cops:
          - "K9_Overdue"
          - "K9_Down"
          - "Chopper_Down"
+         # 0.24.0: one-shot lines of a car chase and an arrest
+         - "Spikes_Hit"
+         - "Out_Of_Car"
+         - "In_Custody"
       # One squad never repeats the same kind of line within this many ticks.
       Cooldown_Ticks:
          Contact: 160
@@ -340,6 +344,15 @@ Cops:
          Chopper_Spotted: 200
          Chopper_Lost: 300
          Chopper_Down: 0
+         # 0.24.0: a chase with a car, and the arrest
+         Vehicle_Pursuit: 400
+         Suspect_Bailed: 200
+         Roadblock_Set: 200
+         Spikes_Hit: 0
+         Pull_Over_Fled: 200
+         Out_Of_Car: 0
+         Cuffing: 200
+         In_Custody: 0
       # Short click played to each listener with every line (SoundConfiguration shape).
       Sound:
          Name: BLOCK_NOTE_BLOCK_HAT

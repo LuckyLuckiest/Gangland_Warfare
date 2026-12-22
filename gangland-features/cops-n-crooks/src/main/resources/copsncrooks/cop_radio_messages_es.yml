@@ -304,6 +304,38 @@ Lines:
    # 0.23.0: el helicóptero fue derribado.
    Chopper_Down:
       - "¡%callsign% está cayendo! ¡%callsign% derribado!"
+   # 0.24.0: un coche patrulla se une a la persecución; %vehicle% es el auto del sospechoso, %direction% su rumbo.
+   Vehicle_Pursuit:
+      - "Persiguiendo un %vehicle%, rumbo al %direction%."
+      - "¡Huye en un %vehicle%, rumbo al %direction%!"
+   # 0.24.0: el sospechoso deja su auto por su cuenta, a la vista de un agente.
+   Suspect_Bailed:
+      - "¡Salió del auto, va a pie!"
+      - "¡Dejó el auto, está corriendo!"
+   # 0.24.0: se coloca un control de carretera; %place% es donde está.
+   Roadblock_Set:
+      - "Control de carretera montado cerca de %place%."
+      - "Tenemos la calle cortada cerca de %place%."
+   # 0.24.0: el auto del sospechoso pisa una banda de clavos.
+   Spikes_Hit:
+      - "¡Pisó los clavos, se quedó sin llantas!"
+      - "¡Los clavos lo alcanzaron, no llegará lejos!"
+   # 0.24.0: un conductor no se detiene cuando se lo ordenan.
+   Pull_Over_Fled:
+      - "Se saltó el alto, %vehicle%, rumbo al %direction%."
+      - "El conductor no se detuvo, %vehicle%, rumbo al %direction%."
+   # 0.24.0: un agente saca al conductor de su auto.
+   Out_Of_Car:
+      - "¡Fuera del auto, las manos donde pueda verlas!"
+      - "¡Bájate del auto, ya!"
+   # 0.24.0: un agente empieza a esposar al sospechoso.
+   Cuffing:
+      - "Lo estoy esposando, cúbranme."
+      - "Poniéndole las esposas, vigilen."
+   # 0.24.0: las esposas están puestas.
+   In_Custody:
+      - "Sospechoso bajo custodia."
+      - "Esposas puestas, ya lo tenemos."
 
 # 0.20.0: formato de una línea que un compañero de banda te transmite; %name% es el vigía y %line% la línea.
 Lookout_Format: "&8[Vigía %name%] &r%line%"

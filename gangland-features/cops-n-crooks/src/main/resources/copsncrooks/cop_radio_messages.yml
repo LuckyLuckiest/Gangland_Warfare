@@ -19,6 +19,8 @@
 #   %count%     how many units are on their way (Dispatch_En_Route)
 #   %eta%       also seconds until backup arrives (Dispatch_En_Route, Wipe_Refill)
 #   %callsign%  the helicopter's radio name, from its type in cops.yml Cops.Chopper.Types, e.g. Air One (Chopper_* lines)
+#   %vehicle%   the suspect's car by color and name, e.g. red Sports Car (Vehicle_Pursuit, Pull_Over_Fled); the words come
+#               from wanted_messages.yml Suspect.Named_Car, or Suspect.Vehicle when it is not a car of items/cars.yml
 
 # Line-wrapping template for an ordinary radio line.
 Format: "&9&l[RADIO] &b%unit%&8: &7%line%"
@@ -383,6 +385,38 @@ Lines:
    # 0.23.0: the helicopter is shot down.
    Chopper_Down:
       - "%callsign% is going down! %callsign% is down!"
+   # 0.24.0: a police car joins the chase; %vehicle% is the car he drives, %direction% the way he is going.
+   Vehicle_Pursuit:
+      - "In pursuit of a %vehicle%, heading %direction%."
+      - "He's running in a %vehicle%, heading %direction%!"
+   # 0.24.0: the suspect leaves his car by himself, in sight of a cop.
+   Suspect_Bailed:
+      - "He's out of the car, on foot!"
+      - "He left the car, he's running!"
+   # 0.24.0: a roadblock is placed; %place% is where it stands.
+   Roadblock_Set:
+      - "Roadblock is up near %place%."
+      - "We have the road closed near %place%."
+   # 0.24.0: the suspect's car hits a spike strip.
+   Spikes_Hit:
+      - "Spikes got him, his tyres are gone!"
+      - "He hit the spikes, he won't get far!"
+   # 0.24.0: a driver does not stop for a pull-over.
+   Pull_Over_Fled:
+      - "He ran the stop, %vehicle%, heading %direction%."
+      - "Driver failed to stop, %vehicle%, heading %direction%."
+   # 0.24.0: a cop takes the driver out of his car.
+   Out_Of_Car:
+      - "Out of the car, hands where I can see them!"
+      - "Get out of the car, now!"
+   # 0.24.0: a cop starts to cuff the suspect.
+   Cuffing:
+      - "Cuffing him, cover me."
+      - "Putting the cuffs on, watch my back."
+   # 0.24.0: the cuffs are on.
+   In_Custody:
+      - "Suspect in custody."
+      - "Cuffs are on, we have him."
 
 # 0.20.0: format of a line a gang mate relays to you; %name% is the lookout and %line% the line.
 Lookout_Format: "&8[Lookout %name%] &r%line%"
