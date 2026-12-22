@@ -215,12 +215,13 @@ public final class CarModels implements BeanLifecycle {
 	}
 
 	/**
-	 * The paint slots of the car type's model, in part order; empty = no model, or one that cannot be painted.
+	 * The paint slots of the car type's model, in part order; empty = no model, one that cannot be painted, or a server that
+	 * draws none.
 	 *
 	 * @since 0.24.0
 	 */
 	public Set<String> paintSlots(Car car) {
-		return car.getModel() == null ? Set.of() : models.paintSlots(car.getModel());
+		return car.getModel() == null || !models.available() ? Set.of() : models.paintSlots(car.getModel());
 	}
 
 	/**

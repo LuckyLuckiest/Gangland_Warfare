@@ -1034,6 +1034,20 @@ class CarModelsTest {
 	}
 
 	@Test
+	@DisplayName("repaint: a server that draws no models has nothing to paint, so nobody pays for a color he cannot see")
+	void repaint_nothingDrawn() {
+		when(models.available()).thenReturn(false);
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		UUID id  = UUID.randomUUID();
+		Car  car = painted(Map.of());
+		park(id, 20, car);
+
+		assertTrue(carModels.paintSlots(car).isEmpty());
+		assertFalse(carModels.repaint(id, "Body", Material.BLUE_CONCRETE, "blue"));
+		verify(cars, never()).setPaint(any(), any());
+	}
+
+	@Test
 	@DisplayName("paint_beforeTheTyresAreHidden: a car restored flat is painted first, then loses its tyre")
 	void paint_beforeTheTyresAreHidden() {
 		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));

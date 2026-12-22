@@ -218,8 +218,9 @@ A garage is a marked area with a mechanic in it. He repaints a car, repairs it a
 
 - Your cars are the ones you placed and those of your gang. `gangland.cars.bypass` opens every car. A police car is never
   served, and a car you hotwired is not yours.
-- You pay from your balance, and the price is the one at your click: a car that was hit while you looked at the menu costs
-  more. With too little money nothing happens to the car. If the work fails, you get your money back.
+- You pay from your balance, never more than the menu shows: when a car was hit while you looked at the menu, your click
+  only shows the new price, and the next one pays it. With too little money nothing happens to the car. If the work fails,
+  you get your money back.
 - When the car was entered, picked up, destroyed or moved out in the meantime, the next click closes the menu, says so and
   costs nothing.
 - The police say the new color. A repaint out of their sight counts as one changed piece of your description, the vehicle.
@@ -260,6 +261,6 @@ is inside the area. Where two areas overlap, the mechanic of either garage serve
 
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain
-  minecarts.
+  minecarts, and a garage sells no repaint.
 - Bullets stop on car zones and helicopter hitboxes only with Bartizan 0.6.3 or newer.
 - Models are not solid.
