@@ -40,6 +40,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Spike strips.[/B] A car that ran over a spike strip stays without tyres.
 [*][B]The driver stays shootable.[/B]
 [*][B]A flat tyre stays flat until a garage mends it.[/B] Picking a car up and placing it again no longer gives new tyres: the item keeps the flat tyre, also over a restart, and one lore line says so ([ICODE]Car_Flat_Tyre_Line[/ICODE] in [ICODE]gadget/gadget_messages.yml[/ICODE]). A car item with a flat tyre does not stack with one that has whole tyres. A new car and an item from before 0.24.0 have whole tyres. A strip with [ICODE]Speed_Multiplier: 0[/ICODE] keeps a car stopped over a restart too.
+[*][B]Garages.[/B] An admin marks an area with [ICODE]/glw garage pos1[/ICODE], [ICODE]pos2[/ICODE] and [ICODE]create <name>[/ICODE], and puts a mechanic in it with [ICODE]/glw garage mechanic <name>[/ICODE]. The mechanic is a Citizens NPC who takes no damage; [ICODE]Garage.Mechanic_Name[/ICODE] in [ICODE]gadget/gadget_settings.yml[/ICODE] is his name. [ICODE]/glw garage list[/ICODE], [ICODE]tp <name>[/ICODE] and [ICODE]remove <name>[/ICODE] do the rest. Without Citizens the garages are kept and no mechanic appears.
 [*][B]Parked cars.[/B] A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━

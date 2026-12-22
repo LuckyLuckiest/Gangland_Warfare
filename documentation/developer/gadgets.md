@@ -146,6 +146,24 @@ drawn. `Car.colorNameOf(paint)` is the car's own name, else the type's.
 same item. Of a parked car the record's tyre state is right (a shot writes only there); the `ParkedVehicle`'s own is for a
 transient car.
 
+### Garages (0.24.0)
+
+Package `gadget.car.garage`; the table is `garage`.
+
+- `Garage(id, name, world, box, mechanic)` is a record and never changes in place, because its row is written off the main
+  thread. `garage.contains(location)` answers for a car's minecart and for a player.
+- `GarageRegistry` holds them and saves every change at once: `create`, `placeMechanic`, `remove`, `get(name)` (any case),
+  `get(id)`, `at(location)` (the garage a location is in, or null) and `all()`. `create` adds the headroom: one block below
+  the lower corner, four above the higher one.
+- `GarageMechanics` keeps one NPC per garage with a spot, from 40 ticks after a start or a reload to the next reload or the
+  shutdown. `MechanicNpc` is the only class of the two that names a Citizens type; Citizens is optional (`provided` scope, no
+  `Plugins` entry), and `GadgetCitizensSafetyTest` checks that no scanned class needs it.
+- The NPC carries `GanglandNpcMetadata.MECHANIC_ID` (gangland-api) with the garage's id. The two unprotect listeners of
+  cops-n-crooks leave an NPC with that key protected, as they do a trader and a banker.
+- `MechanicListener` turns a right click into `GarageMenu.open(player, garage)`. It also makes each body invulnerable, because
+  Citizens gives the mechanic a new one whenever his chunk is loaded.
+- `GarageCommand` is `/glw garage`. Each sub-command needs `gangland.command.garage` and `gangland.command.garage.<sub>`.
+
 ### CarManager
 
 **File:** `car.gadget.org.luckyraven.gangland.CarManager`
@@ -618,6 +636,7 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 | `Hotwire.Consume_Lockpick`       | `true`    |
 | `Hotwire.Lockpick_Item`          | `lockpick` |
 | `Garage.Palette` (0.24.0)        | the sixteen concrete colors |
+| `Garage.Mechanic_Name` (0.24.0)  | `Mechanic` |
 
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
 
@@ -983,7 +1002,7 @@ jetpack_mk1:
 
 ---
 
-## Listeners (11 total)
+## Listeners (12 total)
 
 ### Car Listeners
 
@@ -993,6 +1012,7 @@ jetpack_mk1:
 | **CarEntityInteractListener** | `PlayerInteractEntityEvent`                                                                | Right-click parked entity to mount (or refuel with fuel can). Shift+right-click reserved.                                                                           |
 | **CarDamageListener**         | `VehicleDamageEvent`, `ProjectileHitEvent`, `EntityDamageEvent`, `WeaponEntityDamageEvent` | Routes all damage sources to car durability. Melee uses weapon damage if held. Shift+left-click picks up parked car. Explosions check for throwable grenade damage. |
 | **CarDismountListener**       | `EntityDismountEvent`                                                                      | Parks the car on dismount. Cancels accidental ejects (non-shift, non-death). Teleports player to safe exit location.                                                |
+| **MechanicListener** | `NPCRightClickEvent`, `NPCSpawnEvent` (only with Citizens) | Opens the garage of the clicked mechanic. Makes his body invulnerable and weightless each time he spawns. |
 
 ### Jetpack Listeners
 

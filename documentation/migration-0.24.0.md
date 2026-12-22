@@ -201,7 +201,8 @@ jars are refused by an older Gangland.
            Material: LIGHT_BLUE_CONCRETE
   ```
 
-  `Name` is the word the police say. `Price` is an optional number.
+  `Name` is the word the police say. `Price` is an optional number. `Garage.Mechanic_Name` is the name over a garage
+  mechanic; without it he is `Mechanic`.
 - **Both module `module.yml` files** change `Host_Api` from 3.1 to 3.2. Nothing to do; it is inside the jars.
 
 ## 3. Database
@@ -210,6 +211,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   that is the missing tyres. A parked car with no value loads with all its tyres. Its heading (`yaw`) and its
   `tyre_multiplier` were already saved. Two more nullable columns, `paint` and `color_name`, hold the car's own paint and the
   word for its color. A car with no value keeps the color of its type.
+- **Garages** (new table `garage`): one row per garage, with its area and the mechanic's spot. Garages are made with
+  `/glw garage`; a server without one has an empty table.
 - **No furniture table.** Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer. A `furniture` table left by a 0.24.0 test build
   stays as it is: Gangland neither reads nor drops it.
 
@@ -263,6 +266,13 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 |---------|------------|------|
 | `/glw reload models` | `gangland.command.reload` | Reloads `models.yml`. Cars are redrawn within a second; a helicopter in flight keeps its look until it leaves. |
 | `/glw car give <name> <amount> <color>` | as before | The new optional `<color>` is an id of `Garage.Palette`, such as `blue`. |
+| `/glw garage` | `gangland.command.garage` (op) | Shows the help. Each command below needs this one and its own. |
+| `/glw garage pos1`, `/glw garage pos2` | `gangland.command.garage.pos1`, `.pos2` (op) | Sets a corner of a new garage at your feet. |
+| `/glw garage create <name>` | `gangland.command.garage.create` (op) | Makes a garage between the two corners. |
+| `/glw garage mechanic <name>` | `gangland.command.garage.mechanic` (op) | Puts or moves the mechanic to where you stand. He needs Citizens. |
+| `/glw garage remove <name>` | `gangland.command.garage.remove` (op) | Removes the garage and its mechanic. |
+| `/glw garage list` | `gangland.command.garage.list` (op) | Lists the garages. |
+| `/glw garage tp <name>` | `gangland.command.garage.tp` (op) | Teleports you to a garage. |
 
 ## 6. New message keys
 The four `Chopper_*` lines of `copsncrooks/cop_radio_messages.yml` take the new placeholder `%callsign%`
@@ -289,6 +299,8 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `gadget/gadget_messages.yml` | `Car_Color_Line` | `&7Color: &f%color%` (last lore line of a car item; `""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Color_Unknown` | `&cThere is no car color '%color%'.` |
 | `gadget/gadget_messages.yml` | `Car_Color_Not_Paintable` | `&cThe car '%name%' cannot be painted.` |
+| `gadget/gadget_messages.yml` | `Garage_Park_Inside` | `&cPark your car inside the garage first.` |
+| `gadget/gadget_messages.yml` | `Garage_Corner_Set`, `Garage_Corners_Missing`, `Garage_Corners_Two_Worlds`, `Garage_Name_Taken`, `Garage_Created`, `Garage_Unknown`, `Garage_Removed`, `Garage_Mechanic_Outside`, `Garage_Mechanic_Placed`, `Garage_Mechanic_No_Citizens`, `Garage_List_Entry`, `Garage_List_No_Mechanic`, `Garage_List_Empty`, `Garage_Teleported`, `Garage_World_Missing` | The answers of `/glw garage`, for admins; see the shipped file. |
 
 The gadget module's texts are English only. The color words of `Garage.Palette` are not translated either: on a server in
 another language, set each `Name` yourself.

@@ -37,6 +37,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **Spike strips.** A car that ran over a spike strip stays without tyres.
 - **The driver stays shootable.**
 - **A flat tyre stays flat until a garage mends it.** Picking a car up and placing it again no longer gives new tyres: the item keeps the flat tyre, also over a restart, and one lore line says so (`Car_Flat_Tyre_Line` in `gadget/gadget_messages.yml`). A car item with a flat tyre does not stack with one that has whole tyres. A new car and an item from before 0.24.0 have whole tyres. A strip with `Speed_Multiplier: 0` keeps a car stopped over a restart too.
+- **Garages.** An admin marks an area with `/glw garage pos1`, `pos2` and `create <name>`, and puts a mechanic in it with `/glw garage mechanic <name>`. The mechanic is a Citizens NPC who takes no damage; `Garage.Mechanic_Name` in `gadget/gadget_settings.yml` is his name. `/glw garage list`, `tp <name>` and `remove <name>` do the rest. Without Citizens the garages are kept and no mechanic appears. See [models.md](../features/models.md#garages).
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
 
 ## Changed

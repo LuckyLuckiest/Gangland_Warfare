@@ -200,6 +200,28 @@ own on top of it.
 - Debug lines: `CAR_EVENT paint <cart uuid> car=<type> paint=<slot>=<MATERIAL> color=<name>` each time a car with its own
   paint is drawn or repainted, and `CAR_EVENT give <player> car=<type> amount=<n> paint=<slot>=<MATERIAL> color=<name>`.
 
+## Garages
+
+A garage is a marked area with a mechanic in it. Only an admin makes one, with `/glw garage`:
+
+1. Stand on one corner and use `/glw garage pos1`, then on the opposite corner and use `/glw garage pos2`. The corners are
+   taken at your feet, in one world.
+2. `/glw garage create <name>`. The name is one word, and no two garages have the same name, whatever the case. The area runs
+   from one block below the lower corner to four blocks above the higher one, so two corners on a floor hold a car and a
+   player.
+3. Stand where the mechanic shall stand, face where he shall face, and use `/glw garage mechanic <name>`. Outside the area it
+   is refused. The same command moves him.
+
+`/glw garage list`, `/glw garage tp <name>` and `/glw garage remove <name>` do the rest. A car is in a garage when its minecart
+is inside the area. Where two areas overlap, the older garage counts.
+
+- **The mechanic** is a Citizens NPC named by `Garage.Mechanic_Name` in `gadget/gadget_settings.yml`. He takes no damage, also
+  with the cops-n-crooks module installed. He appears two seconds after a start or a reload.
+- **Without Citizens** the garages and the mechanics' spots are kept, no mechanic appears, and the console says so once. They
+  appear when Citizens is installed.
+- Debug lines: `CAR_EVENT garage create`, `CAR_EVENT garage remove`, `CAR_EVENT garage mechanic`, `CAR_EVENT mechanic spawn`,
+  `CAR_EVENT mechanic remove`, `CAR_EVENT garage open` and `CAR_EVENT garages loaded=<n>`.
+
 ## Limits to know
 - Drawn models need Minecraft 1.19.4 or newer. On an older server the helicopter keeps its armor-stand body, cars stay plain
   minecarts.

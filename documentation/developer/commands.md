@@ -208,6 +208,7 @@ list.
 | Command          | Permission                   | Description                     |
 |------------------|------------------------------|---------------------------------|
 | `/glw car`       | `gangland.command.car`       | Place, pickup, list vehicles    |
+| `/glw garage`    | `gangland.command.garage`    | Mark garages and place their mechanics |
 | `/glw civilians` | `gangland.command.civilians` | Spawn/despawn civilian NPCs     |
 | `/glw cop`       | `gangland.command.cop`       | Spawners (`spawner`), active cops (`list`) and, since 0.16.0, the station/region/point setup wand (`setup`, `gangland.command.cop.setup`) |
 | `/glw cuff`      | `gangland.command.cuff`      | Handcuff/release players        |
