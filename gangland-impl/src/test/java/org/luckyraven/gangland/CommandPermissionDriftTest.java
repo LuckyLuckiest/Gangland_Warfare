@@ -50,6 +50,8 @@ class CommandPermissionDriftTest {
 			"gangland.command.waypoint.cost", "gangland.command.waypoint.radius",
 			"gangland.command.fuel", "gangland.command.update", "gangland.command.lootchest",
 			"gangland.command.spawn", "gangland.command.arena",
+			// garages are the admins' to mark; `open` is for every player only without Citizens, where no node is checked
+			"gangland.command.garage",
 			// help entries that name an alias (tp, desc), an unchecked ConfirmArgument-style child, or no longer
 			// registered command (dealer, kit, warp, safewand): they carry no node of their own
 			"gangland.command.tp", "gangland.command.gang.desc", "gangland.command.gang.display.remove",
