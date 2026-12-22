@@ -151,8 +151,13 @@ stays the plain minecart.
   who drove it is told so (`Car_Wrecked` in `gadget/gadget_messages.yml`). Debug line: `CAR_EVENT wrecked <player>
   car=<type>`.
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart (`hidden_parts` column of `parked_car`).
-- **No repair.** There is no tyre repair in this release. Pick the car up and place it again for a new car. A garage is a
-  planned feature and is not built.
+- **New tyres come from a garage only.** A flat tyre stays with the car when it is parked, picked up, placed again and over a
+  restart. The item keeps it on two tags (`car_tyre_multiplier`, `car_hidden_parts`) and says so in one lore line
+  (`Car_Flat_Tyre_Line` in `gadget/gadget_messages.yml`, `""` turns it off). A car item with a flat tyre does not stack with
+  one that has whole tyres. A new car (shop, sign, `/glw car give`) and an item from before 0.24.0 have whole tyres.
+- **Debug lines.** `CAR_EVENT pickup <player> car=<type> tyres=<multiplier> hidden=<parts>` and `CAR_EVENT place` with the same
+  values, both only for a flat car; `CAR_EVENT repair <cart uuid> car=<type> points=<n> durability=<n>` and
+  `CAR_EVENT tyres <cart uuid> car=<type> fitted=<n>`.
 
 ### Colors
 A car type in `items/cars.yml` can paint its model, so one model comes in several colors. Both keys are optional.

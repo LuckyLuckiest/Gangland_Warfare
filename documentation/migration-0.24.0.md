@@ -229,7 +229,13 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   `Damage.Dropoff` takes less from a car at range; of the shipped weapons only the pistol has one (Bartizan 0.6.3
   `weapon/pistol.yml`), the others are unchanged. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
   against your explosives.
-- **No tyre repair.** Pick the car up and place it again for a new car. A garage is a planned feature and is not built.
+- **Picking a car up gives no new tyres.** Up to 0.23 a car with flat tyres was whole again once it was picked up and placed.
+  Now the flat tyre goes onto the item and comes back with the car; only a garage fits new tyres. A car item from before
+  0.24.0 has no such tag and is placed with whole tyres. A car item with a flat tyre has a lore line and does not stack with
+  one that has whole tyres. `gadget/gadget_messages.yml`: the shipped text of `Car_Tyres_Shredded` told players to pick the car
+  up. A file you keep still says so: change it to `&cYour tyres are shredded! &7Only a garage fits new ones.`
+- **A strip with `Speed_Multiplier: 0`** (`copsncrooks/roadblocks.yml`) stops a car, and it now stays stopped over a restart.
+  Before, a restart gave such a car whole tyres. A garage gets it going again.
 
 - **The cops name your vehicle, and swapping cars is a change.** The suspect description says `in a red Sports Car`, `on a
   horse` or `in a vehicle` where it said `in a car` for all of them. For a disguise the vehicle is still one piece of five, but
@@ -279,6 +285,7 @@ New keys. A file you keep that lacks one uses the English text below, so add the
 | `copsncrooks/wanted_messages.yml` | `Suspect.Vehicle` | `vehicle` (`%vehicle%` when it is not a car of `items/cars.yml`) |
 | `copsncrooks/wanted_messages.yml` | `Arrest.Taken_Out_Of_Car` | `&cYou are pulled out of your car.` (`""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Wrecked` | `&cYour car is wrecked.` (`""` turns it off; this file has no Spanish version) |
+| `gadget/gadget_messages.yml` | `Car_Flat_Tyre_Line` | `&cFlat tyre` (lore line of a car item with a flat tyre; `""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Color_Line` | `&7Color: &f%color%` (last lore line of a car item; `""` turns it off) |
 | `gadget/gadget_messages.yml` | `Car_Color_Unknown` | `&cThere is no car color '%color%'.` |
 | `gadget/gadget_messages.yml` | `Car_Color_Not_Paintable` | `&cThe car '%name%' cannot be painted.` |
@@ -289,7 +296,7 @@ another language, set each `Name` yourself.
 The Spanish texts are in the shipped `copsncrooks/wanted_messages_es.yml`: `en un %car% %color%`, `a caballo`, `en un
 vehículo`, `%car% %color%`, `vehículo` and `&cTe sacan a la fuerza de tu auto.` `Suspect.In_Car` stays and is said only without the gadget module.
 
-Changed text: `Disguise.Lost` ends `%changes% of head, chest, legs, boots, vehicle must differ.` in place of `on foot / in a car`.
+Changed text: `Car_Tyres_Shredded` in `gadget/gadget_messages.yml` names the garage (section 4). `Disguise.Lost` ends `%changes% of head, chest, legs, boots, vehicle must differ.` in place of `on foot / in a car`.
 A file you keep has the old words, which still work.
 
 ## 7. Checklist

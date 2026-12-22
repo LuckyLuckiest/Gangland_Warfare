@@ -36,6 +36,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **Shoot the tyres.** A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by `Vehicle.Flat_Tyre_Speed` (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains `Tyre` is a tyre.
 - **Spike strips.** A car that ran over a spike strip stays without tyres.
 - **The driver stays shootable.**
+- **A flat tyre stays flat until a garage mends it.** Picking a car up and placing it again no longer gives new tyres: the item keeps the flat tyre, also over a restart, and one lore line says so (`Car_Flat_Tyre_Line` in `gadget/gadget_messages.yml`). A car item with a flat tyre does not stack with one that has whole tyres. A new car and an item from before 0.24.0 have whole tyres. A strip with `Speed_Multiplier: 0` keeps a car stopped over a restart too.
 - **Parked cars.** A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
 
 ## Changed
@@ -61,13 +62,11 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **A freshly placed or restored car's minecart faces the way it was placed.** A new cart was spawned from its x, y and z only, so it faced yaw 0, and a parked car brought back after a restart could face the wrong way.
 
 ## Known issues
-- **No tyre repair.** Pick the car up and place it again for a new car. A garage is planned and not built.
 - **Models are not solid.** Players walk through them.
 - **`/kill` on a car's minecart does not remove the saved car.** It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 
 ## Not in this release
 - A resource pack. Keystone can draw a pack look; Gangland uses none.
-- Tyre repair and a garage.
 - A player-flown helicopter and seats on the chopper.
 - Drawn models on servers below Minecraft 1.19.4.
 - Furniture. Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer.

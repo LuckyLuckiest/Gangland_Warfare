@@ -116,7 +116,9 @@ public enum CarKey {
 	CAR_MAX_DURABILITY("car_max_durability"),
 	CAR_EXHAUST_SIDE("car_exhaust_side"),
 	CAR_PAINT("car_paint"),            // only on a car with its own paint
-	CAR_COLOR_NAME("car_color_name");
+	CAR_COLOR_NAME("car_color_name"),
+	CAR_TYRE_MULTIPLIER("car_tyre_multiplier"), // both only on a car with a flat tyre, as text
+	CAR_HIDDEN_PARTS("car_hidden_parts");
 }
 ```
 
@@ -135,6 +137,14 @@ drawn. `Car.colorNameOf(paint)` is the car's own name, else the type's.
   and its row. False when the cart is no car or its model lacks the slot.
 - `CarService.setPaint(cart, paint)` changes the state and saves the row, and draws nothing.
 - `GadgetPhysicsConfig.getGaragePalette()` is `Garage.Palette` as `PaletteColor(id, name, material, price)` by id.
+
+### CarTyres (a flat tyre on the car item, 0.24.0)
+
+`CarTyres(double multiplier, String hidden)` is the tyre state a car takes along on its item. `CarTyres.WHOLE` writes no tag.
+`pickupCar`, `VehicleSession.buildReturnItem` and `CarItemRefresher` pass it to `Car.buildItem(player, paint, tyres)`;
+`CarInteractListener` reads it with `CarTyres.of(item)` for `placeCar`. The hidden parts are sorted, so the same tyres make the
+same item. Of a parked car the record's tyre state is right (a shot writes only there); the `ParkedVehicle`'s own is for a
+transient car.
 
 ### CarManager
 
@@ -209,10 +219,10 @@ Item in inventory ──> placeCar() ──> Parked in world ──> mountCar() 
 
 | Method         | Signature                                                                              | Description                                                                                                                                                                                                                                                                         |
 |----------------|----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **placeCar**   | `(Player, String carId, Location, int fuel, int maxFuel, int durability, ExhaustSide, CarPaint)` | Spawns a Minecart entity at the location. Writes PDC tags. Creates a `ParkedVehicle` in memory and a `ParkedCar` DB record. Returns `true` on success.                                                                                                                              |
+| **placeCar**   | `(Player, String carId, Location, int fuel, int maxFuel, int durability, ExhaustSide, CarPaint, CarTyres)` | Spawns a Minecart entity at the location. Writes PDC tags. Creates a `ParkedVehicle` in memory and a `ParkedCar` DB record. Returns `true` on success.                                                                                                                              |
 | **mountCar**   | `(Player, UUID entityUUID)`                                                            | Moves vehicle from parked to active. Creates a `VehicleSession`, registers in `VehicleRegistry`, injects `VehicleInputInterceptor` into the player's Netty pipeline, and starts `VehicleMovementTask`. Handles entity re-spawn if the Minecart died between reload and interaction. |
 | **parkCar**    | `(UUID entityUUID)`                                                                    | Ends an active session. Cancels the movement task, removes the Netty handler, saves fuel/durability to PDC and DB, and returns the vehicle to the parked registry.                                                                                                                  |
-| **pickupCar**  | `(Player, UUID entityUUID)`                                                            | Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, exhaust side) to the player's inventory. Deletes the DB record.                                                                                                                      |
+| **pickupCar**  | `(Player, UUID entityUUID)`                                                            | Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, exhaust side, paint and tyre state) to the player's inventory. Deletes the DB record.                                                                                                                      |
 | **destroyCar** | `(UUID entityUUID, boolean returnItem)`                                                | Destroys an active or parked vehicle. Optionally returns the item to the driver. Handles cleanup of task, Netty handler, registry, entity, and DB record.                                                                                                                           |
 | **destroyAll** | `()`                                                                                   | Shutdown hook. Converts all active sessions to parked entries (preserving location and stats for the next server start), then despawns all entities.                                                                                                                                |
 
@@ -229,6 +239,10 @@ Item in inventory ──> placeCar() ──> Parked in world ──> mountCar() 
 |--------------------------------|-----------------------------------------------------------------------------|
 | **refuelParkedCar(UUID, int)** | Adds fuel to a parked vehicle, capped at max. Updates memory and DB.        |
 | **damageParkedCar(UUID, int)** | Applies damage to a parked vehicle. Destroys it if durability reaches zero. |
+| **missingDurability(UUID)**    | Points a parked car lacks to its type's maximum; 0 = none or not parked.    |
+| **repair(UUID)**               | Maximum durability for a parked car; saves the row. False = nothing to do.  |
+| **missingTyres(UUID)**         | Tyres a parked car lacks: the shot ones, or all of the drawn model after a spike strip (4 with no drawn model). |
+| **fitTyres(UUID)**             | New tyres for a parked car; saves the row. The only way a flat car gets whole. False = nothing to do. |
 
 #### PDC (PersistentDataContainer) Keys
 
@@ -243,6 +257,7 @@ Stored on the Minecart entity for crash recovery:
 | `car_placer`       | STRING  | UUID of the player who placed it |
 | `car_exhaust_side` | STRING  | LEFT, RIGHT, or BOTH             |
 | `car_db_id`        | STRING  | Stable DB primary key            |
+| `car_flat`         | DOUBLE  | Speed multiplier of a flat car   |
 
 ### VehicleEntity (interface)
 

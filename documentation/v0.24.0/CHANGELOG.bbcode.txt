@@ -39,6 +39,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]Shoot the tyres.[/B] A bullet that meets a car zone stops on the car. A gun hit on a tyre hides that tyre and slows the car by [ICODE]Vehicle.Flat_Tyre_Speed[/ICODE] (default 0.5, range 0.05 to 0.95). A car that is already slower stays slower. On a car model every part group whose name contains [ICODE]Tyre[/ICODE] is a tyre.
 [*][B]Spike strips.[/B] A car that ran over a spike strip stays without tyres.
 [*][B]The driver stays shootable.[/B]
+[*][B]A flat tyre stays flat until a garage mends it.[/B] Picking a car up and placing it again no longer gives new tyres: the item keeps the flat tyre, also over a restart, and one lore line says so ([ICODE]Car_Flat_Tyre_Line[/ICODE] in [ICODE]gadget/gadget_messages.yml[/ICODE]). A car item with a flat tyre does not stack with one that has whole tyres. A new car and an item from before 0.24.0 have whole tyres. A strip with [ICODE]Speed_Multiplier: 0[/ICODE] keeps a car stopped over a restart too.
 [*][B]Parked cars.[/B] A parked car keeps its heading and its missing tyres over a restart. A car entered keeps its heading.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
@@ -68,7 +69,6 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Known issues[/B][/SIZE]
 [LIST]
-[*][B]No tyre repair.[/B] Pick the car up and place it again for a new car. A garage is planned and not built.
 [*][B]Models are not solid.[/B] Players walk through them.
 [*][B][ICODE]/kill[/ICODE] on a car's minecart does not remove the saved car.[/B] It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 [/LIST]
@@ -76,7 +76,6 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [SIZE=6][B]Not in this release[/B][/SIZE]
 [LIST]
 [*]A resource pack. Keystone can draw a pack look; Gangland uses none.
-[*]Tyre repair and a garage.
 [*]A player-flown helicopter and seats on the chopper.
 [*]Drawn models on servers below Minecraft 1.19.4.
 [*][B]Furniture.[/B] Furniture is a Keystone mechanism ([ICODE]keystone-model[/ICODE] [ICODE]FurnitureService[/ICODE]) that Gangland does not offer.
