@@ -60,6 +60,14 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private static final double CORNER_SPAN = 6.0;
 
 	/**
+	 * Degrees short of Npc_Corner_Angle that the branch B release still counts as turned (T-1171). Only that release uses it;
+	 * the shared 'turned' flag and branch A keep the full angle. A bend of exactly Npc_Corner_Angle (a pickup truck turning
+	 * 45.0 degrees) leaves the heading creeping toward the angle from inside the turn without reaching it, so a heading turned
+	 * by exactly the corner angle, or within TURN_SLACK of it, counts as turned for the branch B release (review B1).
+	 */
+	private static final double TURN_SLACK = 1.0;
+
+	/**
 	 * Largest bearing difference in degrees at which a leg still counts as straight on.
 	 */
 	private static final double STRAIGHT_TOLERANCE = 10.0;
@@ -74,7 +82,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 	private int      movingTicks;
 	private Location lastEventLocation;
 
-	// the NPC corner cap, latched at the first governing tick and released once the heading has turned Npc_Corner_Angle and lines up with the road
+	// the NPC corner cap, latched at the first governing tick; the release rules are in the governingCornerSpeed javadoc
 	private boolean cornerLatched;
 	private float   cornerLatchYaw;
 	// the heading the next bend is measured from: the approach heading, reset to the current one when the latch is released at a bend
@@ -288,20 +296,24 @@ public class VehicleMovementTask extends BukkitRunnable {
 	 * down to the cap would no longer fit in the distance left. The cap latches at that point, measured from the approach
 	 * heading, and then has two holds and three releases.
 	 * <p>
-	 * Hold 1, the bend is still in the path: the cap is held until the heading has turned the corner angle AND lines up
-	 * with the road ahead. Hold 2, a refreshed steer window lacks the bend (no leg of it is sharp any more): the cap is held
+	 * Hold 1, the bend is still in the path: the cap is held until the heading has turned the corner angle less TURN_SLACK
+	 * AND lines up with the road ahead. Hold 2, a refreshed steer window lacks the bend (no leg of it is sharp any more): the cap is held
 	 * while the heading has not turned the corner angle and the latched corner point is still ahead on the path.
 	 * <p>
-	 * Release 1, the bend is in the path and the heading has turned the corner angle and lines up with the road ahead.
-	 * Release 2, the window lacks the bend and the heading has turned the corner angle. Release 3, the window lacks the
-	 * bend, the heading has not turned the corner angle, and the corner point is behind the car or off its path. After a
+	 * Release 1 (branch B), the bend is in the path and the heading has turned the corner angle less TURN_SLACK (T-1171) and
+	 * lines up with the road ahead; the shared turned flag keeps the full angle. Release 2, the window lacks the bend and
+	 * the heading has turned the corner angle. Release 3, the window lacks the bend, the heading has not turned the corner
+	 * angle, and the corner point is behind the car or off its path. After a
 	 * turned release (1 or 2) the approach heading is set to the current heading and the next bend is measured from it in
 	 * the same tick, so it may latch again at once. After an unturned drop (3) the approach heading is also set to the
 	 * current heading, but the next bend is measured one tick later: that tick has no cap.
+	 * <p>
+	 * A one-point steer path is one leg, the car-to-point leg (T-1172): only an empty path counts as short.
 	 */
 	private double governingCornerSpeed(Location at, Car car) {
 		double configured = physicsConfig.getNpcCornerSpeed();
-		boolean shortPath = session.getSteerPath().size() < 2;
+		// T-1172: a one-point path is measured as the car-to-point leg, so only an empty path is "short" here
+		boolean shortPath = session.getSteerPath().isEmpty();
 		if (configured <= 0 || configured >= car.getMaxSpeed() || (shortPath && !cornerLatched)) {
 			unlatchCorner();
 			return Double.NaN;
@@ -309,19 +321,21 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 		// a rounded trail has no single sharp leg: hold the cap until the heading has really turned
 		if (cornerLatched) {
-			boolean turned = Math.abs(wrapDegrees(currentYaw - cornerLatchYaw)) >= physicsConfig.getNpcCornerAngle();
+			double turnedBy = Math.abs(wrapDegrees(currentYaw - cornerLatchYaw));
+			boolean turned = turnedBy >= physicsConfig.getNpcCornerAngle();
 			if (Double.isNaN(cornerDistance(at, cornerLatchYaw))) {
 				// a steer window that lacks the bend keeps the cap while the latched corner point is still ahead on the path
 				if (!turned && cornerPointStillAhead(at)) return configured;
 				unlatchCorner();
 				if (!turned) {
 					// dropped unturned: the approach heading follows the car and the next bend is measured one tick later,
-					// hence this early return (kept as accepted in round 14, dropping it is a candidate for 0.23.2)
+					// hence this early return; R1 keeps it (C-117)
 					approachYaw = currentYaw;
 					return Double.NaN;
 				}
-			} else if (!turned || !legsStraight(at, currentYaw)) {
-				// released only once turned the full angle AND lined up with the road ahead
+			} else if (!(turnedBy >= physicsConfig.getNpcCornerAngle() - TURN_SLACK)
+					|| !legsStraight(at, currentYaw)) {
+				// released only once turned the corner angle less TURN_SLACK (T-1171) AND lined up with the road ahead
 				return configured;
 			} else {
 				unlatchCorner();
@@ -407,13 +421,14 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 	/**
 	 * Horizontal distance along the path from {@code at} to the first leg whose bearing differs from the reference heading
-	 * {@code referenceYaw} by more than the corner angle knob. Records that leg's start as {@code sharpLegVertex}.
+	 * {@code referenceYaw} by more than the corner angle knob. Records that leg's start as {@code sharpLegVertex}. A
+	 * one-point path is one leg: the car-to-point leg (T-1172).
 	 *
-	 * @return that distance, or {@code NaN} when the path has fewer than two points or no leg is that sharp
+	 * @return that distance, or {@code NaN} when the path is empty or no leg is that sharp
 	 */
 	private double cornerDistance(Location at, double referenceYaw) {
 		List<Location> path = session.getSteerPath();
-		if (path.size() < 2) return Double.NaN;
+		if (path.isEmpty()) return Double.NaN;
 
 		double   angle    = physicsConfig.getNpcCornerAngle();
 		double   distance = 0.0;

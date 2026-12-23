@@ -11,4 +11,13 @@ public interface ReleaseExitContract {
 
 	@Nullable
 	Location resolveExit(int jailId);
+
+	/**
+	 * The exit chain without a jail: global exit, {@code Detainment.Fallback_Exit_Waypoint}, any waypoint; {@code null}
+	 * when none exists (the caller then uses the spawn of the player's world).
+	 *
+	 * @since 0.23.2
+	 */
+	@Nullable
+	Location resolveFallbackExit();
 }

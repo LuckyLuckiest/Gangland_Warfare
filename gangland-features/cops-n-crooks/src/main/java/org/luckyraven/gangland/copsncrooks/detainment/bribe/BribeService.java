@@ -22,6 +22,7 @@ import org.luckyraven.gangland.copsncrooks.bag.BagFunding;
 import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 /**
  * Handles both bribe paths:
@@ -45,6 +46,22 @@ public class BribeService {
 
 	/** 0.20.0: the bag a bribe draws from first (installed by BagModuleConfig); null = wallet only. */
 	private BagFunding bagFunding;
+
+	/** 0.23.2: prisoner id -> the id of the cop leading his transport leg, or null (set by TransportModuleConfig). */
+	private Function<UUID, UUID> transportLead = prisoner -> null;
+
+	/** @since 0.23.2 */
+	public void setTransportLead(Function<UUID, UUID> transportLead) {
+		this.transportLead = transportLead;
+	}
+
+	/** @since 0.23.2 */
+	public boolean mayBribe(UUID prisonerId, CopNpc cop) {
+		UUID copId = cop.getNpc().getUniqueId();
+		UUID owner = cuffLockRegistry.getOwner(prisonerId);
+		if (owner != null) return owner.equals(copId);
+		return copId.equals(transportLead.apply(prisonerId));
+	}
 
 	/** @since 0.20.0 */
 	public void setBagFunding(BagFunding bagFunding) {
@@ -79,10 +96,9 @@ public class BribeService {
 	public BribeResult tryHandcuffBribe(Player player, CopNpc cop) {
 		if (!detainmentService.isHandcuffed(player)) return BribeResult.NOT_HANDCUFFED;
 
-		UUID copId    = cop.getNpc().getUniqueId();
 		UUID playerId = player.getUniqueId();
 
-		if (!cuffLockRegistry.isOwner(playerId, copId)) return BribeResult.WRONG_COP;
+		if (!mayBribe(playerId, cop)) return BribeResult.WRONG_COP;
 
 		double cost = computeHandcuffBribeCost(player);
 

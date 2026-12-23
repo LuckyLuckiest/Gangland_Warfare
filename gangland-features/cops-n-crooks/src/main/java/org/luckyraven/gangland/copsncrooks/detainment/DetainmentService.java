@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 public class DetainmentService {
 
@@ -40,6 +41,7 @@ public class DetainmentService {
 		this.jailService             = jailService;
 		this.jailRegistry            = jailRegistry;
 		this.messages                = messages;
+		this.cuffedLine              = player -> messages.handcuffedRestraintTick();
 		this.commandBypassPermission = prefix + ".detainment.bypass.command";
 	}
 
@@ -49,6 +51,14 @@ public class DetainmentService {
 	/** @since 0.22.0 */
 	public void setBlindInJail(BooleanSupplier blindInJail) {
 		this.blindInJail = blindInJail;
+	}
+
+	/** 0.23.2 way out: the action-bar line of a HANDCUFFED player; the wired one counts down, the default is the bare restraint text. */
+	private Function<Player, String> cuffedLine;
+
+	/** @since 0.23.2 */
+	public void setCuffedLine(Function<Player, String> cuffedLine) {
+		this.cuffedLine = cuffedLine;
 	}
 
 	/** 0.22.0 jail: whether a jailed player may start digging this block (own-jail quarry); installed by JailModuleConfig. Default false. */
@@ -216,7 +226,8 @@ public class DetainmentService {
 		applyVisuals(player, false);
 
 		if (state == DetainmentState.HANDCUFFED) {
-			ActionBarManager.send(plugin, player, messages.handcuffedRestraintTick(), 25L);
+			String line = cuffedLine.apply(player);
+			if (line != null) ActionBarManager.send(plugin, player, line, 25L);
 			return;
 		}
 

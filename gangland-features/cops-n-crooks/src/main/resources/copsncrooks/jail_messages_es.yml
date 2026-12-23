@@ -44,3 +44,19 @@ Jail:
    Jailbreak_Done: "&aEstas fuera. Corre."
    # The jailbreak attempt was abandoned
    Jailbreak_Cancelled: "&cPerdiste el agarre del muro."
+   # Barra de acción cada segundo mientras estás esposado y corre el tiempo de traslado. %seconds%.
+   Cuffed_Countdown: "&cEsposado &8| &7cárcel en &f%seconds%s &8| &7pulsa agacharte para zafarte, clic derecho al agente para sobornarlo, o espera a tu banda"
+   # Barra de acción mientras un agente te lleva a la comisaría (sin tiempo).
+   Cuffed_Escorted: "&cEsposado &8| &7te llevan a la comisaría &8| &7pulsa agacharte para zafarte, clic derecho al agente para sobornarlo, o espera a tu banda"
+   # Chat al ingresar (o al reaparecer tras morir esposado); el papeleo queda en tu mano. %bail%, %bribe% = los precios que muestra el menú del papeleo.
+   Paperwork_Hint: "&7Clic derecho en tu &fPapeleo&7: fianza &f%money_symbol%%bail%&7, soborno &f%money_symbol%%bribe%&7, o el economato."
+   # Chat al ingresar cuando el economato está cerrado. %bail%, %bribe%.
+   Paperwork_Hint_No_Commissary: "&7Clic derecho en tu &fPapeleo&7: fianza &f%money_symbol%%bail%&7 o soborno &f%money_symbol%%bribe%&7."
+   # Texto del botón Cumplir condena. %time%.
+   Serve_Running: "&7Tu condena ya está en marcha: &f%time%&7 restante."
+   # Texto del botón Cumplir condena.
+   Serve_Offline: "&7El reloj sigue corriendo mientras estás desconectado."
+   # Texto de Cumplir condena, solo cuando tu cárcel tiene cantera.
+   Serve_Quarry: "&7Pica en la cantera para acortarla."
+   # Chat al pulsar el botón Cumplir condena. %time%.
+   Serve_Confirm: "&7Tu condena corre: &f%time%&7 restante. Sigue corriendo mientras estás desconectado."

@@ -14,7 +14,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.gang.Gang;
 import org.luckyraven.gangland.turf.capture.CaptureSettings;
+import org.luckyraven.gangland.core.user.Level;
 import org.luckyraven.gangland.turf.config.TurfMessages;
+import org.luckyraven.gangland.turf.config.TurfRules;
 import org.luckyraven.gangland.turf.contract.TurfMessageContract;
 import org.luckyraven.gangland.turf.data.CuboidRegion;
 import org.luckyraven.gangland.turf.data.Turf;
@@ -30,6 +32,7 @@ import org.luckyraven.gangland.turf.support.CaptureFixtures;
 import org.luckyraven.gangland.turf.support.FakeGangLookup;
 import org.luckyraven.gangland.turf.support.FakeUserLookup;
 import org.luckyraven.gangland.turf.support.TurfTextFixture;
+import org.luckyraven.gangland.turf.support.YamlFixture;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -79,6 +82,7 @@ class TurfCaptureNotifierTest {
 	private World                       overworld;
 	private World                       nether;
 	private TurfCaptureNotifier         notifier;
+	private TurfRules                   rules;
 
 	@BeforeEach
 	void setUp() throws IOException {
@@ -91,6 +95,7 @@ class TurfCaptureNotifierTest {
 
 		legacy = mock(TurfMessageContract.class);
 		TurfMessages text = TurfTextFixture.messages(tempDir, legacy);
+		rules = TurfTextFixture.rules(tempDir, YamlFixture.shipped("/turf/turf_rules.yml"));
 		CaptureSettings settings = CaptureFixtures.settings(180, 15, 15, 10, new int[]{25, 50, 75}, 90, 90);
 
 		owner = named(1, "Vipers");
@@ -114,7 +119,7 @@ class TurfCaptureNotifierTest {
 		when(turfs.getRuntimeState(TURF_ID)).thenReturn(runtime);
 		when(turfs.get(TURF_ID)).thenReturn(turf);
 
-		notifier = new TurfCaptureNotifier(legacy, gangs, users, settings, text, turfs);
+		notifier = new TurfCaptureNotifier(legacy, gangs, users, settings, text, turfs, rules);
 		notifier.setClock(clock::get);
 	}
 
@@ -232,8 +237,20 @@ class TurfCaptureNotifierTest {
 	}
 
 	@Test
-	@DisplayName("defended and abandoned tell the owners they held and the attackers their attack failed")
+	@DisplayName("defended tells the owners they held and the attackers their attack failed")
 	void defended_tellsBothSides() {
+		Player ownerPlayer = member(1, overworld, 10, 10);
+		Player attacker = member(2, overworld, 80, 50);
+
+		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.DEFENDED, 2));
+
+		assertEquals(List.of("Docks held against Rats"), linesOf(ownerPlayer));
+		assertEquals(List.of("Your attack on Docks failed"), linesOf(attacker));
+	}
+
+	@Test
+	@DisplayName("T-1216: abandoned is told as abandoned in its own bucket; a DEFENDED 20 s earlier does not swallow it")
+	void abandoned_toldAsAbandoned_ownBucket() {
 		Player ownerPlayer = member(1, overworld, 10, 10);
 		Player attacker = member(2, overworld, 80, 50);
 
@@ -241,9 +258,59 @@ class TurfCaptureNotifierTest {
 		clock.addAndGet(20_000L);
 		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.ABANDONED, 2));
 
-		// T-271: DEFENDED and ABANDONED share the HELD bucket, so the repeat within 15 minutes is not told again.
-		assertEquals(List.of("Docks held against Rats"), linesOf(ownerPlayer));
-		assertEquals(List.of("Your attack on Docks failed"), linesOf(attacker));
+		assertEquals(List.of("Docks held against Rats", "Rats abandoned the attack on Docks"), linesOf(ownerPlayer));
+		assertEquals(List.of("Your attack on Docks failed", "You abandoned the attack on Docks: nobody stayed inside"),
+		             linesOf(attacker));
+	}
+
+	@Test
+	@DisplayName("T-1216: an abandon repeated inside the 15-minute quiet window is told once per side")
+	void abandonedTwice_toldOnce() {
+		Player ownerPlayer = member(1, overworld, 10, 10);
+		Player attacker = member(2, overworld, 80, 50);
+
+		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.ABANDONED, 2));
+		clock.addAndGet(60_000L);
+		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.ABANDONED, 2));
+
+		assertEquals(List.of("Rats abandoned the attack on Docks"), linesOf(ownerPlayer));
+		assertEquals(List.of("You abandoned the attack on Docks: nobody stayed inside"), linesOf(attacker));
+	}
+
+	@Test
+	@DisplayName("T-1216: OVER_CAP tells the attackers why, with the cap; the owners hear nothing")
+	void overCap_tellsTheAttackersWhy() {
+		Level level = new Level(20, 200);
+		level.setLevelValue(0);
+		when(challenger.getLevel()).thenReturn(level);
+		Player ownerPlayer = member(1, overworld, 10, 10);
+		Player attacker = member(2, overworld, 80, 50);
+
+		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.OVER_CAP, 2));
+
+		assertEquals(List.of("Docks: capture stopped, your gang reached its turf cap (" + rules.cap(0) + ")."),
+		             linesOf(attacker));
+		assertEquals(List.of(), linesOf(ownerPlayer));
+	}
+
+	@Test
+	@DisplayName("T-1216: OVER_CAP with nobody of either gang online sends nothing and does not throw")
+	void overCap_nobodyOnline_isSilent() {
+		Level level = new Level(20, 200);
+		level.setLevelValue(0);
+		when(challenger.getLevel()).thenReturn(level);
+
+		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.OVER_CAP, 2));
+	}
+
+	@Test
+	@DisplayName("T-1216: OVER_CAP for an unknown challenger id (disbanded gang) does not throw")
+	void overCap_unknownChallenger_doesNotThrow() {
+		Player ownerPlayer = member(1, overworld, 10, 10);
+
+		notifier.onCaptureFailed(new TurfCaptureFailedEvent(turf, TurfCaptureFailedEvent.Reason.OVER_CAP, 99));
+
+		assertEquals(List.of(), linesOf(ownerPlayer));
 	}
 
 	@Test

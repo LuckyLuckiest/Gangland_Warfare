@@ -31,6 +31,11 @@ public class JailExitService implements BeanLifecycle {
 		jailExitRepository.save(JailExit.forJail(jailId, location));
 	}
 
+	/** True when the jail has an exit of its own (the global exit does not count). */
+	public boolean hasExit(int jailId) {
+		return jailExitRegistry.hasExit(jailId);
+	}
+
 	public void removeExit(int jailId) {
 		jailExitRegistry.clear(jailId);
 		jailExitRepository.delete(JailExit.forJail(jailId, null));

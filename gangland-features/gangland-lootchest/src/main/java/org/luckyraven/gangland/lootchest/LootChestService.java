@@ -605,6 +605,16 @@ public abstract class LootChestService {
 		return OpenResult.SUCCESS;
 	}
 
+	/** The node, without the plugin prefix, a PERMISSION tier asks for: {@code lootchest.tier.<id>}. */
+	public static String tierNode(String tierId) {
+		return "lootchest.tier." + tierId;
+	}
+
+	/** The full node {@code <prefix>.lootchest.tier.<id>} a PERMISSION tier asks the player for. */
+	public static String tierPermission(String prefix, String tierId) {
+		return prefix + "." + tierNode(tierId);
+	}
+
 	private OpenResult checkUnlockRequirement(Player player, LootTier tier, LootChestData chestData) {
 		// Consumable tiers stay unlocked for the rest of the cycle once any player burns the item.
 		// The flag is cleared in LootChestData#respawn, so each new cycle re-locks.
@@ -627,7 +637,7 @@ public abstract class LootChestService {
 				yield hasRequiredItem(player, itemId) ? OpenResult.SUCCESS : OpenResult.REQUIRES_KEY;
 			}
 			case PERMISSION -> {
-				String permission = prefix + ".lootchest.tier." + tier.id();
+				String permission = tierPermission(prefix, tier.id());
 
 				yield player.hasPermission(permission) ? OpenResult.SUCCESS : OpenResult.NO_PERMISSION;
 			}

@@ -19,6 +19,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentState;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsContract;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.sound.DetainmentSoundContract;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
@@ -147,7 +148,7 @@ class JailIntakeServiceTest {
 		intake = new JailIntakeService(service, registry, mock(JailService.class), jails,
 		                               mock(SeizedInventoryService.class), wanted, mock(PaperworkItemFactory.class),
 		                               costs, mock(DetainmentSoundContract.class), economy, chase, ledger,
-		                               messages());
+		                               messages(), mock(ReleasePipeline.class));
 	}
 
 	private WantedMessages messages() throws IOException {

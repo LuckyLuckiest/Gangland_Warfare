@@ -2,6 +2,7 @@ package org.luckyraven.gangland.turf.capture;
 
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.gang.Gang;
 import org.luckyraven.gangland.gang.GangAlliance;
@@ -41,9 +42,10 @@ import java.util.function.Supplier;
  * joined his gang, or an ally who allied, after it started is a bystander until it ends. An empty contest freezes its
  * bar and ends {@link TurfCaptureFailedEvent.Reason#ABANDONED} once {@code Abandon_Grace_Seconds} pass with no member of
  * the attacking gang inside (counted or still counting in), so stepping out and back in keeps the contest (T-252).
- * A contest running {@code Max_Contest_Minutes} ends {@link TurfCaptureFailedEvent.Reason#STALLED}. Reaching
- * 100 completes the capture unless the attacking gang is now at its turf cap ({@code CANCELLED}); reaching 0 while the
- * defenders lead ends {@link TurfCaptureFailedEvent.Reason#DEFENDED}.
+ * A contest running {@code Max_Contest_Minutes} ends {@link TurfCaptureFailedEvent.Reason#STALLED}. An attacking gang
+ * that reaches its turf cap mid-contest ends it {@link TurfCaptureFailedEvent.Reason#OVER_CAP} before the bar moves.
+ * Reaching 100 completes the capture; a challenger that disbanded mid-contest ends {@code CANCELLED} instead. Reaching 0
+ * while the defenders lead ends {@link TurfCaptureFailedEvent.Reason#DEFENDED}.
  *
  * <p>Milestone events fire only on upward crossings, to avoid chat spam in a see-saw fight.
  */
@@ -190,6 +192,13 @@ public final class CaptureService {
 				entries.remove(uuid);
 				continue;
 			}
+			// T-1218: only SURVIVAL and ADVENTURE count. A creative or spectator player is skipped like a dead one, so the
+			// presence clock restarts when he switches back. A null mode (unknown) still counts.
+			GameMode mode = player.getGameMode();
+			if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) {
+				entries.remove(uuid);
+				continue;
+			}
 			User<Player> user = users.findByPlayer(player);
 			if (user == null || !user.hasGang()) {
 				continue;
@@ -315,6 +324,13 @@ public final class CaptureService {
 			return;
 		}
 
+		// P3.5: a gang whose turf cap fills mid-contest ends it at once; a disbanded challenger (cap 0) cancels as before.
+		if (gangs.findById(challengerId) != null && eligibility.overCap(challengerId)) {
+			log.debug("CAPTURE overcap turf={} gang={}", turf.getId(), challengerId);
+			cancel(turf, state, playersInside, TurfCaptureFailedEvent.Reason.OVER_CAP);
+			return;
+		}
+
 		boolean owned  = !turf.isUnclaimed();
 		int     guards = owned ? Math.min(guardsAlive.applyAsInt(turf.getId()), current.guardWeightCap()) : 0;
 		state.setGuardsCounted(guards);
@@ -349,11 +365,6 @@ public final class CaptureService {
 		}
 
 		if (after >= 100.0) {
-			// P3.5: a gang that filled its turf cap during the contest does not get the turf.
-			if (eligibility.overCap(challengerId)) {
-				cancel(turf, state, playersInside, TurfCaptureFailedEvent.Reason.CANCELLED);
-				return;
-			}
 			complete(turf, state, playersInside, now);
 			return;
 		}

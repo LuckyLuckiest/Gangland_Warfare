@@ -9,7 +9,8 @@ import org.luckyraven.gangland.turf.data.Turf;
 
 /**
  * Fired when a contest cancels without completing — either the challenger abandoned the area past the grace window
- * (ABANDONED), an admin cancelled the contest (CANCELLED), or defenders clawed progress back to zero (DEFENDED).
+ * (ABANDONED), an admin cancelled the contest (CANCELLED), defenders clawed progress back to zero (DEFENDED), the contest ran too long
+ * (STALLED), or the challenger's turf cap filled (OVER_CAP).
  *
  * <p>W2-N1 tells both sides (held, stalled, failed). {@link #getChallengerGangId()} is the attacking gang (null when
  * none was known).
@@ -51,6 +52,8 @@ public final class TurfCaptureFailedEvent extends Event {
 		/** The defenders pushed the capture bar back to zero. */
 		DEFENDED,
 		/** The contest ran Max_Contest_Minutes without finishing; the defenders keep the turf. */
-		STALLED
+		STALLED,
+		/** The attacking gang's turf cap filled while the contest ran; CaptureService ends the contest at once. */
+		OVER_CAP
 	}
 }

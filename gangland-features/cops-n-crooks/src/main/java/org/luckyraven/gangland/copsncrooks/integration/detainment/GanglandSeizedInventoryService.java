@@ -2,6 +2,8 @@ package org.luckyraven.gangland.copsncrooks.integration.detainment;
 
 import lombok.CustomLog;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -9,12 +11,17 @@ import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
+import org.luckyraven.gangland.item.unique.UniqueItemUtil;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +30,12 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 
 	private final IRepository<SeizedInventory> repository;
 	private final Map<UUID, SeizedInventory>   cache = new ConcurrentHashMap<>();
+	// Removed rows: Keystone does not order delete(x) after an in-flight async upsert of x, so the row can come back.
+	// Each is deleted again on the next sweep (T-1283).
+	private final Map<UUID, SeizedInventory>   tombstones = new ConcurrentHashMap<>();
+	// T-1282: the release pipeline defers the overflow of a restore until the player stands at the exit.
+	private final Set<UUID>                    deferred   = ConcurrentHashMap.newKeySet();
+	private final Map<UUID, List<ItemStack>>   stashed    = new ConcurrentHashMap<>();
 
 	public GanglandSeizedInventoryService(IRepository<SeizedInventory> repository) {
 		this.repository = repository;
@@ -30,7 +43,34 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			cache.put(seized.getPlayerId(), seized);
 		}
 		// Cache is the source of truth; the auto-save sweep re-writes every entry each tick which is idempotent.
-		repository.setDataSupplier(cache::values);
+		repository.setDataSupplier(this::sweep);
+	}
+
+	private Collection<SeizedInventory> sweep() {
+		for (Map.Entry<UUID, SeizedInventory> tomb : tombstones.entrySet()) {
+			if (cache.containsKey(tomb.getKey())) {
+				tombstones.remove(tomb.getKey());
+				continue;
+			}
+			try {
+				repository.delete(tomb.getValue());
+				tombstones.remove(tomb.getKey());
+			} catch (RuntimeException e) {
+				log.warn("Seized row of {} could not be re-deleted, retrying on the next sweep: {}",
+				         tomb.getKey(), e.getMessage());
+			}
+		}
+		return cache.values();
+	}
+
+	private void remove(SeizedInventory seized) {
+		try {
+			repository.delete(seized);
+		} catch (RuntimeException e) {
+			log.warn("Seized row of {} could not be deleted, retrying on the next sweep: {}",
+			         seized.getPlayerId(), e.getMessage());
+		}
+		tombstones.put(seized.getPlayerId(), seized);
 	}
 
 	@SuppressWarnings("unused")
@@ -80,11 +120,25 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 		inventory.setContents(snapshot.main());
 		inventory.setArmorContents(snapshot.armour());
 		inventory.setItemInOffHand(snapshot.offhand());
-		player.updateInventory();
+	}
+
+	private static boolean holdsSimilar(PlayerInventory inventory, ItemStack stack) {
+		for (ItemStack held : inventory.getContents()) {
+			if (held != null && held.isSimilar(stack)) return true;
+		}
+		return false;
 	}
 
 	@Override
-	public void snapshot(Player player) {
+	public Result snapshot(Player player) {
+		UUID   id   = player.getUniqueId();
+		String name = player.getName();
+		if (cache.containsKey(id)) {
+			log.error("Seized inventory of {} is still held from an earlier arrest; a new snapshot was refused", name);
+			log.debug("SEIZE {} result=held", name);
+			return Result.HELD;
+		}
+
 		PlayerInventory inventory = player.getInventory();
 		ItemStack[]     main      = inventory.getContents();
 		ItemStack[]     armour    = inventory.getArmorContents();
@@ -95,18 +149,26 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			serialized = serialize(main, armour, offhand);
 		} catch (Exception e) {
 			log.error("Failed to serialize inventory for {}: {}", player.getName(), e.getMessage());
-			return;
+			log.debug("SEIZE {} result=failed", name);
+			return Result.FAILED;
 		}
 
-		SeizedInventory entry = new SeizedInventory(player.getUniqueId(), serialized, System.currentTimeMillis());
-		cache.put(player.getUniqueId(), entry);
+		SeizedInventory entry = new SeizedInventory(id, serialized, System.currentTimeMillis());
+		cache.put(id, entry);
+		tombstones.remove(id);
 		repository.save(entry);
+		log.debug("SEIZE {} result=stored", name);
+		return Result.STORED;
 	}
 
 	@Override
 	public boolean restore(Player player) {
 		SeizedInventory seized = cache.get(player.getUniqueId());
-		if (seized == null) return false;
+		String          name   = player.getName();
+		if (seized == null) {
+			log.debug("RESTORE {} result=none kept=0 dropped=0", name);
+			return false;
+		}
 
 		// Decode first: a ClassNotFoundException or a serialization-version mismatch must leave the cache entry and
 		// the database row intact so the items can still be recovered on a later attempt.
@@ -115,15 +177,67 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			snapshot = deserialize(seized.getSerializedContents());
 		} catch (Exception e) {
 			log.error("Failed to restore seized inventory for {} (kept for retry): {}",
-			          player.getName(), e.getMessage());
+			          name, e.getMessage());
+			log.debug("RESTORE {} result=failed kept=0 dropped=0", name);
 			return false;
+		}
+
+		// Read before the apply: whatever the player holds now was gained in jail. getContents() already covers the
+		// armour and the offhand on a real server, so they are not read again.
+		PlayerInventory  inventory = player.getInventory();
+		List<ItemStack> kept      = new ArrayList<>();
+		for (ItemStack stack : inventory.getContents()) {
+			if (stack != null && stack.getType() != Material.AIR) kept.add(stack);
 		}
 
 		applyInventory(player, snapshot);
 
+		int keptCount    = 0;
+		int droppedCount = 0;
+		for (ItemStack stack : kept) {
+			if (UniqueItemUtil.isUniqueItem(stack) && holdsSimilar(inventory, stack)) continue;
+
+			keptCount++;
+			for (ItemStack rest : inventory.addItem(stack.clone()).values()) {
+				if (deferred.contains(player.getUniqueId())) {
+					stashed.computeIfAbsent(player.getUniqueId(), k -> new ArrayList<>()).add(rest);
+					continue;
+				}
+				if (drop(player, rest)) droppedCount++;
+			}
+		}
+		player.updateInventory();
+
 		cache.remove(player.getUniqueId());
-		repository.delete(seized);
+		remove(seized);
+		log.debug("RESTORE {} result=restored kept={} dropped={}", name, keptCount, droppedCount);
 		return true;
+	}
+
+	private static boolean drop(Player player, ItemStack stack) {
+		World world = player.getWorld();
+		if (world == null) {
+			log.warn("{} has no world: {} x{} could not be dropped", player.getName(), stack.getType(),
+			         stack.getAmount());
+			return false;
+		}
+		world.dropItemNaturally(player.getLocation(), stack);
+		return true;
+	}
+
+	@Override
+	public void deferOverflow(Player player) {
+		deferred.add(player.getUniqueId());
+	}
+
+	@Override
+	public void dropOverflow(Player player) {
+		deferred.remove(player.getUniqueId());
+		List<ItemStack> rest = stashed.remove(player.getUniqueId());
+		if (rest == null) return;
+		for (ItemStack stack : rest) {
+			drop(player, stack);
+		}
 	}
 
 	@Override
@@ -134,7 +248,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	@Override
 	public void clear(UUID playerId) {
 		SeizedInventory seized = cache.remove(playerId);
-		if (seized != null) repository.delete(seized);
+		if (seized != null) remove(seized);
 	}
 
 	/**

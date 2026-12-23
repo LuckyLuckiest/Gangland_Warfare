@@ -104,11 +104,14 @@ permissions:
       default: true
    gangland.command.gang.bounty:
       default: true
-   # Bounty pay-off (0.21.4): the root opens bare /glw bounty (own bounty) too; set/clear stay op.
+   # Bounty pay-off (0.21.4): the root opens bare /glw bounty (own bounty) too; posting is open (0.23.2, O-04); clear and remove stay op.
    gangland.command.bounty:
       default: true
    gangland.command.bounty.pay:
       default: true
+   gangland.command.bounty.set:
+      default: true
+      description: Post a bounty on a player
    # Friend bail (0.22.0): post bail for a jailed friend; the detainment.yml Friend block gates it.
    gangland.command.bail:
       default: true
@@ -273,6 +276,17 @@ permissions:
       default: true
    gangland.inventory.gang_ranking:
       default: true
+   # 0.23.2 O-04: the phone menu is a player verb (phone.yml gates the menu on this node).
+   gangland.inventory.phone:
+      default: true
+      description: Open the phone menu
+   # Trespass and cuffed-command bypasses (0.23.2 O-04 P3): staff opt in explicitly; ops are not exempt.
+   gangland.cop.trespass.bypass:
+      default: false
+      description: Walk restricted cop zones without getting wanted
+   gangland.detainment.bypass.command:
+      default: false
+      description: Use commands while cuffed or jailed
    # One parent for every player command (GP-09): negate it to take every /glw player verb from a group.
    gangland.command.player:
       default: true
@@ -310,6 +324,7 @@ permissions:
          gangland.command.gang.bounty: true
          gangland.command.bounty: true
          gangland.command.bounty.pay: true
+         gangland.command.bounty.set: true
          gangland.command.bail: true
          gangland.inventory.gang_stat: true
          gangland.inventory.gang_info: true
@@ -359,6 +374,7 @@ permissions:
          gangland.command.gang.fight.stats: true
          gangland.inventory.player_profile: true
          gangland.inventory.gang_ranking: true
+         gangland.inventory.phone: true
          gangland.command.bank: true
          gangland.command.bank.balance: true
          gangland.command.bank.deposit: true
@@ -410,3 +426,50 @@ permissions:
          gangland.command.arena.off: true
          gangland.command.arena.delete: true
          gangland.command.arena.reload: true
+   # 0.23.2 O-04 P5: nodes the code checks that were never declared. Each keeps the default Keystone's PermissionManager
+   # already gave it (op), so this is behaviour-neutral; the children lists above still reference the admin.gang ones.
+   gangland.cars.bypass:
+      default: op
+      description: Bypass car access checks
+   gangland.command.balance.admin:
+      default: op
+      description: Check another player's balance
+   gangland.command.bank.admin:
+      default: op
+      description: Run bank admin verbs
+   gangland.command.cop.setup:
+      default: op
+      description: Run cop setup selections
+   gangland.cop.item:
+      default: op
+      description: Use the cop item command
+   gangland.hunter.send:
+      default: op
+      description: Send a bounty hunter on a contract
+   gangland.shop.admin:
+      default: op
+      description: Open the shop admin editor
+   gangland.sign.create:
+      default: op
+      description: Create gangland signs
+   gangland.sign.break:
+      default: op
+      description: Break gangland signs
+   gangland.admin.gang.spy:
+      default: op
+      description: Spy on any gang
+   gangland.admin.gang.force_rank:
+      default: op
+      description: Force a member's gang rank
+   gangland.gang.fight.bypass_commands:
+      default: op
+      description: Use blocked commands during a gang fight
+   gangland.bank.bypass_cap:
+      default: op
+      description: Bypass the bank transfer cap
+   gangland.gang.balance.others:
+      default: op
+      description: Check another gang's balance
+   gangland.gang.ranking.wealth:
+      default: op
+      description: View the gang wealth ranking

@@ -650,8 +650,10 @@ Needs `gangland.command.cop.setup`. Kinds for `list`, `remove` and `tp` are `sta
 | `/glw cop setup save <name...>`            | Stores the selection under a name according to the mode.                                 |
 | `/glw cop setup list [kind]`               | One row per placed item: kind, id and name, with a clickable `tp`. A player sees the world and coordinates in the hover; the console gets them as text.                                     |
 | `/glw cop setup remove <kind> <id>`        | Removes a row; removing a station frees its spawners.                                    |
+| `/glw cop setup quickstart <name>`         | Creates a jail where you stand, a station named `<name>` at that spot, and links them in one step. Refuses with one line, creating nothing, when a jail is within 5 blocks, the name is taken, or no name is given. A station's link names the jail its transport serves; booking takes the nearest jail with a free cell. |
+| `/glw jail setexit <id>`                   | Sets the jail's exit. For a linked station that has no spawner yet, places two cop spawners beside the exit (never inside a cell volume). |
 | `/glw cop setup tp <kind> <id>`            | Teleports you to a station, a point, or the centre of a region.                          |
-| `/glw cop setup link <stationId> <jailId\|none>` | Sets the jail a station books arrests into, or `none`.                             |
+| `/glw cop setup link <stationId> <jailId\|none>` | Sets the jail this station's transport takes prisoners to, or `none`. Booking still takes the nearest jail with a free cell. |
 
 ### Items (0.20.0)
 
@@ -1561,7 +1563,4 @@ or freed car) or `expired` (freed car timed out).
 
 ### Known limits
 - **A wide, gently rounded turn:** a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
-- **A parked police car at the end of your trail:** a second police car that follows your trail to its end can stop against the first car where its cop got out and push it about half a block.
 - **A police car that stopped behind you close to a corner:** when it pulls away it is already pointed into the bend and can take the rest of it faster than the corner speed. It stays on the road.
-- **A bend of almost exactly the corner angle:** after a bend within a fraction of a degree of `Npc_Corner_Angle` a police car can stay at the corner speed for 20 to 50 blocks of straight road before it speeds up again.
-- **Stopping just past a very sharp corner:** if you stop 10 to 14 blocks past a corner of about 105 degrees or more, the police car behind you can take the rest of that corner at 10 to 11 blocks per second and run up to 2 blocks off the road before it reaches you.

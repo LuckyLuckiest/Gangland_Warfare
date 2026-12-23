@@ -292,7 +292,7 @@ class CaptureServiceRulesTest {
 	}
 
 	@Test
-	@DisplayName("P3.5: a gang that reaches its cap during the contest is cancelled at 100, the owner is unchanged")
+	@DisplayName("P3.5: a gang that reaches its cap during the contest ends OVER_CAP (was CANCELLED, 0.23.2), the owner is unchanged")
 	void capAtComplete_cancels() {
 		W2R2Harness h = new W2R2Harness(20, W2R2Harness.rules(0, 0, 0, 4));
 		Gang owner = h.gang(1);
@@ -309,7 +309,7 @@ class CaptureServiceRulesTest {
 
 		assertEquals(owner.getId(), h.turf.getOwnerGangId());
 		assertEquals(TurfState.IDLE, h.state().getState());
-		assertEquals(List.of(TurfCaptureFailedEvent.Reason.CANCELLED), h.failedReasons());
+		assertEquals(List.of(TurfCaptureFailedEvent.Reason.OVER_CAP), h.failedReasons());
 	}
 
 	@Test

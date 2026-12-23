@@ -4,14 +4,17 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.bribe.BribeService;
 import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.detainment.rescue.RescueService;
 import org.luckyraven.gangland.copsncrooks.detainment.transit.TransitService;
 import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportAlerts;
+import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportLeg;
 import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportMessages;
 import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportService;
 import org.luckyraven.gangland.copsncrooks.detainment.transport.TransportSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
+import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.gangland.data.gang.GangMembership;
@@ -23,6 +26,8 @@ import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.npc.entity.NpcMarkManager;
 import org.luckyraven.keystone.persistence.FileManager;
+
+import java.util.UUID;
 
 /** 0.22.0 lane transport (SPEC-0.22.0 section 15): the escorted-walk beans and the hooks that wire them. */
 @Configuration(phase = Phase.CONFIG)
@@ -74,16 +79,28 @@ public class TransportModuleConfig {
 
 	/**
 	 * Hands the transport service to the transit service, registers the leg cops with the cop manager, and gives the
-	 * transport the squad lookup for the cease-fire and the attacker release hook (same as the patrol wiring).
+	 * transport the squad lookup for the cease-fire and the attacker release hook (same as the patrol wiring). 0.23.2:
+	 * also gives the bribe service the transport lead, so a handcuff bribe can name the cop leading the prisoner.
 	 */
 	@PostConstruct
 	public void installTransport() {
-		TransportService transport = container.getInstance(TransportService.class);
+		TransportService transport  = container.getInstance(TransportService.class);
 		CopManager       copManager = container.getInstance(CopManager.class);
+		BribeService     bribes     = container.getInstance(BribeService.class);
 
 		container.getInstance(TransitService.class).setTransport(transport);
 		copManager.addCopResolver(transport::legCopOf);
 		transport.setGroupLookup(copManager::groupOf);
 		copManager.addCopAttackerReleaseHook(transport::releaseAttacker);
+		if (bribes != null) {
+			bribes.setTransportLead(prisonerId -> leadId(transport, prisonerId));
+		}
+	}
+
+	/** The NPC id of the cop leading {@code prisonerId}'s leg, or {@code null} with no leg or no live lead. */
+	private static UUID leadId(TransportService transport, UUID prisonerId) {
+		TransportLeg leg  = transport.legOf(prisonerId);
+		CopNpc       lead = leg == null ? null : leg.lead();
+		return lead == null ? null : lead.getNpc().getUniqueId();
 	}
 }

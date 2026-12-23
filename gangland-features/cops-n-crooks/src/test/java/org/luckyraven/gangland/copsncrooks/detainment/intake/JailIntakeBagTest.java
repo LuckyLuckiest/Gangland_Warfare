@@ -18,6 +18,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentState;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsContract;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.sound.DetainmentSoundContract;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
@@ -136,7 +137,8 @@ class JailIntakeBagTest {
 
 		intake = new JailIntakeService(service, registry, mock(JailService.class), jails,
 		                               mock(SeizedInventoryService.class), wanted, mock(PaperworkItemFactory.class),
-		                               costs, mock(DetainmentSoundContract.class), economy, chase, ledger, messages());
+		                               costs, mock(DetainmentSoundContract.class), economy, chase, ledger, messages(),
+		                               mock(ReleasePipeline.class));
 	}
 
 	private WantedMessages messages() throws IOException {
@@ -206,15 +208,21 @@ class JailIntakeBagTest {
 
 	@Test
 	@DisplayName("no jail free: the player is released and the bag is not touched")
-	void noJailLeavesTheBag() {
+	void noJailLeavesTheBag() throws IOException {
 		JailRegistry empty = new JailRegistry();
+		// 0.23.2 (arity + setup only): the no-cell branch now fines and releases through the pipeline, so it needs the
+		// charge-sheet settings and the messages the jailed path already had; the assertions below are unchanged
+		ChaseConfigLoader noCellChase = mock(ChaseConfigLoader.class);
+		when(noCellChase.get()).thenReturn(new ChaseConfig(ChaseConfig.DEFAULT.heat(), ChaseConfig.DEFAULT.evasion(),
+		                                                   ChaseConfig.DEFAULT.hud(), ChargeSheetSettings.DEFAULT));
 		JailIntakeService noJail = new JailIntakeService(service, new DetainmentRegistry(mock(IRepository.class), empty),
 		                                                 mock(JailService.class), empty,
 		                                                 mock(SeizedInventoryService.class), wanted,
 		                                                 mock(PaperworkItemFactory.class),
 		                                                 mock(DetainmentCostsContract.class),
 		                                                 mock(DetainmentSoundContract.class), economy,
-		                                                 mock(ChaseConfigLoader.class), mock(HeatLedger.class), null);
+		                                                 noCellChase, mock(HeatLedger.class), messages(),
+		                                                 mock(ReleasePipeline.class));
 		ToDoubleFunction<Player> seizure = mock(ToDoubleFunction.class);
 		noJail.setBagSeizure(seizure);
 

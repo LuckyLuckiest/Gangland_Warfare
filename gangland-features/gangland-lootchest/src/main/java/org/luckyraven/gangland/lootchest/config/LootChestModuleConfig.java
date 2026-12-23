@@ -3,6 +3,7 @@ package org.luckyraven.gangland.lootchest.config;
 import lombok.CustomLog;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.GanglandApi;
+import org.luckyraven.gangland.core.permission.OpenPermissions;
 import org.luckyraven.gangland.item.NbtTagCatalog;
 import org.luckyraven.gangland.lootchest.LootChestManager;
 import org.luckyraven.gangland.lootchest.LootChestService;
@@ -12,6 +13,7 @@ import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.hologram.HologramService;
 import org.luckyraven.keystone.inventory.InventoryService;
 import org.luckyraven.keystone.item.ItemParser;
+import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
@@ -86,9 +88,10 @@ public class LootChestModuleConfig {
 
 	@Bean
 	public LootChestLoader lootChestLoader(LootChestManager lootChestManager, FileManager fileManager,
-	                                       LootChestSettingsProvider settingsProvider) {
+	                                       LootChestSettingsProvider settingsProvider,
+	                                       PermissionManager permissionManager) {
 		LootChestLoader loader = new LootChestLoader(plugin, lootChestManager, settingsProvider, false, null,
-		                                             fileManager);
+		                                             fileManager, OpenPermissions.registrar(permissionManager));
 		fileManager.registerInitializer(loader);
 		fileManager.initializeAll();
 		return loader;

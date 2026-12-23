@@ -27,7 +27,7 @@ immediately and persist until release:
 - **Slowness IV** — movement is almost completely restricted.
 - **Blindness I** — partial vision impairment.
 - **Weapons disabled** — the player cannot fire or use any Gangland weapon while restrained.
-- An **action bar message** updates every tick to remind the player they are restrained.
+- An **action bar countdown** updates every second: how long until you are taken to jail, or, while an escort walks you to the station, that you are being taken in. It names the three ways out: tap sneak to break free, right-click the officer to bribe, or wait for your crew.
 
 These effects do not expire on their own. They are lifted only when the player is formally released.
 
@@ -115,6 +115,8 @@ automatically.
   The paperwork screen shows the fine paid and the extra time; both are saved on the detainment row
   (`fine_paid`, `fine_extra_seconds`).
 - **Wanted level at jail** — jailing clears the stars with the cause `ARREST`; the heat of the chase is forgotten.
+- **Serve Sentence** — the Paperwork button explains the running clock: it keeps running while you are offline, and in a quarry you can cut it.
+- **Paperwork in hand** — when you are booked, the Jail Paperwork is selected in your hotbar, and chat names the bail and bribe prices.
 - **Completion sound** — `Detainment.Sounds.Sentence_Complete` plays on release.
 - **Released exit waypoint** — falls back to `Detainment.Fallback_Exit_Waypoint` if the jail has no per-jail
   exit configured.
@@ -131,9 +133,14 @@ state. Release can happen via:
 - **Break-free** — player wins the tap-race while handcuffed.
 - **Sentence served** — automatic timeout.
 - **Admin release** — `/glw jail release <player>` or `/glw uncuff <player>`.
+- **No free cell** — an arrest finds no jail with a free cell (none at all, or every jail full): the fine comes from the wallet only, the record is marked served, and the player is released at once. Nothing is seized and no cell is used.
 
 All paths funnel through a single `ReleasePipeline`, so seized items are restored consistently regardless of how
-the player got out.
+the player got out. Items gained in jail are kept at release, and the Paperwork is stripped first, so it never returns.
+
+A released prisoner goes to his jail's exit, else the global exit, else the fallback waypoint, else any waypoint, else
+the spawn of the world he is in. A jail with no exit logs a console WARN naming the jail id. A dead player is not
+teleported. A player who dies while cuffed with no free cell is charged the hospital bill only.
 
 ---
 

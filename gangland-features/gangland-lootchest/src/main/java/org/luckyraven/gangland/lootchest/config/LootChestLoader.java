@@ -26,15 +26,25 @@ public class LootChestLoader extends FileLoader<LootChestConfig> {
 	private final LootChestService          manager;
 	private final LootChestSettingsProvider settingsProvider;
 
+	/** Opens a tier's permission node to every player (O-04 P4); null when the host registers nothing. */
+	private final Consumer<String> tierPermissionRegistrar;
+
 	@Getter
 	private LootChestConfig loadedConfig;
 
 	public LootChestLoader(JavaPlugin plugin, LootChestService manager, LootChestSettingsProvider settingsProvider,
 	                       boolean disable, Consumer<LootChestConfig> consumer, FileManager fileManager) {
+		this(plugin, manager, settingsProvider, disable, consumer, fileManager, null);
+	}
+
+	public LootChestLoader(JavaPlugin plugin, LootChestService manager, LootChestSettingsProvider settingsProvider,
+	                       boolean disable, Consumer<LootChestConfig> consumer, FileManager fileManager,
+	                       Consumer<String> tierPermissionRegistrar) {
 		super(plugin, disable, consumer, fileManager);
 
-		this.manager          = manager;
-		this.settingsProvider = settingsProvider;
+		this.manager                 = manager;
+		this.settingsProvider        = settingsProvider;
+		this.tierPermissionRegistrar = tierPermissionRegistrar;
 	}
 
 	@Override
@@ -78,6 +88,15 @@ public class LootChestLoader extends FileLoader<LootChestConfig> {
 
 		Map<String, LootTier>                 tiers               = loadTiers(tiersReader, report);
 		Map<LootItemReference.Rarity, Double> globalRarityChances = loadGlobalRaritySettings(tiersReader);
+
+		if (tierPermissionRegistrar != null) {
+			for (LootTier tier : tiers.values()) {
+				if (tier.unlockRequirement() == LootTier.UnlockRequirement.PERMISSION) {
+					tierPermissionRegistrar.accept(LootChestService.tierNode(tier.id()));
+				}
+			}
+		}
+
 		Map<String, LootTable> lootTables = loadLootTables(lootChestsReader, globalRarityChances,
 		                                                   report);
 

@@ -7,10 +7,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.bribe.BribeService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.HandcuffBribeView;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
-import org.luckyraven.gangland.copsncrooks.npc.police.state.CuffLockRegistry;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 
 /**
@@ -28,8 +28,8 @@ public class HandcuffBribeListener implements Listener {
 
 	private final DetainmentService detainmentService;
 	private final CopManager        copManager;
-	private final CuffLockRegistry  cuffLockRegistry;
 	private final HandcuffBribeView handcuffBribeView;
+	private final BribeService      bribeService;
 
 	@EventHandler
 	public void onNpcRightClick(NPCRightClickEvent event) {
@@ -42,7 +42,7 @@ public class HandcuffBribeListener implements Listener {
 		CopNpc cop = copManager.findCopByEntity(entity);
 		if (cop == null) return;
 
-		if (!cuffLockRegistry.isOwner(player.getUniqueId(), cop.getNpc().getUniqueId())) return;
+		if (!bribeService.mayBribe(player.getUniqueId(), cop)) return;
 
 		handcuffBribeView.open(player, cop);
 	}

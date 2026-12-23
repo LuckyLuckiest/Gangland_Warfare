@@ -13,6 +13,8 @@ import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentCostsContract;
 import org.luckyraven.gangland.copsncrooks.detainment.economy.DetainmentEconomyContract;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleasePipeline;
+import org.luckyraven.gangland.copsncrooks.detainment.release.ReleaseReason;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.sound.DetainmentSoundContract;
 import org.luckyraven.gangland.copsncrooks.detainment.wanted.WantedClearContract;
@@ -54,6 +56,8 @@ class JailIntakePickJailTest {
 	private final Player        player     = mock(Player.class);
 	private final BukkitStatics bukkit     = BukkitStatics.install(); // admit fires ArrestedEvent through Bukkit
 
+	private final ReleasePipeline pipeline = mock(ReleasePipeline.class);
+
 	private JailIntakeService intake;
 
 	@BeforeEach
@@ -67,7 +71,8 @@ class JailIntakePickJailTest {
 		                               jails, mock(SeizedInventoryService.class), mock(WantedClearContract.class),
 		                               mock(PaperworkItemFactory.class), mock(DetainmentCostsContract.class),
 		                               mock(DetainmentSoundContract.class), mock(DetainmentEconomyContract.class),
-		                               mock(ChaseConfigLoader.class), mock(HeatLedger.class), mock(WantedMessages.class));
+		                               mock(ChaseConfigLoader.class), mock(HeatLedger.class), mock(WantedMessages.class),
+		                               pipeline);
 	}
 
 	@AfterEach
@@ -169,7 +174,8 @@ class JailIntakePickJailTest {
 
 		assertFalse(intake.admit(player, true));
 
-		verify(detainment).release(player);
+		// 0.23.2: a no-cell arrest is released through the pipeline (reason NO_CELL), not by DetainmentService directly
+		verify(pipeline).releaseWithExit(player, ReleaseReason.NO_CELL);
 		verify(jailService, never()).detainPlayer(anyInt(), any());
 	}
 }

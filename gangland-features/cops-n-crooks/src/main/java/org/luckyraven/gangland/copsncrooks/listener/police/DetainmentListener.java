@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
+import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -20,7 +21,9 @@ import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.vehicle.VehicleExitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentService;
+import org.luckyraven.gangland.copsncrooks.detainment.DetainmentState;
 import org.luckyraven.gangland.copsncrooks.detainment.intake.JailIntakeService;
+import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.DetainmentGuiAccess;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkItemFactory;
 import org.luckyraven.gangland.copsncrooks.detainment.paperwork.PaperworkView;
@@ -30,6 +33,12 @@ import org.luckyraven.gangland.core.downed.PlayerUndownedEvent;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.bartizan.api.event.WeaponShootEvent;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+@CustomLog
 @ListenerHandler
 @RequiredArgsConstructor
 public class DetainmentListener implements Listener {
@@ -40,6 +49,8 @@ public class DetainmentListener implements Listener {
 	private final PaperworkItemFactory paperworkItemFactory;
 	private final PaperworkView        paperworkView;
 	private final JailIntakeService    jailIntake;
+	/** 0.23.2: join retry of a held snapshot, death-commit bookkeeping. */
+	private final SeizedInventoryService seizedInventoryService;
 
 	private static boolean isOwnInventoryClick(InventoryClickEvent event) {
 		// The native player inventory view is the CRAFTING type (2x2 grid + armour + hotbar + main).
@@ -68,6 +79,11 @@ public class DetainmentListener implements Listener {
 	public void onJoin(PlayerJoinEvent event) {
 		detainmentService.handleJoin(event.getPlayer());
 		transitService.resumeOnJoin(event.getPlayer());
+		// A restore that failed keeps the snapshot; a player back to NORMAL retries it (a cuffed or jailed one stays seized).
+		if (detainmentService.getState(event.getPlayer()) == DetainmentState.NORMAL &&
+		    seizedInventoryService.has(event.getPlayer().getUniqueId())) {
+			seizedInventoryService.restore(event.getPlayer());
+		}
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR)
@@ -76,17 +92,58 @@ public class DetainmentListener implements Listener {
 		DetainmentGuiAccess.revoke(event.getPlayer().getUniqueId());
 	}
 
+	/**
+	 * Deliberately mutates the event at MONITOR (the shipped ordering, not to be changed): the drops list was filled
+	 * before the event, the server clears the inventory after it, and the intake already ran inside {@code commitNow}.
+	 * So once this death seized his items they leave the drops (they come back at release) and keep-inventory is set,
+	 * which keeps the Paperwork given during the event. A death that seized nothing drops as vanilla.
+	 */
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void onDeath(PlayerDeathEvent event) {
 		Player player = event.getEntity();
-		if (!detainmentService.isHandcuffed(player)) return;
+		if (!detainmentService.isHandcuffed(player)) {
+			// A jailed death keeps no seizure, but its live Paperwork must not drop (T-1236).
+			event.getDrops().removeIf(paperworkItemFactory::isPaperwork);
+			return;
+		}
+
+		UUID id  = player.getUniqueId();
+		boolean had = seizedInventoryService.has(id);
+		// Copies, never the live stacks: getContents already holds the armour and the offhand.
+		List<ItemStack> remembered = new ArrayList<>();
+		for (ItemStack stack : player.getInventory().getContents()) {
+			if (stack != null && stack.getType() != Material.AIR) remembered.add(stack.clone());
+		}
+
 		// Death short-circuits the transit timer so respawn lands the player inside jail with items seized.
 		transitService.commitNow(player);
+
+		boolean stored  = !had && seizedInventoryService.has(id);
+		int     removed = 0;
+		if (stored) {
+			// List.remove(Object) removes one equal stack per call, so a drop another plugin added stays.
+			for (ItemStack item : remembered) {
+				if (event.getDrops().remove(item)) removed++;
+			}
+			event.setKeepInventory(true);
+		}
+
+		int before = event.getDrops().size();
+		event.getDrops().removeIf(paperworkItemFactory::isPaperwork);
+		removed += before - event.getDrops().size();
+
+		log.debug("DEATHCOMMIT {} seized={} dropsRemoved={}", player.getName(), stored, removed);
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void onRespawn(PlayerRespawnEvent event) {
 		Player player = event.getPlayer();
+
+		// A player released on the death screen skips the dead-player restore: give the held snapshot back here.
+		if (detainmentService.getState(player) == DetainmentState.NORMAL &&
+		    seizedInventoryService.has(player.getUniqueId())) {
+			seizedInventoryService.restore(player);
+		}
 
 		if (!detainmentService.isJailed(player)) return;
 
@@ -94,6 +151,15 @@ public class DetainmentListener implements Listener {
 		if (jail != null) event.setRespawnLocation(jail);
 
 		detainmentService.handleRespawn(player);
+
+		// The server clears the inventory after the death event and can take the Paperwork with it: re-issue one.
+		// getContents covers the main inventory, the armour and the offhand, so a held one is never doubled.
+		boolean holdsPaperwork = Arrays.stream(player.getInventory().getContents())
+		                                .anyMatch(paperworkItemFactory::isPaperwork);
+		if (!holdsPaperwork) {
+			JailIntakeService.placeOrDrop(player, paperworkItemFactory.create());
+			log.debug("PAPERWORK_REISSUE {}", player.getName());
+		}
 	}
 
 	/**

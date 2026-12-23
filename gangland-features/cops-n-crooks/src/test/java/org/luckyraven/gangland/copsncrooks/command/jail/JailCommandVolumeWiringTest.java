@@ -18,6 +18,8 @@ import org.luckyraven.gangland.copsncrooks.jail.JailExitService;
 import org.luckyraven.gangland.copsncrooks.jail.JailMessages;
 import org.luckyraven.gangland.copsncrooks.jail.JailRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailService;
+import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
+import org.luckyraven.gangland.copsncrooks.station.StationRegistry;
 import org.luckyraven.gangland.copsncrooks.jail.JailTestSupport;
 import org.luckyraven.gangland.copsncrooks.jail.volume.JailVolumes.Part;
 import org.luckyraven.gangland.copsncrooks.setup.SetupSelections;
@@ -71,7 +73,8 @@ class JailCommandVolumeWiringTest {
 		                          mock(DetainmentService.class), mock(DetainmentRegistry.class),
 		                          mock(JailIntakeService.class), mock(ReleasePipeline.class),
 		                          mock(JailExitService.class), mock(DetainmentSettings.class), commandMessages,
-		                          support.volumes, selections, jailMessages);
+		                          support.volumes, selections, jailMessages,
+		                          mock(StationRegistry.class), mock(CopSpawnManager.class));
 		command.initializeArguments();
 
 		adminId = UUID.randomUUID();

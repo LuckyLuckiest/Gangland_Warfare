@@ -98,15 +98,17 @@ class PoliceCarUnitsFollowGapTest {
 	}
 
 	@Test
-	@DisplayName("follow_waitingCarAheadDoesNotTrim: a WAITING car (he got out, it stands) is not a leader, the follower drives on to the end of the path")
-	void follow_waitingCarAheadDoesNotTrim() {
+	@DisplayName("follow_waitingCarAheadTrims (0.23.2 T-1142, flips follow_waitingCarAheadDoesNotTrim): a WAITING car (he got out, it stands) is an obstacle: the follower's path is cut 6 short of it")
+	void follow_waitingCarAheadTrims() {
 		Entity[] cars = pair();
 		fx.setState(fx.rider(), CopState.CUFFING);
 		fx.tick();
 		assertEquals(1, fx.log.state("parked").size(), "scene: the car ahead is parked and waiting");
 		fx.steers.clear();
 		fx.tick();
-		assertTrue(lastX(lastSteerOf(cars[1]).path()) >= 42.0 - 1e-9);
+		List<Location> path = lastSteerOf(cars[1]).path();
+		assertFalse(path.isEmpty());
+		assertEquals(33.0, lastX(path), 1e-9, "the 33 point is the last one 6 blocks short of the waiting car at 39");
 	}
 
 	@Test
