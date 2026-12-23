@@ -1051,6 +1051,11 @@ public class CarService implements BeanLifecycle {
 		return isParkedVehicle(id) || vehicleRegistry.getByEntity(id) != null ? entity : modelCar.apply(entity);
 	}
 
+	/** The tyre groups of the drawn model of a car, empty for none. */
+	public Set<String> drawnTyres(UUID cart) {
+		return drawnTyres.apply(cart);
+	}
+
 	/** Set by {@code CarModels}: the tyre groups of the model it drew for a car, empty for none. */
 	public void setDrawnTyres(Function<UUID, Set<String>> drawnTyres) {
 		this.drawnTyres = drawnTyres;

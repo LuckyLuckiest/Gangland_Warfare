@@ -102,14 +102,19 @@ public class CarWeaponDamageListener implements Listener {
 			return;
 		}
 
+		int taken = Math.max(1, (int) Math.ceil(damage));
+
 		// a melee swing is five rays, and each one that meets the car ends here
 		if (shooter != null && weapon instanceof MeleeWeapon) {
 			UUID id = shooter.getUniqueId();
 			if (!carDamageState.markStruck(id, entityUUID)) return;
 			Bukkit.getScheduler().runTaskLater(carService.getPlugin(),
 			                                   () -> carDamageState.removeStruck(id, entityUUID), 1L);
+			// a swing is a hit on the car like a punch, so another plugin may refuse it; a bullet publishes no event
+			Entity car = (session != null ? session.getEntity() : parked.getEntity()).getBukkitEntity();
+			if (CarDamageListener.fireCarDamage(car, shooter, taken)) return;
 		}
 
-		CarDamageMath.applyDamage(entityUUID, session, parked, Math.max(1, (int) Math.ceil(damage)), carService);
+		CarDamageMath.applyDamage(entityUUID, session, parked, taken, carService);
 	}
 }

@@ -176,7 +176,7 @@ stays the plain minecart.
 - **Flat tyre.** `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre burst. Default 0.5, range 0.05 to 0.95. A car
   that is already slower stays slower.
 - **Spike strips.** A spike strip bursts all tyres at once, damaged or not, with one `Burst_Sound` for the car. The car stays
-  without tyres.
+  without tyres, and one whose tyres were all shot off already makes no sound.
 - **Blasts.** With Bartizan 0.6.3 a rocket or grenade blast takes durability from a car in range, with the falloff and cover
   rules a player gets. A driver's own rocket or grenade damages their own car; their own bullets do not.
 - **Driver.** The driver of a modelled car stays shootable.

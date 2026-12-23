@@ -1,5 +1,7 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import org.luckyraven.gangland.events.vehicle.CarDamageEvent;
+import java.util.ArrayList;
 import org.bukkit.Material;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
@@ -20,6 +22,9 @@ import org.luckyraven.keystone.testkit.BukkitStatics;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doAnswer;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -126,6 +131,32 @@ class CarWeaponDamageApplyShotTest {
 			listener.applyShot(cartId, shooter, gun, 2);
 			listener.applyShot(cartId, shooter, gun, 2);
 			verify(cars, times(2)).damageParkedCar(cartId, 2);
+		}
+	}
+
+	@Test
+	@DisplayName("a melee swing publishes CarDamageEvent once, and a listener that cancels it stops the damage")
+	void meleeSwing_cancellable() {
+		try (BukkitStatics bukkit = BukkitStatics.install()) {
+			List<CarDamageEvent> published = new ArrayList<>();
+			doAnswer(call -> {
+				CarDamageEvent event = call.getArgument(0);
+				event.setCancelled(true);
+				published.add(event);
+				return null;
+			}).when(bukkit.pluginManager()).callEvent(any(CarDamageEvent.class));
+
+			MeleeWeapon bat = mock(MeleeWeapon.class);
+			for (int ray = 0; ray < 5; ray++) listener.applyShot(cartId, shooter, bat, 6);
+
+			assertEquals(1, published.size());
+			assertEquals(6.0, published.get(0).getDamage());
+			assertSame(shooter, published.get(0).getDamager());
+			verify(cars, never()).damageParkedCar(any(), anyInt());
+
+			// a bullet is weapon damage, which publishes none
+			listener.applyShot(cartId, shooter, mock(GunWeapon.class), 2);
+			assertEquals(1, published.size());
 		}
 	}
 

@@ -236,7 +236,7 @@ public class CarDamageListener implements Listener {
 	 *
 	 * @return {@code true} when a listener cancelled it, so the caller skips the damage
 	 */
-	private boolean fireCarDamage(Entity vehicle, Entity damager, int damage) {
+	static boolean fireCarDamage(Entity vehicle, Entity damager, int damage) {
 		CarDamageEvent carDamage = new CarDamageEvent(vehicle, damager, damage);
 		Bukkit.getPluginManager().callEvent(carDamage);
 		return carDamage.isCancelled();

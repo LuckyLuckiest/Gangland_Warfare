@@ -321,6 +321,8 @@ class GadgetSettingsTest {
 		settings.initialize();
 
 		verify(cars).getFileConfiguration();
+		// the entry is dropped, not merely unused: its price does not reach a car of that name
+		assertCar("tank", 500, 2, 150);
 	}
 
 	@Test

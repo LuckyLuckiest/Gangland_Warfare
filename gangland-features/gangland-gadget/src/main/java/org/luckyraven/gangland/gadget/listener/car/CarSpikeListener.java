@@ -17,6 +17,7 @@ import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.util.ActionBarManager;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +52,7 @@ public class CarSpikeListener implements Listener {
 
 		VehicleSession session = findSession(vehicleUUID, event.getDriver());
 		if (session != null) {
-			if (!session.isFlat() || !session.getHiddenParts().isEmpty()) playBurst(event);
+			if (hasTyre(session.getEntity().getEntityUUID(), session.isFlat(), session.getHiddenParts())) playBurst(event);
 			session.setSpeedMultiplier(event.getSpeedMultiplier());
 			session.setFlat(true);
 			session.setHiddenParts(List.of());
@@ -73,12 +74,24 @@ public class CarSpikeListener implements Listener {
 		ParkedCar   record     = carService.getParkedCarRecords().get(vehicleUUID);
 		double      multiplier = record != null ? record.getTyreMultiplier() : parked.getTyreMultiplier();
 		Set<String> listed     = record != null ? record.getHiddenParts() : parked.getHiddenParts();
-		if (multiplier >= 1 || !listed.isEmpty()) playBurst(event);
+		if (hasTyre(vehicleUUID, multiplier < 1, listed)) playBurst(event);
 		parked.setHiddenParts(List.of());
 		if (record != null) record.setHiddenParts(List.of());
 		// saves the record
 		carService.markFlat(vehicle, event.getSpeedMultiplier());
 		carService.damageParkedCar(vehicleUUID, event.getDurabilityCost());
+	}
+
+	/**
+	 * A flat car with none listed lost every tyre to a strip. Listed ones may also cover the whole drawn model, shot off
+	 * one by one; a damaged tyre's entry is not its name, so it still counts as a tyre.
+	 */
+	private boolean hasTyre(UUID cart, boolean flat, Collection<String> listed) {
+		if (!flat) return true;
+		if (listed.isEmpty()) return false;
+
+		Set<String> drawn = carService.drawnTyres(cart);
+		return drawn.isEmpty() || !listed.containsAll(drawn);
 	}
 
 	private void playBurst(CarSpikedEvent event) {

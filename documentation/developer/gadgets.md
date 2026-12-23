@@ -117,7 +117,7 @@ public enum CarKey {
 	CAR_EXHAUST_SIDE("car_exhaust_side"),
 	CAR_PAINT("car_paint"),            // only on a car with its own paint
 	CAR_COLOR_NAME("car_color_name"),
-	CAR_TYRE_MULTIPLIER("car_tyre_multiplier"), // both only on a car with a flat tyre, as text
+	CAR_TYRE_MULTIPLIER("car_tyre_multiplier"), // only on a car with a burst tyre, as text
 	CAR_HIDDEN_PARTS("car_hidden_parts");
 }
 ```
@@ -141,6 +141,8 @@ drawn. `Car.colorNameOf(paint)` is the car's own name, else the type's.
 ### CarTyres (a flat tyre on the car item, 0.24.0)
 
 `CarTyres(double multiplier, String hidden)` is the tyre state a car takes along on its item. `CarTyres.WHOLE` writes no tag.
+The hidden-parts text also holds the damaged tyres, as `Front_Tyre_Left:1` (tyre, colon, shots taken). A car with only
+damaged tyres has that tag and no multiplier tag.
 `pickupCar`, `VehicleSession.buildReturnItem` and `CarItemRefresher` pass it to `Car.buildItem(player, paint, tyres)`;
 `CarInteractListener` reads it with `CarTyres.of(item)` for `placeCar`. The hidden parts are sorted, so the same tyres make the
 same item. Of a parked car the record's tyre state is right (a shot writes only there); the `ParkedVehicle`'s own is for a
@@ -266,8 +268,8 @@ Item in inventory ──> placeCar() ──> Parked in world ──> mountCar() 
 | **damageParkedCar(UUID, int)** | Applies damage to a parked vehicle. Destroys it if durability reaches zero. |
 | **missingDurability(UUID)**    | Points a parked car lacks to its type's maximum; 0 = none or not parked.    |
 | **repair(UUID)**               | Maximum durability for a parked car; saves the row. False = nothing to do.  |
-| **missingTyres(UUID)**         | Tyres a parked car lacks: the shot ones, or all of the drawn model after a spike strip (4 with no drawn model). |
-| **fitTyres(UUID)**             | New tyres for a parked car; saves the row. The only way a flat car gets whole. False = nothing to do. |
+| **missingTyres(UUID)**         | Tyres a garage has to replace on a parked car: the burst and the damaged ones, or all of the drawn model after a spike strip (4 with no drawn model). |
+| **fitTyres(UUID)**             | New tyres for a parked car; saves the row. The only way a flat or damaged tyre gets whole. False = nothing to do. |
 
 #### PDC (PersistentDataContainer) Keys
 
@@ -611,11 +613,11 @@ Police cars (NPC-driven cars) slow down for sharp bends. `Npc_Corner_Speed` (def
 | `CarEnterEvent`        | A player mounts a gadget car                                               | No          |
 | `CarExitEvent`         | A player dismounts voluntarily (`CarDismountListener`, parked=true only)   | No          |
 | `CarMoveEvent`         | The car moves; throttled to one event every `Car_Events.Move_Interval_Ticks` (minimum 1) | No |
-| `CarDamageEvent`       | Melee punch or environmental damage (`CarDamageListener`); damager may be null | Yes     |
+| `CarDamageEvent`       | Punch, melee swing or environmental damage (`CarDamageListener`, `CarWeaponDamageListener`); damager may be null | Yes     |
 | `CarTheftAttemptEvent` | A hotwire starts (owner may be null); cancel = no hotwire                  | Yes         |
 
 `CarMoveEvent` speed is the applied speed (current speed x multiplier) in blocks/s, counted over moving ticks only.
-Quit, force-park and destroy paths fire no `CarExitEvent`. Weapon and explosion damage (`CarDamageMath`) fires no `CarDamageEvent`.
+Quit, force-park and destroy paths fire no `CarExitEvent`. Bullets and weapon explosions (`CarDamageMath`) fire no `CarDamageEvent`; a melee weapon's swing does, once per car.
 
 **Speed multiplier.** `VehicleSession.setSpeedMultiplier(double)` scales the speed `VehicleMovementTask` applies.
 Values are clamped to 0..2; NaN resets to 1.0; the default is 1.0.
@@ -644,9 +646,11 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 | `Hotwire.Lockpick_Item`          | `lockpick` |
 | `Garage.Palette` (0.24.0)        | the sixteen concrete colors |
 | `Garage.Mechanic_Name` (0.24.0)  | `Mechanic` |
-| `Garage.Repaint.Price` (0.24.0)  | `500` (a color of the palette may have its own `Price`) |
+| `Garage.Repaint.Price` (0.24.0)  | `500` (a car type's `Repaint` wins over it, and a palette color's own `Price` over both) |
 | `Garage.Repair.Price_Per_Point` (0.24.0) | `2` |
 | `Garage.Tyres.Price` (0.24.0)    | `150` |
+| `Garage.Repaint.Enable`, `Garage.Repair.Enable`, `Garage.Tyres.Enable` (0.24.0) | `true` |
+| `Garage.Cars.<id>.Repaint`, `.Repair_Per_Point`, `.Tyre` (0.24.0) | unset = the shared price (the shipped file sets `sports_car`, `sports_car_black` and `sedan`) |
 
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
 

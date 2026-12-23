@@ -47,6 +47,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -110,7 +111,11 @@ class CarClickBoxTest {
 		when(cars.getParkedVehicle(cartId)).thenReturn(parked);
 		when(cars.carOf(cart)).thenReturn(cart);
 		when(cars.carOf(box)).thenReturn(cart);
-		when(cars.mountCar(any(), any())).thenReturn(true);
+		when(cars.mountCar(any(), any())).thenAnswer(call -> {
+			Player rider = call.getArgument(0);
+			when(rider.getVehicle()).thenReturn(cart);
+			return true;
+		});
 
 		CarMessageContract messages = mock(CarMessageContract.class);
 		when(messages.noPermission()).thenReturn(NO_PERMISSION);
@@ -164,6 +169,18 @@ class CarClickBoxTest {
 
 		verify(cars).mountCar(player, cartId);
 		assertFalse(state.isEntering(placer), "nothing in his hand could fire");
+	}
+
+	@Test
+	@DisplayName("gun_seatRefused_fires: another listener refuses the seat, so the click stays his weapon's")
+	void gun_seatRefused_fires() {
+		holdsWeapon(player);
+		// mountCar answers true all the same: the refusal shows only in where he sits
+		doReturn(true).when(cars).mountCar(any(), any());
+
+		assertFalse(rightClick(player, box).isCancelled());
+
+		assertFalse(state.isEntering(placer));
 	}
 
 	@Test

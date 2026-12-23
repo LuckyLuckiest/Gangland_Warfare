@@ -163,8 +163,10 @@ public class CarEntityInteractListener implements Listener {
 			return;
 		}
 
+		carService.mountCar(player, entityUUID);
+		// another listener may refuse the seat, and then the click stays his weapon's
+		if (!cart.equals(player.getVehicle())) return;
 		event.setCancelled(true);
-		if (!carService.mountCar(player, entityUUID)) return;
 
 		// Bartizan leaves a used click on a click box alone, but not one on the cart, and a button held a moment too long
 		// is repeated as a click in the air

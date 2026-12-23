@@ -172,6 +172,21 @@ class CarSpikeListenerTest {
 	}
 
 	@Test
+	@DisplayName("oneByOne_noSound: every tyre of the drawn model already shot off, so the strip bursts none")
+	void oneByOne_noSound() {
+		UUID           uuid    = UUID.randomUUID();
+		Player         driver  = driver();
+		VehicleSession session = drive(uuid, driver, 500);
+		session.setFlat(true);
+		session.setHiddenParts(List.of("Front_Tyre_Left", "Rear_Tyre_Left"));
+		when(carService.drawnTyres(uuid)).thenReturn(Set.of("Front_Tyre_Left", "Rear_Tyre_Left"));
+
+		listener.onCarSpiked(spike(driver, vehicle(uuid), 0.5, 50));
+
+		verify(burstSound, never()).playAtLocation(any());
+	}
+
+	@Test
 	@DisplayName("parkedCar_burstSound: a parked car's tyres burst with one sound; a damaged tyre's entry goes too")
 	void parkedCar_burstSound() {
 		UUID          uuid   = UUID.randomUUID();

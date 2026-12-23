@@ -45,7 +45,7 @@
 #                         radius is about Max_Speed / Turn_Speed in radians (11.5 blocks
 #                         for sports_car at full speed)
 #     Max_Health        - vehicle hit points (default 100.0)
-#     Flat_Tyre_Speed   - speed multiplier after a tyre of the model is shot (default 0.5,
+#     Flat_Tyre_Speed   - speed multiplier after a tyre of the model burst (default 0.5,
 #                         0.05 to 0.95); a car that is already slower stays slower
 #
 #   Fuel:
