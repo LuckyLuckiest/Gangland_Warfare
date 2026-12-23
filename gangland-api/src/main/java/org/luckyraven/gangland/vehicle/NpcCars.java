@@ -66,7 +66,8 @@ public interface NpcCars {
 
 	/**
 	 * Removes a car made by {@link #spawn}, driven by an NPC or parked. No-op for any other car, and while a player
-	 * sits in it. A dead or invalid passenger does not count as sitting in it.
+	 * sits in it. A dead or invalid passenger does not count as sitting in it. {@link #factsOf} is empty once the car is
+	 * gone; while it still answers, the car was not removed.
 	 *
 	 * @param car the car to remove
 	 */

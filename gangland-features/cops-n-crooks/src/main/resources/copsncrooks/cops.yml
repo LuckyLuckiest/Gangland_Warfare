@@ -1156,5 +1156,7 @@ Cops:
       Bail_Distance: 10.0
       # A cop walks back to his waiting car when it is within this many blocks (0..64; 0 = never gets back in).
       Remount_Radius: 24.0
-      # A police car whose cop died is removed after this many seconds unless a player sits in it (>= 10).
+      # How many seconds (>= 10) a police car without its cop stands before it is removed: counted from the cop's death, or
+      # from when a player who took the car got out of it. Never while a player sits in it. A dead cop's car nobody took
+      # goes as soon as the chase is over.
       Free_Car_Seconds: 120

@@ -420,7 +420,7 @@ class PoliceCarUnitsWaitTest {
 	// -- a freed car: thief, expiry, invalid (W5, W6) --------------------------------------
 
 	@Test
-	@DisplayName("freed_thief_stolen: a live valid Player without NPC metadata sits in the freed car: one stolen line naming him, untracked (never removed later)")
+	@DisplayName("freed_thief_stolen: a live valid Player without NPC metadata sits in the freed car: one stolen line naming him, never removed while he sits in it, removed Free_Car_Seconds after he left it")
 	void freed_thief_stolen() {
 		Entity car = fx.convert();
 		fx.units.onDriverDeath(fx.rider());
@@ -429,13 +429,19 @@ class PoliceCarUnitsWaitTest {
 		fx.sweep();
 		assertEquals(1, fx.log.matching("POLICE_CAR Joyrider .* state=stolen at=.*").size());
 		fx.sweep();
-		assertEquals(1, fx.log.state("stolen").size());
-
-		fx.passengers(car);
 		fx.advance(200_000);
 		fx.sweep();
+		assertEquals(1, fx.log.state("stolen").size());
 		verify(fx.cars, never()).remove(any(Entity.class));
-		assertTrue(fx.log.state("expired").isEmpty());
+
+		fx.passengers(car);
+		fx.advance(119_000);
+		fx.sweep();
+		verify(fx.cars, never()).remove(any(Entity.class));
+		fx.advance(1000);
+		fx.sweep();
+		verify(fx.cars).remove(car);
+		assertEquals(1, fx.log.state("expired").size());
 	}
 
 	@Test
@@ -571,7 +577,7 @@ class PoliceCarUnitsWaitTest {
 	}
 
 	@Test
-	@DisplayName("waiting_thief_stolen: a WAITING car with a thief passenger is untracked: one stolen line, the cop's flag untouched, a later chase end never removes it")
+	@DisplayName("waiting_thief_stolen: a WAITING car with a thief passenger leaves the chase: one stolen line, the cop's flag untouched, the chase end never removes it under him")
 	void waiting_thief_stolen() {
 		Entity car = waiting(CopState.CUFFING);
 		fx.passengers(car, fx.thief("Joyrider"));
@@ -592,8 +598,8 @@ class PoliceCarUnitsWaitTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"groupNull", "groupChanged", "offline"})
-	@DisplayName("freedSurvivesChaseEnd_endAllRemoves: a chase end keeps the freed car; endAll removes it once and empties the freed set")
-	void freedSurvivesChaseEnd_endAllRemoves(String how) {
+	@DisplayName("freedGoesWithTheChase: a chase end removes the dead cop's car at the next sweep, once; endAll and later sweeps find nothing left")
+	void freedGoesWithTheChase(String how) {
 		Entity car = fx.convert();
 		fx.units.onDriverDeath(fx.rider());
 		clearInvocations(fx.cars);
@@ -604,7 +610,7 @@ class PoliceCarUnitsWaitTest {
 		}
 		fx.tick();
 		fx.sweep();
-		verify(fx.cars, never()).remove(any(Entity.class));
+		verify(fx.cars, times(1)).remove(car);
 
 		fx.units.endAll();
 		verify(fx.cars, times(1)).remove(car);
