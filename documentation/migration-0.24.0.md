@@ -13,6 +13,10 @@ jars are refused by an older Gangland.
 - **Bartizan 0.6.3** is needed for bullets to stop on car zones and on the helicopter's hitboxes. With an older Bartizan,
   Gangland still loads, a shot on the helicopter takes the gun's base damage once per trigger pull, and tyres cannot be
   shot.
+- **These three jars belong together:** Keystone 1.18.0, Bartizan 0.6.3 and Gangland 0.24.0, all from this round. Replace
+  them in one restart, also when you already run an earlier test build with the same version numbers. An older Keystone
+  1.18.0 build lacks what the cars use to ride and to be clicked. An older Bartizan 0.6.3 build lets the click boxes over
+  a parked car stop bullets.
 - **Citizens 2.0.41** or newer, unchanged. The gadget module now uses it for the garage mechanics, and it is optional there:
   without Citizens the module loads, no mechanic appears, and every player may open the menu with `/glw garage open`.
 - **Minecraft 1.19.4 or newer** to see drawn models (they are item displays). On an older server the helicopter stays the
@@ -143,7 +147,7 @@ jars are refused by an older Gangland.
   ```
 
   `Model` is the id of a model in `models.yml`. Absent, or an unknown id, the car stays the plain minecart.
-  `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre of the model is shot. Default 0.5, range 0.05 to 0.95. A
+  `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre of the model burst. Default 0.5, range 0.05 to 0.95. A
   car that is already slower stays slower.
 
   `Paint` gives the model's paint slots other materials, and `Color_Name` is a word for the color. To get the shipped
@@ -199,10 +203,13 @@ jars are refused by an older Gangland.
   Garage:
      Mechanic_Name: Mechanic
      Repaint:
+        Enable: true
         Price: 500
      Repair:
+        Enable: true
         Price_Per_Point: 2
      Tyres:
+        Enable: true
         Price: 150
      Palette:
         light_blue:
@@ -212,8 +219,39 @@ jars are refused by an older Gangland.
 
   `Name` is the word the police say. A color can have a `Price` of its own, in place of `Repaint.Price`. `Price_Per_Point` is
   for one point of durability, `Tyres.Price` for one tyre. 0 is free. A negative price, or one that is not a number, is one
-  console warning, and the value above is used. The shipped files give a car no price (your `car-buy` signs do), so set these
-  beside your signs.
+  console warning, and the value above is used. Your `car-buy` signs give a car its purchase price, so set these beside
+  your signs.
+
+  | New key under `Garage` | Default | What it does |
+  |---|---|---|
+  | `Repaint.Enable`, `Repair.Enable`, `Tyres.Enable` | `true` | `false` takes the service out of the menu. |
+  | `Cars.<id>.Repaint` | unset: `Repaint.Price` | What a repaint of this car type costs. A color's own `Price` still wins. |
+  | `Cars.<id>.Repair_Per_Point` | unset: `Repair.Price_Per_Point` | What one point of durability costs on this car type. |
+  | `Cars.<id>.Tyre` | unset: `Tyres.Price` | What one tyre costs on this car type. |
+
+  The new file sets `Cars` for `sports_car` and `sports_car_black` (1000, 4, 300) and for `sedan` (350, 1.5, 100), so a
+  fresh install charges more for a sports car and less for a sedan than the shared prices. A file you keep gets none of
+  these: add them by hand.
+- **`gadget/gadget_settings.yml`** also gains `Gadgets.Car.Tyres`. A file without the block behaves as below, so tyres now
+  take two shots with no file change. `Shots_To_Burst: 1` bursts a tyre with the first shot, and an empty `Sound` is silent.
+
+  ```yaml
+  Gadgets:
+     Car:
+        Tyres:
+           Shots_To_Burst: 2
+           Damaged_Sound:
+              Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
+              Volume: 0.6
+              Pitch: 0.7
+           Burst_Sound:
+              Sound: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
+              Volume: 1.5
+              Pitch: 1.2
+  ```
+
+- **Police cars.** No new key. `Cops.Police_Cars.Free_Car_Seconds` (120) now also removes a police car a player took and
+  left. A `copsncrooks/cops.yml` you keep has the old comment on it; only the comment is out of date.
 - **Both module `module.yml` files** change `Host_Api` from 3.1 to 3.2. Nothing to do; it is inside the jars.
 
 ## 3. Database
@@ -225,7 +263,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 - **Garages** (new table `garage`): one row per garage, with its area and the mechanic's spot. Garages are made with
   `/glw garage`; a server without one has an empty table.
 - **Car items** are not in the database. An item gains up to four tags: `car_paint` and `car_color_name` on a car with a color
-  of its own, `car_tyre_multiplier` and `car_hidden_parts` on one with a flat tyre. An item from before 0.24.0 has none of them
+  of its own, `car_tyre_multiplier` and `car_hidden_parts` on one with a burst or damaged tyre. A damaged tyre is an
+  entry such as `Front_Tyre_Left:1` in `car_hidden_parts` and in `parked_car.hidden_parts`; it needs no new column. An item from before 0.24.0 has none of them
   and is a car in its factory color with whole tyres.
 - **No furniture table.** Furniture is a Keystone mechanism (`keystone-model` `FurnitureService`) that Gangland does not offer. A `furniture` table left by a 0.24.0 test build
   stays as it is: Gangland neither reads nor drops it.
@@ -237,8 +276,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   player. Arrows, melee and blasts take away their damage; one blast on several parts in one tick counts once, with its
   largest damage. A rocket's direct hit and its blast both count, as on a player hit directly. With an older Bartizan a
   shot takes the gun's base damage once per trigger pull, with no pellets and no distance drop.
-- **Cars on the sports car model.** A bullet stops on the car's zones. A gun hit on a tyre hides it and slows the car. On a
-  car model every part group whose name contains `Tyre` is a tyre. A car that ran over a spike strip stays without
+- **Cars on the sports car model.** A bullet stops on the car's zones. The first gun hit on a tyre damages it, the second
+  bursts it, which hides it and slows the car. On a car model every part group whose name contains `Tyre` is a tyre. A car that ran over a spike strip stays without
   tyres. The driver stays shootable. A parked car keeps its heading and its missing tyres over a restart.
 - **Blasts and range on cars (Bartizan 0.6.3).** A rocket or grenade blast now takes durability from a car in range,
   with the falloff and cover rules a player gets; a direct rocket takes its hit plus its blast. A grenade no longer takes
@@ -247,7 +286,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   `weapon/pistol.yml`), the others are unchanged. Check `Max_Health` and `Max_Durability` in `items/cars.yml`
   against your explosives.
 - **Picking a car up gives no new tyres.** Up to 0.23 a car with flat tyres was whole again once it was picked up and placed.
-  Now the flat tyre goes onto the item and comes back with the car; only a garage fits new tyres. A car item from before
+  Now a burst or damaged tyre goes onto the item and comes back with the car; only a garage fits new tyres. A car item from before
   0.24.0 has no such tag and is placed with whole tyres. A car item with a flat tyre has a lore line and does not stack with
   one that has whole tyres. `gadget/gadget_messages.yml`: the shipped text of `Car_Tyres_Shredded` told players to pick the car
   up. A file you keep still says so: change it to `&cYour tyres are shredded! &7Only a garage fits new ones.`
@@ -255,7 +294,7 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   `/glw garage pos1`, `pos2`, `create <name>`, `mechanic <name>`. The command is new in 0.24.0. See
   [models.md](./features/models.md#garages).
 - **A `car-sell` sign takes whole cars only.** It used to pay the full price whatever the state of the car, which would be a
-  cheap way round the garage. A car with a flat tyre or a missing point of durability is refused (`Car_Sell_Worn`), and
+  cheap way round the garage. A car with a burst or damaged tyre or a missing point of durability is refused (`Car_Sell_Worn`), and
   beside one the whole car is taken. An ordinary `[SELL]` sign with `car:<type>` on it does not look at the state: replace
   it with a `car-sell` sign.
 - **Every trade sign checks a confirmed sneak click like a click**, the ordinary `[SELL]` and `[BUY]` signs too. Before, the
@@ -285,6 +324,15 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   stayed at the arrest spot instead of going to jail. A cuffed or jailed player can no longer get into a car, nor can one
   a cop is cuffing. This needs no config change. Replace the gadget and the cops-n-crooks jar together: with an older gadget jar of a 0.24.0 test build the
   arrest of a driver fails.
+
+- **Police cars do not stay behind.** When a chase ends, its police cars go within a second, a dead cop's car too, so it can
+  no longer be stolen then. A police car a player took and left goes after `Free_Car_Seconds`.
+- **Clicking cars (1.19.4+).** A parked car is clicked anywhere on its drawn body. With a weapon in hand you get into a car
+  you may drive, and that click does not fire. At a car you may not drive the message is gone while you hold a weapon; on
+  the body only a gun that fires on right click still works there. A driver who gets out stands beside the car.
+- **Weapons against cars.** A melee weapon damages a car once per swing, so it may do less than before with the same config.
+  A swing now fires `CarDamageEvent`. A gun fired by a right click at a parked car damages it.
+- **Hotwiring** measures `Hotwire.Max_Distance` to the body of the car.
 
 ## 5. Commands and permissions
 | Command | Permission | Does |
@@ -346,9 +394,10 @@ A file you keep has the old words, which still work.
 ## 7. Checklist
 1. Stop the server. Replace Keystone, the core jar and every module jar together, before the next start. The Gangland jar and
    the Keystone 1.18.0 jar go in together in one restart: the gadget module's `CarModels` calls Keystone's
-   `ModelInstance.rayHit` with a zone filter, `ModelInstance.paint` and `ModelService.paintSlots`, and an earlier 1.18.0
-   test build lacks them. Use a Keystone 1.18.0 jar built from commit 2b96e04 or later.
-2. Update Bartizan to 0.6.3 if you want shootable tyres and helicopter hitboxes.
+   `ModelInstance.rayHit` with a zone filter, `ModelInstance.paint`, `ride`, `leave` and `clickable`, and
+   `ModelService.paintSlots`, and an earlier 1.18.0 test build lacks them. Use a Keystone 1.18.0 jar built from commit
+   360b2ce or later.
+2. Update Bartizan to 0.6.3 in the same restart, if you use it. Use this round's build (commit 1b3c456 or later).
 3. If you keep your own `items/cars.yml`: add `Model: sports_car` to the sports car and the `pickup_truck` lines of section 2,
    copy the entries `sports_car_black`, `sedan`, `van` and `police_cruiser`, then set `Car_Type: police_cruiser` in your
    `copsncrooks/cops.yml`.
@@ -359,3 +408,6 @@ A file you keep has the old words, which still work.
    section 2 into it, and `Suspect.Named_Car` and `Suspect.Vehicle` into your `copsncrooks/wanted_messages.yml`.
 7. Start the server. Check the console for `models.yml` lines, or run `/glw reload models`.
 8. Make a garage, so that players can get tyres and durability back (section 4).
+9. If you keep your own `gadget/gadget_settings.yml`, add the `Garage.Cars` prices you want. If your
+   `gadget/gadget_messages.yml` comes from an earlier 0.24.0 test build, set `Garage_Menu_Missing_Tyres` to
+   `&7Tyres to replace: &f%amount%`: the number now includes damaged tyres.
