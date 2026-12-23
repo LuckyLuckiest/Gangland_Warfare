@@ -10,7 +10,7 @@
 
 | Version                                 | Status  | Changelog                                                      |
 |-----------------------------------------|---------|----------------------------------------------------------------|
-| [v0.24.0](./v0.24.0/CHANGELOG.md)       | Current | Item tags without NBTAPI: Keystone 2.0.0 required, gangland-api 4.0, stale module jars refused |
+| [v0.25.0](./v0.25.0/CHANGELOG.md)       | Current | Item tags without NBTAPI: Keystone 2.0.0 required, gangland-api 4.0, stale module jars refused |
 | [v0.23.2](./v0.23.2/CHANGELOG.md)       | Previous | Nothing lost, every arrest counts: no free cell is a fine and a release, items are never lost or duplicated, quickstart jail setup, the cuffed countdown and Paperwork in hand, permission defaults declared (needs Keystone 1.17.0, gangland-api 3.1) |
 | [v0.23.1](./v0.23.1/CHANGELOG.md)       | Previous | Police cars: cops chase drivers in cars from 2 stars, cars now move at their Max_Speed, the prisoner escort walks to the prisoner first (needs Keystone 1.17.0, gangland-api 3.1) |
 | [v0.23.0](./v0.23.0/CHANGELOG.md)       | Previous | Heavy units: K9 dogs with a handler, a police chopper over the chase, mounted police on horses, horse theft and chopper crimes (needs Keystone 1.17.0, gangland-api 3.0) |
@@ -86,7 +86,7 @@ In-depth technical documentation for developers working on the codebase.
 | 12 | [Configuration Reference](./developer/configuration.md)     | All YAML files, settings, formulas, defaults                 |
 
 Bartizan integration (what the core gets from the weapons plugin, and what degrades without it) is documented in
-Upgrading to 0.24.0 (NBTAPI no longer needed, Keystone 2.0.0, gangland-api 4.0) is in [`migration-0.24.0.md`](./migration-0.24.0.md).
+Upgrading to 0.25.0 (NBTAPI no longer needed, Keystone 2.0.0, gangland-api 4.0) is in [`migration-0.25.0.md`](./migration-0.25.0.md).
 
 Upgrading to 0.23.2 (no free cell is a fine and a release, permission defaults for the phone, bounties and the bypasses; Keystone 1.17.0 and gangland-api 3.1 are unchanged from 0.23.1; replace the core jar and every module jar together) is in [`migration-0.23.2.md`](./migration-0.23.2.md).
 Upgrading to 0.23.1 (police cars and cars at their real `Max_Speed`; gangland-api 3.1, Keystone 1.17.0 unchanged; replace the core jar and every module jar together) is in [`migration-0.23.1.md`](./migration-0.23.1.md).

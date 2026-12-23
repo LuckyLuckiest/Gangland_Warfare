@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GanglandApiVersionTest {
 
 	@Test
-	@DisplayName("GanglandApi.VERSION is 4.0 (0.24.0: item tags leave NBTAPI, a major bump)")
+	@DisplayName("GanglandApi.VERSION is 4.0 (0.25.0: item tags leave NBTAPI, a major bump)")
 	void versionIs40() {
 		assertEquals("4.0", GanglandApi.VERSION);
 	}

@@ -1,10 +1,10 @@
-# Gangland Warfare 0.24.0
+# Gangland Warfare 0.25.0
 
 Item tags without NBTAPI. Needs Keystone 2.0.0 or newer.
 
 **Upgrading: back up first, then replace Keystone, Bartizan, Gangland Warfare and every module jar in the same restart.**
 Never start Keystone 2.0.0 with an older Gangland or Bartizan; they can damage items. Steps:
-[migration-0.24.0.md](../migration-0.24.0.md).
+[migration-0.25.0.md](../migration-0.25.0.md).
 
 - NBTAPI is no longer a dependency: removed from `plugin.yml`, the Dependency check and every module pom.
 - Gangland refuses to enable on Keystone 1.x, with one clear log line.
@@ -17,4 +17,4 @@ Never start Keystone 2.0.0 with an older Gangland or Bartizan; they can damage i
   loot key) and a stack with an unregistered `uniqueItem` are always kept.
 - gangland-api 4.0 (major bump): all ten module jars declare `Host_Api: 4.0`; a stale 3.x module jar is refused.
 
-See [`migration-0.24.0.md`](../migration-0.24.0.md).
+See [`migration-0.25.0.md`](../migration-0.25.0.md).

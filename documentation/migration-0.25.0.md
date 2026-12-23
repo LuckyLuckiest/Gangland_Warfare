@@ -1,7 +1,7 @@
-# Migration to 0.24.0 "Item tags without NBTAPI"
+# Migration to 0.25.0 "Item tags without NBTAPI"
 [← Back to Documentation Index](./README.md)
 
-Upgrade from 0.23.2. Gangland Warfare no longer needs the NBTAPI plugin. Custom item tags now live in the item's own
+Upgrade from 0.24.0. Gangland Warfare no longer needs the NBTAPI plugin. Custom item tags now live in the item's own
 persistent data container, written by Keystone 2.0.0. The full design, the storage format and the server upgrade
 steps are in Keystone's `docs/phase-h23-item-tags.md`; read its upgrade guide before you touch a live server.
 
@@ -42,7 +42,7 @@ always kept.
 
 ## 3. Before and after you upgrade
 The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the checklist. For a Gangland server:
-- **Replace everything in the same restart:** Keystone 2.0.0, Bartizan 0.7.0, Gangland 0.24.0 and every module jar.
+- **Replace everything in the same restart:** Keystone 2.0.0, Bartizan 0.7.0, Gangland 0.25.0 and every module jar.
   Do not boot in between with only some of them updated.
 - **Back up** every world folder, Gangland's database (`.db` with its `-wal`/`-shm`, or a MySQL dump), Oriel's
   database, `Citizens/saves.yml`, any inventory-sync database or other MySQL store servers share, and the plugin and
@@ -50,7 +50,7 @@ The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the check
 - **On a network,** upgrade every server that shares a database or synchronised inventories in the same window. A
   server still on the old jars sees new items as plain items.
 - **Outside tools that match root NBT** (DeluxeMenus `nbt_*` filters, `/clear` predicates, datapacks) do not see
-  items created or converted by 0.24.0.
+  items created or converted by 0.25.0.
 - **Rolling back by jars only is not supported.** The old version does not recognise new or converted unique items,
   so each player is given another one on join or respawn, and both copies work again after a re-upgrade. Restore the
   backups instead.
@@ -58,4 +58,4 @@ The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the check
 ## 4. Module API 4.0
 `GanglandApi.VERSION` is `"4.0"`. No type changed, but a module jar built for 3.x still expects NBTAPI. Every shipped
 `module.yml` now declares `Host_Api: 4.0`, and the existing Host_Api rule refuses a stale 3.x jar with
-`needs host API`. Replace every jar in `plugins/Gangland_Warfare/modules/` with its 0.24.0 build; do not mix.
+`needs host API`. Replace every jar in `plugins/Gangland_Warfare/modules/` with its 0.25.0 build; do not mix.

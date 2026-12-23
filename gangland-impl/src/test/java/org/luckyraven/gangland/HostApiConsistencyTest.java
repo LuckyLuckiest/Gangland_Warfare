@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every shipped module.yml declares a Host_Api the host satisfies (same major, minor at most the host's), and the
- * modules declare exactly the current line; 0.24.0 (api 4.0) puts all ten there, and a 3.x module is refused.
+ * modules declare exactly the current line; 0.25.0 (api 4.0) puts all ten there, and a 3.x module is refused.
  */
 @DisplayName("module.yml Host_Api - every module on the 4.0 line, a stale 3.x jar is refused")
 class HostApiConsistencyTest {

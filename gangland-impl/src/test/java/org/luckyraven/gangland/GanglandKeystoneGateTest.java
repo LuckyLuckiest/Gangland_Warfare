@@ -38,7 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase H23 (T-19, T-28, T-42): Gangland 0.24.0 stores item tags through Keystone 2.0.0, so it refuses a Keystone whose
+ * Phase H23 (T-19, T-28, T-42): Gangland 0.25.0 stores item tags through Keystone 2.0.0, so it refuses a Keystone whose
  * major is below 2 or unreadable, before anything Keystone 1.x lacks runs, with the line the upgrade guide quotes, and
  * still disables cleanly afterwards. NBTAPI is no longer a dependency. Mirrors Bartizan's BartizanKeystoneGateTest.
  */
@@ -82,11 +82,11 @@ class GanglandKeystoneGateTest {
 	@Test
 	@DisplayName("the refusal is the one line the upgrade guide quotes")
 	void refusalLine() {
-		assertEquals("Gangland 0.24.0 needs Keystone 2.0.0 or newer, found 1.17.1. It stays disabled.",
-		             KeystoneFloor.refusal("0.24.0", "1.17.1"));
-		assertEquals("Gangland 0.24.0 needs Keystone 2.0.0 or newer, found none. It stays disabled.",
-		             KeystoneFloor.refusal("0.24.0", null));
-		assertNull(KeystoneFloor.refusal("0.24.0", "2.0.0"));
+		assertEquals("Gangland 0.25.0 needs Keystone 2.0.0 or newer, found 1.17.1. It stays disabled.",
+		             KeystoneFloor.refusal("0.25.0", "1.17.1"));
+		assertEquals("Gangland 0.25.0 needs Keystone 2.0.0 or newer, found none. It stays disabled.",
+		             KeystoneFloor.refusal("0.25.0", null));
+		assertNull(KeystoneFloor.refusal("0.25.0", "2.0.0"));
 	}
 
 	@Test
@@ -134,7 +134,7 @@ class GanglandKeystoneGateTest {
 		when(server.getServicesManager()).thenReturn(servicesManager);
 		when(gangland.getServer()).thenReturn(server);
 		when(gangland.getDescription()).thenReturn(
-				new PluginDescriptionFile("Gangland_Warfare", "0.24.0", "org.luckyraven.gangland.Gangland"));
+				new PluginDescriptionFile("Gangland_Warfare", "0.25.0", "org.luckyraven.gangland.Gangland"));
 
 		if (keystoneVersion != null) {
 			Plugin keystone = mock(Plugin.class);
