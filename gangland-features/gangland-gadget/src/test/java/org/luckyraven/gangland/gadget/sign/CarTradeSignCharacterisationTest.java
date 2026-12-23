@@ -390,6 +390,28 @@ class CarTradeSignCharacterisationTest {
 	}
 
 	@Test
+	@DisplayName("the check every sell sign asks: worn cars get the reason, whole cars and other items none")
+	void saleCheck() {
+		holding(new EconomyHandler(new BigDecimal("0"), null, false));
+		CarSaleCheck check      = new CarSaleCheck(carManager, messages);
+		ItemStack    brokenTyre = car(500);
+		new ItemBuilder(brokenTyre).addTag(CarKey.CAR_HIDDEN_PARTS.getKey(), "Front_Tyre_Left:1");
+
+		assertEquals("fix it first", check.refusal(flat()));
+		assertEquals("fix it first", check.refusal(brokenTyre));
+		assertEquals("fix it first", check.refusal(car(499)));
+
+		assertNull(check.refusal(car(500)));
+		assertNull(check.refusal(stamped("sports", 1)), "a car fresh from the catalogue has no durability yet");
+		assertNull(check.refusal(new ItemStack(Material.DIAMOND)));
+		assertNull(check.refusal(null));
+
+		ItemStack removedType = stamped("gone", 1);
+		new ItemBuilder(removedType).addTag(CarKey.CAR_DURABILITY.getKey(), 3);
+		assertNull(check.refusal(removedType), "no maximum to compare with once the type left the config");
+	}
+
+	@Test
 	@DisplayName("sell: a flat car is refused with its own reason, on a click and on a confirmed sneak click, unpaid")
 	void sell_flatCar() {
 		assertRefused(new ItemStack[]{null, flat()}, "fix it first");

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
+import org.luckyraven.gangland.sign.extension.SignContributions;
+import org.luckyraven.gangland.sign.extension.SignSaleCheck;
 import org.luckyraven.keystone.message.MessageProvider;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.keystone.economy.EconomyHandler;
@@ -18,6 +20,7 @@ import org.luckyraven.keystone.item.ItemSerializerRegistry;
 import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.keystone.sign.aspect.AspectResult;
 import org.luckyraven.keystone.sign.bulk.BulkSignHandler;
+import org.luckyraven.keystone.sign.handler.SignHandler;
 import org.luckyraven.keystone.sign.model.ParsedSign;
 
 import java.math.BigDecimal;
@@ -70,9 +73,10 @@ class TradeSignSneakClickTest {
 		when(player.getInventory()).thenReturn(inventory);
 	}
 
-	private SellSign sell() {
+	private SellSign sell(SignSaleCheck... checks) {
 		SellSign sign = new SellSign(userManager, mock(UniqueItemAddon.class), mock(ItemSerializerRegistry.class),
-		                             itemParser, TYPE);
+		                             itemParser, TYPE,
+		                             new SignContributions(List.of(), List.of(), List.of(checks)));
 		sign.createDefinition();
 		return sign;
 	}
@@ -101,6 +105,50 @@ class TradeSignSneakClickTest {
 		assertEquals(0, new BigDecimal(expected).compareTo(economy.getAmount()), "balance is " + economy.getAmount());
 	}
 
+	/** The real isSimilar needs a server's item factory. */
+	private static ItemStack diamond() {
+		return new ItemStack(Material.DIAMOND) {
+			@Override
+			public boolean isSimilar(ItemStack other) {
+				return other.getType() == Material.DIAMOND;
+			}
+		};
+	}
+
+	@Test
+	@DisplayName("sell: an item a module refuses stays with the player, who is told why and paid nothing")
+	void sell_refusedByAModule() {
+		ItemStack worn = diamond();
+		SellSign  sign = sell(held -> null, held -> held == worn ? "fix it first" : null);
+
+		assertRefused(sneakClick(sign, null, worn), "fix it first");
+
+		SignHandler click = sign.createDefinition().getHandler();
+		assertFalse(click.canHandle(player, parsed), "a click is refused");
+		assertEquals("fix it first", click.failureReason(player, parsed));
+	}
+
+	@Test
+	@DisplayName("sell: beside a refused item the good one is taken and paid")
+	void sell_takesTheGoodOne() {
+		ItemStack   worn    = diamond();
+		ItemStack[] storage = {worn, diamond()};
+
+		assertTrue(sneakClick(sell(held -> held == worn ? "fix it first" : null), storage)
+				           .stream().allMatch(AspectResult::isSuccess));
+
+		assertBalance("1900");
+		assertEquals(worn, storage[0]);
+		assertNull(storage[1]);
+	}
+
+	@Test
+	@DisplayName("sell: a refused item of another kind is no reason, the player just has none of the sign's")
+	void sell_otherItemRefused() {
+		assertRefused(sneakClick(sell(held -> "fix it first"), new ItemStack(Material.STONE)),
+		              "You don't have enough diamond!");
+	}
+
 	@Test
 	@DisplayName("sell: a player without the item is paid nothing")
 	void sell_withoutTheItem() {
@@ -116,14 +164,7 @@ class TradeSignSneakClickTest {
 	@Test
 	@DisplayName("sell: a player with the item is paid once and loses it")
 	void sell_withTheItem() {
-		// the real isSimilar needs a server's item factory
-		ItemStack diamond = new ItemStack(Material.DIAMOND) {
-			@Override
-			public boolean isSimilar(ItemStack other) {
-				return other.getType() == Material.DIAMOND;
-			}
-		};
-		ItemStack[] storage = {null, diamond};
+		ItemStack[] storage = {null, diamond()};
 
 		assertTrue(sneakClick(sell(), storage).stream().allMatch(AspectResult::isSuccess));
 

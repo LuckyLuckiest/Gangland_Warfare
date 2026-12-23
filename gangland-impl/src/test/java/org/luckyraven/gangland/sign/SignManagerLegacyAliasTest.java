@@ -1,5 +1,8 @@
 package org.luckyraven.gangland.sign;
 
+import java.lang.reflect.Field;
+import org.luckyraven.gangland.file.configuration.Settings;
+import org.junit.jupiter.api.BeforeEach;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -61,6 +64,14 @@ class SignManagerLegacyAliasTest {
 		                       mock(ItemParser.class), onlineUsers, offlineUsers, container, legacySignRewriter,
 		                       mock(WantedStars.class),
 		                       new org.luckyraven.gangland.data.wanted.ContactDesk(() -> 0L));
+	}
+
+	/** The price line is read with the configured symbol, which nothing else sets when this class runs alone. */
+	@BeforeEach
+	void setUp() throws Exception {
+		Field symbol = Settings.class.getDeclaredField("moneySymbol");
+		symbol.setAccessible(true);
+		symbol.set(null, "$");
 	}
 
 	@Test

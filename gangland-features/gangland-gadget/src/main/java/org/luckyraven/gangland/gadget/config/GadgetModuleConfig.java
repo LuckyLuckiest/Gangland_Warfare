@@ -40,6 +40,7 @@ import org.luckyraven.gangland.gadget.jetpack.config.JetpackAddon;
 import org.luckyraven.gangland.gadget.listener.car.CarDamageState;
 import org.luckyraven.gangland.gadget.listener.car.CarRayTargets;
 import org.luckyraven.gangland.gadget.listener.car.CarWeaponDamageListener;
+import org.luckyraven.gangland.gadget.sign.CarSaleCheck;
 import org.luckyraven.gangland.gadget.sign.CarSignContribution;
 import org.luckyraven.gangland.gadget.sign.CarSignViewProvider;
 import org.luckyraven.gangland.vehicle.NpcCars;
@@ -287,6 +288,12 @@ public class GadgetModuleConfig {
 	public CarSignContribution carSignContribution(@Qualifier("online") UserManager<Player> userManager,
 	                                               CarAddon carAddon, GarageMessages garageMessages) {
 		return new CarSignContribution(userManager, carAddon, garageMessages);
+	}
+
+	/** Asked by the core's own sell signs, which know a car only by its type. */
+	@Bean
+	public CarSaleCheck carSaleCheck(CarAddon carAddon, GarageMessages garageMessages) {
+		return new CarSaleCheck(carAddon, garageMessages);
 	}
 
 	@Bean

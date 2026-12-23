@@ -10,7 +10,8 @@
 
 | Version                                 | Status  | Changelog                                                      |
 |-----------------------------------------|---------|----------------------------------------------------------------|
-| [v0.24.0](./v0.24.0/CHANGELOG.md)       | Current | Models: drawn models from `models.yml` (police helicopters, cars with shootable tyres) and `/glw reload models`, bullets stop on car zones and helicopter hitboxes with Bartizan 0.6.3 (needs Keystone 1.18.0, gangland-api 3.2; replace Keystone, the core and every module jar together) |
+| [v0.24.1](./v0.24.1/CHANGELOG.md)       | Current | Damaged cars at sell signs: `[SELL]` signs refuse a car with a flat or damaged tyre or missing durability, as car-sell signs do (needs Keystone 1.18.0, gangland-api 3.3; replace the core and every module jar together) |
+| [v0.24.0](./v0.24.0/CHANGELOG.md)       | Previous | Models: drawn models from `models.yml` (police helicopters, cars with shootable tyres) and `/glw reload models`, bullets stop on car zones and helicopter hitboxes with Bartizan 0.6.3 (needs Keystone 1.18.0, gangland-api 3.2; replace Keystone, the core and every module jar together) |
 | [v0.23.2](./v0.23.2/CHANGELOG.md)       | Previous | Nothing lost, every arrest counts: no free cell is a fine and a release, items are never lost or duplicated, quickstart jail setup, the cuffed countdown and Paperwork in hand, permission defaults declared (needs Keystone 1.17.0, gangland-api 3.1) |
 | [v0.23.1](./v0.23.1/CHANGELOG.md)       | Previous | Police cars: cops chase drivers in cars from 2 stars, cars now move at their Max_Speed, the prisoner escort walks to the prisoner first (needs Keystone 1.17.0, gangland-api 3.1) |
 | [v0.23.0](./v0.23.0/CHANGELOG.md)       | Previous | Heavy units: K9 dogs with a handler, a police chopper over the chase, mounted police on horses, horse theft and chopper crimes (needs Keystone 1.17.0, gangland-api 3.0) |
