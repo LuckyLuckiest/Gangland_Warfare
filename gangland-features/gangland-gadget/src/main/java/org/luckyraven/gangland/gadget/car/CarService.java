@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -101,6 +102,9 @@ public class CarService implements BeanLifecycle {
 
 	/** The tyre groups of the model {@code CarModels} drew for a car, empty for none (it sets it). */
 	private Function<UUID, Set<String>> drawnTyres = cart -> Set.of();
+
+	/** Told the cart's UUID when a car started or stopped being driven, or went ({@code CarModels} sets it). */
+	private Consumer<UUID> drivenChange = cart -> { };
 
 	/** What a driver is told when his car is destroyed; the module configuration sets it. */
 	private Supplier<String> wreckedLine = () -> "";
@@ -269,6 +273,7 @@ public class CarService implements BeanLifecycle {
 		vehicleRegistry.register(session);
 
 		entity.mount(player);
+		drivenChange.accept(entity.getEntityUUID());
 
 		Channel channel = PlayerInputInterceptor.getChannel(player);
 		if (channel != null) {
@@ -319,6 +324,7 @@ public class CarService implements BeanLifecycle {
 		pv.setYaw(savedYaw(session.getCar(), driveYaw, Float.NaN));
 		parkedVehicles.put(entityUUID, pv);
 		vehicleRegistry.unregister(entityUUID);
+		drivenChange.accept(entityUUID);
 
 		// Build updated record. Prefer the per-tick lastKnownLocation; fall back to live entity location.
 		Entity   entity  = session.getEntity().getBukkitEntity();
@@ -379,6 +385,7 @@ public class CarService implements BeanLifecycle {
 		int  maxFuel     = session.getMaxFuel();
 
 		vehicleRegistry.unregister(entityUUID);
+		drivenChange.accept(entityUUID);
 
 		// A transient car has no record to preserve: remove it through the held entity reference (even when its chunk
 		// is unloaded) and forget the mark.
@@ -453,6 +460,7 @@ public class CarService implements BeanLifecycle {
 		if (parked == null) return;
 
 		CarTyres tyres = tyresOf(entityUUID, parked);
+		drivenChange.accept(entityUUID);
 		parked.getEntity().despawn();
 
 		ParkedCar record = parkedCarRecords.remove(entityUUID);
@@ -500,6 +508,7 @@ public class CarService implements BeanLifecycle {
 			// Unregister before despawn so CarDismountListener finds no session when
 			// the entity eject fires, allowing the player to dismount naturally.
 			vehicleRegistry.unregister(entityUUID);
+			drivenChange.accept(entityUUID);
 
 			session.getEntity().despawn();
 			transientCars.remove(entityUUID);
@@ -524,6 +533,7 @@ public class CarService implements BeanLifecycle {
 		// --- parked vehicle ---
 		ParkedVehicle parked = parkedVehicles.remove(entityUUID);
 		if (parked != null) {
+			drivenChange.accept(entityUUID);
 			parked.getEntity().despawn();
 			transientCars.remove(entityUUID);
 			ParkedCar record = parkedCarRecords.remove(entityUUID);
@@ -1013,6 +1023,14 @@ public class CarService implements BeanLifecycle {
 		this.drawnYaw = drawnYaw;
 	}
 
+	/**
+	 * Set by {@code CarModels}: called once the car's driver is seated, and after a car was parked, taken away or
+	 * destroyed but before its cart is emptied or removed, so a model that rides the cart gets off first.
+	 */
+	public void setDrivenChange(Consumer<UUID> drivenChange) {
+		this.drivenChange = drivenChange;
+	}
+
 	/** Set by {@code CarModels}: the tyre groups of the model it drew for a car, empty for none. */
 	public void setDrawnTyres(Function<UUID, Set<String>> drawnTyres) {
 		this.drawnTyres = drawnTyres;
@@ -1128,6 +1146,7 @@ public class CarService implements BeanLifecycle {
 			parkedVehicles.put(entityUUID, parked);
 			return false;
 		}
+		drivenChange.accept(entityUUID);
 
 		task.runTaskTimer(plugin, 1L, 1L);
 		return true;

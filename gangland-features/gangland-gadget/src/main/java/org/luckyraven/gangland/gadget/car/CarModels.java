@@ -4,6 +4,7 @@ import lombok.CustomLog;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
@@ -36,8 +37,8 @@ import java.util.function.Supplier;
 /**
  * Every car model, keyed by its minecart's UUID. The minecart stays the physics, seat, hit target and saved entity; the
  * model is drawn on it. Each tick drops the models whose cart or drawing is no longer valid (so every despawn path,
- * {@code /kill}, entity cleaners and chunk unloads are covered with no hook in any of them) and poses the rest; once a
- * second it draws the cars that have none and redraws the ones a reload replaced. The hidden parts live on the car
+ * {@code /kill}, entity cleaners and chunk unloads are covered with no hook in any of them) and poses the rest. The parts of
+ * a driven car ride its cart as passengers ({@link #follow}); once a second it draws the cars that have none and redraws the ones a reload replaced. The hidden parts live on the car
  * (session, record, or the parked car when it has no record), never here.
  *
  * @since 0.24.0
@@ -101,6 +102,7 @@ public final class CarModels implements BeanLifecycle {
 			ModelInstance model = drawn.get(cart);
 			return model == null ? Set.of() : tyres(model);
 		});
+		cars.setDrivenChange(this::drivenChange);
 	}
 
 	/** Starts the tick; once per enable. */
@@ -134,6 +136,7 @@ public final class CarModels implements BeanLifecycle {
 			}
 			pose(cart, entity, entry.getValue());
 			applyParts(cart, entry.getValue());
+			follow(cart, entity, entry.getValue(), ticks % 20 == 0);
 		}
 		if (ticks % 20 == 0) drawMissing();
 	}
@@ -195,6 +198,35 @@ public final class CarModels implements BeanLifecycle {
 			paint(cart, car.getValue(), owns.get(cart), model);
 			pose(cart, entity, model);
 			applyParts(cart, model);
+			follow(cart, entity, model, true);
+		}
+	}
+
+	/** Somebody got into the car or out of it, or the car is gone: its model follows at once, not on the next tick. */
+	private void drivenChange(UUID cart) {
+		ModelInstance model = drawn.get(cart);
+		if (model == null) return;
+		Entity entity = cartOf(cart);
+		if (entity != null) {
+			follow(cart, entity, model, true);
+			return;
+		}
+		model.remove();
+		drawn.remove(cart);
+		yaws.remove(cart);
+		spins.remove(cart);
+	}
+
+	/**
+	 * The model of a driven car rides the cart, so a client draws the two at one place however it smooths the cart; the
+	 * model of a standing car stands at its pose. A ride may be refused, and the model then goes by its pose alone: it is
+	 * asked for again only when {@code ask}.
+	 */
+	private void follow(UUID cart, Entity entity, ModelInstance model, boolean ask) {
+		if (cars.getVehicleRegistry().getByEntity(cart) == null) {
+			model.leave();
+		} else if (ask) {
+			model.ride(entity);
 		}
 	}
 
@@ -418,6 +450,8 @@ public final class CarModels implements BeanLifecycle {
 		Vector start = origin.toVector();
 		Vector dir   = direction.clone().normalize();
 		for (Entity rider : new ArrayList<>(entity.getPassengers())) {
+			// the model's own parts ride the cart too while it is driven
+			if (!(rider instanceof LivingEntity)) continue;
 			// a rider this shot cannot hit would let the bullet through the car to whatever stands behind it
 			if (!hittable.test(rider)) continue;
 			RayTraceResult crossed = rider.getBoundingBox().rayTrace(start, dir, zoneDistance + RIDER_REACH);

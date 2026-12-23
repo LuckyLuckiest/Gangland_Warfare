@@ -27,16 +27,21 @@ import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.InOrder;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -58,6 +63,9 @@ class CarServiceReleaseTest {
 	private BukkitStatics          bukkit;
 
 	@SuppressWarnings("unchecked")
+	private final Consumer<UUID> model = mock(Consumer.class);
+
+	@SuppressWarnings("unchecked")
 	@BeforeEach
 	void setUp() {
 		BukkitRegistryFixture.install();
@@ -71,6 +79,7 @@ class CarServiceReleaseTest {
 
 		carService = new CarService(carManager, vehicleRegistry, plugin, repository, mock(FuelService.class),
 		                            mock(GadgetPhysicsConfig.class));
+		carService.setDrivenChange(model);
 
 		bukkit = BukkitStatics.install();
 		bukkit.statics()
@@ -152,6 +161,59 @@ class CarServiceReleaseTest {
 		InOrder order = inOrder(active.entity, active.live);
 		order.verify(active.entity).release();
 		order.verify(active.live).eject();
+	}
+
+	@Test
+	@DisplayName("parkCar_modelLeavesBeforeEject: the model is told once the car is parked and before the cart is emptied")
+	void parkCar_modelLeavesBeforeEject() {
+		Active active = active(true);
+		doAnswer(invocation -> {
+			assertNotNull(carService.getParkedVehicle(active.entityUuid));
+			assertNull(vehicleRegistry.getByEntity(active.entityUuid));
+			verify(active.live, never()).eject();
+			return null;
+		}).when(model).accept(active.entityUuid);
+
+		carService.parkCar(active.entityUuid);
+
+		verify(model).accept(active.entityUuid);
+		verify(active.live).eject();
+	}
+
+	@Test
+	@DisplayName("forcePark_destroyCar_pickup_modelGoesBeforeDespawn: the car is in no book any more and its cart still stands")
+	void carGone_modelToldBeforeDespawn() {
+		Active forced    = active(true);
+		Active destroyed = active(true);
+		Active parked    = active(true);
+		Active picked    = active(true);
+		carService.parkCar(parked.entityUuid);
+		carService.parkCar(picked.entityUuid);
+		for (Active each : List.of(forced, destroyed, parked, picked)) {
+			reset(model);
+			doAnswer(invocation -> {
+				assertNull(carService.getParkedVehicle(each.entityUuid));
+				assertNull(vehicleRegistry.getByEntity(each.entityUuid));
+				verify(each.entity, never()).despawn();
+				return null;
+			}).when(model).accept(each.entityUuid);
+
+			if (each == forced) carService.forcePark(each.entityUuid, null);
+			else if (each == picked) pickup(each.entityUuid);
+			else carService.destroyCar(each.entityUuid, false);
+
+			verify(model).accept(each.entityUuid);
+			verify(each.entity).despawn();
+		}
+	}
+
+	/** The item itself is not what this is about: with no server behind it, building it fails after the car is gone. */
+	private void pickup(UUID car) {
+		try {
+			carService.pickupCar(mock(Player.class), car);
+		} catch (RuntimeException | LinkageError ignored) {
+			// the cart is despawned before the item is built
+		}
 	}
 
 	@Test

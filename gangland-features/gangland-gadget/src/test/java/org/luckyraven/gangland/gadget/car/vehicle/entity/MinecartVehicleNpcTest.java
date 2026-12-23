@@ -5,11 +5,15 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.keystone.testkit.BukkitStatics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +22,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +49,28 @@ class MinecartVehicleNpcTest {
 		cart = mock(Minecart.class);
 		when(cart.isDead()).thenReturn(false);
 		car = Car.builder().carId("test_car").build();
+	}
+
+	// ------------------------------------------------------------------ wobble
+
+	@Test
+	@DisplayName("wobble_partsAreNoRiders: a cart that carries only its model's parts wobbles, one with somebody in it does not")
+	void wobble_partsAreNoRiders() {
+		try (BukkitStatics bukkit = BukkitStatics.install()) {
+			when(cart.getLocation()).thenReturn(new Location(null, 1, 64, 1));
+			when(bukkit.scheduler().runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong()))
+					.thenReturn(mock(BukkitTask.class));
+			MinecartVehicle vehicle = new MinecartVehicle(car, cart);
+			JavaPlugin      plugin  = mock(JavaPlugin.class);
+
+			when(cart.getPassengers()).thenReturn(List.of(mock(Entity.class), mock(LivingEntity.class)));
+			vehicle.wobble(plugin);
+			verify(bukkit.scheduler(), never()).runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong());
+
+			when(cart.getPassengers()).thenReturn(List.of(mock(Entity.class)));
+			vehicle.wobble(plugin);
+			verify(bukkit.scheduler()).runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong());
+		}
 	}
 
 	// ------------------------------------------------------------------ mount(Entity)

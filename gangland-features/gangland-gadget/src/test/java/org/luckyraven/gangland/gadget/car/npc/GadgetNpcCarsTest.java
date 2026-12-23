@@ -298,6 +298,22 @@ class GadgetNpcCarsTest {
 	}
 
 	@Test
+	@DisplayName("remove: the parts of the car's model on the cart are no players: alone they do not block it, before a player they do not hide him")
+	void remove_partsAboard() {
+		when(carService.isTransient(carId)).thenReturn(true);
+		Player player = mock(Player.class);
+		when(player.isValid()).thenReturn(true);
+		when(car.getPassengers()).thenReturn(List.of(mock(Entity.class), player, mock(Entity.class)));
+
+		npcCars.remove(car);
+		verify(carService, never()).destroyCar(any(), anyBoolean());
+
+		when(car.getPassengers()).thenReturn(List.of(mock(Entity.class), mock(Entity.class)));
+		npcCars.remove(car);
+		verify(carService).destroyCar(carId, false);
+	}
+
+	@Test
 	@DisplayName("remove: a Citizens body (Player with NPC metadata) as passenger does not block removal")
 	void remove_npcPassenger_removed() {
 		when(carService.isTransient(carId)).thenReturn(true);

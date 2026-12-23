@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -499,6 +500,106 @@ class CarModelsTest {
 
 		assertEquals(2, spawned.size());
 		verify(task, never()).cancel();
+	}
+
+	// ---- riding the cart, click boxes ----
+
+	@SuppressWarnings("unchecked")
+	private void drivenChange(UUID cart) {
+		ArgumentCaptor<Consumer<UUID>> hook = ArgumentCaptor.forClass(Consumer.class);
+		verify(cars, atLeastOnce()).setDrivenChange(hook.capture());
+		hook.getValue().accept(cart);
+	}
+
+	private void park(UUID id, Minecart cart) {
+		registry.unregister(id);
+		parked.put(id, new ParkedVehicle(vehicle(cart), car("sports_car"), UUID.randomUUID(), 0, 0, 500, null));
+	}
+
+	@Test
+	@DisplayName("driven_modelRidesTheCart: the moment a car is driven its model rides the cart, and is still posed")
+	void driven_modelRidesTheCart() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = parkedCar(id, 10, "sports_car");
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+		verify(model, never()).ride(any());
+
+		parked.remove(id);
+		drive(cart, 45f, 0.4);
+		drivenChange(id);
+		verify(model).ride(cart);
+
+		ticks(1);
+		verify(model, atLeastOnce()).pose(10, 64 + CarModels.CART_LIFT, 0, 45f, 0, 0);
+	}
+
+	@Test
+	@DisplayName("parkedAgain_modelLeavesTheCart: getting out leaves the parts at the pose, at once and with no help from the hook")
+	void parkedAgain_modelLeavesTheCart() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = cart(id, 10, 90f);
+		drive(cart, 45f, 0.4);
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+		verify(model, atLeastOnce()).ride(cart);
+		verify(model, never()).leave();
+
+		park(id, cart);
+		drivenChange(id);
+		verify(model).leave();
+		verify(model, never()).remove();
+
+		ticks(1);
+		verify(model, times(2)).leave();
+	}
+
+	@Test
+	@DisplayName("refusedRide_triedAgainEachSecond: a ride that was refused or lost is asked for again, once a second and not each tick")
+	void refusedRide_triedAgainEachSecond() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = cart(id, 10, 90f);
+		drive(cart, 45f, 0.4);
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+		verify(model, times(1)).ride(cart);
+
+		ticks(19);
+		verify(model, times(1)).ride(cart);
+		ticks(1);
+		verify(model, times(2)).ride(cart);
+	}
+
+	@Test
+	@DisplayName("carGone_modelGoesAtOnce: a car picked up or destroyed takes its model along before the cart is emptied")
+	void carGone_modelGoesAtOnce() {
+		UUID id = UUID.randomUUID();
+		parkedCar(id, 10, "sports_car");
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+
+		parked.remove(id);
+		records.remove(id);
+		drivenChange(id);
+
+		verify(model).remove();
+		ticks(1);
+		verify(model, times(1)).remove();
+	}
+
+	@Test
+	@DisplayName("crossesRider_partsAreNoRiders: a display of the model on the cart lets no bullet through, the driver behind it does")
+	void crossesRider_partsAreNoRiders() {
+		UUID   id   = UUID.randomUUID();
+		Entity part = mock(Entity.class);
+		when(part.getBoundingBox()).thenReturn(new BoundingBox(9.9, 64.9, -0.1, 10.1, 65.1, 0.1));
+		drawnAt(id, 10, new ModelHit("Body", 8));
+		seat(id, part);
+
+		assertEquals(new CarModels.ZoneHit(id, "Body", 8), carModels.zoneHit(origin(0), EAST, 40, null).orElseThrow());
+
+		seat(id, rider(10, 64.2));
+		assertTrue(carModels.zoneHit(origin(0), EAST, 40, null).isEmpty());
 	}
 
 	// ---- zones ----

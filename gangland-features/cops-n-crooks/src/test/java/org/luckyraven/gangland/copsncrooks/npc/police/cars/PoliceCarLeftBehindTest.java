@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,6 +75,22 @@ class PoliceCarLeftBehindTest {
 	}
 
 	// -- a car a player took -------------------------------------------------------------
+
+	@Test
+	@DisplayName("partsAboard_noThief: the parts of the car's model on the cart are no thief, and they do not hide one")
+	void partsAboard_noThief() {
+		Entity part = mock(Entity.class);
+		Entity car  = freed();
+		fx.passengers(car, part, fx.thief("Joyrider"), part);
+		fx.advance(FREE_MS);
+		fx.sweep();
+		assertTrue(standing(car), "a player sits behind a part");
+
+		fx.passengers(car, part, part);
+		fx.advance(FREE_MS);
+		fx.sweep();
+		assertFalse(standing(car), "nobody is in it");
+	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"waiting", "freed"})
