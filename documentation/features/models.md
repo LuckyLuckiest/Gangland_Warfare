@@ -138,19 +138,20 @@ so it gets the box of `police_chopper`, 1.5 blocks to each side of its middle. I
 `Model` (for example `Model: sports_car`) in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,
 stays the plain minecart.
 - **While somebody drives,** a player or an NPC, the model rides the minecart: its parts are passengers of the cart, so the
-  driver sits in the car at any speed. When the driver gets out, the parts get off and stand where the car stands. If the
-  server refuses the ride, the model follows the cart by position and tries again every second.
+  driver sits in the car at any speed. When the driver gets out, the parts get off and stand where the car stands, and he
+  is put on the ground beside it, or over it when neither side has room. If the server refuses the
+  ride, the model follows the cart by position and tries again every second.
 - **Clicking a car.** A parked car can be clicked anywhere on its drawn body, bumpers included. Invisible boxes over the body
   take the click for the car; they are there while the car is parked and gone while it is driven. A car on a trader's
   or a sign's display has none. A click on the body does what a click on the minecart does:
 
   | Click | What happens |
   |-------|--------------|
-  | Right click, a car you may drive | You get in, with a weapon in your hand too. That click does not fire it. |
+  | Right click, a car you may drive | You get in, with a weapon in your hand too. That click does not fire it. With a weapon in hand you do not get in while you hold the trigger after a shot, or while you stand inside the drawn body: those clicks stay with the weapon. |
   | Right click, a car you may not drive, no weapon | The refusal, or the hotwire with a lockpick in your hand. |
-  | Right click, a car you may not drive, a weapon in your hand | No message. The weapon fires and hits the car. |
-  | Right click while sneaking | You do not get in. A weapon in your hand fires. |
-  | Left click | A punch takes 1 durability. A melee weapon takes its damage once per click. |
+  | Right click, a car you may not drive, a weapon in your hand | No message. A gun that fires on right click fires and hits the car. Any other weapon does nothing: step off the car to throw, spray, charge or scope. |
+  | Right click while sneaking | You do not get in. A gun that fires on right click fires. |
+  | Left click | A punch takes 1 durability. A sword or a tool takes its attack damage (without enchantments), less when you hit again too soon. A melee weapon takes its damage once per click. |
   | Sneak and left click, no weapon | The owner picks the car up. |
 
   The hotwire stops when the thief is more than `Hotwire.Max_Distance` (3.0 blocks, `gadget/gadget_settings.yml`) from the

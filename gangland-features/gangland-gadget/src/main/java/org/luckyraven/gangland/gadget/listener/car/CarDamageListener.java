@@ -1,7 +1,9 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import com.cryptomorin.xseries.XAttribute;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
@@ -188,7 +190,8 @@ public class CarDamageListener implements Listener {
 	 *
 	 * <p>Not {@code ignoreCancelled}: with a weapon in hand Bartizan has already cancelled this event ({@code LOWEST}) and
 	 * swung or fired. A shot that was fired is the click's damage, and so is a swing that struck the car; one that did not
-	 * (the gun is empty or fires on the other button, the swing was too early or too short) counts as on the cart.
+	 * (the gun is empty or fires on the other button, the swing was too early or too short) counts as on the cart, unless he
+	 * stands inside the body, where every click meets the box.
 	 */
 	@EventHandler(priority = EventPriority.NORMAL)
 	public void onClickBoxDamage(EntityDamageEvent event) {
@@ -203,14 +206,29 @@ public class CarDamageListener implements Listener {
 			return;
 		}
 		boolean armed = Settings.isBartizanAvailable() && CarMeleeWeaponLookup.isHoldingWeapon(player);
-		if (armed ? carDamageState.hasShot(player.getUniqueId()) : refused) return;
+		if (armed ? carDamageState.hasShot(player.getUniqueId()) ||
+		            CarEntityInteractListener.standsInBody(player, box, car) : refused) {
+			return;
+		}
 
 		UUID           entityUUID = car.getUniqueId();
 		VehicleSession session    = carService.getVehicleRegistry().getByEntity(entityUUID);
 		ParkedVehicle  parked     = carService.getParkedVehicle(entityUUID);
 		if (session == null && parked == null) return;
 
-		leftClick(player, car, session, parked, event.getDamage());
+		leftClick(player, car, session, parked, attackDamage(player, event.getDamage()));
+	}
+
+	/**
+	 * What this click would do to the cart. The server says 1 for every click on a box, whatever is in his hand, so the
+	 * attack is worked out as vanilla does: the attack attribute, less for a hit before the hand is ready again.
+	 */
+	private static double attackDamage(Player player, double fallback) {
+		AttributeInstance attack = player.getAttribute(XAttribute.ATTACK_DAMAGE.get());
+		if (attack == null) return fallback;
+
+		double ready = player.getAttackCooldown();
+		return attack.getValue() * (0.2 + ready * ready * 0.8);
 	}
 
 	/**

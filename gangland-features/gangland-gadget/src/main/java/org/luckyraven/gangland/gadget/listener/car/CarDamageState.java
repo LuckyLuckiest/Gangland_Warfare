@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,11 +18,17 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class CarDamageState {
 
+	/** A held right click is repeated every 4 ticks, and 2 more for a late packet. */
+	private static final long HELD_TRIGGER_MILLIS = 300L;
+
 	private final Set<UUID>   pendingRightClickInteract   = ConcurrentHashMap.newKeySet();
 	private final Set<UUID>   recentWeaponExplosionDamage = ConcurrentHashMap.newKeySet();
 	private final Set<UUID>   entering                    = ConcurrentHashMap.newKeySet();
 	private final Set<UUID>   shots                       = ConcurrentHashMap.newKeySet();
 	private final Set<Strike> struck                      = ConcurrentHashMap.newKeySet();
+
+	/** When each player last fired, or went on holding the trigger ({@link #isFiring}), in milliseconds. */
+	private final Map<UUID, Long> firing = new ConcurrentHashMap<>();
 
 	private record Strike(UUID player, UUID car) {
 
@@ -64,6 +71,17 @@ public class CarDamageState {
 
 	public void removeShot(UUID playerUUID) {
 		shots.remove(playerUUID);
+	}
+
+	/** This player fired at {@code now}, or his trigger is still held then. */
+	public void markFiring(UUID playerUUID, long now) {
+		firing.put(playerUUID, now);
+	}
+
+	/** Whether a right click at {@code now} may only be the repeat of a button he has held since his last shot. */
+	public boolean isFiring(UUID playerUUID, long now) {
+		Long last = firing.get(playerUUID);
+		return last != null && now - last <= HELD_TRIGGER_MILLIS;
 	}
 
 	/**

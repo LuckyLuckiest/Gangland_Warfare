@@ -19,8 +19,8 @@ import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 
 /**
  * Handles the player exiting a car vehicle. Parks the vehicle in the world (keeps the entity alive) so the player can
- * later right-click to remount or shift+right-click to pick it up. Teleports the player to a safe exit position to
- * prevent block-clipping on dismount.
+ * later right-click to remount or shift+right-click to pick it up. Teleports the player to a safe exit position beside
+ * the car: no block-clipping, and out of its click boxes, which would take every click he makes in there.
  *
  * <p>Listens to {@link VehicleExitEvent} rather than {@code EntityDismountEvent}: cars are minecarts, i.e.
  * {@code Vehicle}s, and the dismount event lives in {@code org.spigotmc} on the 1.16.5 compile floor but in
@@ -57,7 +57,8 @@ public class CarDismountListener implements Listener {
 		}
 
 		// Capture safe exit location before any entity manipulation
-		Location safeExit = CarExitSpot.above(vehicle.getLocation());
+		Location at       = vehicle.getLocation();
+		Location safeExit = CarExitSpot.beside(at, session.getTask() == null ? at.getYaw() : session.getTask().getCurrentYaw());
 
 		String type = session.getCar().getCarId();
 		carService.parkCar(vehicle.getUniqueId());
@@ -67,6 +68,8 @@ public class CarDismountListener implements Listener {
 		// Teleport one tick later so the dismount packet is fully processed first
 		Bukkit.getScheduler().runTaskLater(carService.getPlugin(), () -> {
 			if (player.isOnline()) {
+				safeExit.setYaw(player.getLocation().getYaw());
+				safeExit.setPitch(player.getLocation().getPitch());
 				player.teleport(safeExit);
 			}
 		}, 1L);

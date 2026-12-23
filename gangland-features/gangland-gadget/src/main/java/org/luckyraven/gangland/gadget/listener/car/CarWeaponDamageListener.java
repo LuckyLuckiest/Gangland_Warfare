@@ -56,7 +56,7 @@ public class CarWeaponDamageListener implements Listener {
 
 	/**
 	 * Refuses the shot of the click that got its shooter into a car, and notes any other shot, so that a left click that
-	 * fired is not also a punch.
+	 * fired is not also a punch and a trigger still held gets nobody into a car.
 	 */
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onWeaponShoot(WeaponShootEvent event) {
@@ -68,7 +68,9 @@ public class CarWeaponDamageListener implements Listener {
 			return;
 		}
 		// a swing that misses the car is still a click on it (CarDamageListener), a shot answers the click by itself
-		if (event.getWeapon() instanceof MeleeWeapon || !carDamageState.markShot(id)) return;
+		if (event.getWeapon() instanceof MeleeWeapon) return;
+		carDamageState.markFiring(id, System.currentTimeMillis());
+		if (!carDamageState.markShot(id)) return;
 		Bukkit.getScheduler().runTaskLater(carService.getPlugin(), () -> carDamageState.removeShot(id), 1L);
 	}
 

@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -41,9 +42,24 @@ class CarExitSpotTest {
 	}
 
 	@Test
+	@DisplayName("whichever way the car stands, he is out of its click boxes: they lie along the body and never turn")
+	void outOfTheClickBoxes() {
+		double half = 2.64 / 2; // the widest body in models.yml
+		for (int yaw = 0; yaw < 360; yaw++) {
+			Location spot = CarExitSpot.beside(car, yaw);
+			for (double along = -3; along <= 3; along += 0.1) {
+				double x = 0.5 - Math.sin(Math.toRadians(yaw)) * along;
+				double z = 0.5 + Math.cos(Math.toRadians(yaw)) * along;
+				assertTrue(Math.max(Math.abs(spot.getX() - x), Math.abs(spot.getZ() - z)) > half,
+				           "yaw " + yaw + ", box " + along);
+			}
+		}
+	}
+
+	@Test
 	@DisplayName("nothing in the way: the driver's side")
 	void clear_left() {
-		assertEquals(2.1, CarExitSpot.beside(car, 0).getX(), 1e-9);
+		assertEquals(2.4, CarExitSpot.beside(car, 0).getX(), 1e-9);
 	}
 
 	@ParameterizedTest
@@ -51,11 +67,11 @@ class CarExitSpotTest {
 	@DisplayName("it burns at his feet or his head: the other side")
 	void burning_otherSide(Material hot) {
 		blocks.put("2/64", hot);
-		assertEquals(-1.1, CarExitSpot.beside(car, 0).getX(), 1e-9, "feet");
+		assertEquals(-1.4, CarExitSpot.beside(car, 0).getX(), 1e-9, "feet");
 
 		blocks.clear();
 		blocks.put("2/65", hot);
-		assertEquals(-1.1, CarExitSpot.beside(car, 0).getX(), 1e-9, "head");
+		assertEquals(-1.4, CarExitSpot.beside(car, 0).getX(), 1e-9, "head");
 	}
 
 	@Test
@@ -78,9 +94,9 @@ class CarExitSpotTest {
 	@DisplayName("water over his head is not taken, a puddle at his feet is")
 	void water() {
 		blocks.put("2/64", Material.WATER);
-		assertEquals(2.1, CarExitSpot.beside(car, 0).getX(), 1e-9, "one block deep");
+		assertEquals(2.4, CarExitSpot.beside(car, 0).getX(), 1e-9, "one block deep");
 
 		blocks.put("2/65", Material.WATER);
-		assertEquals(-1.1, CarExitSpot.beside(car, 0).getX(), 1e-9, "two blocks deep");
+		assertEquals(-1.4, CarExitSpot.beside(car, 0).getX(), 1e-9, "two blocks deep");
 	}
 }

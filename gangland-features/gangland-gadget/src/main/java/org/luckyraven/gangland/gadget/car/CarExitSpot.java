@@ -8,8 +8,11 @@ import org.bukkit.block.Block;
 /** Where a player stands after he left a car: a spot his body fits in. */
 public final class CarExitSpot {
 
-	/** From the middle of the car to the middle of a player standing at its door. */
-	private static final double DOOR = 1.6;
+	/**
+	 * From the middle of the car to the middle of a player standing at its door. The car's click boxes never turn, so at a
+	 * yaw of 45 a body 2.6 wide reaches 1.86 to the side, and with his eyes in a box every click of his would hit the car.
+	 */
+	private static final double DOOR = 1.9;
 
 	private CarExitSpot() {
 	}

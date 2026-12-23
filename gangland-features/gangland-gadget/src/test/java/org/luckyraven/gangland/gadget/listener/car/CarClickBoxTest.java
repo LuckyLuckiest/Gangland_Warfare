@@ -1,5 +1,8 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import com.cryptomorin.xseries.XAttribute;
+import org.bukkit.Location;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
@@ -14,6 +17,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -213,6 +217,66 @@ class CarClickBoxTest {
 		verify(player, never()).sendMessage(any(String.class));
 	}
 
+	/** The player's eye is in the clicked box, as after he got out where no door was free: every ray of his meets it first. */
+	private void standsInTheBody() {
+		when(box.getBoundingBox()).thenReturn(new BoundingBox(-1.3, 64, -1.3, 1.3, 65.8, 1.3));
+		when(player.getEyeLocation()).thenReturn(new Location(null, 0.4, 65.62, 0));
+	}
+
+	@Test
+	@DisplayName("gun_standingInTheBody_leftToTheGun: just out of his car, his click is no click on the car; empty-handed it still is")
+	void gun_standingInTheBody_leftToTheGun() {
+		standsInTheBody();
+		holdsWeapon(player);
+
+		assertFalse(rightClick(player, box).isCancelled());
+		verify(cars, never()).mountCar(any(), any());
+		deliver(answeredByBartizan(() -> { }));
+		verify(cars, never()).damageParkedCar(any(), anyInt());
+
+		when(player.getEyeLocation()).thenReturn(new Location(null, 1.9, 65.62, 0));
+		assertTrue(rightClick(player, box).isCancelled(), "from the door he gets in");
+		verify(cars).mountCar(player, cartId);
+
+		held.when(() -> CarMeleeWeaponLookup.isHoldingWeapon(player)).thenReturn(false);
+		standsInTheBody();
+		assertTrue(rightClick(player, box).isCancelled());
+		verify(cars, times(2)).mountCar(player, cartId);
+	}
+
+	@Test
+	@DisplayName("heldTrigger_leftToTheGun: a button held since before the crosshair met the car does not get him in")
+	void heldTrigger_leftToTheGun() {
+		holdsWeapon(player);
+		weapons.onWeaponShoot(new WeaponShootEvent(mock(GunWeapon.class), player));
+
+		assertFalse(rightClick(player, box).isCancelled());
+		assertFalse(rightClick(player, cart).isCancelled());
+		verify(cars, never()).mountCar(any(), any());
+	}
+
+	@Test
+	@DisplayName("heldTrigger_repeats: a spray stops at the box, but every repeat of the held button counts as holding on")
+	void heldTrigger_repeats() {
+		holdsWeapon(player);
+		state.markFiring(placer, System.currentTimeMillis() - 150);
+		assertFalse(rightClick(player, box).isCancelled());
+		assertTrue(state.isFiring(placer, System.currentTimeMillis() + 200), "the click renewed it");
+
+		state.markFiring(placer, System.currentTimeMillis() - 1000);
+		assertTrue(rightClick(player, box).isCancelled(), "released a second ago: a new click");
+		verify(cars).mountCar(player, cartId);
+	}
+
+	@Test
+	@DisplayName("swungBat_isNoHeldTrigger: a melee swing is a left click, the right click after it gets him in")
+	void swungBat_isNoHeldTrigger() {
+		holdsWeapon(player);
+		weapons.onWeaponShoot(new WeaponShootEvent(mock(MeleeWeapon.class), player));
+
+		assertTrue(rightClick(player, box).isCancelled());
+	}
+
 	@Test
 	@DisplayName("emptyHand_strangersCar: the refusal, and a lockpick starts the hotwire on the cart, not on the box")
 	void emptyHand_strangersCar() {
@@ -280,6 +344,22 @@ class CarClickBoxTest {
 
 		assertTrue(event.isCancelled());
 		verify(cars, times(1)).damageParkedCar(cartId, 1);
+	}
+
+	@Test
+	@DisplayName("sword: the box's event always says 1, the car takes what the cart would, less for a hurried hit")
+	void sword() {
+		AttributeInstance attack = mock(AttributeInstance.class);
+		when(attack.getValue()).thenReturn(7.0);
+		when(player.getAttribute(XAttribute.ATTACK_DAMAGE.get())).thenReturn(attack);
+
+		when(player.getAttackCooldown()).thenReturn(1f);
+		deliver(leftClick(player));
+		verify(cars).damageParkedCar(cartId, 7);
+
+		when(player.getAttackCooldown()).thenReturn(0.5f);
+		deliver(leftClick(player));
+		verify(cars).damageParkedCar(cartId, 3); // 7 * (0.2 + 0.25 * 0.8) = 2.8
 	}
 
 	@Test

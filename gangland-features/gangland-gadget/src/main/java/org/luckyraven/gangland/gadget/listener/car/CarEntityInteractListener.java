@@ -10,6 +10,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.BoundingBox;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.util.ActionBarManager;
@@ -66,7 +67,7 @@ public class CarEntityInteractListener implements Listener {
 		if (!carService.isParkedVehicle(entityUUID)) return;
 
 		if (Settings.isBartizanAvailable() && CarMeleeWeaponLookup.isHoldingWeapon(player)) {
-			enterArmed(event, player, entityUUID);
+			enterArmed(event, player, cart);
 			return;
 		}
 
@@ -144,10 +145,19 @@ public class CarEntityInteractListener implements Listener {
 
 	/**
 	 * A right click with a weapon in hand: he gets in when he may, else the click is left alone, without a word, and the gun
-	 * fires.
+	 * fires. So is a click that does not mean the car: the repeat of a trigger he holds, or one from inside the body.
 	 */
-	private void enterArmed(PlayerInteractEntityEvent event, Player player, UUID entityUUID) {
+	private void enterArmed(PlayerInteractEntityEvent event, Player player, Entity cart) {
+		UUID entityUUID = cart.getUniqueId();
 		UUID playerUUID = player.getUniqueId();
+		long now        = System.currentTimeMillis();
+		if (carDamageState.isFiring(playerUUID, now)) {
+			// a spray stops when its repeats go to the car, so they have to keep the mark themselves
+			carDamageState.markFiring(playerUUID, now);
+			return;
+		}
+		if (standsInBody(player, event.getRightClicked(), cart)) return;
+
 		if (player.isSneaking() || carService.getVehicleRegistry().isPlayerDriving(playerUUID) ||
 		    !accessPolicy.canMount(player, carService.getParkedVehicle(entityUUID).getPlacerUUID(), entityUUID)) {
 			return;
@@ -161,5 +171,16 @@ public class CarEntityInteractListener implements Listener {
 		carDamageState.markEntering(playerUUID);
 		Bukkit.getScheduler()
 		      .runTaskLater(carService.getPlugin(), () -> carDamageState.removeEntering(playerUUID), ENTER_CLICK_TICKS);
+	}
+
+	/**
+	 * Whether the player's eyes are inside the click box he clicked, for example after he got out with no room at the doors.
+	 * Every ray of his meets that box first, wherever he aims. Never true of the cart itself.
+	 */
+	static boolean standsInBody(Player player, Entity clicked, Entity cart) {
+		if (clicked.getUniqueId().equals(cart.getUniqueId())) return false;
+
+		BoundingBox box = clicked.getBoundingBox();
+		return box != null && box.contains(player.getEyeLocation().toVector());
 	}
 }

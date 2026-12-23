@@ -237,7 +237,7 @@ class GadgetNpcCarsPutOutTest {
 		npcCars.putOut(driver);
 
 		Location at = landedAt();
-		assertEquals(2.1, at.getX(), 1e-6, "the driver's side of a car facing south");
+		assertEquals(2.4, at.getX(), 1e-6, "the driver's side of a car facing south");
 		assertEquals(64, at.getY(), 1e-6);
 		assertEquals(0.5, at.getZ(), 1e-6);
 		assertEquals(12f, at.getPitch(), "his look is kept");
@@ -249,7 +249,7 @@ class GadgetNpcCarsPutOutTest {
 	void avoidsWalls() {
 		solid = at -> at.getY() < 64 || at.getBlockX() == 1;
 		npcCars.putOut(driver);
-		assertEquals(-1.1, landedAt().getX(), 1e-6);
+		assertEquals(-1.4, landedAt().getX(), 1e-6);
 	}
 
 	@Test
