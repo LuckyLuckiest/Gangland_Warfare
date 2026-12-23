@@ -186,6 +186,7 @@ class CarClickBoxTest {
 		when(hotwire.isLockpick(any())).thenReturn(false);
 
 		assertFalse(rightClick(stranger, box).isCancelled());
+		assertFalse(rightClick(stranger, cart).isCancelled());
 
 		verify(cars, never()).mountCar(any(), any());
 		verify(stranger, never()).sendMessage(anyString());
