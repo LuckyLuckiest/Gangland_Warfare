@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.data.region.PlaceRegion;
 import org.luckyraven.gangland.database.GanglandDatabase;
 import org.luckyraven.keystone.permission.PermissionManager;
@@ -39,7 +38,7 @@ class WaypointRegionProviderTest {
 		when(world.getName()).thenReturn("world");
 		bukkit.statics().when(() -> Bukkit.getWorld("world")).thenReturn(world);
 
-		manager  = new WaypointManager(mock(Gangland.class), mock(GanglandDatabase.class),
+		manager  = new WaypointManager(mock(GanglandDatabase.class),
 		                               mock(PermissionManager.class));
 		provider = new WaypointRegionProvider(manager);
 	}

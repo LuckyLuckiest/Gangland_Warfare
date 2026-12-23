@@ -40,6 +40,7 @@ class KeystoneSignFloorTest {
 		assertFalse(KeystoneFloor.satisfied("1.16.0", floor), "1.16.0 has no keystone-sign");
 		assertFalse(KeystoneFloor.satisfied("1.15.5", floor), "1.15.5 has no keystone-sign");
 		assertFalse(KeystoneFloor.satisfied("1.17.0", floor), "1.17.0 still needs NBTAPI");
+		assertFalse(KeystoneFloor.satisfied("1.18.0", floor), "1.18.0 has the models but still needs NBTAPI");
 		assertTrue(KeystoneFloor.satisfied("2.0.0", floor), "2.0.0 stores tags natively");
 	}
 }

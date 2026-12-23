@@ -2,6 +2,7 @@ package org.luckyraven.gangland.gadget.sign;
 
 import org.bukkit.entity.Player;
 import org.luckyraven.gangland.gadget.car.CarManager;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.gangland.sign.extension.SignTypeContribution;
@@ -18,10 +19,13 @@ public class CarSignContribution implements SignTypeContribution {
 
 	private final UserManager<Player> userManager;
 	private final CarManager          carManager;
+	private final GarageMessages      garageMessages;
 
-	public CarSignContribution(@Qualifier("online") UserManager<Player> userManager, CarManager carManager) {
-		this.userManager = userManager;
-		this.carManager  = carManager;
+	public CarSignContribution(@Qualifier("online") UserManager<Player> userManager, CarManager carManager,
+	                           GarageMessages garageMessages) {
+		this.userManager    = userManager;
+		this.carManager     = carManager;
+		this.garageMessages = garageMessages;
 	}
 
 	@Override
@@ -30,6 +34,6 @@ public class CarSignContribution implements SignTypeContribution {
 		SignType carSellType = new SignType(signPrefix + "car-sell", "CAR-SELL");
 
 		return List.of(new CarBuySign(userManager, carManager, carBuyType),
-		               new CarSellSign(userManager, carManager, carSellType));
+		               new CarSellSign(userManager, carManager, carSellType, garageMessages));
 	}
 }

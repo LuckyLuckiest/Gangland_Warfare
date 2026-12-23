@@ -83,7 +83,8 @@ public class CopBehaviorFactory {
 		                                                      System::currentTimeMillis, searching, perception));
 		behaviors.put(CopState.CUFFING,
 		              new CuffingBehavior(configProvider.getCuffRadius(), configProvider.getMaxCuffAttempts(),
-		                                  cuffAiTicks, aiTickRate, cuffLockRegistry, detainmentService, searching));
+		                                  cuffAiTicks, aiTickRate, cuffLockRegistry, detainmentService, searching,
+		                                  patrolServices != null ? patrolServices.radio() : null));
 		behaviors.put(CopState.GUARDING,
 		              new GuardingBehavior(configProvider.getGuardRadius(), cuffLockRegistry, detainmentService));
 		behaviors.put(CopState.COMBAT, new CombatBehavior(configProvider.getCombatRange(), configProvider.getAlertRange(),

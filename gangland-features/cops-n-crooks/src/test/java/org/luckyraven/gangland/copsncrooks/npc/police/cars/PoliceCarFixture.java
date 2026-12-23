@@ -21,12 +21,14 @@ import org.luckyraven.gangland.copsncrooks.npc.police.config.PoliceCarSettings;
 import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.npc.NpcSquad;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -161,6 +163,8 @@ final class PoliceCarFixture implements AutoCloseable {
 	final AtomicBoolean                      fresh        = new AtomicBoolean(true);
 	/** What {@code squad.millisSinceSighting()} answers. */
 	final AtomicLong                         sightedAgo   = new AtomicLong(1000L);
+	/** What the {@code sees} seam answers: the cop in the police car sees the suspect himself. */
+	final AtomicBoolean                      ownSight     = new AtomicBoolean();
 	final AtomicBoolean                      targetOnline = new AtomicBoolean(true);
 	final AtomicReference<CopGroup>          currentGroup = new AtomicReference<>(group);
 	/** Car type ids {@code cars.spawn} answers empty for. */
@@ -180,6 +184,10 @@ final class PoliceCarFixture implements AutoCloseable {
 
 	final Map<Entity, Location[]>                    carAt     = new IdentityHashMap<>();
 	final Map<Entity, AtomicBoolean>                 carValid  = new IdentityHashMap<>();
+	/** The cars the gadget module still holds: in from {@code spawn}, out once {@code remove} really removed them. */
+	final Set<Entity>                                carsHeld  = Collections.newSetFromMap(new IdentityHashMap<>());
+	/** {@code cars.remove} fails (the car stays held and valid) while this is set. */
+	final AtomicBoolean                              removeFails = new AtomicBoolean();
 	final Map<CopNpc, Location[]>                    copLoc    = new HashMap<>();
 	final Map<CopNpc, LivingEntity>                  copBody   = new HashMap<>();
 	final Map<CopNpc, AtomicBoolean>                 copValid  = new HashMap<>();
@@ -187,6 +195,8 @@ final class PoliceCarFixture implements AutoCloseable {
 	final Map<CopNpc, AtomicReference<CopState>>     copState  = new HashMap<>();
 	final Map<CopNpc, AtomicReference<CopGroup>>     copGroup  = new HashMap<>();
 	final Map<LivingEntity, AtomicReference<Entity>> vehicle   = new IdentityHashMap<>();
+	/** What the wanted player sits in: a gadget car ({@code cars.factsOf} knows it) until a test sets another or null. */
+	final AtomicReference<Entity>                    targetSeat = new AtomicReference<>(mock(Entity.class));
 
 	Player   target;
 	UUID     targetId;
@@ -208,6 +218,10 @@ final class PoliceCarFixture implements AutoCloseable {
 				inv -> watchedX.contains(((Location) inv.getArgument(0)).getX()));
 		target   = player("Runner");
 		targetId = target.getUniqueId();
+		carsHeld.add(targetSeat.get());
+		when(cars.factsOf(any(Entity.class))).thenAnswer(
+				inv -> carsHeld.contains((Entity) inv.getArgument(0)) ? Optional.of(new CarFacts("sports_car", "Sports Car", "red"))
+				                                                      : Optional.empty());
 		when(server.getPlayer(any(UUID.class))).thenAnswer(inv -> {
 			UUID id = inv.getArgument(0);
 			return id.equals(targetId) && targetOnline.get() ? target : null;
@@ -223,7 +237,7 @@ final class PoliceCarFixture implements AutoCloseable {
 		units = new PoliceCarUnits(plugin, () -> provider, copManager, spawns, p -> level.get(), clock::get, () -> {
 			carsLookups.incrementAndGet();
 			return carsPresent.get() ? Optional.of(cars) : Optional.empty();
-		}, handlers::contains, horses::contains);
+		}, handlers::contains, horses::contains, (cop, player) -> ownSight.get());
 	}
 
 	private void wireSquad(NpcSquad s) {
@@ -260,7 +274,14 @@ final class PoliceCarFixture implements AutoCloseable {
 			return null;
 		}).when(cars).park(any(Entity.class));
 		doAnswer(inv -> {
-			AtomicBoolean valid = carValid.get((Entity) inv.getArgument(0));
+			Entity car = inv.getArgument(0);
+			// as GadgetNpcCars does: refused, without a word, while a live real player sits in it
+			if (removeFails.get() || car.getPassengers().stream().anyMatch(
+					e -> e instanceof Player p && p.isValid() && !p.isDead() && !p.hasMetadata("NPC"))) {
+				return null;
+			}
+			carsHeld.remove(car);
+			AtomicBoolean valid = carValid.get(car);
 			if (valid != null) {
 				valid.set(false);
 			}
@@ -284,6 +305,7 @@ final class PoliceCarFixture implements AutoCloseable {
 		when(player.isOnline()).thenAnswer(inv -> targetOnline.get());
 		when(player.isValid()).thenReturn(true);
 		when(player.getWorld()).thenReturn(world);
+		when(player.getVehicle()).thenAnswer(inv -> targetSeat.get());
 		when(player.getLocation()).thenAnswer(inv -> new Location(world, targetPos[0], targetPos[1], targetPos[2]));
 		return player;
 	}
@@ -384,6 +406,7 @@ final class PoliceCarFixture implements AutoCloseable {
 		when(car.getUniqueId()).thenReturn(UUID.randomUUID());
 		carAt.put(car, pos);
 		carValid.put(car, valid);
+		carsHeld.add(car);
 		carsMade.add(car);
 		return car;
 	}
@@ -466,10 +489,12 @@ final class PoliceCarFixture implements AutoCloseable {
 		driveTo(60, 200);
 	}
 
-	/** The standard scene, one tick (the conversion tick); returns the new car. */
+	/** The standard scene, one tick (the conversion tick); returns the new car. {@link #steers} starts empty after it. */
 	Entity convert() {
 		chase();
 		tick();
+		steers.clear();
+		events.clear();
 		return car();
 	}
 

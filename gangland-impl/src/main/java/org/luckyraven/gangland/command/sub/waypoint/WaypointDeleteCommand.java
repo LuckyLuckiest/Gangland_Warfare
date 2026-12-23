@@ -14,14 +14,8 @@ import org.luckyraven.keystone.timer.CountdownTimer;
 import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.gangland.data.teleportation.Waypoint;
 import org.luckyraven.gangland.data.teleportation.WaypointManager;
-import org.luckyraven.gangland.database.GanglandDatabase;
-import org.luckyraven.gangland.database.TableLookup;
-import org.luckyraven.gangland.database.tables.waypoint.WaypointTable;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.core.user.UserManager;
-import org.luckyraven.keystone.persistence.database.DatabaseHelper;
-import org.luckyraven.keystone.persistence.database.component.Table;
-import org.luckyraven.keystone.persistence.database.query.QueryBuilder;
 import org.luckyraven.gangland.util.GanglandChatUtil;
 
 import java.util.*;
@@ -34,19 +28,17 @@ class WaypointDeleteCommand extends SubArgument {
 	private final Tree<Argument>      tree;
 	private final UserManager<Player> userManager;
 	private final WaypointManager     waypointManager;
-	private final GanglandDatabase    ganglandDatabase;
 	private final PermissionManager   permissionManager;
 
 	protected WaypointDeleteCommand(JavaPlugin gangland, Tree<Argument> tree, Argument parent,
 	                                @Qualifier("online") UserManager<Player> userManager, WaypointManager waypointManager,
-	                                GanglandDatabase ganglandDatabase, PermissionManager permissionManager) {
+	                                PermissionManager permissionManager) {
 		super(gangland, new String[]{"delete", "remove", "del"}, tree, parent);
 
 		this.gangland          = gangland;
 		this.tree              = tree;
 		this.userManager       = userManager;
 		this.waypointManager   = waypointManager;
-		this.ganglandDatabase  = ganglandDatabase;
 		this.permissionManager = permissionManager;
 
 		waypointDelete();
@@ -72,18 +64,8 @@ class WaypointDeleteCommand extends SubArgument {
 				return;
 			}
 
-			// delete from the database and refactor the remaining IDs in one async task
-			DatabaseHelper helper = new DatabaseHelper(gangland, ganglandDatabase);
-			List<Table<?>> tables = ganglandDatabase.getTables();
-
-			WaypointTable waypointTable = TableLookup.find(WaypointTable.class, tables);
-
-			helper.runQueriesAsync(database -> {
-				QueryBuilder.on(database, waypointTable.getName()).delete().where("id", waypoint.getUsedId()).execute();
-
-				// refactor the ids of the remaining waypoints
-				waypointManager.refactorIds();
-			});
+			// the id of the deleted waypoint stays as it is, only the ones behind it move up
+			waypointManager.delete(waypoint);
 
 			// inform the player
 			sender.sendMessage(Messages.WAYPOINT_DELETED.toString());
@@ -92,7 +74,6 @@ class WaypointDeleteCommand extends SubArgument {
 
 			permissionManager.removePermission(format, true);
 
-			waypointManager.remove(waypoint);
 			deleteWaypoint.remove(sender);
 
 			CountdownTimer timer = deleteWaypointTimer.get(sender);

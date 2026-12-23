@@ -27,6 +27,7 @@ import org.luckyraven.gangland.copsncrooks.wanted.disguise.WearableKeys;
 import org.luckyraven.gangland.copsncrooks.wanted.heat.HeatLedger;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
@@ -181,7 +182,8 @@ public class DisguiseModuleConfig {
 
 	@Bean
 	public SuspectDescriptions suspectDescriptions(CopLoader copLoader, WearableKeys keys, WantedMessages messages) {
-		return new SuspectDescriptions(settingsOf(copLoader), keys, messages);
+		return new SuspectDescriptions(settingsOf(copLoader), keys, messages,
+		                               () -> container.getAllInstances(NpcCars.class).stream().findFirst());
 	}
 
 	@Bean

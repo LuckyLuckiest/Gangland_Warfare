@@ -10,10 +10,13 @@ import org.luckyraven.keystone.flight.FlightInput;
 import org.luckyraven.keystone.flight.FlightPilot;
 import org.luckyraven.keystone.flight.FlightProfile;
 import org.luckyraven.keystone.flight.FlightState;
+import org.luckyraven.keystone.model.ModelHit;
+import org.luckyraven.keystone.model.ModelInstance;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.UUID;
 
@@ -126,5 +129,53 @@ class FlightChopperBodyTest {
 
 		assertEquals(List.of(1001, 0, 0), chopper.partModelData());
 		assertThrows(UnsupportedOperationException.class, () -> chopper.partModelData().add(5));
+	}
+
+	private void modelZone(Location origin, Vector dir, OptionalDouble box, Double zone) {
+		ModelInstance model = mock(ModelInstance.class);
+		when(body.model()).thenReturn(Optional.of(model));
+		when(body.rayHit(origin, dir, 96.0)).thenReturn(box);
+		when(model.rayHit(origin, dir, 96.0)).thenReturn(zone == null ? Optional.empty()
+		                                                               : Optional.of(new ModelHit("Tail", zone)));
+	}
+
+	@Test
+	@DisplayName("rayHit_zoneOnly: the box misses and a zone at 7.0 gives 7.0")
+	void rayHit_zoneOnly() {
+		Location origin = new Location(mock(World.class), 0, 70, 0);
+		Vector   dir    = new Vector(1, 0, 0);
+		modelZone(origin, dir, OptionalDouble.empty(), 7.0);
+
+		assertEquals(OptionalDouble.of(7.0), wrap(List.of()).rayHit(origin, dir, 96.0));
+	}
+
+	@Test
+	@DisplayName("rayHit_nearerWins: the box at 5.0 and a zone at 4.0 give 4.0; the box when nearer")
+	void rayHit_nearerWins() {
+		Location origin = new Location(mock(World.class), 0, 70, 0);
+		Vector   dir    = new Vector(1, 0, 0);
+		modelZone(origin, dir, OptionalDouble.of(5.0), 4.0);
+		assertEquals(OptionalDouble.of(4.0), wrap(List.of()).rayHit(origin, dir, 96.0));
+
+		modelZone(origin, dir, OptionalDouble.of(5.0), 6.0);
+		assertEquals(OptionalDouble.of(5.0), wrap(List.of()).rayHit(origin, dir, 96.0));
+	}
+
+	@Test
+	@DisplayName("rayHit_partsBody_unchanged: a parts body answers with the box alone")
+	void rayHit_partsBody_unchanged() {
+		Location origin = new Location(mock(World.class), 0, 70, 0);
+		Vector   dir    = new Vector(1, 0, 0);
+		when(body.rayHit(origin, dir, 96.0)).thenReturn(OptionalDouble.of(3.0));
+
+		assertEquals(OptionalDouble.of(3.0), wrap(List.of()).rayHit(origin, dir, 96.0));
+	}
+
+	@Test
+	@DisplayName("a model body's partModelData is empty whatever was passed")
+	void modelBody_noPartModelData() {
+		when(body.model()).thenReturn(Optional.of(mock(ModelInstance.class)));
+
+		assertTrue(wrap(List.of(1, 2)).partModelData().isEmpty());
 	}
 }

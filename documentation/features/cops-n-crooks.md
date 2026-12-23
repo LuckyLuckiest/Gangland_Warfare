@@ -95,6 +95,30 @@ around them. Only one cop can cuff a player at a time. Every cuff the player bre
 group: after `Max_Cuff_Attempts` escapes (3 by default), or as soon as the player hits a cop, the whole group stops
 cuffing, switches to combat and radios "Suspect is resisting!" The group stays hostile until the wanted level clears.
 
+**A suspect in a vehicle (0.24.0).** A cop who starts to cuff a player seated in a vehicle that stands takes them out
+first and goes on cuffing them on foot. A gadget car stays parked there with its fuel, durability, tyres and tracker tag,
+the player stands beside it (over it when both sides are walled off or hold lava, fire or deep water), and chat says "You are pulled out of your car." (`Arrest.Taken_Out_Of_Car` in
+`wanted_messages.yml`, `""` turns it off). A rider is taken off the horse. A cop does not pull a driver out of a car that
+moves; whoever still sits in a vehicle when the cuffs go on is taken out at that moment, however the arrest came about
+(a cop, a bust, a bounty hunter, `/glw cuff`). The same happens before the move to the jail.
+
+Taking them out costs no time: the wind-up (`Cuff_Cooldown_Ticks`) goes on, and it ends in the cuffs whatever they do with
+the seat. A cop takes them out once per wind-up; a player who climbs back into the boat or onto the horse is taken out of it
+by the cuffs. A cop who can no longer reach the spot where they landed walks up to them for about 2 seconds, still cuffing; one
+who is out of reach after that has broken out of the cuff.
+
+A cuffed or jailed player gets into no gadget car, and neither does one a cop is cuffing right now. When that cop dies, gives
+up or loses reach of them, they may get in again. If a cuffed or jailed player drives all the same (another plugin seated
+them), they are taken out as soon as the car moves.
+
+Debug lines:
+
+- `TAKEN_OUT <player> step=<cuffing|cuffs|jail|steer> vehicle=<car type or entity type> out=<true|false> at=<x>,<y>,<z>`:
+  `cuffing` is a cop's wind-up, `cuffs` the moment the cuffs go on, `jail` the move to the cell, `steer` a restrained
+  player's car that moved. `out=false` means another plugin refused the exit; a gadget car is parked all the same.
+- `DRIVE_REFUSED <player> by=<board|cuffing|steer> car=<type>`: once per click on a car (`board` is a cuffed or jailed
+  player, `cuffing` one a cop is cuffing), or once per drive.
+
 ---
 
 ## Squad Tactics
@@ -221,6 +245,26 @@ blocks). Each line plays a short click sound.
   "Eyes on suspect near the Docks, moving north-east." from posted cops, and "Units returning to patrol." when the trail
   goes cold. Every line may carry `%place%`, the district name at the spot, or "the area" (`Unknown_Place`).
 - **Resisting**, **retreat** and **field care** lines, as described above.
+- **A chase with a car, and the arrest (0.24.0):** the lines below. The suspect hears each one, also when the squad says
+  something else in the same moment.
+
+  | Line | Said when | By | Example |
+  |------|-----------|----|---------|
+  | `Vehicle_Pursuit` | a police car joins the chase and he still sits in a gadget car | the cop at its wheel | "In pursuit of a red Sports Car, heading north-east." |
+  | `Suspect_Bailed` | he leaves his car by himself in sight of a cop of his chase | the cop who sees him | "He's out of the car, on foot!" |
+  | `Roadblock_Set` | a barrier is placed, about a second later | dispatch | "Roadblock is up near the Docks." |
+  | `Spikes_Hit` | his car hits a spike strip | the squad leader; dispatch when no cop is left | "Spikes got him, his tyres are gone!" |
+  | `Pull_Over_Fled` | a driver does not stop for a pull-over, about a second later; it names the car that was told to stop, also when he has left it | dispatch | "He ran the stop, red Sports Car, heading south." |
+  | `Out_Of_Car` | a cop takes him out of his standing car to cuff him | that cop | "Out of the car, hands where I can see them!" |
+  | `Cuffing` | a cop starts to cuff him | that cop | "Cuffing him, cover me." |
+  | `In_Custody` | the cuffs are on, after a bust too | the cop who cuffed him | "Suspect in custody." |
+
+  `%vehicle%` is the car the way the suspect description says it (`Suspect.Named_Car` in `wanted_messages.yml`), or
+  "vehicle" (`Suspect.Vehicle`) when it is not a car of `items/cars.yml`. `%direction%` is the way he went: from the police
+  car to him, or from where he was told to stop. A spike strip that is laid is not announced, since that would warn him. A
+  car that is wrecked under him says nothing either. `Spikes_Hit`, `Out_Of_Car` and `In_Custody` are priority lines whatever
+  your `Radio.Priority` list says. Cooldowns per squad, under `Radio.Cooldown_Ticks`: 400 for `Vehicle_Pursuit`, 200 for
+  `Suspect_Bailed`, `Roadblock_Set`, `Pull_Over_Fled` and `Cuffing`, none for the other three.
 
 **Speaker names (0.16.1):** a cop's name on the radio is set by `Speaker_Name` in `cop_radio_messages.yml`, a template
 with these placeholders:
@@ -238,6 +282,10 @@ name is used wherever the radio names a cop: the speaker, a `%unit%` in a line, 
 Lines are throttled per squad and per player, so chat never floods. Every line is in `copsncrooks/cop_radio_messages.yml`
 (Spanish: `_es.yml`). Each key is a list that one entry is picked from at random, and `[]` silences that line.
 `Radio.Enabled: false` silences the radio for players but keeps responders and backup working.
+
+Debug (0.24.0): `RADIO <key> hunted=<name|-> heard=<n> suspect=<true|false>` is logged once for each radio line that
+somebody heard, gang shouts included. `heard` counts the players who got it, `suspect` says whether the hunted player is one
+of them. It belongs to the module `Gangland` in `Debug.Modules`, not to `Cops N Crooks`.
 
 ---
 
@@ -1024,7 +1072,7 @@ they are not dispatched as a squad and they fight back like any other cop (`Assa
 ## Masks, outfits and disguises (0.20.0, reworked in 0.21.5, difficulty in 0.21.6)
 
 The cops know you by the description on the radio. Every reported crime stores a suspect description: your headwear, chest,
-legs, boots, the weapon in your hand, and whether you are on foot or in a car. The squad leader radios it
+legs, boots, the weapon in your hand, and what you travel in. The squad leader radios it
 (`Suspect_Description`, and `Caller_911` for the call that starts the chase), and the words come from `wanted_messages.yml`
 (`Suspect.*`).
 
@@ -1033,15 +1081,24 @@ legs, boots, the weapon in your hand, and whether you are on foot or in a car. T
   names are ignored, so renaming an item cannot fake a change. Example: `masked in a carved pumpkin, wearing red jacket,
   armed with AK-47, on foot`. A suspect with nothing on is `in plain clothes`. A weapon is named only when it is one (a
   Bartizan weapon by its clean name, or a held sword, axe, bow, crossbow or trident); a cobblestone in the hand is not.
+- **The vehicle (0.24.0).** A car of `items/cars.yml` is named by its `Color_Name` and `Display_Name`: `in a red Sports
+  Car`. The color is left out when the type has none or the name already says it as a word of its own (`in a Black Sports
+  Car`; an `Armored Van` that is red is still `in a red Armored Van`). A horse, donkey or mule is `on a horse`, anything else `in a vehicle`, and without one you are `on foot`. The words are
+  `Suspect.In_Named_Car`, `On_Horse`, `In_Vehicle` and `On_Foot`. Without the gadget module every vehicle, a horse too, is
+  `in a car` (`Suspect.In_Car`), as before.
+- **Swapping cars (0.24.0).** The vehicle is one piece of the description. It counts as changed when you go from one of on
+  foot, car, horse and other vehicle to another, or into a car of another type or color. Two cars of the same type and
+  color are the same to the cops. Like your clothes it is learned while a cop who knows you sees you, so a swap in sight is
+  seen and a swap out of sight is one changed piece.
 - **Masks.** A mask item in `Cops.Disguise.Mask_Items` (or a Bartizan wearable in `Mask_Wearables`) makes the line
   `masked in a <mask>`. A mask counts as one head change.
 - **The rule, as a player hears it.** The cops remember you. Your stars set how long: 3, 5, 10 or 20 seconds. No cop
   hunting you may have a clear line to you for that long, and no other cop may have you within 12 blocks. If one sees you
   before it runs out, they saw the change. When the chat says the cops lost you, it also says how many of head, chest,
-  legs, boots and on foot / in a car must differ. After that, a cop who sees you walks past. Fight a cop in sight of any
+  legs, boots and vehicle must differ. After that, a cop who sees you walks past. Fight a cop in sight of any
   of them and you are known again.
 - **Changing clothes (0.21.6).** Out of every cop's sight for `Memory_Seconds`, change at least `Changes_Needed` +
-  `Extra_Changes` of: headwear, chest, legs, boots, on foot / in a car. Stripping counts as changing: an emptied slot is a
+  `Extra_Changes` of: headwear, chest, legs, boots, vehicle. Stripping counts as changing: an emptied slot is a
   difference. The cops then no longer know you: they do not acquire you, pursue you, cuff you or **fire** on you, and
   perimeter posts, the Marksman and standoff posts do not see you either. The weapon is described, so drawing one in view
   makes the cops radio the new look (at most once per `Suspect_Description` cooldown, 1200 ticks), but it never counts as
@@ -1115,7 +1172,7 @@ While you are recognised, a new look is told when the cops radio it, so the radi
 | State | Chat |
 |---|---|
 | Recognised | `The cops recognise you: <description>` |
-| Lost (the memory just ran out unseen; said once) | `The cops lost you. They want: <description>. N of head, chest, legs, boots, on foot / in a car must differ.` |
+| Lost (the memory just ran out unseen; said once) | `The cops lost you. They want: <description>. N of head, chest, legs, boots, vehicle must differ.` |
 | Not recognised (the memory ran out and enough pieces differ) | `The cops don't recognise you.` |
 | Outfit holds (police outfit, 2 stars or fewer, not blown) | `In the police outfit, the cops take you for one of their own.` |
 | Outfit blown | the Recognised line, naming the outfit |
@@ -1129,7 +1186,10 @@ Known disagreements: at night a hunting cop at 20 blocks has lost you by the sig
 memory (the bar reads SEARCHING), and a hunting cop behind glass keeps the memory while the bar reads SEARCHING. A breach (4 and more stars, indoors) acts on the squad's last-known spot with no lock-on gate, so an earned
 disguise indoors can still draw a stack-up whose flashbang blinds anyone with a line to the door.
 
-Debug line: `DISGUISE <player> state=<seen|outfit|blown|match|mismatch>` and `SUSPECT <player> desc=<text>`.
+Debug lines: `DISGUISE <player> state=<seen|outfit|blown|match|mismatch>`, `SUSPECT <player> desc=<text>`, and since 0.24.0
+`SUSPECT_VEHICLE <player> kind=<ON_FOOT|CAR|HORSE|OTHER> type=<car type|-> color=<color name|->` when a cop who sees the player
+learns another vehicle, and `DISGUISE_PIECES <player> changed=<none|head,chest,legs,feet,vehicle> needed=<n>` when the pieces
+that differ from the description change.
 
 Upgrading from 0.21.5: see [`migration-0.21.6.md`](../migration-0.21.6.md). Earlier: [`migration-0.21.5.md`](../migration-0.21.5.md)
 (`Match_Needed` is replaced by `Changes_Needed`).
@@ -1236,6 +1296,11 @@ Debug line: `LOOKOUT <hearer> -> <hunted>`.
 
 ## Mounted units (0.23.0)
 
+While you drive a car of the gadget module no cop is given a horse (0.24.0): the police come for a driver by car, see
+[Police cars](#police-cars-0231). A cop already on a horse when you get into a car keeps it. On foot, on a horse or in any
+other vehicle you meet mounted cops as before, and a cop left without a horse can still get one when you leave the car
+within a second of his arrival.
+
 A mounted cop (police horse) dismounts when it leaves the chase for any state other than PURSUING, COMBAT, RETURNING or
 IDLE. Those dismount states are CUFFING, GUARDING, POSTED, WARNING, PATROL and OVERWATCH. A tier that skips cuffing never
 enters CUFFING, so it stays mounted for that reason.
@@ -1262,7 +1327,8 @@ A player cannot mount or leash a police horse, ridden or waiting; a freed horse 
 bounty hunter, civilian) hurts police horses, ridden or waiting; a player's hit still lands.
 
 Debug line: `MOUNTED <player> cop=<id> horse=<id> state=dismounted at=x,y,z`, logged once per get-off. The same line
-logs `state=remounted` when the cop mounts again, `state=abandoned` when the horse is given up, and `state=freed` when
+logs `state=remounted` when the cop mounts again, `horse=- state=not_mounted_suspect_drives` (once per cop) when he would
+have had a horse but the suspect drives a car, `state=abandoned` when the horse is given up, and `state=freed` when
 the cop dies or is downed while the horse waits.
 
 ## API
@@ -1371,7 +1437,8 @@ Shipped in 0.22.0 with the page's "Record, jail and the road" card. Player-facin
   A spot is taken only if nobody watches it. With no candidate, nothing is placed and no cooldown starts.
 - Restore and travel time are capped at 30 seconds (D-22-51c).
 - At `Spike.Min_Stars` a `Spike.Material` strip replaces the barrier, with the same route search and keys under `Spike`.
-  A car crossing it fires `CarSpikedEvent` once per strip.
+  A car crossing it fires `CarSpikedEvent` once per strip. A car drawn from a model (see [models.md](models.md)) that
+  crossed one stays without tyres.
 - Debug line `ROADBLOCK none <player> reason=<disabled|stars|speed|cooldown|no_line|watched|material|empty> d=<distance>` (at most once per 5 s per player).
 
 ### Pursuit breakers (`copsncrooks/breakers.yml`)
@@ -1424,23 +1491,67 @@ horses. All three are on by default and turn off in `copsncrooks/cops.yml` (`Cop
 
 ### Police chopper (`Cops.Chopper`)
 - **Who and when.** From wanted level `Min_Level` (3) a helicopter launches over the chase. At `Second_Min_Level` (5) a
-  second one comes. Each has its own hit points and cooldown. Level 0 for `Second_Min_Level` means never.
+  second one comes. Each has its own health and cooldown. Level 0 for `Second_Min_Level` means never.
+- **Types (0.24.0).** `Type` names the type of the first helicopter and `Second_Type` the type of the second, both ids
+  from the map `Types`. A type may set `Model`, `Health`, `Callsign`, `Speed` (top speed in blocks a second, 1 to 20),
+  `Above`, `Orbit_Radius`, `Orbit_Seconds` and `Beam_Radius`. A key left out takes the value directly under
+  `Cops.Chopper`; `Speed` and `Callsign` exist only in a type, and left out they are 12 and `Air One`. The shipped types:
+
+  | Type | Used as | `Model` | `Health` | `Speed` | Circle | `Beam_Radius` | `Callsign` |
+  |---|---|---|---|---|---|---|---|
+  | `patrol` | `Type` | `police_chopper` | 100 | 12 | 12 blocks in 30 s | 24 | Air One |
+  | `heavy` | `Second_Type` | `heavy_chopper` | 250 | 9 | 12 blocks in 30 s | 32 | Air Two |
+  | `scout` | nothing | `scout_chopper` | 60 | 16 | 8 blocks in 15 s | 24 | Air Three |
+
+  - Without `Types`, `Type` and `Second_Type` both helicopters use the values directly under `Cops.Chopper`, as before.
+    So does a helicopter whose type id is unknown, with one warning per load.
+  - A type belongs to the first or the second helicopter, not to a wanted level. A level change never swaps the type of a
+    helicopter in the air, and a new one after a shoot-down is of the same type.
+  - **Clearance.** The box that keeps a helicopter out of blocks covers its cabin. Rotors and tail may pass through blocks,
+    as before. Measured from the middle of the helicopter, the box reaches 1.5 blocks to each side and 1 up and down for
+    `police_chopper`, a model of your own, the Parts and a helicopter without a type; 2.8 and 1.5 for `heavy_chopper`; 1.2
+    and 0.9 for `scout_chopper`. A helicopter does not come while its box does not fit where it starts. A shot hits this
+    box and the zones of the model.
 - **Station.** It hovers `Above` (25) blocks over the squad's last known position and orbits it at `Orbit_Radius` (12)
   every `Orbit_Seconds` (30). `Orbit_Radius: 0` hovers in place. It spawns `Spawn_Distance` (48) blocks behind you.
 - **Spotlight.** You are lit when you are within `Beam_Radius` (24) blocks horizontally of a live chopper and a clear ray
   from your eye to the chopper's height reaches the sky. Leaves, glass, roofs and tunnels block the ray; fluids do not.
   A chopper level with or below your eye never lights you. While lit you glow for everyone (`setGlowing`); the glow is
   cleared when the light goes, on stand-down, reload and quit, and never clears a glow the chopper did not set.
-- **Shoot it down.** Each player gun hit (Bartizan `WeaponShootEvent`, one per shot) or vanilla hit on one of its parts
-  removes one of `Hit_Points` (15). Gun range is `Gun_Range` (96). A downed chopper crashes after `Crash_Seconds` (8) and
-  books the `Chopper_Down` crime (250 heat, `copsncrooks/wanted.yml`). The downed slot cannot relaunch for
-  `Search_Time_Bought` (30) seconds.
+- **Shoot it down.** The chopper has the `Health` of its type, counted in weapon damage; each shipped type sets its own
+  (table above). `Cops.Chopper.Health` (100) applies to a file without types and to a type without the key. Every player
+  bullet, shotgun pellet, arrow and blast that reaches it takes away its own damage, and it goes down at 0 or below. No
+  bullet or pellet is merged or dropped: eight pellets of 3 that land in one tick take 24.
+  - **Distance.** With Bartizan 0.6.3 or newer a bullet stops on the helicopter's hitboxes and its damage is the one
+    Bartizan gives it there, the gun's distance drop included, as on a player. A gun with `Damage.Dropoff` takes away
+    less from far away. Of the shipped weapons only the pistol has a Dropoff (Bartizan 0.6.3 `weapon/pistol.yml`), so
+    pistol shots take away less at range; with the other shipped weapons range makes no difference.
+  - **Blasts and vanilla hits.** Damage on a part (an arrow, melee, a Bartizan blast) takes away its Bukkit damage. One
+    blast that damages several parts in one tick counts once, with its largest damage. A limit: two separate blasts
+    of one player that reach the helicopter in the same game tick count as the larger one, because the hit event
+    does not say which part was hit. No shipped weapon does this (no Cluster or Airstrike, rocket cooldown 10). Each
+    arrow is its own hit. A
+    rocket that hits the helicopter directly also blasts it, and both count, as on a player hit directly. Vanilla
+    explosions (TNT, creepers) do not reach the chopper (Keystone KS-FL-12).
+  - **Older Bartizan.** Before 0.6.3 there is one hit per trigger pull, with the gun's base damage, when the crosshair
+    is on the helicopter within `Gun_Range` (96) and no block is in the way. There are no pellets and no distance drop
+    on that path.
+  - **Down.** A downed chopper crashes after `Crash_Seconds` (8) and books the `Chopper_Down` crime (250 heat,
+    `copsncrooks/wanted.yml`). The downed slot cannot relaunch for `Search_Time_Bought` (30) seconds.
+  - **Old key.** `Hit_Points` (a count of hits, up to 0.23.0) is no longer read. A cops.yml that still has it gets the
+    default `Health` and one warning per load that names both keys.
 - **Lost body.** A body removed without a shoot-down (chunk unload, reload) frees its slot. It is not a crime.
-- **Model.** Three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
-  (half width 1.5, half height 1.0); an invalid part is skipped with one warning. Explosives do not hurt the chopper
-  (Keystone KS-FL-12).
+- **Model.** With `Cops.Chopper.Model` (an id from `models.yml`, 1.19.4+; see [models.md](models.md)) the helicopter is
+  that drawn model; left out it is `police_chopper` while the Parts are the three shipped ones. Otherwise, and always below
+  1.19.4, three vanilla placeholder parts from `Cops.Chopper.Parts`. Each pivot must sit inside the helicopter box
+  (half width 1.5, half height 1.0); an invalid part is skipped with one warning. A type's own `Model` follows the same
+  rules, and the Parts are the same for every type.
 - **Radio.** The dispatch voice (`Dispatch_Format`) says `Chopper_Up`, `Chopper_Spotted`, `Chopper_Lost` (only on a
-  lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`.
+  lit-to-unlit edge while a live chopper still flies) and `Chopper_Down`. `%callsign%` in these lines is the `Callsign` of
+  the helicopter's type: the one that arrives, lights you or goes down. `Chopper_Lost` names the one that lit you last, or
+  one still flying when that one is gone. `Chopper_Up` is said a little after the launch (`Radio.Ack_Delay_Ticks`, 25,
+  for the first helicopter and twice that for the second), so the wanted announcement of the same moment does not swallow it, and its cooldown runs per
+  callsign, so the second helicopter reports in as well. Two helicopters with one callsign report in once.
 - **Scanner map.** Each live chopper is drawn as a white pointer.
 - **Rundown.** The pursuit report prints `Choppers downed: n` only when n is above zero, after `Cops_Down` and before
   `Busts`.
@@ -1454,7 +1565,7 @@ unchanged except for the new units. The full text to paste is in
 | Block | Keys (defaults) |
 |---|---|
 | `Cops.K9` | `Enabled` (true), `Min_Level` (2), and the timing and fight keys listed under K9 above |
-| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Hit_Points` (15), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Parts` |
+| `Cops.Chopper` | `Enabled` (true), `Min_Level` (3), `Second_Min_Level` (5), `Above` (25.0), `Orbit_Radius` (12.0), `Orbit_Seconds` (30.0), `Spawn_Distance` (48.0), `Beam_Radius` (24.0), `Health` (100.0), `Gun_Range` (96.0), `Search_Time_Bought` (30), `Crash_Seconds` (8), `Model` (none), `Parts`, `Type`, `Second_Type` and `Types` (none; the shipped file sets `patrol`, `heavy` and the three types above) |
 | `Cops.Mounted` | `Enabled` (true), `Min_Level` (2), `Speed` (1.6), `Knock_Off_Chance` (0.25), `Free_Horse_Seconds` (120), `Remount_Radius` (24) |
 | `Cops.Radio.Cooldown_Ticks` | `K9_*` and `Chopper_*` keys (in ticks; 20 per second) |
 | `wanted.yml` `Wanted.Heat.Crimes` | `Horse_Theft` (60), `Chopper_Down` (250) |
@@ -1468,12 +1579,14 @@ The house shape is `TAG <player> key=value`, written to the module debug log whe
   `K9 <dog> stuck-teleport recall from TRACK fires=<n>` (a frozen dog on a far goal is recalled to RETURN).
 - `CHOPPER <player> lit=<true|false>`, `CHOPPER <player> slot=<n> state=<s> at=<x,y,z>`,
   `CHOPPER <player> slot=<n> launch deferred`, `CHOPPER <player> slot=<n> parts=<n> cmd=<c>`,
-  `CHOPPER <player> hit by=<name> hp=<n>`.
+  `CHOPPER <player> slot=<n> type=<id> callsign=<name> health=<n>` (only for a helicopter with a type),
+  `CHOPPER <player> hit by=<name> hp=<health left> damage=<damage taken>`.
 - `SCANNER_MAP <player> cops=<n> circle=<n> hideouts=<n> choppers=<n>` (the scanner map line gains `choppers`).
 - `MOUNTED <player> cop=<id> horse=<id> state=<s> at=<x,y,z>`, where `s` is `mounted`, `dismounted`, `remounted`, `abandoned`, `stalled`, `knocked`, `freed`, `stolen` or `expired`
-  (see the mounted section above).
-- `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `parked`, `remounted`,
-  `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
+  (see the mounted section above). `horse=- state=not_mounted_suspect_drives` is a cop left without a horse because the suspect
+  drives a car.
+- `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>`, where `s` is `spawned`, `own_sight`, `parked`,
+  `remounted`, `abandoned`, `wrecked`, `stalled`, `freed`, `stolen` or `expired` (see
   [Police cars (0.23.1)](#police-cars-0231) below).
 - `NPC_CAR_TICK car=<id> applied=<n> stepSinceLastTick=<n> stepAvgPerTick=<n> onGround=<bool>`, logged by the gadget car task when `Gangland Gadgets` is in `Debug.Modules`.
 - `TRANSPORT pickup <player> result=<reached|timeout> after=<ms>`, logged once when the escort's walk to the prisoner ends
@@ -1487,16 +1600,26 @@ need the gadget module; without it the cops chase on foot and the log says so on
 
 ### When a police car is sent
 - You are at wanted level `Min_Level` (2) or higher, you are driving a gadget car, and a cop has just seen you.
+  Once you have left the car no new police car is sent.
 - One cop who is pursuing or in combat, is not on a horse, is not a K9 handler and is not in sight of a player gets into a
   new police car about 32 blocks behind you on your trail. A cop gets one try: if it fails he is never tried again. At
   most `Max_Per_Chase` (2) police cars run in one chase, driven or waiting.
-- `Car_Type` (`sports_car`) is the car the cops drive, an id from the gadget module's `items/cars.yml`. An unknown id means
-  no police cars. `Enabled: false` or `Max_Per_Chase: 0` turns them off.
+- `Car_Type` (`police_cruiser` in the shipped file, a black and white sedan with a light bar) is the car the cops drive, an
+  id from the gadget module's `items/cars.yml`. A file without the key means `sports_car`. When `items/cars.yml` does not
+  have the type, the cops drive `sports_car` and the console shows one warning; when it does not have `sports_car` either,
+  no police cars come. `Enabled: false` or `Max_Per_Chase: 0` turns them off.
 
 ### Trail
 The police car follows the road you drove, not a straight line: while cops hunt you, each move of your car is recorded as a
 point, and the police car steers along those points. It brakes early when your trail has gone quiet, so it stops short of a parked car instead of ramming
-it. A car faster than 0.8 blocks per tick (16 blocks per second) needs a larger `Bail_Distance`. A police car keeps about 6 blocks behind a driving police car ahead of it in its chase. A second car is not sent while the first is still close behind the spawn point. A police car whose cop was killed is an obstacle: no police car is sent while it stands within 6 blocks of your trail between the spawn point and you, and a police car following your trail stops about 6 blocks short of it. Police cars cannot drive around it, so a car held there for 5 seconds is stalled (removed, its cop goes on foot).
+it. The shipped `Bail_Distance` holds for a car of up to 0.9 blocks per tick (18 blocks per second, the police cruiser); a
+faster one may need a larger value. A police car keeps about 6 blocks behind a driving police car ahead of it in its chase. A second car is not sent while the first is still close behind the spawn point. A police car whose cop was killed is an obstacle: no police car is sent while it stands within 6 blocks of your trail between the spawn point and you, and a police car following your trail stops about 6 blocks short of it. Police cars cannot drive around it, so a car held there for 5 seconds is stalled (removed, its cop goes on foot).
+
+The car follows your trail up to the point where you were last seen. Since 0.24.0 the cop at the wheel also counts: while he
+recognises you and sees you within `Cops.Spawn.Visibility_Check_Distance` (48 blocks, less in the dark or in a crowd) he
+stays on your trail, even when no other cop sees you. The other cops learn nothing from his look past their own
+`Alert_Range` (40). He gives up 5 seconds after the last sighting. The car also drives off the moment it is sent, and the
+cruiser is a little faster than the sports car (0.9 against 0.8), so on an open road it closes in on a driver at full speed.
 
 Cars use their real `Max_Speed` from 0.23.1 (see [migration-0.23.1.md](../migration-0.23.1.md#2-cars-reach-their-max_speed)).
 
@@ -1521,8 +1644,10 @@ This only slows the car for a bend in the trail it follows. It does not see wall
 - A cop who is heading home (RETURNING or IDLE) does not walk back to his car.
 
 ### Sent home
-When the chase ends (your wanted level is cleared, you go offline, the cop leaves the group, or the cop heads home), his
-police car is parked and removed, and the cop walks home. A waiting car is removed the same way.
+When the chase ends (your wanted level is cleared, you are jailed, you go offline, or its cops are gone), every police car
+of that chase is removed, within a second: driven, waiting or left by a dead cop. Only a car a player sits in at that
+moment stays (see "taken" below). The cops walk home. While the cops still search for you after an escape, the chase is
+not over. One cop's car also goes when that cop leaves the group or heads home.
 
 ### Stalled
 A police car with its cop driving that cannot move for 5 seconds while it has somewhere to go is stalled. It is removed and
@@ -1531,11 +1656,16 @@ the cop is not given another car.
 ### Death, theft and clean-up
 - **A wrecked car** (destroyed, or lost with its chunk) is removed. The cop is not given another car.
 - **A dead cop's car** stays where it is, locked. A lockpick hotwires it (`Car_Theft`, as for any car) and a player can then
-  drive it off. If nobody takes it within `Free_Car_Seconds` (120, at least 10) it is removed.
-- **A waiting car** (the cop got out) is taken the same way: a player who sits in it takes it, and it is no longer a
-  police car of the chase.
+  drive it off. If nobody takes it within `Free_Car_Seconds` (120, at least 10) it is removed, and at once when the chase
+  ends first.
+- **A waiting car** (the cop got out) is taken the same way: a player who sits in it takes it.
+- **A taken car** is no part of the chase any more, so the end of the chase does not remove it. Nothing happens to it while a
+  player sits in it. Once nobody does, it is removed `Free_Car_Seconds` later; getting back in stops the clock. It stays a
+  police car: no garage takes it and it cannot be picked up.
 - **No car survives a restart or a reload.** Police cars are never saved; a shutdown or a reload removes every one of
-  them, driven, waiting or freed.
+  them, driven, waiting, freed or taken. Only a car a player sits in during a reload stays, until `Free_Car_Seconds` after
+  he left it.
+- **A removal that fails is tried again** every second until the car is gone.
 
 ### Config
 Block `Cops.Police_Cars` in `copsncrooks/cops.yml`. A missing block reads the defaults, so an existing server is unchanged
@@ -1546,20 +1676,21 @@ except for the new units. The text to paste is in
 |---|---|---|
 | `Enabled` | true | Cops chase drivers in police cars. |
 | `Min_Level` | 2 | Lowest wanted level (1 to 5) that sends police cars. |
-| `Car_Type` | `sports_car` | The car the cops drive. |
+| `Car_Type` | `sports_car` (the shipped file says `police_cruiser`) | The car the cops drive. An unknown type falls back to `sports_car`. |
 | `Max_Per_Chase` | 2 | Most police cars in one chase (0 to 6; 0 = none). |
 | `Bail_Distance` | 10.0 | Blocks from a non-driving suspect at which the cop gets out (4 to 32). |
 | `Remount_Radius` | 24.0 | Blocks within which a cop walks back to his car (0 to 64; 0 = never). |
-| `Free_Car_Seconds` | 120 | Seconds a dead cop's car waits before it is removed (at least 10). |
+| `Free_Car_Seconds` | 120 | Seconds a dead cop's car, or a car a player took and left, stands before it is removed (at least 10). |
 
 The gadget module's `Gadgets.Car.Npc_Corner_Speed` (0.3) and `Gadgets.Car.Npc_Corner_Angle` (45.0) are in
 `gadget/gadget_settings.yml`.
 
 ### Debug
 With `Debug.Enabled` on and `Cops N Crooks` in `Debug.Modules`, `POLICE_CAR <player> cop=<id> car=<id> body=<id> state=<s> at=<x>,<y>,<z>` is logged once per change. `s`
-is `spawned` (car built), `parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
+is `spawned` (car built), `own_sight` (the squad has lost the suspect and only the cop at the wheel still sees him),
+`parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
 `wrecked` (car lost), `stalled` (could not move), `freed` (cop died, car left locked), `stolen` (a player sat in a waiting
-or freed car) or `expired` (freed car timed out).
+or freed car) or `expired` (a freed or taken car timed out).
 
 ### Known limits
 - **A wide, gently rounded turn:** a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.

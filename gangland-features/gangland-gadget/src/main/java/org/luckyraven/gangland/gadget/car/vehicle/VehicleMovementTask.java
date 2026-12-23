@@ -78,6 +78,7 @@ public class VehicleMovementTask extends BukkitRunnable {
 
 	@Getter
 	private double currentSpeed;
+	@Getter
 	private float  currentYaw;
 	private int      movingTicks;
 	private Location lastEventLocation;
@@ -102,6 +103,12 @@ public class VehicleMovementTask extends BukkitRunnable {
 		this.currentSpeed  = 0;
 		this.currentYaw    = seat().getLocation().getYaw();
 		this.approachYaw   = currentYaw;
+	}
+
+	/** Starts the task at {@code yaw} instead of the seat's look yaw: the heading a drawn car already shows. */
+	public void seedYaw(float yaw) {
+		this.currentYaw  = yaw;
+		this.approachYaw = yaw;
 	}
 
 	@Override

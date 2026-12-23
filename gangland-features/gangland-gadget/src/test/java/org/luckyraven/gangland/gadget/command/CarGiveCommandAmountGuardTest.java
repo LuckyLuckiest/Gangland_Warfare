@@ -12,7 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarModels;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.datastructure.Tree;
@@ -60,17 +64,20 @@ class CarGiveCommandAmountGuardTest {
 		Car car = Car.builder().carId("car").itemMaterial(Material.MINECART).build();
 		when(carAddon.getCar("car")).thenReturn(car);
 
-		CarGiveCommand giveCommand = new CarGiveCommand(plugin, tree, parent, userManager, carAddon);
+		CarGiveCommand giveCommand = new CarGiveCommand(plugin, tree, parent, userManager, carAddon,
+		                                                mock(GadgetPhysicsConfig.class), mock(CarModels.class),
+		                                                mock(GarageMessages.class));
 
 		Player          player    = mock(Player.class);
 		PlayerInventory inventory = mock(PlayerInventory.class);
 		when(player.getInventory()).thenReturn(inventory);
 		when(inventory.addItem(any(ItemStack[].class))).thenReturn(new HashMap<>());
 
-		Method method = CarGiveCommand.class.getDeclaredMethod("giveCarItem", Player.class, String.class, int.class);
+		Method method = CarGiveCommand.class.getDeclaredMethod("giveCarItem", Player.class, String.class, int.class,
+		                                                       CarPaint.class);
 		method.setAccessible(true);
 
-		assertDoesNotThrow(() -> method.invoke(giveCommand, player, "car", -1));
+		assertDoesNotThrow(() -> method.invoke(giveCommand, player, "car", -1, CarPaint.NONE));
 
 		ArgumentCaptor<ItemStack[]> captor = ArgumentCaptor.forClass(ItemStack[].class);
 		verify(inventory).addItem(captor.capture());

@@ -14,8 +14,11 @@ import org.luckyraven.keystone.persistence.repository.Repository;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 
 @CustomLog
@@ -28,12 +31,15 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 	}
 
 	private final WaypointTable waypointTable;
+	private final Set<Integer>  skippedIds;
 	private       int           highestStoredId;
+	private       boolean       loaded;
 
 	public WaypointRepository(JavaPlugin plugin, DatabaseHandler databaseHandler, DatabaseBackend backend) {
 		super(plugin, databaseHandler, backend);
 
 		this.waypointTable = new WaypointTable();
+		this.skippedIds    = new HashSet<>();
 	}
 
 	/** The highest id of every row the last load saw, rows skipped for an unknown type included. */
@@ -41,12 +47,25 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 		return highestStoredId;
 	}
 
+	/** False when the last load failed: the table then holds rows nobody here knows about. */
+	public boolean isLoaded() {
+		return loaded;
+	}
+
+	/** The ids of the rows the last load skipped for an unknown type (R35): those rows keep their ids. */
+	public Set<Integer> getSkippedIds() {
+		return Collections.unmodifiableSet(skippedIds);
+	}
+
 	@Override
 	protected Collection<Waypoint> doLoadAll() throws SQLException {
+		loaded = false;
+
 		List<Waypoint> waypoints = new ArrayList<>();
 		List<Object[]> data      = tableBackend().selectAll();
 
 		highestStoredId = 0;
+		skippedIds.clear();
 
 		for (Object[] result : data) {
 			int    v        = 0;
@@ -74,6 +93,7 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 				waypointType = Waypoint.WaypointType.valueOf(type.toUpperCase(Locale.ROOT));
 			} catch (IllegalArgumentException e) {
 				log.warn("Skipping waypoint '{}' (id {}): unknown type '{}'.", name, id, type);
+				skippedIds.add(id);
 				continue;
 			}
 
@@ -91,6 +111,7 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 			waypoints.add(waypoint);
 		}
 
+		loaded = true;
 		return waypoints;
 	}
 

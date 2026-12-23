@@ -18,6 +18,7 @@ import org.luckyraven.gangland.gadget.car.theft.HotwireService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.item.fuel.Fuel;
+import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.MockedStatic;
 
 import java.util.UUID;
@@ -50,6 +51,7 @@ class CarEntityInteractListenerHotwireTest {
 	private CarEntityInteractListener listener;
 
 	private MockedStatic<Fuel> fuel;
+	private BukkitStatics      bukkit;
 	private UUID               carUuid;
 	private UUID               placer;
 	private ParkedVehicle      parked;
@@ -58,7 +60,8 @@ class CarEntityInteractListenerHotwireTest {
 
 	@BeforeEach
 	void setUp() {
-		fuel = mockStatic(Fuel.class);
+		fuel   = mockStatic(Fuel.class);
+		bukkit = BukkitStatics.install(); // Bartizan is not enabled here
 
 		carUuid = UUID.randomUUID();
 		placer  = UUID.randomUUID();
@@ -70,6 +73,7 @@ class CarEntityInteractListenerHotwireTest {
 		when(parked.getCar()).thenReturn(car);
 
 		carService = mock(CarService.class);
+		when(carService.carOf(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		when(carService.isParkedVehicle(carUuid)).thenReturn(true);
 		when(carService.getParkedVehicle(carUuid)).thenReturn(parked);
 		VehicleRegistry registry = mock(VehicleRegistry.class);
@@ -84,7 +88,7 @@ class CarEntityInteractListenerHotwireTest {
 		when(hotwire.start(any(Player.class), any(Entity.class), any(), anyString())).thenReturn(true);
 
 		policy   = new CarAccessPolicy((one, other) -> sharesGang);
-		listener = new CarEntityInteractListener(carService, messages, policy, hotwire);
+		listener = new CarEntityInteractListener(carService, messages, policy, hotwire, new CarDamageState());
 
 		clicked = mock(Entity.class);
 		when(clicked.getUniqueId()).thenReturn(carUuid);
@@ -93,6 +97,7 @@ class CarEntityInteractListenerHotwireTest {
 
 	@AfterEach
 	void tearDown() {
+		bukkit.close();
 		fuel.close();
 	}
 

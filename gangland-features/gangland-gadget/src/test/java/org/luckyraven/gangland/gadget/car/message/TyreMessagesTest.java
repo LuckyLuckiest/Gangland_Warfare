@@ -37,13 +37,14 @@ class TyreMessagesTest {
 	}
 
 	@Test
-	@DisplayName("shippedFileHasTyreKey: Car_Tyres_Shredded is shipped and tells the player to pick the car up")
+	@DisplayName("shippedFileHasTyreKey: Car_Tyres_Shredded is shipped and sends the player to a garage")
 	void shippedFileHasTyreKey() throws Exception {
 		YamlConfiguration yaml = shipped();
 
 		assertTrue(yaml.isString("Car_Tyres_Shredded"));
 		assertTrue(yaml.getString("Car_Tyres_Shredded").contains("shredded"));
-		assertTrue(yaml.getString("Car_Tyres_Shredded").contains("Pick the car up"));
+		assertTrue(yaml.getString("Car_Tyres_Shredded").contains("garage"));
+		assertEquals(messagesFor(yaml).tyresShredded(), messagesFor(new YamlConfiguration()).tyresShredded());
 	}
 
 	@Test
@@ -61,6 +62,21 @@ class TyreMessagesTest {
 		String line = messagesFor(new YamlConfiguration()).tyresShredded();
 
 		assertTrue(line.contains("tyres are shredded"));
+	}
+
+	@Test
+	@DisplayName("carWrecked: Car_Wrecked is shipped, equals the default, and an empty value stays empty")
+	void carWrecked() throws Exception {
+		String shipped = messagesFor(shipped()).carWrecked();
+
+		assertTrue(shipped().isString("Car_Wrecked"));
+		assertTrue(shipped.contains("wrecked"));
+		assertFalse(shipped.contains("&c"));
+		assertEquals(shipped, messagesFor(new YamlConfiguration()).carWrecked());
+
+		YamlConfiguration off = new YamlConfiguration();
+		off.set("Car_Wrecked", "");
+		assertEquals("", messagesFor(off).carWrecked());
 	}
 
 	@Test

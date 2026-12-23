@@ -2,6 +2,7 @@ package org.luckyraven.gangland.copsncrooks.wanted.disguise;
 
 import org.bukkit.Color;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.npc.CopNpc;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.disguise.DisguiseFixtures.Wearer;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.luckyraven.keystone.npc.NpcDifficulty;
 import org.luckyraven.keystone.npc.NpcSquad;
 
@@ -109,6 +111,32 @@ class DisguiseTickTest {
 		tick.tick(wearer.player, group);
 
 		assertEquals("red jacket", descriptions.latest(wearer.id).chest());
+	}
+
+	@Test
+	@DisplayName("owner ruling 5: a car swap in sight is seen; a swap out of sight stays the old car and counts as one piece")
+	void carSwapInAndOutOfSight() {
+		Entity red   = mock(Entity.class);
+		Entity white = mock(Entity.class);
+		descriptions = DisguiseFixtures.descriptions(wearer, settings, Map.of(
+				red, new CarFacts("sports_car", "Sports Car", "red"), white, new CarFacts("sedan", "Sedan", "white")));
+		filter       = new DisguiseFilter(() -> settings, descriptions, outfit, p -> level, p -> true, p -> difficulty);
+		tick         = new DisguiseTick(() -> settings, descriptions, filter, outfit, p -> eyes, radio, messages, () -> 6.0);
+		eyes         = true;
+		tick.tick(wearer.riding(red).player, group);
+		assertEquals("sports_car", descriptions.latest(wearer.id).vehicle().type());
+
+		tick.tick(wearer.riding(white).player, group);
+		assertEquals("sedan", descriptions.latest(wearer.id).vehicle().type(), "swapped in sight");
+
+		eyes = false;
+		now += 60_000;
+		tick.tick(wearer.riding(red).player, group);
+		assertEquals("sedan", descriptions.latest(wearer.id).vehicle().type(), "nobody saw this swap");
+		assertTrue(filter.knows(wearer.player), "one piece is not enough at EASY");
+
+		wearer.leatherChest(Color.RED);
+		assertFalse(filter.knows(wearer.player), "the car and the jacket are two pieces");
 	}
 
 	@Test

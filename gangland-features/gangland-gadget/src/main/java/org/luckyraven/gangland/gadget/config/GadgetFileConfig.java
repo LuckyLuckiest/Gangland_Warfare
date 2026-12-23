@@ -8,6 +8,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.util.Placeholder;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
 import org.luckyraven.gangland.gadget.car.message.TyreMessages;
 import org.luckyraven.gangland.gadget.car.theft.HotwireMessages;
 import org.luckyraven.gangland.gadget.grapple.config.GrappleAddon;
@@ -58,8 +59,10 @@ public class GadgetFileConfig {
 		};
 	}
 
+	/** {@code carAddon} first: it registers cars.yml, which {@code Garage.Cars} is checked against. */
 	@Bean
-	public GadgetPhysicsConfig gadgetPhysicsConfig(FileManager fileManager, ModuleLoader moduleLoader) {
+	public GadgetPhysicsConfig gadgetPhysicsConfig(FileManager fileManager, ModuleLoader moduleLoader,
+	                                               CarAddon carAddon) {
 		FileHandler handler = new FileHandler(plugin, "gadget_settings", "gadget", ".yml", moduleLoader.classLoader());
 		fileManager.addFile(handler, true);
 
@@ -142,5 +145,13 @@ public class GadgetFileConfig {
 	@Bean
 	public TyreMessages tyreMessages(FileManager fileManager, JetpackMessages jetpackMessages) {
 		return new TyreMessages(fileManager.getFile("gadget_messages"));
+	}
+
+	/**
+	 * Car color strings from the same {@code gadget_messages.yml}; {@code jetpackMessages} is unused, kept for bean order.
+	 */
+	@Bean
+	public GarageMessages garageMessages(FileManager fileManager, JetpackMessages jetpackMessages) {
+		return new GarageMessages(fileManager.getFile("gadget_messages"));
 	}
 }

@@ -12,7 +12,10 @@ import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.file.configuration.Settings;
+import org.luckyraven.gangland.gadget.car.CarModels;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.gangland.gadget.grapple.config.GrappleAddon;
 import org.luckyraven.gangland.gadget.grapple.message.GrappleMessages;
 import org.luckyraven.gangland.gadget.jetpack.config.JetpackAddon;
@@ -78,7 +81,9 @@ class GiveCommandNumberMessageTest {
 		UserManager<Player>  userManager = mock(UserManager.class);
 		CarAddon             carAddon    = mock(CarAddon.class);
 
-		CarGiveCommand giveCommand = new CarGiveCommand(plugin, tree, parent, userManager, carAddon);
+		CarGiveCommand giveCommand = new CarGiveCommand(plugin, tree, parent, userManager, carAddon,
+		                                                mock(GadgetPhysicsConfig.class), mock(CarModels.class),
+		                                                mock(GarageMessages.class));
 
 		Player       player = mock(Player.class);
 		User<Player> user   = mock(User.class);

@@ -80,6 +80,7 @@ import org.luckyraven.gangland.core.wanted.WantedKillTrackers;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.luckyraven.gangland.item.money.MoneyAddon;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.bean.Configuration;
@@ -179,6 +180,11 @@ public class CopsNCrooksModuleConfig {
 		DetainmentService service = new DetainmentService(plugin, detainmentRegistry, jailService,
 		                                                  jailService.getJailRegistry(), detainmentMessages,
 		                                                  GanglandApi.FULL_PREFIX);
+		// both looked up per call: the gadget module may be absent, and the message bean is built after this one
+		service.setCars(() -> container.getAllInstances(NpcCars.class).stream().findFirst(),
+		                () -> container.getInstance(WantedMessages.class)
+		                               .format(WantedMessages.Key.TAKEN_OUT_OF_CAR, Map.of()));
+		service.setBeingCuffed(playerId -> container.getInstance(CuffLockRegistry.class).getOwner(playerId) != null);
 		// Register the bypass permission so permission plugins (LuckPerms, etc.) can see it.
 		permissionManager.addPermission(service.getCommandBypassPermission());
 		return service;

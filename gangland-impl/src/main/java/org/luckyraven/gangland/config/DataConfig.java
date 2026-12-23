@@ -123,7 +123,7 @@ public class DataConfig {
 
 	@Bean
 	public WaypointManager waypointManager(GanglandDatabase database, PermissionManager permissionManager) {
-		return new WaypointManager(gangland, database, permissionManager);
+		return new WaypointManager(database, permissionManager);
 	}
 
 	/**

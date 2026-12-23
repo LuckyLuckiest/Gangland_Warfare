@@ -5,10 +5,12 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.npc.police.config.ChopperSettings.Part;
 import org.luckyraven.gangland.npc.radio.RadioSettings;
 import org.luckyraven.keystone.persistence.config.ConfigDocument;
+import org.luckyraven.keystone.persistence.config.ConfigIssue;
 import org.luckyraven.keystone.persistence.config.ConfigParser;
 import org.luckyraven.keystone.persistence.config.ConfigReport;
 import org.luckyraven.keystone.persistence.config.MappingNode;
 import org.luckyraven.keystone.persistence.config.NodeReader;
+import org.luckyraven.keystone.persistence.config.Severity;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,6 +24,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -96,7 +99,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		CopConfigProvider provider = parse("Cops:\n" + TIERS, new ConfigReport());
 
 		assertEquals(new K9Settings(true, 2, 20.0, 1.35, 4.0, 24.0, 6.0, 60, 5, 40, 20, 32.0), provider.getK9Settings());
-		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 15, 96.0, 30, 8,
+		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 100.0, 96.0, 30, 8,
 		                                 List.of(new Part("GRAY_CONCRETE", 0, 0.0, 0.0, 0.0, false),
 		                                         new Part("GRAY_CONCRETE", 0, 0.0, 0.2, -1.4, true),
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
@@ -184,7 +187,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 				      Orbit_Seconds: 20.0
 				      Spawn_Distance: 60.0
 				      Beam_Radius: 20.0
-				      Hit_Points: 10
+				      Health: 80.5
 				      Gun_Range: 80.0
 				      Search_Time_Bought: 45
 				      Crash_Seconds: 6
@@ -203,11 +206,149 @@ class YamlCopConfigProviderHeavyUnitsTest {
 				           Small: false
 				""" + TIERS, report);
 
-		assertEquals(new ChopperSettings(false, 4, 5, 30.0, 8.0, 20.0, 60.0, 20.0, 10, 80.0, 45, 6,
+		assertEquals(new ChopperSettings(false, 4, 5, 30.0, 8.0, 20.0, 60.0, 20.0, 80.5, 80.0, 45, 6,
 		                                 List.of(new Part("LIGHT_GRAY_CONCRETE", 7, 0.5, 0.25, -1.0, true),
 		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
 		             provider.getChopperSettings());
 		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("Cops.Chopper.Model: an absent key reads as null, an empty one as an empty string, a value as itself")
+	void chopperModelKey() {
+		assertNull(parse("Cops:\n   Chopper:\n      Enabled: true\n" + TIERS, new ConfigReport())
+				.getChopperSettings().model());
+		assertEquals("", parse("Cops:\n   Chopper:\n      Model: \"\"\n" + TIERS, new ConfigReport())
+				.getChopperSettings().model());
+		assertEquals("sofa", parse("Cops:\n   Chopper:\n      Model: sofa\n" + TIERS, new ConfigReport())
+				.getChopperSettings().model());
+	}
+
+	@Test
+	@DisplayName("a Cops.Chopper with no Types, Type or Second_Type is read exactly as before the types")
+	void chopperWithoutTypes_asBefore() {
+		ConfigReport report = new ConfigReport();
+		ChopperSettings chopper = parse("""
+				Cops:
+				   Chopper:
+				      Above: 30.0
+				      Orbit_Radius: 8.0
+				      Orbit_Seconds: 20.0
+				      Beam_Radius: 20.0
+				      Health: 80.0
+				      Model: sofa
+				""" + TIERS, report).getChopperSettings();
+
+		assertEquals(new ChopperSettings(true, 3, 5, 30.0, 8.0, 20.0, 48.0, 20.0, 80.0, 96.0, 30, 8,
+		                                 ChopperSettings.DEFAULT.parts(), "sofa"), chopper);
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	private static final String TYPES = """
+			Cops:
+			   Chopper:
+			      Above: 30.0
+			      Beam_Radius: 20.0
+			      Health: 80.0
+			      Type: small
+			      Second_Type: big
+			      Types:
+			         small:
+			            Health: 60
+			         big:
+			            Model: heavy_chopper
+			            Health: 250.0
+			            Callsign: "Air Two"
+			            Speed: 9.0
+			            Above: 40.0
+			            Orbit_Radius: 20.0
+			            Orbit_Seconds: 45.0
+			            Beam_Radius: 32.0
+			""";
+
+	@Test
+	@DisplayName("Cops.Chopper.Types: Type and Second_Type name the helicopters' types; a key left out takes the plain value, Speed 12 and Air One")
+	void chopperTypes_parse() {
+		ConfigReport    report  = new ConfigReport();
+		ChopperSettings chopper = parse(TYPES + TIERS, report).getChopperSettings();
+
+		assertEquals(new ChopperSettings.Type("small", null, 60.0, "Air One", 12.0, 30.0, 12.0, 30.0, 20.0), chopper.type(1));
+		assertEquals(new ChopperSettings.Type("big", "heavy_chopper", 250.0, "Air Two", 9.0, 40.0, 20.0, 45.0, 32.0),
+		             chopper.type(2));
+		assertEquals(80.0, chopper.health());
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("a type without Model flies the plain Model")
+	void chopperType_inheritsModel() {
+		ChopperSettings chopper = parse(TYPES.replace("      Above: 30.0\n", "      Above: 30.0\n      Model: sofa\n")
+		                                + TIERS, new ConfigReport()).getChopperSettings();
+
+		assertEquals("small", chopper.type(1).id());
+		assertEquals("sofa", chopper.type(1).model());
+		assertEquals("heavy_chopper", chopper.type(2).model());
+	}
+
+	@Test
+	@DisplayName("Second_Type left out: the second helicopter uses the plain values, with no warning")
+	void chopperSecondTypeAbsent_plainValues() {
+		ConfigReport    report  = new ConfigReport();
+		ChopperSettings chopper = parse(TYPES.replace("      Second_Type: big\n", "") + TIERS, report).getChopperSettings();
+
+		assertEquals("small", chopper.type(1).id());
+		assertEquals(new ChopperSettings.Type("", null, 80.0, "Air One", 12.0, 30.0, 12.0, 30.0, 20.0), chopper.type(2));
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("an unknown type id is one warning that names it, and that helicopter uses the plain values")
+	void chopperUnknownType_warnsOnce() {
+		ConfigReport    report  = new ConfigReport();
+		ChopperSettings chopper = parse(TYPES.replace("Second_Type: big", "Second_Type: huge") + TIERS, report)
+				.getChopperSettings();
+
+		assertEquals("small", chopper.type(1).id());
+		assertEquals("", chopper.type(2).id());
+		assertEquals(80.0, chopper.type(2).health());
+		assertEquals(1, report.issues().size(), () -> "expected one warning, got " + report.issues());
+		ConfigIssue issue = report.issues().get(0);
+		assertEquals(Severity.WARNING, issue.severity());
+		assertTrue(issue.path().contains("Cops.Chopper.Second_Type") && issue.message().contains("huge"), issue::toString);
+	}
+
+	@Test
+	@DisplayName("the same unknown id for both helicopters is still one warning, also with no Types at all")
+	void chopperUnknownTypeTwice_warnsOnce() {
+		ConfigReport    report  = new ConfigReport();
+		ChopperSettings chopper = parse("Cops:\n   Chopper:\n      Type: huge\n      Second_Type: huge\n" + TIERS, report)
+				.getChopperSettings();
+
+		assertEquals(ChopperSettings.DEFAULT, chopper);
+		assertEquals(1, report.issues().size(), () -> "expected one warning, got " + report.issues());
+	}
+
+	@Test
+	@DisplayName("a type's values clamp to the plain keys' ranges, Speed to 1..20; NaN and a blank Callsign are the defaults")
+	void chopperType_clamps() {
+		ChopperSettings.Type low  = new ChopperSettings.Type("t", null, -4.0, " ", 0.0, 1.0, -1.0, 1.0, 0.0);
+		ChopperSettings.Type high = new ChopperSettings.Type("t", null, Double.NaN, null, 99.0, 100.0, 100.0, 30.0, 24.0);
+
+		assertEquals(new ChopperSettings.Type("t", null, 1.0, "Air One", 1.0, 8.0, 0.0, 5.0, 1.0), low);
+		assertEquals(new ChopperSettings.Type("t", null, 100.0, "Air One", 20.0, 64.0, 48.0, 30.0, 24.0), high);
+		assertEquals(12.0, new ChopperSettings.Type("t", null, 60.0, "x", Double.NaN, 25.0, 12.0, 30.0, 24.0).speed());
+	}
+
+	@Test
+	@DisplayName("the shipped scout type, which no helicopter uses by default: small health, fast, a tighter orbit, Air Three")
+	void bundledCopsYml_scoutType() throws IOException {
+		String yaml = resource("copsncrooks/cops.yml").replace("\r\n", "\n");
+		assertTrue(yaml.contains("\n      Type: patrol\n"), "the shipped Type is patrol");
+		ConfigReport report = new ConfigReport();
+
+		assertEquals(new ChopperSettings.Type("scout", "scout_chopper", 60.0, "Air Three", 16.0, 25.0, 8.0, 15.0, 24.0),
+		             parse(yaml.replace("\n      Type: patrol\n", "\n      Type: scout\n"), report).getChopperSettings().type(1));
+		assertTrue(report.issues().isEmpty(), () -> "bundled cops.yml has issues: " + report.issues());
 	}
 
 	@Test
@@ -277,6 +418,39 @@ class YamlCopConfigProviderHeavyUnitsTest {
 	}
 
 	@Test
+	@DisplayName("Cops.Chopper.Health: absent is 100, a value is read as weapon damage")
+	void chopperHealth_defaultsTo100() {
+		ConfigReport report = new ConfigReport();
+
+		assertEquals(100.0, parse("Cops:\n   Chopper:\n      Enabled: true\n" + TIERS, report).getChopperSettings().health());
+		assertEquals(100.0, ChopperSettings.DEFAULT.health());
+		assertEquals(42.5, parse("Cops:\n   Chopper:\n      Health: 42.5\n" + TIERS, report).getChopperSettings().health());
+		assertTrue(report.issues().isEmpty(), () -> "unexpected issues: " + report.issues());
+	}
+
+	@Test
+	@DisplayName("an old Cops.Chopper.Hit_Points is not read: the default Health 100 and one warning that names both keys")
+	void chopperLegacyHitPoints_warnsOnceAndKeepsTheDefault() {
+		ConfigReport report = new ConfigReport();
+
+		CopConfigProvider provider = parse("Cops:\n   Chopper:\n      Hit_Points: 15\n" + TIERS, report);
+
+		assertEquals(100.0, provider.getChopperSettings().health());
+		List<ConfigIssue> issues = report.issues();
+		assertEquals(1, issues.size(), () -> "expected one warning, got " + issues);
+		assertEquals(Severity.WARNING, issues.get(0).severity());
+		assertTrue(issues.get(0).path().contains("Cops.Chopper.Hit_Points"), issues::toString);
+		assertTrue(issues.get(0).message().contains("Health"), issues::toString);
+	}
+
+	@Test
+	@DisplayName("Cops.Chopper.Health below 1 is clamped to 1, NaN keeps the default 100")
+	void chopperHealth_clamped() {
+		assertEquals(1.0, new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, -4.0, 96.0, 30, 8, List.of()).health());
+		assertEquals(100.0, new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, Double.NaN, 96.0, 30, 8, List.of()).health());
+	}
+
+	@Test
 	@DisplayName("ChopperSettings clamps on construction (SPEC clamp column)")
 	void chopperRecord_clampsOnConstruction() {
 		ChopperSettings low  = new ChopperSettings(true, 0, 0, 1.0, -1.0, 1.0, 5.0, 0.0, 0, 1.0, -5, 0, List.of());
@@ -289,7 +463,7 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		assertEquals(5.0, low.orbitSeconds());
 		assertEquals(16.0, low.spawnDistance());
 		assertEquals(1.0, low.beamRadius());
-		assertEquals(1, low.hitPoints());
+		assertEquals(1.0, low.health());
 		assertEquals(8.0, low.gunRange());
 		assertEquals(0, low.searchTimeBought());
 		assertEquals(1, low.crashSeconds());
@@ -433,6 +607,30 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		}
 	}
 
+	/** 0.24.0: the car and arrest kinds -> Cooldown_Ticks. */
+	private static final Map<String, Long> CAR_COOLDOWN_TICKS = Map.of(
+			"Vehicle_Pursuit", 400L, "Suspect_Bailed", 200L, "Roadblock_Set", 200L, "Spikes_Hit", 0L,
+			"Pull_Over_Fled", 200L, "Out_Of_Car", 0L, "Cuffing", 200L, "In_Custody", 0L);
+
+	@Test
+	@DisplayName("0.24.0: the car and arrest kinds have their cooldowns, and the one-shot ones their priority, in the shipped cops.yml and with an old one")
+	void carKinds_cooldownsAndPriority() throws IOException {
+		RadioSettings old     = parse("Cops:\n   Radio:\n      Priority:\n         - \"Contact\"\n      Cooldown_Ticks:\n         Contact: 160\n"
+		                              + TIERS, new ConfigReport()).getRadioSettings();
+		RadioSettings shipped = parseBundled(new ConfigReport()).getRadioSettings();
+
+		for (RadioSettings settings : List.of(old, shipped)) {
+			CAR_COOLDOWN_TICKS.forEach((key, ticks) -> {
+				assertEquals(ticks * 50L, settings.cooldownFor(key), key);
+				assertEquals(List.of("Spikes_Hit", "Out_Of_Car", "In_Custody").contains(key), settings.isPriority(key), key);
+			});
+		}
+		String yaml = resource("copsncrooks/cops.yml");
+		CAR_COOLDOWN_TICKS.forEach((key, ticks) -> assertTrue(yaml.contains("\n         " + key + ": " + ticks), key));
+		for (String key : List.of("Spikes_Hit", "Out_Of_Car", "In_Custody"))
+			assertTrue(yaml.contains("\n         - \"" + key + "\""), key);
+	}
+
 	// ---------------------------------------------------------------------------------------------- bundled file
 
 	@Test
@@ -443,12 +641,15 @@ class YamlCopConfigProviderHeavyUnitsTest {
 
 		assertEquals(new K9Settings(true, 2, 20.0, 1.35, 4.0, 24.0, 6.0, 60, 5, 40, 20, 32.0), provider.getK9Settings());
 		assertEquals(K9Settings.DEFAULT, provider.getK9Settings());
-		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 15, 96.0, 30, 8,
+		assertEquals(new ChopperSettings(true, 3, 5, 25.0, 12.0, 30.0, 48.0, 24.0, 100.0, 96.0, 30, 8,
 		                                 List.of(new Part("GRAY_CONCRETE", 0, 0.0, 0.0, 0.0, false),
 		                                         new Part("GRAY_CONCRETE", 0, 0.0, 0.2, -1.4, true),
-		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false))),
+		                                         new Part("IRON_TRAPDOOR", 0, 0.0, 0.9, 0.0, false)), null,
+		                                 new ChopperSettings.Type("patrol", "police_chopper", 100.0, "Air One", 12.0, 25.0,
+		                                                          12.0, 30.0, 24.0),
+		                                 new ChopperSettings.Type("heavy", "heavy_chopper", 250.0, "Air Two", 9.0, 25.0,
+		                                                          12.0, 30.0, 32.0)),
 		             provider.getChopperSettings());
-		assertEquals(ChopperSettings.DEFAULT, provider.getChopperSettings());
 		assertEquals(new MountedSettings(true, 2, 1.6, 0.25, 120, 24.0), provider.getMountedSettings());
 		assertEquals(MountedSettings.DEFAULT, provider.getMountedSettings());
 
@@ -475,8 +676,9 @@ class YamlCopConfigProviderHeavyUnitsTest {
 		                    "Scent_Seconds", "Check_Interval_Seconds", "Return_Seconds", "Overdue_Seconds", "Answer_Radius"),
 		             keysOf(root, "Cops", "K9"));
 		assertEquals(Set.of("Enabled", "Min_Level", "Second_Min_Level", "Above", "Orbit_Radius", "Orbit_Seconds",
-		                    "Spawn_Distance", "Beam_Radius", "Hit_Points", "Gun_Range", "Search_Time_Bought",
-		                    "Crash_Seconds", "Parts"), keysOf(root, "Cops", "Chopper"));
+		                    "Spawn_Distance", "Beam_Radius", "Health", "Gun_Range", "Search_Time_Bought",
+		                    "Crash_Seconds", "Parts", "Type", "Second_Type", "Types"), keysOf(root, "Cops", "Chopper"));
+		assertEquals(Set.of("patrol", "heavy", "scout"), keysOf(root, "Cops", "Chopper", "Types"));
 		assertEquals(Set.of("Enabled", "Min_Level", "Speed", "Knock_Off_Chance", "Free_Horse_Seconds", "Remount_Radius"),
 		             keysOf(root, "Cops", "Mounted"));
 

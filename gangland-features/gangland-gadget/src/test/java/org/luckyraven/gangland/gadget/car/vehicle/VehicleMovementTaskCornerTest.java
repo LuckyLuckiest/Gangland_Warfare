@@ -416,6 +416,25 @@ class VehicleMovementTaskCornerTest {
 	}
 
 	@Test
+	@DisplayName("corner90_atCruiserSpeed: the police cruiser (0.9) is down at the cap when it turns in and stays on the 7-wide road, as a car at 0.8 does")
+	void corner90_atCruiserSpeed() {
+		start(0.9, 1.0);
+		double  worst       = 0.0;
+		double  top         = 0.0;
+		double  turnInSpeed = Double.NaN;
+		for (Tick tick : drive(lPath(30))) {
+			worst = Math.max(worst, offRoad(tick.x, tick.z, 30));
+			top   = Math.max(top, tick.storedAfter);
+			if (Double.isNaN(turnInSpeed) && tick.yawAfter != 0f) {
+				turnInSpeed = tick.storedAfter;
+			}
+		}
+		assertEquals(0.9, top, EPS, "full speed on the straight");
+		assertTrue(turnInSpeed <= CORNER + BRAKE + 1e-6, "speed on the first turning tick " + turnInSpeed);
+		assertTrue(worst <= ROAD_HALF, "largest distance from the centre line " + worst);
+	}
+
+	@Test
 	@DisplayName("corner90_speedsUpAfter: within 60 ticks after the bend the car is back above 0.7 on the second straight")
 	void corner90_speedsUpAfter() {
 		List<Tick> ticks = drive(lPath(30));

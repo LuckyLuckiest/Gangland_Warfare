@@ -29,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HostApiConsistencyTest {
 
 	/**
-	 * Module ids that read gangland-api members added in the current VERSION (0.23.1: gadget and cops-n-crooks, api
-	 * 3.1).
+	 * Module ids that read host members added in the current VERSION (0.24.0: gadget and cops-n-crooks inject the
+	 * ModelService bean, api 3.2).
 	 */
 	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget", "npcshops", "lootchest", "civilians", "turf",
 	                                             "gang", "fights", "mail", "healthbars");

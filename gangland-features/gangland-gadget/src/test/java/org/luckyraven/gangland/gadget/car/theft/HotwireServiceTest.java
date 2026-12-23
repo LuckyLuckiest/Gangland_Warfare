@@ -246,6 +246,35 @@ class HotwireServiceTest {
 	}
 
 	@Test
+	@DisplayName("startedAtTheBumper_runsOn: Max_Distance is measured to the body, not to the cart in the middle of it")
+	void startedAtTheBumper_runsOn() {
+		service.setDistance((from, target) -> Math.max(0, from.distance(target.getLocation()) - 2.8));
+		thiefX = -4.5; // car at x=1 -> 5.5 to the cart, 2.7 to the bumper
+		assertTrue(service.start(thief, car, OWNER, "sports_car"));
+
+		ticks(2);
+		assertTrue(service.isHotwiring(THIEF));
+
+		thiefX = -5.0; // 3.2 to the bumper
+		ticks(1);
+		assertFalse(service.isHotwiring(THIEF));
+	}
+
+	@Test
+	@DisplayName("startedFromFurther_doesNotEndAtOnce: where the click itself came from always counts, one step back does not")
+	void startedFromFurther_doesNotEndAtOnce() {
+		thiefX = -2.6; // car at x=1 -> 3.6, over Max_Distance 3.0
+		assertTrue(service.start(thief, car, OWNER, "sports_car"));
+
+		ticks(2);
+		assertTrue(service.isHotwiring(THIEF));
+
+		thiefX = -2.7;
+		ticks(1);
+		assertFalse(service.isHotwiring(THIEF));
+	}
+
+	@Test
 	@DisplayName("exactlyMaxDistanceStillCounts: 3.0 blocks away is inside Max_Distance 3.0")
 	void exactlyMaxDistanceStillCounts() {
 		service.start(thief, car, OWNER, "sports_car");

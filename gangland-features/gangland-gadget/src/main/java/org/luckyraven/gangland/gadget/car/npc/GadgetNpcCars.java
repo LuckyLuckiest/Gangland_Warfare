@@ -1,13 +1,22 @@
 package org.luckyraven.gangland.gadget.car.npc;
 
+import lombok.CustomLog;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.luckyraven.gangland.events.vehicle.CarExitEvent;
+import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarExitSpot;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.luckyraven.gangland.vehicle.NpcCars;
+import org.luckyraven.keystone.util.ChatUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +27,7 @@ import java.util.UUID;
 /**
  * The gadget module's {@link NpcCars}: a thin adapter over {@link CarService}.
  */
+@CustomLog
 public class GadgetNpcCars implements NpcCars {
 
 	private final CarService carService;
@@ -80,5 +90,53 @@ public class GadgetNpcCars implements NpcCars {
 			}
 		}
 		carService.destroyCar(id, false);
+	}
+
+	@Override
+	public Optional<CarFacts> factsOf(Entity entity) {
+		// a click box over the body stands for the car, as it does for the gadget module's own listeners
+		Entity cart = carService.carOf(entity);
+		if (cart == null) {
+			return Optional.empty();
+		}
+
+		UUID           id      = cart.getUniqueId();
+		VehicleSession session = carService.sessionOf(id);
+		ParkedVehicle  parked  = session == null ? carService.getParkedVehicle(id) : null;
+		if (session == null && parked == null) {
+			return Optional.empty();
+		}
+
+		Car      car = session != null ? session.getCar() : parked.getCar();
+		CarPaint own = session != null ? session.getPaint() : parked.getPaint();
+		return Optional.of(new CarFacts(car.getCarId(), ChatColor.stripColor(ChatUtil.color(car.getDisplayName())),
+		                                car.colorNameOf(own)));
+	}
+
+	@Override
+	public boolean putOut(Player driver) {
+		VehicleSession session = carService.getSession(driver);
+		Entity         car     = session == null ? null : session.getEntity().getBukkitEntity();
+		if (car == null) {
+			return false;
+		}
+
+		Location at   = car.getLocation();
+		Location exit = CarExitSpot.beside(at, session.getTask() == null ? at.getYaw() : session.getTask().getCurrentYaw());
+
+		// parkCar ends the session before it ejects him, so CarDismountListener does not hold him in
+		carService.parkCar(car.getUniqueId());
+		if (car.equals(driver.getVehicle())) {
+			return false;
+		}
+
+		Bukkit.getPluginManager().callEvent(new CarExitEvent(driver, car, true));
+		log.debug("CAR_EVENT exit {} car={}", driver.getName(), session.getCar().getCarId());
+
+		// At once, unlike his own exit: he has left the car already, and the caller may move him on right after (jail)
+		exit.setYaw(driver.getLocation().getYaw());
+		exit.setPitch(driver.getLocation().getPitch());
+		driver.teleport(exit);
+		return true;
 	}
 }

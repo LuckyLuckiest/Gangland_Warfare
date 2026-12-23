@@ -107,7 +107,8 @@ Cops:
       Min_Open_Sides: 2
       # Radius within which a registered cop spawner is preferred over a random position (blocks).
       Spawner_Preference_Radius: 80.0
-      # Distance within which another player triggers the visibility check during despawn (blocks).
+      # Distance within which another player triggers the visibility check during despawn (blocks). A police horse and the cop
+      # in a police car also see the suspect they chase this far.
       Visibility_Check_Distance: 48.0
       # Number of attempts in phase-1 (preferred ring, behind-player) of spawn location selection.
       Phase1_Attempts: 20
@@ -255,6 +256,10 @@ Cops:
          - "K9_Overdue"
          - "K9_Down"
          - "Chopper_Down"
+         # 0.24.0: one-shot lines of a car chase and an arrest
+         - "Spikes_Hit"
+         - "Out_Of_Car"
+         - "In_Custody"
       # One squad never repeats the same kind of line within this many ticks.
       Cooldown_Ticks:
          Contact: 160
@@ -339,6 +344,15 @@ Cops:
          Chopper_Spotted: 200
          Chopper_Lost: 300
          Chopper_Down: 0
+         # 0.24.0: a chase with a car, and the arrest
+         Vehicle_Pursuit: 400
+         Suspect_Bailed: 200
+         Roadblock_Set: 200
+         Spikes_Hit: 0
+         Pull_Over_Fled: 200
+         Out_Of_Car: 0
+         Cuffing: 200
+         In_Custody: 0
       # Short click played to each listener with every line (SoundConfiguration shape).
       Sound:
          Name: BLOCK_NOTE_BLOCK_HAT
@@ -922,8 +936,9 @@ Cops:
          - "police_vest"
       # Highest wanted level at which the police outfit still works.
       Outfit_Max_Level: 2
-      # How many of head, chest, legs, boots and on foot / in a car must differ from the cops' description before they
-      # stop recognising you; the weapon is described but never counts. 0.21.6: the base count, By_Difficulty adds to
+      # How many of head, chest, legs, boots and vehicle must differ from the cops' description before they stop
+      # recognising you; the weapon is described but never counts. The vehicle is one piece: on foot, a horse, a car
+      # (its type and color, 0.24.0) or another vehicle. 0.21.6: the base count, By_Difficulty adds to
       # it. 0.21.5: replaces Match_Needed (an old Match_Needed is ignored with a warning; Changes_Needed = 4 - Match_Needed)
       Changes_Needed: 2
       # 0.21.6: how hard the cops are to fool. The row is the Difficulty of the tier for your stars (Cops.Tiers), not of
@@ -989,7 +1004,8 @@ Cops:
       Overdue_Seconds: 20
       # Radius in blocks (>= 0) around the handler within which the dog answers the call.
       Answer_Radius: 32.0
-   # Police chopper: flies over a chase; one or two depending on the wanted level
+   # Police chopper: flies over a chase; one or two depending on the wanted level. A helicopter with a type takes the
+   # values of its type (Types below) over the ones directly in this block.
    Chopper:
       # true = chopper on; false = no chopper.
       Enabled: true
@@ -1007,14 +1023,70 @@ Cops:
       Spawn_Distance: 48.0
       # Radius in blocks of the searchlight beam (>= 1).
       Beam_Radius: 24.0
-      # Hit points before the chopper goes down (>= 1).
-      Hit_Points: 15
-      # How far a player's Bartizan gun shot can hit the chopper, in blocks (>= 8).
+      # The chopper's health, counted in weapon damage (>= 1). Every bullet, shotgun pellet, arrow and blast that
+      # reaches it takes away its own damage, and the chopper goes down at 0. A gun with Damage.Dropoff loses damage
+      # with distance the same way it does on a player, so its far shots take away less; the shipped weapons have no
+      # Dropoff. At 100: 15 rifle bullets of 7, 5 full shotgun blasts of 8 pellets of 3, or about 2 direct rockets
+      # (30 plus its blast, usually 23 to 45). Replaces Hit_Points, which counted hits and is no longer read.
+      Health: 100.0
+      # How far a player's Bartizan gun shot can hit the chopper, in blocks (>= 8). Applies only without
+      # Bartizan 0.6.3 or newer; with it, the gun's own range decides.
       Gun_Range: 96.0
       # Seconds of search time bought when a chopper goes down (>= 0).
       Search_Time_Bought: 30
       # Seconds from going down to the crash (>= 1).
       Crash_Seconds: 8
+      # The helicopter's model, an id from models.yml (needs Minecraft 1.19.4 or newer; below that, or when the
+      # model service is unavailable, the Parts below are always used). For a helicopter whose type names no Model
+      # of its own. Left out by default:
+      #    Model: police_chopper   a model of that id
+      #    Model: ""               the Parts below, as before
+      #    an unknown id           the Parts below, with one warning
+      #    (key absent)            police_chopper while Parts are the three shipped defaults, else the Parts
+      # 0.24.0: the type of the first helicopter, an id from Types below. Left out, or an id Types does not have (one
+      # warning): the values directly above.
+      Type: patrol
+      # The type of the second helicopter, as Type.
+      Second_Type: heavy
+      # Helicopter types. The name is the id; a new one can be added. Each key replaces the key of the same name above
+      # for a helicopter of that type, with the same range; a key left out keeps the value above. Two keys exist only
+      # here: Callsign, the name the police radio calls it by (%callsign% in cop_radio_messages.yml; left out: Air One),
+      # and Speed, its top speed in blocks a second (1..20; left out: 12).
+      Types:
+         # The standard helicopter
+         patrol:
+            # Model id from models.yml
+            Model: police_chopper
+            # Health in weapon damage
+            Health: 100.0
+            # Name on the police radio
+            Callsign: "Air One"
+         # Large, tandem rotors: takes more, flies slower, a wider searchlight
+         heavy:
+            # As patrol
+            Model: heavy_chopper
+            # As patrol
+            Health: 250.0
+            # As patrol
+            Callsign: "Air Two"
+            # Top speed in blocks a second
+            Speed: 9.0
+            # Radius in blocks of its searchlight beam
+            Beam_Radius: 32.0
+         # Small and fast, in a tighter circle; shipped, but no helicopter uses it until Type or Second_Type names it
+         scout:
+            # As patrol
+            Model: scout_chopper
+            # As patrol
+            Health: 60.0
+            # As patrol
+            Callsign: "Air Three"
+            # As heavy
+            Speed: 16.0
+            # Circle radius in blocks
+            Orbit_Radius: 8.0
+            # Seconds for one orbit
+            Orbit_Seconds: 15.0
       # The three vanilla-item parts that make up the chopper model. Each pivot must sit inside the helicopter
       # box (half width 1.5, half height 1.0); an invalid part is skipped with one warning.
       # If every part is dropped the default three parts are used.
@@ -1059,7 +1131,8 @@ Cops:
    Mounted:
       # true = mounted cops on; false = no mounted cops.
       Enabled: true
-      # Lowest wanted level (1..5) that sends mounted cops.
+      # Lowest wanted level (1..5) that sends mounted cops. While the suspect drives a car of the gadget module no cop is
+      # given a horse (cops already riding keep theirs): Police_Cars below come for him.
       Min_Level: 2
       # Horse speed (0.1..3).
       Speed: 1.6
@@ -1075,13 +1148,15 @@ Cops:
       Enabled: true
       # Lowest wanted level (1..5) that sends police cars.
       Min_Level: 2
-      # The car type cops drive: an id from the gadget module's items/cars.yml (unknown id = no police cars).
-      Car_Type: sports_car
+      # The car type cops drive: an id from the gadget module's items/cars.yml (unknown id = sports_car, with one warning).
+      Car_Type: police_cruiser
       # Most police cars in one chase at a time, driven or waiting (0..6; 0 = none).
       Max_Per_Chase: 2
-      # A driving cop stops and gets out when a suspect who is not driving is this many blocks away (4..32). The margin relies on the early brake; a Car_Type faster than 0.8 blocks per tick needs a larger distance.
+      # A driving cop stops and gets out when a suspect who is not driving is this many blocks away (4..32). The margin relies on the early brake; it is checked for a Car_Type of up to 0.9 blocks per tick (police_cruiser), a faster one may need a larger distance.
       Bail_Distance: 10.0
       # A cop walks back to his waiting car when it is within this many blocks (0..64; 0 = never gets back in).
       Remount_Radius: 24.0
-      # A police car whose cop died is removed after this many seconds unless a player sits in it (>= 10).
+      # How many seconds (>= 10) a police car without its cop stands before it is removed: counted from the cop's death, or
+      # from when a player who took the car got out of it. Never while a player sits in it. A dead cop's car nobody took
+      # goes as soon as the chase is over.
       Free_Car_Seconds: 120

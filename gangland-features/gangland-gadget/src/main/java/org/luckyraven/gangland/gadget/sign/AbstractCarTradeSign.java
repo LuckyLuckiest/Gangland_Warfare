@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.gadget.sign;
 
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.luckyraven.keystone.color.Color;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarManager;
@@ -54,16 +55,7 @@ abstract class AbstractCarTradeSign extends BaseTradeSign implements BulkSignHan
 
 		SignAspect moneyAspect = new MoneyAspect(userManager, transactionType);
 
-		SignAspect itemAspect = new ItemTransferAspect(sign -> {
-			var car = carManager.getCar(sign.getContent());
-			return car != null ? car.buildItem() : null;
-		}, transferType, (player, a, b) -> {
-			String keyA = Car.getCarId(a);
-			String keyB = Car.getCarId(b);
-			return keyA != null && keyA.equals(keyB);
-		});
-
-		List<SignAspect> aspects = List.of(moneyAspect, itemAspect);
+		List<SignAspect> aspects = List.of(moneyAspect, itemAspect());
 
 		this.handler = new AspectBasedSignHandler(aspects);
 
@@ -78,6 +70,22 @@ abstract class AbstractCarTradeSign extends BaseTradeSign implements BulkSignHan
 		definition.addAllAspects(aspects);
 
 		return definition;
+	}
+
+	/** The item half of the trade. */
+	ItemTransferAspect itemAspect() {
+		return new ItemTransferAspect(this::tradedCar, transferType, (player, held, traded) -> sameCar(held, traded));
+	}
+
+	/** A new item of the car the sign names; null when there is no such car. */
+	final ItemStack tradedCar(ParsedSign sign) {
+		Car car = carManager.getCar(sign.getContent());
+		return car != null ? car.buildItem() : null;
+	}
+
+	static boolean sameCar(ItemStack a, ItemStack b) {
+		String id = Car.getCarId(a);
+		return id != null && id.equals(Car.getCarId(b));
 	}
 
 	// ── BulkSignHandler ───────────────────────────────────────────────────────

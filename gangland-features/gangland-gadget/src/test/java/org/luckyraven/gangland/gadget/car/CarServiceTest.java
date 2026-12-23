@@ -7,6 +7,7 @@ import org.bukkit.World;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -30,9 +31,12 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -135,6 +139,64 @@ class CarServiceTest {
 	}
 
 	// ------------------------------------------------------------------
+	// F4 (0.24.0) — the driver of a wrecked car is told
+	// ------------------------------------------------------------------
+
+	@Test
+	@DisplayName("destroyCar at zero durability tells the driver once that the car is wrecked")
+	void destroyCar_worn_tellsTheDriverOnce() {
+		UUID   entityUUID = UUID.randomUUID();
+		Player driver     = activeDriver(entityUUID, 100, 0);
+		when(driver.isOnline()).thenReturn(true);
+		carService.setWreckedLine(() -> "wrecked");
+		vehicleRegistry.getByEntity(entityUUID).damage(100);
+
+		carService.destroyCar(entityUUID, false);
+		carService.destroyCar(entityUUID, false);
+
+		verify(driver, times(1)).sendMessage("wrecked");
+	}
+
+	@Test
+	@DisplayName("a car taken away with durability left is not wrecked, and a wreck with an empty line says nothing")
+	void destroyCar_notWorn_orEmptyLine_saysNothing() {
+		UUID   removed = UUID.randomUUID();
+		Player first   = activeDriver(removed, 100, 0);
+		when(first.isOnline()).thenReturn(true);
+		carService.setWreckedLine(() -> "wrecked");
+		carService.destroyCar(removed, false);
+		verify(first, never()).sendMessage(anyString());
+		bukkit.close();
+
+		UUID   worn   = UUID.randomUUID();
+		Player second = activeDriver(worn, 0, 0);
+		when(second.isOnline()).thenReturn(true);
+		carService.setWreckedLine(() -> "");
+		carService.destroyCar(worn, false);
+		verify(second, never()).sendMessage(anyString());
+	}
+
+	@Test
+	@DisplayName("an NPC driver's wrecked car is removed without a message")
+	void destroyCar_npcDriver_noMessage() {
+		UUID entityUUID = UUID.randomUUID();
+		installBukkit();
+		VehicleEntity entity = mock(VehicleEntity.class);
+		when(entity.getEntityUUID()).thenReturn(entityUUID);
+		LivingEntity cop = mock(LivingEntity.class);
+		when(cop.getUniqueId()).thenReturn(UUID.randomUUID());
+		VehicleSession session = VehicleSession.npcDriven(entity, car(), cop, OWNER, 0, 0, 0, ExhaustSide.LEFT);
+		session.setTask(mock(VehicleMovementTask.class));
+		vehicleRegistry.register(session);
+		carService.setWreckedLine(() -> "wrecked");
+
+		carService.destroyCar(entityUUID, false);
+
+		assertNull(vehicleRegistry.getByEntity(entityUUID));
+		verify(cop, never()).sendMessage(anyString());
+	}
+
+	// ------------------------------------------------------------------
 	// gi=51 — driving another's car must not transfer ownership
 	// ------------------------------------------------------------------
 
@@ -179,14 +241,7 @@ class CarServiceTest {
 	 * {@link #OWNER}, mirroring {@code CarService.mountCar}'s post-mount state.
 	 */
 	private Player activeDriver(UUID entityUUID, int durability, int fuel, UUID driverUUID) {
-		bukkit = BukkitStatics.install();
-		bukkit.statics()
-		      .when(() -> Bukkit.createBossBar(anyString(), any(BarColor.class), any(BarStyle.class)))
-		      .thenReturn(mock(BossBar.class));
-		// buildReturnItem() builds an ItemStack via ItemBuilder, which routes through Bukkit.getItemFactory();
-		// BukkitStatics intercepts every Bukkit static call, so it needs its own stub (a meta-less mock is enough —
-		// ItemBuilder treats a null ItemMeta as a no-op, same as BukkitRegistryFixture's proxy factory).
-		bukkit.statics().when(Bukkit::getItemFactory).thenReturn(mock(org.bukkit.inventory.ItemFactory.class));
+		installBukkit();
 
 		VehicleEntity entity = mock(VehicleEntity.class);
 		when(entity.getEntityUUID()).thenReturn(entityUUID);
@@ -202,6 +257,17 @@ class CarServiceTest {
 		vehicleRegistry.register(session);
 
 		return driver;
+	}
+
+	private void installBukkit() {
+		bukkit = BukkitStatics.install();
+		bukkit.statics()
+		      .when(() -> Bukkit.createBossBar(anyString(), any(BarColor.class), any(BarStyle.class)))
+		      .thenReturn(mock(BossBar.class));
+		// buildReturnItem() builds an ItemStack via ItemBuilder, which routes through Bukkit.getItemFactory();
+		// BukkitStatics intercepts every Bukkit static call, so it needs its own stub (a meta-less mock is enough —
+		// ItemBuilder treats a null ItemMeta as a no-op, same as BukkitRegistryFixture's proxy factory).
+		bukkit.statics().when(Bukkit::getItemFactory).thenReturn(mock(org.bukkit.inventory.ItemFactory.class));
 	}
 
 	private Player activeDriver(UUID entityUUID, int durability, int fuel) {

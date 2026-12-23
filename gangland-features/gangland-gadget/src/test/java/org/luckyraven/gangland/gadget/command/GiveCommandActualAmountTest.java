@@ -12,7 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarModels;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.gangland.gadget.jetpack.Jetpack;
 import org.luckyraven.gangland.gadget.jetpack.config.JetpackAddon;
 import org.luckyraven.gangland.gadget.jetpack.message.JetpackMessages;
@@ -67,12 +71,15 @@ class GiveCommandActualAmountTest {
 		Car car = Car.builder().carId("car").itemMaterial(Material.MINECART).build();
 		when(carAddon.getCar("car")).thenReturn(car);
 
-		CarGiveCommand giveCommand = new CarGiveCommand(plugin, tree, parent, userManager, carAddon);
+		CarGiveCommand giveCommand = new CarGiveCommand(plugin, tree, parent, userManager, carAddon,
+		                                                mock(GadgetPhysicsConfig.class), mock(CarModels.class),
+		                                                mock(GarageMessages.class));
 
-		Method method = CarGiveCommand.class.getDeclaredMethod("giveCarItem", Player.class, String.class, int.class);
+		Method method = CarGiveCommand.class.getDeclaredMethod("giveCarItem", Player.class, String.class, int.class,
+		                                                       CarPaint.class);
 		method.setAccessible(true);
 
-		Object actual = method.invoke(giveCommand, playerWithEmptyInventory(), "car", 100);
+		Object actual = method.invoke(giveCommand, playerWithEmptyInventory(), "car", 100, CarPaint.NONE);
 
 		assertEquals(36, actual, "must return the actual (capped) amount given, not the requested 100");
 	}
