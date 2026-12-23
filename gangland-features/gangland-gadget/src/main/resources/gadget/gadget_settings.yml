@@ -28,6 +28,9 @@ Gadgets:
       Tyres:
          # Shots at one tyre until it bursts, from 1. 1 = the first shot bursts it. The pellets of one shotgun blast are one shot.
          Shots_To_Burst: 2
+         # Hits on the same tyre within this many ticks of a shot that counted are still that shot, from 1 to 100 (20 = 1 second).
+         # An automatic gun fires several bullets with one tap; with 6 it needs two taps or a short hold. 1 = every bullet counts.
+         Shot_Gap_Ticks: 6
          # Played at a tyre that was hit and still holds. Sound: "" = silent. The same for Burst_Sound.
          Damaged_Sound:
             Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR

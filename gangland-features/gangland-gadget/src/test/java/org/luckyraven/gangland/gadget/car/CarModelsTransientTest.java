@@ -295,6 +295,7 @@ class CarModelsTransientTest {
 	void policeCar_secondShotBursts() {
 		GadgetPhysicsConfig settings = mock(GadgetPhysicsConfig.class);
 		when(settings.getCarTyreShotsToBurst()).thenReturn(2);
+		when(settings.getCarTyreShotGapTicks()).thenReturn(1);
 		CarRayTargets targets = new CarRayTargets(carService, carModels, mock(CarWeaponDamageListener.class), settings);
 		UUID          id      = placeTransient("car", 0f);
 		ticks(20);

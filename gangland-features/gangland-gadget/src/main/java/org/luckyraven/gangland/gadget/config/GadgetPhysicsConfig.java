@@ -12,6 +12,8 @@ import java.util.Map;
  */
 public interface GadgetPhysicsConfig {
 
+	int MAX_SHOT_GAP_TICKS = 100;
+
 	// --- Jetpack ---
 
 	/**
@@ -75,6 +77,14 @@ public interface GadgetPhysicsConfig {
 	 * @since 0.24.0
 	 */
 	int getCarTyreShotsToBurst();
+
+	/**
+	 * Ticks after a hit that counted in which more hits on the same tyre are still that shot
+	 * ({@code Gadgets.Car.Tyres.Shot_Gap_Ticks}, from 1 to {@link #MAX_SHOT_GAP_TICKS}); 1 = only the pellets of one tick.
+	 *
+	 * @since 0.24.0
+	 */
+	int getCarTyreShotGapTicks();
 
 	/**
 	 * Played at a tyre that was hit and holds ({@code Gadgets.Car.Tyres.Damaged_Sound}); null = silent.

@@ -334,12 +334,15 @@ class GadgetSettingsTest {
 		SoundEffect  damaged  = settings.getCarTyreDamagedSound();
 		SoundEffect  burst    = settings.getCarTyreBurstSound();
 		assertEquals(2, shots);
+		assertEquals(6, module.getInt("Gadgets.Car.Tyres.Shot_Gap_Ticks"));
+		assertEquals(6, settings.getCarTyreShotGapTicks());
 		assertEquals("ENTITY_ZOMBIE_ATTACK_IRON_DOOR", damaged.sound());
 		assertEquals("ENTITY_FIREWORK_ROCKET_LARGE_BLAST", burst.sound());
 
 		module.set("Gadgets.Car.Tyres", null);
 		warnings.addAll(initialize());
 		assertEquals(shots, settings.getCarTyreShotsToBurst());
+		assertEquals(6, settings.getCarTyreShotGapTicks());
 		assertEquals(damaged, settings.getCarTyreDamagedSound());
 		assertEquals(burst, settings.getCarTyreBurstSound());
 		assertEquals(List.of(), warnings);
@@ -349,6 +352,7 @@ class GadgetSettingsTest {
 	@DisplayName("tyres: name, volume and pitch are read; less than one shot is one; an empty name is silent, unwarned")
 	void tyres_read() {
 		module.set("Gadgets.Car.Tyres.Shots_To_Burst", 0);
+		module.set("Gadgets.Car.Tyres.Shot_Gap_Ticks", 0);
 		module.set("Gadgets.Car.Tyres.Damaged_Sound.Sound", "ITEM_SHIELD_BLOCK");
 		module.set("Gadgets.Car.Tyres.Damaged_Sound.Volume", 0.4);
 		module.set("Gadgets.Car.Tyres.Damaged_Sound.Pitch", 1.2);
@@ -357,6 +361,10 @@ class GadgetSettingsTest {
 		assertEquals(List.of(), initialize());
 
 		assertEquals(1, settings.getCarTyreShotsToBurst());
+		assertEquals(1, settings.getCarTyreShotGapTicks());
+		module.set("Gadgets.Car.Tyres.Shot_Gap_Ticks", 5000);
+		initialize();
+		assertEquals(100, settings.getCarTyreShotGapTicks());
 		assertEquals(new SoundEffect(SoundEffect.SoundType.VANILLA, "ITEM_SHIELD_BLOCK", 0.4f, 1.2f),
 		             settings.getCarTyreDamagedSound());
 		assertNull(settings.getCarTyreBurstSound());

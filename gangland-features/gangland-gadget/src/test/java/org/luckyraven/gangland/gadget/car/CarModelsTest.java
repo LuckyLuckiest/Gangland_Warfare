@@ -1104,17 +1104,21 @@ class CarModelsTest {
 	}
 
 	@Test
-	@DisplayName("sameShot: the second hit on a tyre in one tick; another tyre, another car or another tick is a new shot")
+	@DisplayName("sameShot: another hit on a tyre within the gap; another tyre, another car or a later hit is a new shot")
 	void sameShot() {
 		UUID id = UUID.randomUUID();
 
-		assertFalse(carModels.sameShot(id, "Front_Tyre_Left"));
-		assertTrue(carModels.sameShot(id, "Front_Tyre_Left"));
-		assertFalse(carModels.sameShot(id, "Rear_Tyre_Left"));
-		assertFalse(carModels.sameShot(UUID.randomUUID(), "Front_Tyre_Left"));
+		assertFalse(carModels.sameShot(id, "Front_Tyre_Left", 6));
+		assertTrue(carModels.sameShot(id, "Front_Tyre_Left", 6));
+		assertFalse(carModels.sameShot(id, "Rear_Tyre_Left", 6));
+		assertFalse(carModels.sameShot(UUID.randomUUID(), "Front_Tyre_Left", 6));
 
+		ticks(5);
+		assertTrue(carModels.sameShot(id, "Front_Tyre_Left", 6));
 		ticks(1);
-		assertFalse(carModels.sameShot(id, "Front_Tyre_Left"));
+		assertFalse(carModels.sameShot(id, "Front_Tyre_Left", 6), "the gap runs from the counted hit, not the last one");
+		ticks(1);
+		assertFalse(carModels.sameShot(id, "Front_Tyre_Left", 1), "a gap of 1 is the pellets of one tick");
 	}
 
 	@Test

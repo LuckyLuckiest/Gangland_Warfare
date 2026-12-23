@@ -130,8 +130,8 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 
 		boolean gun = event.getWeapon() != null && event.getWeapon().getCategory() == WeaponType.GUN;
 		if (gun && models.isTyre(target.cart(), target.zone())) {
-			// another pellet of the blast that already counted
-			if (models.sameShot(target.cart(), target.zone())) return;
+			// another pellet or bullet of the shot that already counted
+			if (models.sameShot(target.cart(), target.zone(), settings.getCarTyreShotGapTicks())) return;
 			if (models.wearTyre(target.cart(), target.zone(), settings.getCarTyreShotsToBurst())) {
 				play(settings.getCarTyreDamagedSound(), event);
 				return;

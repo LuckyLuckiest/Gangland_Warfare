@@ -240,6 +240,7 @@ jars are refused by an older Gangland.
      Car:
         Tyres:
            Shots_To_Burst: 2
+           Shot_Gap_Ticks: 6
            Damaged_Sound:
               Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
               Volume: 0.6

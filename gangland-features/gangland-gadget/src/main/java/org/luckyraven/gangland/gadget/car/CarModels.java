@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleMovementTask;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.diagnostics.Diagnostics;
 import org.luckyraven.keystone.diagnostics.Fault;
@@ -72,7 +73,8 @@ public final class CarModels implements BeanLifecycle {
 	private final Map<UUID, Double>        yaws    = new HashMap<>();
 	private final Map<UUID, Double>        spins   = new HashMap<>();
 	/** The tyres a shot counted on since the last {@link #tick()}. */
-	private final Set<Tyre>                hitNow  = new HashSet<>();
+	/** The tick of the last hit that counted as a shot. */
+	private final Map<Tyre, Long>          shotAt  = new HashMap<>();
 	private final Set<String>              unknown = new HashSet<>();
 	/** Model ids whose last spawn failed and was reported; cleared by a spawn of that id that succeeds, and on clear. */
 	private final Set<String>              failed  = new HashSet<>();
@@ -124,7 +126,6 @@ public final class CarModels implements BeanLifecycle {
 
 	void tick() {
 		ticks++;
-		hitNow.clear();
 		for (Iterator<Map.Entry<UUID, ModelInstance>> it = drawn.entrySet().iterator(); it.hasNext(); ) {
 			Map.Entry<UUID, ModelInstance> entry = it.next();
 			UUID   cart   = entry.getKey();
@@ -140,7 +141,10 @@ public final class CarModels implements BeanLifecycle {
 			applyParts(cart, entry.getValue());
 			follow(cart, entity, entry.getValue(), ticks % 20 == 0);
 		}
-		if (ticks % 20 == 0) drawMissing();
+		if (ticks % 20 == 0) {
+			shotAt.values().removeIf(at -> ticks - at >= GadgetPhysicsConfig.MAX_SHOT_GAP_TICKS);
+			drawMissing();
+		}
 	}
 
 	private void drawMissing() {
@@ -501,11 +505,16 @@ public final class CarModels implements BeanLifecycle {
 	}
 
 	/**
-	 * Whether the tyre was already hit in this tick; a hit that was not is remembered until the next one. The pellets of one
-	 * blast land in the same tick, so they are one shot.
+	 * Whether a hit on this tyre belongs to a shot that already counted: less than {@code gap} ticks ago. A hit that does
+	 * not is remembered as the next shot. So the pellets of one blast are one shot, and an automatic gun does not go
+	 * through a tyre in two ticks.
 	 */
-	public boolean sameShot(UUID cart, String zone) {
-		return !hitNow.add(new Tyre(cart, zone));
+	public boolean sameShot(UUID cart, String zone, int gap) {
+		Tyre tyre = new Tyre(cart, zone);
+		Long last = shotAt.get(tyre);
+		if (last != null && ticks - last < gap) return true;
+		shotAt.put(tyre, ticks);
+		return false;
 	}
 
 	/**

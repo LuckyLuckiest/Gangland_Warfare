@@ -307,7 +307,8 @@ class CarRayTargetsTest {
 	@DisplayName("gunOnTyre_samePellets: another pellet of the same blast on that tyre does nothing at all")
 	void gunOnTyre_samePellets() {
 		VehicleSession session = driven(1.0);
-		when(models.sameShot(cartId, "Front_Tyre_Left")).thenReturn(true);
+		when(settings.getCarTyreShotGapTicks()).thenReturn(6);
+		when(models.sameShot(cartId, "Front_Tyre_Left", 6)).thenReturn(true);
 
 		targets.onTargetHit(hit(WeaponType.GUN, "Front_Tyre_Left"));
 

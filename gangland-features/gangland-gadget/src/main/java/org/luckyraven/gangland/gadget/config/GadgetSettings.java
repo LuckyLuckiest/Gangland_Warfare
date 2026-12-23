@@ -66,6 +66,8 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	@Getter
 	private int    carTyreShotsToBurst    = 2;
 	@Getter
+	private int    carTyreShotGapTicks    = 6;
+	@Getter
 	private @Nullable SoundEffect carTyreDamagedSound = DAMAGED_SOUND;
 	@Getter
 	private @Nullable SoundEffect carTyreBurstSound   = BURST_SOUND;
@@ -166,6 +168,7 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		garageTyresEnabled   = enabled(module, "Garage.Tyres.Enable");
 		garageCarPrices      = readCarPrices(module);
 		carTyreShotsToBurst  = Math.max(1, module.getInt("Gadgets.Car.Tyres.Shots_To_Burst", 2));
+		carTyreShotGapTicks  = Math.min(MAX_SHOT_GAP_TICKS, Math.max(1, module.getInt("Gadgets.Car.Tyres.Shot_Gap_Ticks", 6)));
 		carTyreDamagedSound  = sound(module, "Gadgets.Car.Tyres.Damaged_Sound", DAMAGED_SOUND);
 		carTyreBurstSound    = sound(module, "Gadgets.Car.Tyres.Burst_Sound", BURST_SOUND);
 		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
