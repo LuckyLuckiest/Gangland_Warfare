@@ -160,13 +160,13 @@ stays the plain minecart.
   hit on a tyre zone damages that tyre instead, and costs no durability.
 - **Shooting a tyre.** The first shot damages a tyre, the second one bursts it. A damaged tyre looks and drives as before; a
   burst one is gone and slows the car. Each tyre counts its own shots. Hits on the same tyre within 0.3 seconds, such as
-  the pellets of a shotgun blast or one tap of an automatic gun, count as one shot. Police cars follow the same rules. The settings are in `gadget/gadget_settings.yml`, under
+  the pellets of a shotgun blast or one tap of an automatic gun, count as one shot. The other pellets and bullets damage the car. Police cars follow the same rules. The settings are in `gadget/gadget_settings.yml`, under
   `Gadgets.Car.Tyres`, and a file without them has these values:
 
   | Key | Shipped | What it is |
   |-----|---------|------------|
   | `Shots_To_Burst` | 2 | Shots at one tyre until it bursts. 1 = the first one bursts it, and a lower value is 1. |
-  | `Shot_Gap_Ticks` | 6 | Hits on the same tyre within this many ticks of a shot that counted are still that shot (1 to 100). It keeps an automatic gun from bursting a tyre with one tap. 1 = every bullet counts. |
+  | `Shot_Gap_Ticks` | 6 | Hits on the same tyre within this many ticks of a shot that counted are still that shot (1 to 100). They damage the car instead of the tyre. It keeps an automatic gun from bursting a tyre with one tap. 1 = every bullet counts. |
   | `Damaged_Sound` | `ENTITY_ZOMBIE_ATTACK_IRON_DOOR`, volume 0.6, pitch 0.7 | Played at a tyre that was hit and holds. |
   | `Burst_Sound` | `ENTITY_FIREWORK_ROCKET_LARGE_BLAST`, volume 1.5, pitch 1.2 | Played at a tyre that bursts. |
 
