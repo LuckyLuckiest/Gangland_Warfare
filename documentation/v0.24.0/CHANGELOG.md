@@ -75,7 +75,6 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ## Known issues
 - **Models are not solid.** Players walk through them.
-- **A weapon at a car you may not drive.** On the body of the car only a gun that fires on right click still works. To throw, spray, charge or scope, step off the car.
 - **`/kill` on a car's minecart does not remove the saved car.** It sends no damage event, so the car returns at the next start. Destroy a car by damage or pick it up.
 
 ## Not in this release

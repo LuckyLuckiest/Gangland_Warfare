@@ -328,8 +328,8 @@ All changes add to the schema and are made when the server starts. Nothing is dr
 - **Police cars do not stay behind.** When a chase ends, its police cars go within a second, a dead cop's car too, so it can
   no longer be stolen then. A police car a player took and left goes after `Free_Car_Seconds`.
 - **Clicking cars (1.19.4+).** A parked car is clicked anywhere on its drawn body. With a weapon in hand you get into a car
-  you may drive, and that click does not fire. At a car you may not drive the message is gone while you hold a weapon; on
-  the body only a gun that fires on right click still works there. A driver who gets out stands beside the car.
+  you may drive, and that click does not fire. At a car you may not drive the message is gone while you hold a weapon, and
+  the weapon works as it does anywhere else. A driver who gets out stands beside the car.
 - **Weapons against cars.** A melee weapon damages a car once per swing, so it may do less than before with the same config.
   A swing now fires `CarDamageEvent`. A gun fired by a right click at a parked car damages it.
 - **Hotwiring** measures `Hotwire.Max_Distance` to the body of the car.
@@ -397,7 +397,7 @@ A file you keep has the old words, which still work.
    `ModelInstance.rayHit` with a zone filter, `ModelInstance.paint`, `ride`, `leave` and `clickable`, and
    `ModelService.paintSlots`, and an earlier 1.18.0 test build lacks them. Use a Keystone 1.18.0 jar built from commit
    360b2ce or later.
-2. Update Bartizan to 0.6.3 in the same restart, if you use it. Use this round's build (commit 1b3c456 or later).
+2. Update Bartizan to 0.6.3 in the same restart, if you use it. Use this round's build (commit 4ef3542 or later).
 3. If you keep your own `items/cars.yml`: add `Model: sports_car` to the sports car and the `pickup_truck` lines of section 2,
    copy the entries `sports_car_black`, `sedan`, `van` and `police_cruiser`, then set `Car_Type: police_cruiser` in your
    `copsncrooks/cops.yml`.

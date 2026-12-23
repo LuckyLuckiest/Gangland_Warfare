@@ -149,7 +149,7 @@ stays the plain minecart.
   |-------|--------------|
   | Right click, a car you may drive | You get in, with a weapon in your hand too. That click does not fire it. With a weapon in hand you do not get in while you hold the trigger after a shot, or while you stand inside the drawn body: those clicks stay with the weapon. |
   | Right click, a car you may not drive, no weapon | The refusal, or the hotwire with a lockpick in your hand. |
-  | Right click, a car you may not drive, a weapon in your hand | No message. A gun that fires on right click fires and hits the car. Any other weapon does nothing: step off the car to throw, spray, charge or scope. |
+  | Right click, a car you may not drive, a weapon in your hand | No message. The weapon does what it does anywhere else: it fires, throws, sprays, charges or scopes. |
   | Right click while sneaking | You do not get in. A gun that fires on right click fires. |
   | Left click | A punch takes 1 durability. A sword or a tool takes its attack damage (without enchantments), less when you hit again too soon. A melee weapon takes its damage once per click. |
   | Sneak and left click, no weapon | The owner picks the car up. |
