@@ -304,6 +304,28 @@ class CarRayTargetsTest {
 	}
 
 	@Test
+	@DisplayName("leak: a damaged tyre goes flat as if shot, with Burst_Sound at the car; one the car cannot store does nothing")
+	void leak() {
+		VehicleSession session = driven(1.0);
+		Location       at      = new Location(mock(World.class), 1, 2, 3);
+		when(models.cartOf(cartId)).thenReturn(cart);
+		when(cart.getLocation()).thenReturn(at);
+
+		targets.leak(cartId, "Front_Tyre_Left");
+		verify(session).setSpeedMultiplier(0.5);
+		verify(session).setFlat(true);
+		verify(burstSound).playAtLocation(at);
+
+		targets.leak(cartId, "Rear_Tyre_Left");
+		verify(session).setFlat(true);
+		verifyNoInteractions(damagedSound, damage);
+
+		when(settings.getCarTyreBurstSound()).thenReturn(null);
+		targets.leak(cartId, "Front_Tyre_Left");
+		verify(session, times(2)).setFlat(true);
+	}
+
+	@Test
 	@DisplayName("gunOnTyre_samePellets: another pellet of the same shot does not count on that tyre, it damages the car")
 	void gunOnTyre_samePellets() {
 		VehicleSession session = driven(1.0);

@@ -1177,6 +1177,86 @@ class CarModelsTest {
 		assertTrue(records.get(id).getHiddenParts().isEmpty());
 	}
 
+	/** Leaks after 10 seconds, as the ray targets set it; returns the tyres that went flat. */
+	private List<String> leaks(int seconds) {
+		List<String> flat = new ArrayList<>();
+		carModels.setLeaks(() -> seconds, (cart, tyre) -> {
+			flat.add(tyre);
+			carModels.puncture(cart, tyre);
+		});
+		return flat;
+	}
+
+	@Test
+	@DisplayName("leak: a damaged tyre goes flat by itself after Leak_Seconds, once, and no other tyre does")
+	void leak() {
+		repository();
+		List<String> flat = leaks(10);
+		UUID         id   = flatParked(1.0);
+		carModels.wearTyre(id, "Front_Tyre_Left", 2);
+
+		ticks(200);
+		assertEquals(List.of(), flat, "seen damaged on the first pass, 20 ticks in");
+		ticks(20);
+		assertEquals(List.of("Front_Tyre_Left"), flat);
+		ticks(400);
+		assertEquals(List.of("Front_Tyre_Left"), flat);
+	}
+
+	@Test
+	@DisplayName("leak: the clock goes on while somebody drives the car away")
+	void leak_driven() {
+		repository();
+		List<String> flat = leaks(10);
+		UUID         id   = UUID.randomUUID();
+		Minecart     cart = parkedCar(id, 10, "sports_car");
+		ticks(20);
+		carModels.wearTyre(id, "Rear_Tyre_Left", 2);
+		ticks(100);
+
+		parked.remove(id);
+		records.remove(id);
+		VehicleSession session = drive(cart, 0f, 0.5);
+		session.getHiddenParts().add("Rear_Tyre_Left:1");
+		ticks(100);
+		assertEquals(List.of(), flat);
+		ticks(20);
+		assertEquals(List.of("Rear_Tyre_Left"), flat);
+	}
+
+	@Test
+	@DisplayName("leak: a mended tyre starts again when it is hit again; 0 seconds = never")
+	void leak_mended() {
+		repository();
+		List<String> flat = leaks(10);
+		UUID         id   = flatParked(1.0);
+		carModels.wearTyre(id, "Front_Tyre_Left", 2);
+		ticks(180);
+		records.get(id).setHiddenParts(List.of());
+		ticks(20);
+		carModels.wearTyre(id, "Front_Tyre_Left", 2);
+		ticks(200);
+		assertEquals(List.of(), flat);
+		ticks(20);
+		assertEquals(List.of("Front_Tyre_Left"), flat);
+
+		List<String> never = leaks(0);
+		carModels.wearTyre(id, "Rear_Tyre_Left", 2);
+		ticks(2000);
+		assertEquals(List.of(), never);
+	}
+
+	@Test
+	@DisplayName("leak: a tyre that is gone already, on a car a spike strip left bare, does not burst again")
+	void leak_bareCar() {
+		repository();
+		List<String> flat = leaks(10);
+		flatParked(0.5, "Front_Tyre_Left:1");
+
+		ticks(400);
+		assertEquals(List.of(), flat);
+	}
+
 	// ---- paint ----
 
 	private static Car painted(Map<String, Material> paint) {

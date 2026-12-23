@@ -33,6 +33,9 @@ Gadgets:
          # An automatic gun fires several bullets with one tap; with 4 it needs two taps or a short hold,
          # and every click of a fast pistol still counts. 1 = every bullet counts.
          Shot_Gap_Ticks: 4
+         # Seconds after which a tyre that was hit and still holds goes flat by itself. 0 = never, it holds until the next shot.
+         # The time starts again after a server restart, and when the car is picked up and placed.
+         Leak_Seconds: 60
          # Played at a tyre that was hit and still holds. Sound: "" = silent. The same for Burst_Sound.
          Damaged_Sound:
             Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
