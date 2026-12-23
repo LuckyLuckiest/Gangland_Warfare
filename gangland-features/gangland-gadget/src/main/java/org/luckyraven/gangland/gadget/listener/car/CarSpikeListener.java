@@ -11,29 +11,35 @@ import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.gangland.gadget.car.message.TyreMessages;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
+import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.util.ActionBarManager;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Makes a car limp when it crosses a spike strip ({@link CarSpikedEvent}). A driven car gets the absolute multiplier,
  * the durability cost and the flat flag, and is destroyed at zero durability through {@link CarDamageMath}. A parked
- * car is only flagged and damaged. Either one loses its list of shot tyres: flat with none listed = every tyre is gone.
+ * car is only flagged and damaged. Either one loses its list of shot and damaged tyres: flat with none listed = every
+ * tyre is gone. That is one sound for the whole car, and none for a car that had no tyre left.
  */
 @CustomLog
 @ListenerHandler
-@AutowireTarget({CarService.class, TyreMessages.class})
+@AutowireTarget({CarService.class, TyreMessages.class, GadgetPhysicsConfig.class})
 public class CarSpikeListener implements Listener {
 
-	private final CarService    carService;
-	private final TyreMessages messages;
+	private final CarService          carService;
+	private final TyreMessages        messages;
+	private final GadgetPhysicsConfig settings;
 
-	public CarSpikeListener(CarService carService, TyreMessages messages) {
+	public CarSpikeListener(CarService carService, TyreMessages messages, GadgetPhysicsConfig settings) {
 		this.carService = carService;
 		this.messages   = messages;
+		this.settings   = settings;
 	}
 
 	@EventHandler
@@ -45,6 +51,7 @@ public class CarSpikeListener implements Listener {
 
 		VehicleSession session = findSession(vehicleUUID, event.getDriver());
 		if (session != null) {
+			if (!session.isFlat() || !session.getHiddenParts().isEmpty()) playBurst(event);
 			session.setSpeedMultiplier(event.getSpeedMultiplier());
 			session.setFlat(true);
 			session.setHiddenParts(List.of());
@@ -63,12 +70,20 @@ public class CarSpikeListener implements Listener {
 		if (parked == null) {
 			return;
 		}
+		ParkedCar   record     = carService.getParkedCarRecords().get(vehicleUUID);
+		double      multiplier = record != null ? record.getTyreMultiplier() : parked.getTyreMultiplier();
+		Set<String> listed     = record != null ? record.getHiddenParts() : parked.getHiddenParts();
+		if (multiplier >= 1 || !listed.isEmpty()) playBurst(event);
 		parked.setHiddenParts(List.of());
-		ParkedCar record = carService.getParkedCarRecords().get(vehicleUUID);
 		if (record != null) record.setHiddenParts(List.of());
 		// saves the record
 		carService.markFlat(vehicle, event.getSpeedMultiplier());
 		carService.damageParkedCar(vehicleUUID, event.getDurabilityCost());
+	}
+
+	private void playBurst(CarSpikedEvent event) {
+		SoundEffect sound = settings.getCarTyreBurstSound();
+		if (sound != null) sound.playAtLocation(event.getAt());
 	}
 
 	private VehicleSession findSession(UUID vehicleUUID, Player driver) {

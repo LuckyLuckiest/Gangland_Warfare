@@ -31,6 +31,8 @@ import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
+import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
 
@@ -48,11 +50,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -74,6 +78,9 @@ class CarRayTargetsTest {
 	private CarModels                 models;
 	private CarWeaponDamageListener   damage;
 	private CarRayTargets             targets;
+	private GadgetPhysicsConfig       settings;
+	private SoundEffect               damagedSound;
+	private SoundEffect               burstSound;
 
 	@BeforeEach
 	void setUp() {
@@ -85,7 +92,13 @@ class CarRayTargetsTest {
 		when(cart.getUniqueId()).thenReturn(cartId);
 		when(models.isTyre(cartId, "Front_Tyre_Left")).thenReturn(true);
 		when(models.puncture(cartId, "Front_Tyre_Left")).thenReturn(true);
-		targets = new CarRayTargets(cars, models, damage);
+		settings     = mock(GadgetPhysicsConfig.class);
+		damagedSound = mock(SoundEffect.class);
+		burstSound   = mock(SoundEffect.class);
+		when(settings.getCarTyreShotsToBurst()).thenReturn(2);
+		when(settings.getCarTyreDamagedSound()).thenReturn(damagedSound);
+		when(settings.getCarTyreBurstSound()).thenReturn(burstSound);
+		targets = new CarRayTargets(cars, models, damage, settings);
 	}
 
 	private static Car car() {
@@ -257,6 +270,51 @@ class CarRayTargetsTest {
 		verify(cars).markFlat(cart, 0.3);
 		verify(damage, never()).applyShot(any(), any(), any(), anyDouble());
 		verify(cars, never()).damageParkedCar(any(), org.mockito.ArgumentMatchers.anyInt());
+	}
+
+	@Test
+	@DisplayName("gunOnTyre_holds: a hit that does not burst plays Damaged_Sound at the impact; no flat, no durability")
+	void gunOnTyre_holds() {
+		VehicleSession session = driven(1.0);
+		when(models.wearTyre(cartId, "Front_Tyre_Left", 2)).thenReturn(true);
+		WeaponRayTargetHitEvent event = hit(WeaponType.GUN, "Front_Tyre_Left");
+
+		targets.onTargetHit(event);
+
+		verify(damagedSound).playAtLocation(event.getImpactPoint());
+		verifyNoInteractions(burstSound, damage);
+		verify(models, never()).puncture(any(), anyString());
+		verify(session, never()).setFlat(anyBoolean());
+	}
+
+	@Test
+	@DisplayName("gunOnTyre_bursts: the last hit plays Burst_Sound at the impact, once; an empty sound is silent")
+	void gunOnTyre_bursts() {
+		VehicleSession session = driven(1.0);
+		WeaponRayTargetHitEvent event = hit(WeaponType.GUN, "Front_Tyre_Left");
+
+		targets.onTargetHit(event);
+
+		verify(burstSound).playAtLocation(event.getImpactPoint());
+		verifyNoInteractions(damagedSound);
+
+		when(settings.getCarTyreBurstSound()).thenReturn(null);
+		targets.onTargetHit(event);
+		verify(session, times(2)).setFlat(true);
+	}
+
+	@Test
+	@DisplayName("gunOnTyre_samePellets: another pellet of the same blast on that tyre does nothing at all")
+	void gunOnTyre_samePellets() {
+		VehicleSession session = driven(1.0);
+		when(models.sameShot(cartId, "Front_Tyre_Left")).thenReturn(true);
+
+		targets.onTargetHit(hit(WeaponType.GUN, "Front_Tyre_Left"));
+
+		verify(models, never()).wearTyre(any(), anyString(), anyInt());
+		verify(models, never()).puncture(any(), anyString());
+		verify(session, never()).setFlat(anyBoolean());
+		verifyNoInteractions(damagedSound, burstSound, damage);
 	}
 
 	@Test

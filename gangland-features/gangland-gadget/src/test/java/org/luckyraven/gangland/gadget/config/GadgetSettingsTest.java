@@ -1,23 +1,30 @@
 package org.luckyraven.gangland.gadget.config;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.gadget.car.PaletteColor;
+import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
+import org.luckyraven.keystone.sound.SoundEffect;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -314,6 +321,81 @@ class GadgetSettingsTest {
 		settings.initialize();
 
 		verify(cars).getFileConfiguration();
+	}
+
+	@Test
+	@DisplayName("tyres: shipped as the code defaults, two sounds the oldest and the newest server know")
+	void tyres_shipped() {
+		assertTrue(module.isConfigurationSection("Gadgets.Car.Tyres.Damaged_Sound"));
+		List<String> warnings = initialize();
+		int          shots    = settings.getCarTyreShotsToBurst();
+		SoundEffect  damaged  = settings.getCarTyreDamagedSound();
+		SoundEffect  burst    = settings.getCarTyreBurstSound();
+		assertEquals(2, shots);
+		assertEquals("ENTITY_ZOMBIE_ATTACK_IRON_DOOR", damaged.sound());
+		assertEquals("ENTITY_FIREWORK_ROCKET_LARGE_BLAST", burst.sound());
+
+		module.set("Gadgets.Car.Tyres", null);
+		warnings.addAll(initialize());
+		assertEquals(shots, settings.getCarTyreShotsToBurst());
+		assertEquals(damaged, settings.getCarTyreDamagedSound());
+		assertEquals(burst, settings.getCarTyreBurstSound());
+		assertEquals(List.of(), warnings);
+	}
+
+	@Test
+	@DisplayName("tyres: name, volume and pitch are read; less than one shot is one; an empty name is silent, unwarned")
+	void tyres_read() {
+		module.set("Gadgets.Car.Tyres.Shots_To_Burst", 0);
+		module.set("Gadgets.Car.Tyres.Damaged_Sound.Sound", "ITEM_SHIELD_BLOCK");
+		module.set("Gadgets.Car.Tyres.Damaged_Sound.Volume", 0.4);
+		module.set("Gadgets.Car.Tyres.Damaged_Sound.Pitch", 1.2);
+		module.set("Gadgets.Car.Tyres.Burst_Sound.Sound", "");
+
+		assertEquals(List.of(), initialize());
+
+		assertEquals(1, settings.getCarTyreShotsToBurst());
+		assertEquals(new SoundEffect(SoundEffect.SoundType.VANILLA, "ITEM_SHIELD_BLOCK", 0.4f, 1.2f),
+		             settings.getCarTyreDamagedSound());
+		assertNull(settings.getCarTyreBurstSound());
+
+		module.set("Gadgets.Car.Tyres.Damaged_Sound", "");
+		assertEquals(List.of(), initialize());
+		assertNull(settings.getCarTyreDamagedSound());
+	}
+
+	@Test
+	@DisplayName("tyres: a sound no server has is one warning that names the key, and silent")
+	void tyres_brokenSound() {
+		module.set("Gadgets.Car.Tyres.Burst_Sound.Sound", "TYRE_GOES_POP");
+
+		List<String> warnings = initialize();
+
+		assertEquals(1, warnings.size(), warnings.toString());
+		assertTrue(warnings.get(0).contains("Gadgets.Car.Tyres.Burst_Sound"), warnings.get(0));
+		assertTrue(warnings.get(0).contains("TYRE_GOES_POP"), warnings.get(0));
+		assertNull(settings.getCarTyreBurstSound());
+	}
+
+	/** Loads the settings and returns what it warned about. */
+	private List<String> initialize() {
+		List<String> warnings = new ArrayList<>();
+		org.apache.logging.log4j.core.Logger logger =
+				(org.apache.logging.log4j.core.Logger) Logger.getLogger(GadgetSettings.class);
+		AbstractAppender capture = new AbstractAppender("gadget-settings-capture", null, null, true) {
+			@Override
+			public void append(LogEvent event) {
+				if (event.getLevel() == Level.WARN) warnings.add(event.getMessage().getFormattedMessage());
+			}
+		};
+		capture.start();
+		logger.addAppender(capture);
+		try {
+			settings.initialize();
+		} finally {
+			logger.removeAppender(capture);
+		}
+		return warnings;
 	}
 
 	private YamlConfiguration shipped(String resource) {

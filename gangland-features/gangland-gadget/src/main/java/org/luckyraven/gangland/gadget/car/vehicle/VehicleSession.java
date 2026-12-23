@@ -84,7 +84,8 @@ public class VehicleSession {
 	@Setter
 	private       boolean             flat;
 	/**
-	 * The names of the model groups hidden on this car while it is flat (a shot tyre); the live set, insertion order.
+	 * The names of the model groups hidden on this car while it is flat (a shot tyre) and the entries of its damaged tyres
+	 * ({@link CarTyres}); the live set, insertion order.
 	 */
 	private final Set<String>         hiddenParts = new LinkedHashSet<>();
 	/**
@@ -252,7 +253,7 @@ public class VehicleSession {
 	 */
 	public ItemStack buildReturnItem() {
 		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID), paint,
-		                                        flat ? CarTyres.of(speedMultiplier, hiddenParts) : CarTyres.WHOLE);
+		                                        CarTyres.of(flat ? speedMultiplier : 1.0, hiddenParts));
 		ItemBuilder builder = new ItemBuilder(item);
 
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), currentDurability);

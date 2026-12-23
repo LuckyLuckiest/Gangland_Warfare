@@ -30,12 +30,14 @@ import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
+import org.luckyraven.keystone.sound.SoundEffect;
 
 import java.util.UUID;
 
 /**
  * Answers Bartizan's bullets for drawn cars: a bullet that meets a model zone stops on the car. A gun hit on a tyre
- * hides that tyre and makes the car flat; every other hit is damage through {@link CarWeaponDamageListener#applyShot}.
+ * damages that tyre, and the last of {@code Shots_To_Burst} hides it and makes the car flat; every other hit is damage through {@link CarWeaponDamageListener#applyShot}.
  * The only gadget class that names a Bartizan 0.6.3 type: the gadget config installs it only when
  * {@code RayTargetProvider} resolves. Bartizan does the block check, the range, spread and pellets; this class does
  * none of that.
@@ -52,11 +54,13 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 	private final CarService              cars;
 	private final CarModels               models;
 	private final CarWeaponDamageListener damage;
+	private final GadgetPhysicsConfig     settings;
 
-	public CarRayTargets(CarService cars, CarModels models, CarWeaponDamageListener damage) {
-		this.cars   = cars;
-		this.models = models;
-		this.damage = damage;
+	public CarRayTargets(CarService cars, CarModels models, CarWeaponDamageListener damage, GadgetPhysicsConfig settings) {
+		this.cars     = cars;
+		this.models   = models;
+		this.damage   = damage;
+		this.settings = settings;
 	}
 
 	/**
@@ -64,8 +68,8 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 	 * once {@code RayTargetProvider} resolved.
 	 */
 	public static void install(JavaPlugin plugin, CarService cars, CarModels models,
-	                           CarWeaponDamageListener damage) {
-		CarRayTargets targets = new CarRayTargets(cars, models, damage);
+	                           CarWeaponDamageListener damage, GadgetPhysicsConfig settings) {
+		CarRayTargets targets = new CarRayTargets(cars, models, damage, settings);
 		models.setRayTargets(() -> targets.register(plugin, Bukkit.getServicesManager()),
 		                     () -> targets.unregister(Bukkit.getServicesManager()));
 	}
@@ -125,11 +129,24 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 		if (!(event.getDamage() > 0)) return;
 
 		boolean gun = event.getWeapon() != null && event.getWeapon().getCategory() == WeaponType.GUN;
-		if (gun && models.isTyre(target.cart(), target.zone()) && models.puncture(target.cart(), target.zone())) {
-			flatten(target.cart());
-			return;
+		if (gun && models.isTyre(target.cart(), target.zone())) {
+			// another pellet of the blast that already counted
+			if (models.sameShot(target.cart(), target.zone())) return;
+			if (models.wearTyre(target.cart(), target.zone(), settings.getCarTyreShotsToBurst())) {
+				play(settings.getCarTyreDamagedSound(), event);
+				return;
+			}
+			if (models.puncture(target.cart(), target.zone())) {
+				flatten(target.cart());
+				play(settings.getCarTyreBurstSound(), event);
+				return;
+			}
 		}
 		damage.applyShot(target.cart(), event.getShooter(), event.getWeapon(), event.getDamage());
+	}
+
+	private static void play(@Nullable SoundEffect sound, WeaponRayTargetHitEvent event) {
+		if (sound != null) sound.playAtLocation(event.getImpactPoint());
 	}
 
 	/** As a spike strip, without its durability cost; a shot never speeds up a car that is already slower. */

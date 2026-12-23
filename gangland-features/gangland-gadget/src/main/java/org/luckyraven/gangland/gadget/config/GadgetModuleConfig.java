@@ -138,12 +138,13 @@ public class GadgetModuleConfig {
 	 */
 	@Bean
 	public CarModels carModels(CarService carService, ModelService modelService, CarDamageState carDamageState,
-	                           CarAddon carAddon, FileManager fileManager) {
+	                           CarAddon carAddon, FileManager fileManager,
+	                           GadgetPhysicsConfig gadgetPhysicsConfig) {
 		// ModelsFile, which loads modelService, reads this same handler
 		CarModels carModels = new CarModels(plugin, carService, modelService, carAddon,
 		                                    () -> fileManager.getFile("models").getParsedDocument());
 		carModels.start();
-		installRayTargets(carService, carModels, carDamageState);
+		installRayTargets(carService, carModels, carDamageState, gadgetPhysicsConfig);
 		return carModels;
 	}
 
@@ -167,14 +168,16 @@ public class GadgetModuleConfig {
 	}
 
 	/** Bartizan 0.6.3 only; this class names no Bartizan type in a field or a signature. */
-	private void installRayTargets(CarService carService, CarModels carModels, CarDamageState carDamageState) {
+	private void installRayTargets(CarService carService, CarModels carModels, CarDamageState carDamageState,
+	                               GadgetPhysicsConfig gadgetPhysicsConfig) {
 		try {
 			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
 		} catch (ClassNotFoundException | LinkageError exception) {
 			log.info("Shootable car zones are off: Bartizan 0.6.3 or newer was not found");
 			return;
 		}
-		CarRayTargets.install(plugin, carService, carModels, new CarWeaponDamageListener(carService, carDamageState));
+		CarRayTargets.install(plugin, carService, carModels, new CarWeaponDamageListener(carService, carDamageState),
+		                      gadgetPhysicsConfig);
 	}
 
 	/**

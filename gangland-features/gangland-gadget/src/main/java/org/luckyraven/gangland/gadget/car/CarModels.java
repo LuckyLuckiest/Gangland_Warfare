@@ -55,6 +55,10 @@ public final class CarModels implements BeanLifecycle {
 
 	}
 
+	private record Tyre(UUID cart, String zone) {
+
+	}
+
 	private final JavaPlugin   plugin;
 	private final CarService   cars;
 	private final ModelService models;
@@ -65,6 +69,8 @@ public final class CarModels implements BeanLifecycle {
 	private final Map<UUID, ModelInstance> drawn   = new HashMap<>();
 	private final Map<UUID, Double>        yaws    = new HashMap<>();
 	private final Map<UUID, Double>        spins   = new HashMap<>();
+	/** The tyres a shot counted on since the last {@link #tick()}. */
+	private final Set<Tyre>                hitNow  = new HashSet<>();
 	private final Set<String>              unknown = new HashSet<>();
 	/** Model ids whose last spawn failed and was reported; cleared by a spawn of that id that succeeds, and on clear. */
 	private final Set<String>              failed  = new HashSet<>();
@@ -114,6 +120,7 @@ public final class CarModels implements BeanLifecycle {
 
 	void tick() {
 		ticks++;
+		hitNow.clear();
 		for (Iterator<Map.Entry<UUID, ModelInstance>> it = drawn.entrySet().iterator(); it.hasNext(); ) {
 			Map.Entry<UUID, ModelInstance> entry = it.next();
 			UUID   cart   = entry.getKey();
@@ -287,27 +294,22 @@ public final class CarModels implements BeanLifecycle {
 	}
 
 	/**
-	 * Not flat: every stored name and every tyre is shown and the stored set emptied. Flat: the stored names the model
+	 * Not flat: every stored name and every tyre is shown, and of the stored set only the damaged tyres are kept. Flat: the stored names the model
 	 * has are hidden and the other tyres shown; flat with no stored name the model has (a spike strip, an older row)
 	 * hides every tyre.
 	 */
 	private void applyParts(UUID cart, ModelInstance model) {
-		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
-		ParkedCar      record  = session == null ? cars.getParkedCarRecords().get(cart) : null;
-		// a parked car with no record (a transient car) keeps its tyre state on the parked car
-		ParkedVehicle  parked  = session == null && record == null ? cars.getParkedVehicles().get(cart) : null;
-		Set<String>    stored  = session != null ? session.getHiddenParts()
-		                         : record != null ? record.getHiddenParts()
-		                         : parked != null ? parked.getHiddenParts() : Set.of();
-		boolean        flat    = session != null ? session.isFlat()
-		                         : record != null ? record.getTyreMultiplier() < 1.0
-		                         : parked != null && parked.getTyreMultiplier() < 1.0;
-		Set<String>    tyres   = tyres(model);
+		TyreState state = tyreState(cart);
+		if (state == null) return;
+		Set<String> stored = state.stored();
+		Set<String> tyres  = tyres(model);
 
-		if (!flat) {
-			for (String name : stored) model.show(name, true);
+		if (!state.flat()) {
+			for (String name : stored) {
+				if (!CarTyres.isDamage(name)) model.show(name, true);
+			}
 			for (String tyre : tyres) model.show(tyre, true);
-			if (!stored.isEmpty()) stored.clear();
+			stored.removeIf(name -> !CarTyres.isDamage(name));
 			return;
 		}
 
@@ -320,6 +322,29 @@ public final class CarModels implements BeanLifecycle {
 		for (String tyre : tyres) {
 			if (!hide.contains(tyre)) model.show(tyre, !all);
 		}
+	}
+
+	/** {@code stored} is the live set on the car: hidden parts and damaged tyres ({@link CarTyres}). */
+	private record TyreState(Set<String> stored, boolean flat) {
+
+		/** Flat with no stored name the model has: a spike strip took every tyre. */
+		boolean bare(ModelInstance model) {
+			return flat && stored.stream().noneMatch(model.groups()::contains);
+		}
+
+	}
+
+	/**
+	 * The driven car's session has it, else the parked car's record, else (a transient car) the parked car itself. Null for a
+	 * cart that is neither driven nor parked.
+	 */
+	private @Nullable TyreState tyreState(UUID cart) {
+		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
+		if (session != null) return new TyreState(session.getHiddenParts(), session.isFlat());
+		ParkedCar record = cars.getParkedCarRecords().get(cart);
+		if (record != null) return new TyreState(record.getHiddenParts(), record.getTyreMultiplier() < 1.0);
+		ParkedVehicle parked = cars.getParkedVehicles().get(cart);
+		return parked == null ? null : new TyreState(parked.getHiddenParts(), parked.getTyreMultiplier() < 1.0);
 	}
 
 	/** The model's own groups whose name contains {@code Tyre}. */
@@ -408,6 +433,33 @@ public final class CarModels implements BeanLifecycle {
 	}
 
 	/**
+	 * Whether the tyre was already hit in this tick; a hit that was not is remembered until the next one. The pellets of one
+	 * blast land in the same tick, so they are one shot.
+	 */
+	public boolean sameShot(UUID cart, String zone) {
+		return !hitNow.add(new Tyre(cart, zone));
+	}
+
+	/**
+	 * Counts one shot on a tyre that can take more of them: it is drawn and drives as before, and the count is kept on the
+	 * car where {@link #puncture} keeps a burst one. False, with nothing stored = this shot bursts it.
+	 */
+	public boolean wearTyre(UUID cart, String zone, int shotsToBurst) {
+		ModelInstance model = drawn.get(cart);
+		TyreState     state = tyreState(cart);
+		if (model == null || state == null || state.bare(model)) return false;
+		int hits = CarTyres.hits(state.stored(), zone) + 1;
+		if (hits >= shotsToBurst) return false;
+
+		CarTyres.setHits(state.stored(), zone, hits);
+		log.debug("CAR_EVENT tyre hit {} tyre={} shots={} of={}", cart, zone, hits, shotsToBurst);
+		// a driven car's row is written when it is parked; a parked one would lose the damage in a crash
+		ParkedCar record = cars.getVehicleRegistry().getByEntity(cart) == null ? cars.getParkedCarRecords().get(cart) : null;
+		if (record != null) cars.getParkedCarRepository().save(record);
+		return true;
+	}
+
+	/**
 	 * Stores the part on the car (the driven car's session, the parked car's record, or for a parked car with no record
 	 * the parked car itself) and hides it; it stays hidden for as long as the car stays flat. A car already flat with no
 	 * stored name the model has (a spike strip took every tyre) stores nothing, so every tyre stays hidden; the shot
@@ -416,25 +468,12 @@ public final class CarModels implements BeanLifecycle {
 	public boolean puncture(UUID cart, String zone) {
 		ModelInstance model = drawn.get(cart);
 		if (model == null || !model.groups().contains(zone)) return false;
-		VehicleSession session = cars.getVehicleRegistry().getByEntity(cart);
-		ParkedCar      record  = session == null ? cars.getParkedCarRecords().get(cart) : null;
-		Set<String>    stored;
-		boolean        flat;
-		if (session != null) {
-			stored = session.getHiddenParts();
-			flat   = session.isFlat();
-		} else if (record != null) {
-			stored = record.getHiddenParts();
-			flat   = record.getTyreMultiplier() < 1.0;
-		} else {
-			ParkedVehicle parked = cars.getParkedVehicles().get(cart);
-			if (parked == null) return false;
-			stored = parked.getHiddenParts();
-			flat   = parked.getTyreMultiplier() < 1.0;
-		}
-		boolean bare = flat && stored.stream().noneMatch(model.groups()::contains);
-		if (!bare) stored.add(zone);
+		TyreState state = tyreState(cart);
+		if (state == null) return false;
+		if (!state.bare(model)) state.stored().add(zone);
+		CarTyres.setHits(state.stored(), zone, 0);
 		model.show(zone, false);
+		log.debug("CAR_EVENT tyre burst {} tyre={}", cart, zone);
 		return true;
 	}
 

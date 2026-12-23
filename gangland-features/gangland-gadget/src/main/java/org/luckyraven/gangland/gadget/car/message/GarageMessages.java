@@ -111,8 +111,9 @@ public class GarageMessages {
 				.replace("%durability%", String.valueOf(durability)).replace("%max%", String.valueOf(max));
 	}
 
+	/** Missing and damaged tyres together. */
 	public String menuMissingTyres(int amount) {
-		return read("Garage_Menu_Missing_Tyres", "&7Missing tyres: &f%amount%").replace("%amount%", String.valueOf(amount));
+		return read("Garage_Menu_Missing_Tyres", "&7Tyres to replace: &f%amount%").replace("%amount%", String.valueOf(amount));
 	}
 
 	public String menuNothingToDo() {

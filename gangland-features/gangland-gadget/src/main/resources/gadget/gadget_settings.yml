@@ -24,6 +24,20 @@ Gadgets:
       # Bend angle in degrees (10 to 90) that counts as sharp, so police cars slow down for it. Player cars are not affected.
       # A police car that slowed for a bend speeds up again once it has turned by this angle and the road ahead is straight, or once the bend is behind it or off its trail.
       Npc_Corner_Angle: 45.0
+      # What a gun does to a tyre. Only a garage mends one, also a tyre that was hit and still holds.
+      Tyres:
+         # Shots at one tyre until it bursts, from 1. 1 = the first shot bursts it. The pellets of one shotgun blast are one shot.
+         Shots_To_Burst: 2
+         # Played at a tyre that was hit and still holds. Sound: "" = silent. The same for Burst_Sound.
+         Damaged_Sound:
+            Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
+            Volume: 0.6
+            Pitch: 0.7
+         # Played at a tyre that bursts, and once at a car whose tyres a spike strip takes.
+         Burst_Sound:
+            Sound: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
+            Volume: 1.5
+            Pitch: 1.2
 # Car events: CarMoveEvent cadence (ticks between events while the car moves).
 Car_Events:
    # One CarMoveEvent every N ticks while the car is moving (minimum 1).

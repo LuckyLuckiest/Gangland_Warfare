@@ -173,10 +173,10 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle pv = new ParkedVehicle(entity, car, player.getUniqueId(), fuel, maxFuel, durability,
 		                                     exhaustSide);
 		pv.setPaint(paint);
-		if (tyres.isFlat()) {
+		if (!tyres.isWhole()) {
 			pv.setTyreMultiplier(tyres.multiplier());
 			pv.setHiddenParts(tyres.hiddenParts());
-			markFlat(entity.getBukkitEntity(), tyres.multiplier());
+			if (tyres.isFlat()) markFlat(entity.getBukkitEntity(), tyres.multiplier());
 			log.debug("CAR_EVENT place {} car={} tyres={} hidden={}", player.getName(), carId, tyres.multiplier(),
 			          tyres.hidden());
 		}
@@ -444,7 +444,8 @@ public class CarService implements BeanLifecycle {
 
 	/**
 	 * Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, paint and tyres) to
-	 * {@code player}'s inventory. A flat tyre stays flat: only {@link #fitTyres} mends it.
+	 * {@code player}'s inventory. A flat tyre stays flat and a damaged one damaged:
+	 * only {@link #fitTyres} mends them.
 	 */
 	public void pickupCar(Player player, UUID entityUUID) {
 		if (transientCars.contains(entityUUID)) return;
@@ -459,7 +460,7 @@ public class CarService implements BeanLifecycle {
 			parkedCarRepository.delete(record);
 		}
 
-		if (tyres.isFlat()) {
+		if (!tyres.isWhole()) {
 			log.debug("CAR_EVENT pickup {} car={} tyres={} hidden={}", player.getName(), parked.getCar().getCarId(),
 			          tyres.multiplier(), tyres.hidden());
 		}
@@ -822,8 +823,8 @@ public class CarService implements BeanLifecycle {
 	}
 
 	/**
-	 * The tyres a parked car lacks: the shot ones, or every tyre of its drawn model when a spike strip took them (four for
-	 * a car with no drawn model). 0 = whole tyres, or not a parked car.
+	 * The tyres a garage has to replace on a parked car: the shot ones and the damaged ones, or every tyre of its drawn model
+	 * when a spike strip took them (four for a car with no drawn model). 0 = whole tyres, or not a parked car.
 	 *
 	 * @since 0.24.0
 	 */
@@ -831,20 +832,20 @@ public class CarService implements BeanLifecycle {
 		ParkedVehicle parked = parkedVehicles.get(entityUUID);
 		if (parked == null) return 0;
 		CarTyres tyres = tyresOf(entityUUID, parked);
-		if (!tyres.isFlat()) return 0;
-
-		Set<String> drawn = drawnTyres.apply(entityUUID);
-		int         shot  = (int) tyres.hiddenParts().stream()
-		                               .filter(drawn.isEmpty() ? CarTyres::isTyre : drawn::contains).count();
-		if (shot > 0) return shot;
-		return drawn.isEmpty() ? PLAIN_TYRES : drawn.size();
+		Set<String> drawn   = drawnTyres.apply(entityUUID);
+		int         damaged = (int) tyres.hiddenParts().stream().filter(CarTyres::isDamage).count();
+		int         shot    = (int) tyres.hiddenParts().stream().filter(part -> !CarTyres.isDamage(part))
+		                                 .filter(drawn.isEmpty() ? CarTyres::isTyre : drawn::contains).count();
+		if (tyres.isFlat() && shot == 0) return drawn.isEmpty() ? PLAIN_TYRES : drawn.size();
+		// an entry of a tyre the model no longer has counts too: a sell sign refuses the car for it
+		return drawn.isEmpty() ? shot + damaged : Math.min(shot + damaged, drawn.size());
 	}
 
 	/**
-	 * Fits new tyres to a parked car and saves its row: full speed, no flat flag, and its hidden tyre parts are shown again
-	 * at the model's next pass. Nothing else makes a flat car whole.
+	 * Fits new tyres to a parked car and saves its row: full speed, no flat flag, no damaged tyre, and its hidden tyre parts
+	 * are shown again at the model's next pass. Nothing else makes a flat or damaged tyre whole.
 	 *
-	 * @return {@code false} = no tyre missing, or not a parked car
+	 * @return {@code false} = no tyre to replace, or not a parked car
 	 *
 	 * @since 0.24.0
 	 */
@@ -903,9 +904,9 @@ public class CarService implements BeanLifecycle {
 		return session.isFlat() ? session.getSpeedMultiplier() : 1.0;
 	}
 
-	/** The hidden parts a session hands to its record: none once the car is no longer flat. */
-	private static Collection<String> hiddenPartsOf(VehicleSession session) {
-		return session.isFlat() ? session.getHiddenParts() : List.of();
+	/** The hidden parts a session hands to its record: once the car is no longer flat, only its damaged tyres. */
+	private Collection<String> hiddenPartsOf(VehicleSession session) {
+		return CarTyres.of(tyreMultiplierOf(session), session.getHiddenParts()).hiddenParts();
 	}
 
 	/** The movement task's yaw, NaN without a task. */
@@ -962,7 +963,7 @@ public class CarService implements BeanLifecycle {
 	}
 
 	/**
-	 * Re-applies the flat-tyre multiplier stored on the session's entity PDC (no flag = fresh tyres).
+	 * Re-applies the flat-tyre multiplier stored on the session's entity PDC (no flag = not flat) and the parts of its record.
 	 */
 	public void applyStoredTyres(VehicleSession session) {
 		applyStoredTyres(session, null);
@@ -972,14 +973,19 @@ public class CarService implements BeanLifecycle {
 	private void applyStoredTyres(VehicleSession session, @Nullable ParkedVehicle parked) {
 		Entity entity = session.getEntity().getBukkitEntity();
 		if (entity == null) return;
-		Double stored = entity.getPersistentDataContainer().get(pdcFlat, PersistentDataType.DOUBLE);
-		if (stored == null || stored < 0.0) return;
-		session.setSpeedMultiplier(stored);
-		session.setFlat(true);
 		UUID      entityUUID = session.getEntity().getEntityUUID();
 		ParkedCar record     = entityUUID == null ? null : parkedCarRecords.get(entityUUID);
 		if (record != null) session.setHiddenParts(record.getHiddenParts());
 		else if (parked != null) session.setHiddenParts(parked.getHiddenParts());
+
+		Double stored = entity.getPersistentDataContainer().get(pdcFlat, PersistentDataType.DOUBLE);
+		if (stored == null || stored < 0.0) {
+			// a car that is not flat may still have damaged tyres
+			session.setHiddenParts(hiddenPartsOf(session));
+			return;
+		}
+		session.setSpeedMultiplier(stored);
+		session.setFlat(true);
 		log.info("CAR flat restored {} mult={}", session.getBody().getName(), stored);
 	}
 

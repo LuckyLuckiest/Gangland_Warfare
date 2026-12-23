@@ -53,8 +53,8 @@ public class ParkedCar {
 	@Getter(AccessLevel.NONE)
 	private final Set<String> liveHiddenParts = new LinkedHashSet<>();
 	/**
-	 * The names of the model groups hidden on this car (a shot tyre), in insertion order; the live set, changed on the
-	 * main thread only. Every change replaces {@link #getHiddenPartsSnapshot()}.
+	 * The names of the model groups hidden on this car (a shot tyre) and the entries of its damaged tyres
+	 * ({@link CarTyres}), in insertion order; the live set, changed on the main thread only. Every change replaces {@link #getHiddenPartsSnapshot()}.
 	 *
 	 * @since 0.24.0
 	 */

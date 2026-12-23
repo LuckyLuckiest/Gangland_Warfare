@@ -180,10 +180,8 @@ public class Car {
 			builder.addTag(CarKey.CAR_PAINT.getKey(), own.slots());
 			if (own.colorName() != null) builder.addTag(CarKey.CAR_COLOR_NAME.getKey(), own.colorName());
 		}
-		if (tyres.isFlat()) {
-			builder.addTag(CarKey.CAR_TYRE_MULTIPLIER.getKey(), String.valueOf(tyres.multiplier()));
-			if (!tyres.hidden().isEmpty()) builder.addTag(CarKey.CAR_HIDDEN_PARTS.getKey(), tyres.hidden());
-		}
+		if (tyres.isFlat()) builder.addTag(CarKey.CAR_TYRE_MULTIPLIER.getKey(), String.valueOf(tyres.multiplier()));
+		if (!tyres.hidden().isEmpty()) builder.addTag(CarKey.CAR_HIDDEN_PARTS.getKey(), tyres.hidden());
 
 		if (fuelEnabled && fuelKey != null && !fuelKey.isEmpty() && maxFuel > 0) {
 			builder.addTag(FuelKey.FUEL_ID.getKey(), fuelKey);

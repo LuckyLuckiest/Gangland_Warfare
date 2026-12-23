@@ -186,7 +186,7 @@ public final class GarageMenu {
 		                .fill(FillComponent.of(Material.BLACK_STAINED_GLASS_PANE).name(" "));
 	}
 
-	/** The car's own item with its color, its durability and its missing tyres as the lore. */
+	/** The car's own item with its color, its durability and the tyres to replace as the lore. */
 	private ItemStack carItem(Player player, UUID cart) {
 		ParkedVehicle parked = cars.getParkedVehicle(cart);
 		Car           car    = parked.getCar();

@@ -396,6 +396,14 @@ class CarTradeSignCharacterisationTest {
 	}
 
 	@Test
+	@DisplayName("sell: a car with a damaged tyre is refused as a flat one is, unpaid")
+	void sell_damagedTyre() {
+		ItemStack stack = car(500);
+		new ItemBuilder(stack).addTag(CarKey.CAR_HIDDEN_PARTS.getKey(), "Front_Tyre_Left:1");
+		assertRefused(new ItemStack[]{stack}, "fix it first");
+	}
+
+	@Test
 	@DisplayName("sell: a car that misses one point of durability is refused, unpaid")
 	void sell_damagedCar() {
 		assertRefused(new ItemStack[]{car(499)}, "fix it first");

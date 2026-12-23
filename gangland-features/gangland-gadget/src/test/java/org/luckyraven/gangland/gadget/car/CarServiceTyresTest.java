@@ -80,6 +80,8 @@ import static org.mockito.Mockito.when;
 class CarServiceTyresTest {
 
 	private static final CarTyres SHOT = CarTyres.of(0.5, List.of("Front_Tyre_Left"));
+	/** Hit once and still holding: not flat, one entry with its count. */
+	private static final CarTyres HIT  = CarTyres.of(1.0, List.of("Front_Tyre_Left:1"));
 	private static final UUID     ID   = UUID.randomUUID();
 
 	private final VehicleRegistry            registry = new VehicleRegistry();
@@ -290,6 +292,96 @@ class CarServiceTyresTest {
 		             CarTyres.of(0.5, new LinkedHashSet<>(List.of("B_Tyre", "A_Tyre"))));
 	}
 
+	// ---- a tyre that was hit and holds ----
+
+	@Test
+	@DisplayName("a damaged tyre: kept without a multiplier, beside a flat one, and never as a hidden part of a whole car")
+	void damaged_of() {
+		assertEquals("Front_Tyre_Left:1", HIT.hidden());
+		assertFalse(HIT.isFlat());
+		assertFalse(HIT.isWhole());
+		assertTrue(CarTyres.WHOLE.isWhole());
+		assertFalse(SHOT.isWhole());
+		assertEquals(HIT, CarTyres.of(null, "Front_Tyre_Left:1,Rear_Tyre_Left"));
+		assertEquals("Front_Tyre_Left:1,Rear_Tyre_Left",
+		             CarTyres.of(0.5, List.of("Rear_Tyre_Left", "Front_Tyre_Left:1")).hidden());
+	}
+
+	@Test
+	@DisplayName("a damaged tyre survives placing, driving, parking and picking up, and the car is never flat")
+	void damaged_placeDrivePickUp() {
+		ItemStack item = car().buildItem(null, CarPaint.NONE, HIT);
+		assertEquals(HIT, stamped());
+		assertEquals(HIT, CarTyres.of(item));
+
+		place(500, CarTyres.of(item));
+		assertEquals(HIT, tyresOf(saved()));
+		assertFalse(pdc.containsKey(flatKey));
+
+		assertTrue(carService.mountCar(player, ID));
+		assertFalse(registry.getByEntity(ID).isFlat());
+		assertEquals(1.0, registry.getByEntity(ID).getSpeedMultiplier());
+		assertEquals(Set.of("Front_Tyre_Left:1"), registry.getByEntity(ID).getHiddenParts());
+		nbt.writes.clear();
+		registry.getByEntity(ID).buildReturnItem();
+		assertEquals(HIT, stamped());
+
+		carService.parkCar(ID);
+		assertEquals(HIT, tyresOf(saved()));
+		nbt.writes.clear();
+		carService.pickupCar(player, ID);
+		assertEquals(HIT, stamped());
+	}
+
+	@Test
+	@DisplayName("a damaged tyre survives a car lost while driven, a shutdown while driven and the restart after it")
+	void damaged_restart() {
+		place(500, HIT);
+		assertTrue(carService.mountCar(player, ID));
+		carService.forcePark(ID, null);
+		assertEquals(HIT, tyresOf(saved()));
+
+		place(500, HIT);
+		assertTrue(carService.mountCar(player, ID));
+		carService.destroyAll();
+		ParkedCar row = saved();
+		assertEquals(HIT, tyresOf(row));
+
+		when(repository.loadAll()).thenReturn(List.of(row));
+		carService.reloadParkedVehicles();
+		carService.refreshCarDefinitions();
+		assertTrue(carService.mountCar(player, ID));
+		assertEquals(Set.of("Front_Tyre_Left:1"), registry.getByEntity(ID).getHiddenParts());
+	}
+
+	@Test
+	@DisplayName("a garage replaces a damaged tyre as one tyre, and the car is whole then")
+	void damaged_fitTyres() {
+		place(500, HIT);
+		assertEquals(1, carService.missingTyres(ID));
+		carService.setDrawnTyres(cartId -> Set.of("Front_Tyre_Left", "Front_Tyre_Right", "Rear_Tyre_Left", "Rear_Tyre_Right"));
+		assertEquals(1, carService.missingTyres(ID));
+
+		assertTrue(carService.fitTyres(ID));
+
+		assertEquals(CarTyres.WHOLE, tyresOf(saved()));
+		assertEquals(Set.of(), carService.getParkedVehicle(ID).getHiddenParts());
+		assertEquals(0, carService.missingTyres(ID));
+	}
+
+	@Test
+	@DisplayName("a burst and a damaged tyre are two to replace; a stale name still counts, never more than the model has")
+	void damaged_missingTyres() {
+		place(500, CarTyres.of(0.5, List.of("Front_Tyre_Left", "Rear_Tyre_Left:1")));
+		assertEquals(2, carService.missingTyres(ID));
+		carService.setDrawnTyres(cartId -> Set.of("Front_Tyre_Left", "Rear_Tyre_Left"));
+		assertEquals(2, carService.missingTyres(ID));
+
+		record().setTyreMultiplier(1.0);
+		record().setHiddenParts(List.of("Old_Tyre_A:1", "Old_Tyre_B:1", "Old_Tyre_C:1"));
+		assertEquals(2, carService.missingTyres(ID), "or the sell sign would refuse a car no garage takes");
+	}
+
 	// ---- repair ----
 
 	@Test
@@ -368,7 +460,7 @@ class CarServiceTyresTest {
 		carService.setDrawnTyres(cartId -> Set.of("Front_Tyre_Left", "Front_Tyre_Right", "Rear_Tyre_Left", "Rear_Tyre_Right"));
 		assertEquals(1, carService.missingTyres(ID));
 
-		new CarSpikeListener(carService, mock(TyreMessages.class))
+		new CarSpikeListener(carService, mock(TyreMessages.class), mock(GadgetPhysicsConfig.class))
 				.onCarSpiked(new CarSpikedEvent(null, cart, at(), 0.4, 50));
 
 		assertEquals(4, carService.missingTyres(ID));

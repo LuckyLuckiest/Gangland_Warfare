@@ -1,6 +1,8 @@
 package org.luckyraven.gangland.gadget.config;
 
+import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.gadget.car.PaletteColor;
+import org.luckyraven.keystone.sound.SoundEffect;
 
 import java.util.Map;
 
@@ -65,6 +67,31 @@ public interface GadgetPhysicsConfig {
 	 * ({@code Gadgets.Car.Npc_Corner_Angle}, clamped to 10..90).
 	 */
 	double getNpcCornerAngle();
+
+	/**
+	 * How many shots burst a tyre ({@code Gadgets.Car.Tyres.Shots_To_Burst}); 1 = the first one, never less. The ones before
+	 * the last only damage it.
+	 *
+	 * @since 0.24.0
+	 */
+	int getCarTyreShotsToBurst();
+
+	/**
+	 * Played at a tyre that was hit and holds ({@code Gadgets.Car.Tyres.Damaged_Sound}); null = silent.
+	 *
+	 * @since 0.24.0
+	 */
+	@Nullable
+	SoundEffect getCarTyreDamagedSound();
+
+	/**
+	 * Played at a tyre that bursts, and once at a car a spike strip takes the tyres of
+	 * ({@code Gadgets.Car.Tyres.Burst_Sound}); null = silent.
+	 *
+	 * @since 0.24.0
+	 */
+	@Nullable
+	SoundEffect getCarTyreBurstSound();
 
 	// --- Car events and hotwire (0.20.0) ---
 

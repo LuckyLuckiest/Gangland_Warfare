@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.gadget.config;
 
+import com.cryptomorin.xseries.XSound;
 import lombok.CustomLog;
 import lombok.Getter;
 import org.bukkit.DyeColor;
@@ -13,6 +14,7 @@ import org.luckyraven.gangland.gadget.car.PaletteColor;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileInitializer;
 import org.luckyraven.keystone.persistence.FileManager;
+import org.luckyraven.keystone.sound.SoundEffect;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,6 +32,11 @@ import java.util.stream.Collectors;
  */
 @CustomLog
 public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
+
+	private static final SoundEffect DAMAGED_SOUND = new SoundEffect(SoundEffect.SoundType.VANILLA,
+	                                                                 "ENTITY_ZOMBIE_ATTACK_IRON_DOOR", 0.6f, 0.7f);
+	private static final SoundEffect BURST_SOUND   = new SoundEffect(SoundEffect.SoundType.VANILLA,
+	                                                                 "ENTITY_FIREWORK_ROCKET_LARGE_BLAST", 1.5f, 1.2f);
 
 	private static final List<String> CAR_PRICE_KEYS = List.of("Repaint", "Repair_Per_Point", "Tyre");
 
@@ -56,6 +63,12 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private double npcCornerSpeed         = 0.3;
 	@Getter
 	private double npcCornerAngle         = 45.0;
+	@Getter
+	private int    carTyreShotsToBurst    = 2;
+	@Getter
+	private @Nullable SoundEffect carTyreDamagedSound = DAMAGED_SOUND;
+	@Getter
+	private @Nullable SoundEffect carTyreBurstSound   = BURST_SOUND;
 
 	@Getter
 	private int     carMoveIntervalTicks   = 4;
@@ -152,9 +165,31 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		garageRepairEnabled  = enabled(module, "Garage.Repair.Enable");
 		garageTyresEnabled   = enabled(module, "Garage.Tyres.Enable");
 		garageCarPrices      = readCarPrices(module);
+		carTyreShotsToBurst  = Math.max(1, module.getInt("Gadgets.Car.Tyres.Shots_To_Burst", 2));
+		carTyreDamagedSound  = sound(module, "Gadgets.Car.Tyres.Damaged_Sound", DAMAGED_SOUND);
+		carTyreBurstSound    = sound(module, "Gadgets.Car.Tyres.Burst_Sound", BURST_SOUND);
 		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
 		npcCornerSpeed = Math.max(0.0, module.getDouble("Gadgets.Car.Npc_Corner_Speed", 0.3));
 		npcCornerAngle = Math.min(90.0, Math.max(10.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", 45.0)));
+	}
+
+	/**
+	 * A {@code Sound}, {@code Volume} and {@code Pitch} block as in items/jetpacks.yml; null = silent. An empty name, also in
+	 * place of the block, is silent on purpose; a name this server does not know is silent with a warning.
+	 */
+	private static @Nullable SoundEffect sound(ConfigurationSection section, String key, SoundEffect fallback) {
+		Object value = section.get(key);
+		if (value == null) return fallback;
+		ConfigurationSection block = section.getConfigurationSection(key);
+		String               name  = block == null ? value.toString() : block.getString("Sound", "");
+		if (name.isBlank()) return null;
+		if (XSound.of(name).filter(XSound::isSupported).isEmpty()) {
+			log.warn("{} in gadget_settings.yml names no sound of this server: '{}' - it is silent.", key, name);
+			return null;
+		}
+		return new SoundEffect(SoundEffect.SoundType.VANILLA, name,
+		                       block == null ? 1.0f : (float) block.getDouble("Volume", 1.0),
+		                       block == null ? 1.0f : (float) block.getDouble("Pitch", 1.0));
 	}
 
 	private CarPrices carPrices(String carId) {

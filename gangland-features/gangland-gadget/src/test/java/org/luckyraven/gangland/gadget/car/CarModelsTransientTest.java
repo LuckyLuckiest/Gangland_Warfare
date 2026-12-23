@@ -53,6 +53,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -259,14 +260,14 @@ class CarModelsTransientTest {
 		ticks(20);
 
 		CarWeaponDamageListener damage = mock(CarWeaponDamageListener.class);
-		new CarRayTargets(carService, carModels, damage).onTargetHit(gunHit(id, "Front_Tyre_Left"));
+		new CarRayTargets(carService, carModels, damage, mock(GadgetPhysicsConfig.class)).onTargetHit(gunHit(id, "Front_Tyre_Left"));
 		ticks(1);
 
 		assertEquals(Set.of("Front_Tyre_Left"), hidden.get(last()));
 		assertEquals(0.5, carService.getParkedVehicle(id).getTyreMultiplier(), 1e-9);
 		verifyNoInteractions(damage);
 
-		new CarRayTargets(carService, carModels, damage).onTargetHit(gunHit(id, "Rear_Tyre_Right"));
+		new CarRayTargets(carService, carModels, damage, mock(GadgetPhysicsConfig.class)).onTargetHit(gunHit(id, "Rear_Tyre_Right"));
 		ticks(1);
 		assertEquals(Set.of("Front_Tyre_Left", "Rear_Tyre_Right"), hidden.get(last()));
 	}
@@ -281,12 +282,45 @@ class CarModelsTransientTest {
 		ticks(1);
 		assertEquals(TYRES, hidden.get(last()));
 
-		new CarRayTargets(carService, carModels, mock(CarWeaponDamageListener.class))
+		new CarRayTargets(carService, carModels, mock(CarWeaponDamageListener.class), mock(GadgetPhysicsConfig.class))
 				.onTargetHit(gunHit(id, "Front_Tyre_Left"));
 		ticks(1);
 
 		assertEquals(0.3, carService.getParkedVehicle(id).getTyreMultiplier(), 1e-9);
 		assertEquals(TYRES, hidden.get(last()));
+	}
+
+	@Test
+	@DisplayName("policeCar_secondShotBursts: a blast damages the parked car's tyre once, it holds through a drive, the next bursts it")
+	void policeCar_secondShotBursts() {
+		GadgetPhysicsConfig settings = mock(GadgetPhysicsConfig.class);
+		when(settings.getCarTyreShotsToBurst()).thenReturn(2);
+		CarRayTargets targets = new CarRayTargets(carService, carModels, mock(CarWeaponDamageListener.class), settings);
+		UUID          id      = placeTransient("car", 0f);
+		ticks(20);
+
+		for (int pellet = 0; pellet < 6; pellet++) targets.onTargetHit(gunHit(id, "Front_Tyre_Left"));
+		ticks(1);
+		assertEquals(Set.of(), hidden.get(last()));
+		assertEquals(1.0, carService.getParkedVehicle(id).getTyreMultiplier());
+
+		LivingEntity cop = mock(LivingEntity.class);
+		when(cop.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(cop.getLocation()).thenAnswer(a -> new Location(world, 1, 65, 1, 0f, 0));
+		org.bukkit.entity.Entity seat = carService.getParkedVehicle(id).getEntity().getBukkitEntity();
+		when(cop.getVehicle()).thenReturn(seat);
+		assertTrue(carService.mountNpc(cop, id));
+		ticks(1);
+		assertFalse(sessionOf(id).isFlat());
+		carService.parkCar(id);
+		assertTrue(carService.mountNpc(cop, id));
+
+		targets.onTargetHit(gunHit(id, "Front_Tyre_Left"));
+		ticks(1);
+		assertTrue(sessionOf(id).isFlat());
+		assertEquals(0.5, sessionOf(id).getSpeedMultiplier());
+		assertEquals(Set.of("Front_Tyre_Left"), sessionOf(id).getHiddenParts());
+		assertEquals(Set.of("Front_Tyre_Left"), hidden.get(last()));
 	}
 
 	private static WeaponRayTargetHitEvent gunHit(UUID cart, String zone) {

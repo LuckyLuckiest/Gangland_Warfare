@@ -47,7 +47,7 @@ Garage_Menu_Tyres: "&eNew tyres"
 Garage_Menu_Price: "&7Price: &f%price%"
 Garage_Menu_Price_From: "&7Price: from &f%price%"
 Garage_Menu_Durability: "&7Durability: &f%durability% of %max%"
-Garage_Menu_Missing_Tyres: "&7Missing tyres: &f%amount%"
+Garage_Menu_Missing_Tyres: "&7Tyres to replace: &f%amount%"
 Garage_Menu_Nothing_To_Do: "&8Nothing to do"
 
 # 0.24.0: /glw garage, for admins

@@ -49,7 +49,7 @@ public class CarSellSign extends AbstractCarTradeSign {
 
 	/** Whether a garage has work on this car, by the same maximum the garage charges by. */
 	private boolean isWorn(ItemStack item) {
-		if (CarTyres.of(item).isFlat()) return true;
+		if (!CarTyres.of(item).isWhole()) return true;
 
 		ItemBuilder tags = new ItemBuilder(item);
 		return tags.hasNBTTag(CarKey.CAR_DURABILITY.getKey()) &&

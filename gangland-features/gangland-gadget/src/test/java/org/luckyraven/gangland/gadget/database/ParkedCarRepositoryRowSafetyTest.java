@@ -154,15 +154,18 @@ class ParkedCarRepositoryRowSafetyTest {
 		ParkedCarRepository real = realRepository();
 		real.save(record("two", "Rear_Tyre_Right", "Front_Tyre_Left"));
 		real.save(record("none"));
+		real.save(record("damaged", "Rear_Tyre_Left:1"));
 
 		for (ParkedCar car : real.loadAll()) {
-			if (car.getDbId().equals("two")) {
+			if (car.getDbId().equals("damaged")) {
+				assertEquals(Set.of("Rear_Tyre_Left:1"), car.getHiddenParts(), "a tyre that was hit and holds");
+			} else if (car.getDbId().equals("two")) {
 				assertEquals(List.of("Front_Tyre_Left", "Rear_Tyre_Right"), List.copyOf(car.getHiddenParts()));
 			} else {
 				assertTrue(car.getHiddenParts().isEmpty());
 			}
 		}
-		assertEquals(2, real.loadAll().size());
+		assertEquals(3, real.loadAll().size());
 	}
 
 	@Test

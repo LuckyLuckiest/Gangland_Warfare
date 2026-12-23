@@ -30,10 +30,12 @@ import org.luckyraven.keystone.logging.Logger;
 import org.luckyraven.keystone.model.ModelHit;
 import org.luckyraven.keystone.model.ModelInstance;
 import org.luckyraven.keystone.model.ModelService;
+import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.result.Result;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 
 import java.util.ArrayList;
@@ -892,6 +894,85 @@ class CarModelsTest {
 
 		assertEquals(2, spawned.size());
 		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+	}
+
+	// ---- a tyre that was hit and holds ----
+
+	@SuppressWarnings("unchecked")
+	private IRepository<ParkedCar> repository() {
+		IRepository<ParkedCar> repository = mock(IRepository.class);
+		when(cars.getParkedCarRepository()).thenReturn(repository);
+		return repository;
+	}
+
+	@Test
+	@DisplayName("sameShot: the second hit on a tyre in one tick; another tyre, another car or another tick is a new shot")
+	void sameShot() {
+		UUID id = UUID.randomUUID();
+
+		assertFalse(carModels.sameShot(id, "Front_Tyre_Left"));
+		assertTrue(carModels.sameShot(id, "Front_Tyre_Left"));
+		assertFalse(carModels.sameShot(id, "Rear_Tyre_Left"));
+		assertFalse(carModels.sameShot(UUID.randomUUID(), "Front_Tyre_Left"));
+
+		ticks(1);
+		assertFalse(carModels.sameShot(id, "Front_Tyre_Left"));
+	}
+
+	@Test
+	@DisplayName("wearTyre: with 3 shots two are counted and saved, the tyre stays drawn, the third bursts it")
+	void wearTyre_parked() {
+		IRepository<ParkedCar> repository = repository();
+		UUID                   id         = flatParked(1.0);
+
+		assertTrue(carModels.wearTyre(id, "Front_Tyre_Left", 3));
+		ticks(1);
+		assertEquals(Set.of("Front_Tyre_Left:1"), records.get(id).getHiddenParts());
+		assertTrue(carModels.wearTyre(id, "Front_Tyre_Left", 3));
+		ticks(20);
+		assertEquals(Set.of("Front_Tyre_Left:2"), records.get(id).getHiddenParts());
+		verify(repository, times(2)).save(records.get(id));
+		assertTrue(hiddenOfLast().isEmpty());
+
+		assertFalse(carModels.wearTyre(id, "Front_Tyre_Left", 3));
+		assertTrue(carModels.puncture(id, "Front_Tyre_Left"));
+		assertEquals(Set.of("Front_Tyre_Left"), records.get(id).getHiddenParts());
+	}
+
+	@Test
+	@DisplayName("wearTyre: one shot to burst stores nothing; a cart with no car stores nothing")
+	void wearTyre_firstShotBursts() {
+		UUID id = flatParked(1.0);
+
+		assertFalse(carModels.wearTyre(id, "Front_Tyre_Left", 1));
+		assertFalse(carModels.wearTyre(UUID.randomUUID(), "Front_Tyre_Left", 2));
+		assertTrue(records.get(id).getHiddenParts().isEmpty());
+	}
+
+	@Test
+	@DisplayName("wearTyre: beside a burst tyre a damaged one stays drawn, and no part is ever asked for by the entry's name")
+	void wearTyre_besideABurstOne() {
+		repository();
+		UUID id = flatParked(0.5, "Front_Tyre_Left");
+
+		assertTrue(carModels.wearTyre(id, "Rear_Tyre_Right", 2));
+		ticks(1);
+		assertEquals(Set.of("Front_Tyre_Left"), hiddenOfLast());
+
+		records.get(id).setTyreMultiplier(1.0);
+		ticks(1);
+		assertEquals(Set.of("Rear_Tyre_Right:1"), records.get(id).getHiddenParts(), "only the burst one is dropped");
+		assertTrue(hiddenOfLast().isEmpty());
+		verify(spawned.get(spawned.size() - 1), never()).show(ArgumentMatchers.contains(":"), anyBoolean());
+	}
+
+	@Test
+	@DisplayName("wearTyre: a car a spike strip left bare has no tyre to damage")
+	void wearTyre_bareCar() {
+		UUID id = flatParked(0.5);
+
+		assertFalse(carModels.wearTyre(id, "Front_Tyre_Left", 2));
+		assertTrue(records.get(id).getHiddenParts().isEmpty());
 	}
 
 	// ---- paint ----

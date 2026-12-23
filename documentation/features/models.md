@@ -137,26 +137,44 @@ so it gets the box of `police_chopper`, 1.5 blocks to each side of its middle. I
 ## The cars
 `Model` (for example `Model: sports_car`) in the car's entry in `items/cars.yml` draws the model on the minecart. A car with no `Model`, or an unknown id,
 stays the plain minecart.
-- **Zones.** With Bartizan 0.6.3 a bullet that meets one of the car's zones stops on the car and does its normal damage. A hit
-  on a tyre zone hides that tyre and slows the car.
+- **Zones.** With Bartizan 0.6.3 a bullet that meets one of the car's zones stops on the car and does its normal damage. A gun
+  hit on a tyre zone damages that tyre instead, and costs no durability.
+- **Shooting a tyre.** The first shot damages a tyre, the second one bursts it. A damaged tyre looks and drives as before; a
+  burst one is gone and slows the car. Each tyre counts its own shots. The pellets of one shotgun blast land in the same tick
+  and count as one shot. Police cars follow the same rules. The settings are in `gadget/gadget_settings.yml`, under
+  `Gadgets.Car.Tyres`, and a file without them has these values:
+
+  | Key | Shipped | What it is |
+  |-----|---------|------------|
+  | `Shots_To_Burst` | 2 | Shots at one tyre until it bursts. 1 = the first one bursts it, and a lower value is 1. |
+  | `Damaged_Sound` | `ENTITY_ZOMBIE_ATTACK_IRON_DOOR`, volume 0.6, pitch 0.7 | Played at a tyre that was hit and holds. |
+  | `Burst_Sound` | `ENTITY_FIREWORK_ROCKET_LARGE_BLAST`, volume 1.5, pitch 1.2 | Played at a tyre that bursts. |
+
+  A sound has `Sound` (a vanilla sound name), `Volume` and `Pitch`. An empty name is silent. A name the server does not know is
+  silent too, with one console warning per load.
 - **Tyres.** On a car model every part group whose name contains `Tyre` is a tyre: shown on a healthy car, hidden on a bare one.
   No other group of a car model, hidden or not, may carry that word.
-- **Flat tyre.** `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre is shot. Default 0.5, range 0.05 to 0.95. A car
+- **Flat tyre.** `Vehicle.Flat_Tyre_Speed` is the speed multiplier after a tyre burst. Default 0.5, range 0.05 to 0.95. A car
   that is already slower stays slower.
-- **Spike strips.** A car that ran over a spike strip stays without tyres.
+- **Spike strips.** A spike strip bursts all tyres at once, damaged or not, with one `Burst_Sound` for the car. The car stays
+  without tyres.
 - **Blasts.** With Bartizan 0.6.3 a rocket or grenade blast takes durability from a car in range, with the falloff and cover
   rules a player gets. A driver's own rocket or grenade damages their own car; their own bullets do not.
 - **Driver.** The driver of a modelled car stays shootable.
 - **Wrecked.** Every hit on the car takes durability, police gunfire included. At zero the car is destroyed, and the player
   who drove it is told so (`Car_Wrecked` in `gadget/gadget_messages.yml`). Debug line: `CAR_EVENT wrecked <player>
   car=<type>`.
-- **Parked cars.** A parked car keeps its heading and its missing tyres over a restart (`hidden_parts` column of `parked_car`).
+- **Parked cars.** A parked car keeps its heading and its missing and damaged tyres over a restart (`hidden_parts` column of
+  `parked_car`).
 - **New tyres come from a garage only.** A flat tyre stays with the car when it is parked, picked up, placed again and over a
-  restart. The item keeps it on two tags (`car_tyre_multiplier`, `car_hidden_parts`) and says so in one lore line
+  restart, and so does a damaged one. The item keeps it on two tags (`car_tyre_multiplier`, `car_hidden_parts`) and says so in one lore line
   (`Car_Flat_Tyre_Line` in `gadget/gadget_messages.yml`, `""` turns it off). A car item with a flat tyre does not stack with
-  one that has whole tyres. A new car (shop, sign, `/glw car give`) and an item from before 0.24.0 have whole tyres.
+  one that has whole tyres. A damaged tyre is an entry with a colon and the shots it took, such as `Front_Tyre_Left:1`, in the
+  same tag and column as the hidden parts. Such an item has no lore line of its own and does not stack with a whole car
+  either. A new car (shop, sign, `/glw car give`) and an item from before 0.24.0 have whole tyres.
 - **Debug lines.** `CAR_EVENT pickup <player> car=<type> tyres=<multiplier> hidden=<parts>` and `CAR_EVENT place` with the same
-  values, both only for a flat car; `CAR_EVENT repair <cart uuid> car=<type> points=<n> durability=<n>` and
+  values, both only for a car with a flat or damaged tyre; `CAR_EVENT tyre hit <cart uuid> tyre=<part> shots=<n> of=<n>` and
+  `CAR_EVENT tyre burst <cart uuid> tyre=<part>` for a shot; `CAR_EVENT repair <cart uuid> car=<type> points=<n> durability=<n>` and
   `CAR_EVENT tyres <cart uuid> car=<type> fitted=<n>`.
 
 ### Colors
@@ -214,7 +232,7 @@ A garage is a marked area with a mechanic in it. He repaints a car, repairs it a
 |---------|--------------|-------|-----|
 | Repaint | Another color. Pick it from the palette; a model with more than one paint slot, such as the cruiser, asks for the part first. | 500 | `Garage.Repaint.Price`, a car type's `Repaint`, or the color's own `Price` |
 | Repair | Full durability. The tyres stay as they are. | 2 for each missing point | `Garage.Repair.Price_Per_Point`, or a car type's `Repair_Per_Point` |
-| New tyres | Every tyre back on, full speed again. | 150 for each missing tyre | `Garage.Tyres.Price`, or a car type's `Tyre` |
+| New tyres | Every missing or damaged tyre replaced, full speed again. | 150 for each of them | `Garage.Tyres.Price`, or a car type's `Tyre` |
 
 The prices above are the shared ones; a sports car pays more and a sedan less, as shipped (see below).
 
@@ -227,7 +245,7 @@ The prices above are the shared ones; a sports car pays more and a sedan less, a
   costs nothing.
 - The police say the new color. A repaint out of their sight counts as one changed piece of your description, the vehicle.
   It takes no stars off.
-- A `car-sell` sign buys whole cars only. One with a flat tyre or missing durability has to go to a garage first.
+- A `car-sell` sign buys whole cars only. One with a flat or damaged tyre or missing durability has to go to a garage first.
 
 ### For admins
 Only an admin makes a garage, with `/glw garage`:
