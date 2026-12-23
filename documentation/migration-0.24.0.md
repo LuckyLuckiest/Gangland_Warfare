@@ -233,7 +233,7 @@ jars are refused by an older Gangland.
   fresh install charges more for a sports car and less for a sedan than the shared prices. A file you keep gets none of
   these: add them by hand.
 - **`gadget/gadget_settings.yml`** also gains `Gadgets.Car.Tyres`. A file without the block behaves as below, so tyres now
-  take two shots with no file change. `Shots_To_Burst: 1` bursts a tyre with the first shot, and an empty `Sound` is silent.
+  take two shots with no file change, and a tyre that was hit once goes flat by itself after 60 seconds. `Leak_Seconds: 0` turns that off. `Shots_To_Burst: 1` bursts a tyre with the first shot, and an empty `Sound` is silent.
 
   ```yaml
   Gadgets:
@@ -241,6 +241,7 @@ jars are refused by an older Gangland.
         Tyres:
            Shots_To_Burst: 2
            Shot_Gap_Ticks: 4
+           Leak_Seconds: 60
            Damaged_Sound:
               Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
               Volume: 0.6

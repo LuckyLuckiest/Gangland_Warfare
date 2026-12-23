@@ -29,10 +29,13 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -72,9 +75,10 @@ public final class CarModels implements BeanLifecycle {
 	private final Map<UUID, ModelInstance> drawn   = new HashMap<>();
 	private final Map<UUID, Double>        yaws    = new HashMap<>();
 	private final Map<UUID, Double>        spins   = new HashMap<>();
-	/** The tyres a shot counted on since the last {@link #tick()}. */
 	/** The tick of the last hit that counted as a shot. */
 	private final Map<Tyre, Long>          shotAt  = new HashMap<>();
+	/** The tick a tyre was first seen damaged, for as long as it is. */
+	private final Map<Tyre, Long>          damagedAt = new HashMap<>();
 	private final Set<String>              unknown = new HashSet<>();
 	/** Model ids whose last spawn failed and was reported; cleared by a spawn of that id that succeeds, and on clear. */
 	private final Set<String>              failed  = new HashSet<>();
@@ -88,6 +92,8 @@ public final class CarModels implements BeanLifecycle {
 	private @Nullable Runnable   registerTargets;
 	private @Nullable Runnable   unregisterTargets;
 	private boolean              targetsRegistered;
+	private IntSupplier              leakSeconds = () -> 0;
+	private BiConsumer<UUID, String> leaked      = (cart, tyre) -> { };
 
 	public CarModels(JavaPlugin plugin, CarService cars, ModelService models, CarManager types,
 	                 Supplier<?> modelsFile) {
@@ -124,6 +130,12 @@ public final class CarModels implements BeanLifecycle {
 		registerTargets();
 	}
 
+	/** After how many seconds a damaged tyre goes flat by itself, 0 = never, and what makes it flat. */
+	public void setLeaks(IntSupplier seconds, BiConsumer<UUID, String> leaked) {
+		this.leakSeconds = seconds;
+		this.leaked      = leaked;
+	}
+
 	void tick() {
 		ticks++;
 		for (Iterator<Map.Entry<UUID, ModelInstance>> it = drawn.entrySet().iterator(); it.hasNext(); ) {
@@ -144,7 +156,32 @@ public final class CarModels implements BeanLifecycle {
 		if (ticks % 20 == 0) {
 			shotAt.values().removeIf(at -> ticks - at >= GadgetPhysicsConfig.MAX_SHOT_GAP_TICKS);
 			drawMissing();
+			leakTyres();
 		}
+	}
+
+	/** Every tyre that has been damaged for long enough goes flat; a tyre that is mended or gone loses its clock. */
+	private void leakTyres() {
+		damagedAt.keySet().removeIf(tyre -> {
+			TyreState state = tyreState(tyre.cart());
+			return state == null || CarTyres.hits(state.stored(), tyre.zone()) == 0;
+		});
+		long after = leakSeconds.getAsInt() * 20L;
+		if (after <= 0) return;
+
+		List<Tyre> due = new ArrayList<>();
+		for (Map.Entry<UUID, ModelInstance> entry : drawn.entrySet()) {
+			TyreState state = tyreState(entry.getKey());
+			if (state == null) continue;
+			for (String part : state.stored()) {
+				if (!CarTyres.isDamage(part)) continue;
+				Tyre tyre = new Tyre(entry.getKey(), part.substring(0, part.indexOf(':')));
+				// a spike strip took it since
+				if (!entry.getValue().shown(tyre.zone())) continue;
+				if (ticks - damagedAt.computeIfAbsent(tyre, seen -> ticks) >= after) due.add(tyre);
+			}
+		}
+		for (Tyre tyre : due) leaked.accept(tyre.cart(), tyre.zone());
 	}
 
 	private void drawMissing() {

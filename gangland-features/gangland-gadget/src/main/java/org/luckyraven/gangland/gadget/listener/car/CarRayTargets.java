@@ -37,7 +37,7 @@ import java.util.UUID;
 
 /**
  * Answers Bartizan's bullets for drawn cars: a bullet that meets a model zone stops on the car. A gun hit on a tyre
- * damages that tyre, and the last of {@code Shots_To_Burst} hides it and makes the car flat; every other hit is damage through {@link CarWeaponDamageListener#applyShot}.
+ * damages that tyre, and the last of {@code Shots_To_Burst}, or {@code Leak_Seconds}, hides it and makes the car flat; every other hit is damage through {@link CarWeaponDamageListener#applyShot}.
  * The only gadget class that names a Bartizan 0.6.3 type: the gadget config installs it only when
  * {@code RayTargetProvider} resolves. Bartizan does the block check, the range, spread and pellets; this class does
  * none of that.
@@ -72,6 +72,7 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 		CarRayTargets targets = new CarRayTargets(cars, models, damage, settings);
 		models.setRayTargets(() -> targets.register(plugin, Bukkit.getServicesManager()),
 		                     () -> targets.unregister(Bukkit.getServicesManager()));
+		models.setLeaks(settings::getCarTyreLeakSeconds, targets::leak);
 	}
 
 	public void register(JavaPlugin plugin, ServicesManager services) {
@@ -143,6 +144,15 @@ public final class CarRayTargets implements RayTargetProvider, Listener {
 			}
 		}
 		damage.applyShot(target.cart(), event.getShooter(), event.getWeapon(), event.getDamage());
+	}
+
+	/** A damaged tyre has lost its air: as the shot that bursts it. */
+	void leak(UUID cart, String tyre) {
+		if (!models.puncture(cart, tyre)) return;
+		flatten(cart);
+		SoundEffect sound = settings.getCarTyreBurstSound();
+		Entity      car   = models.cartOf(cart);
+		if (sound != null && car != null) sound.playAtLocation(car.getLocation());
 	}
 
 	private static void play(@Nullable SoundEffect sound, WeaponRayTargetHitEvent event) {

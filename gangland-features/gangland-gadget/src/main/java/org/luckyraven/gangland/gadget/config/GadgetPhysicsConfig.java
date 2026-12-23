@@ -87,6 +87,14 @@ public interface GadgetPhysicsConfig {
 	int getCarTyreShotGapTicks();
 
 	/**
+	 * Seconds after which a tyre that was hit and holds goes flat by itself ({@code Gadgets.Car.Tyres.Leak_Seconds});
+	 * 0 = never.
+	 *
+	 * @since 0.24.0
+	 */
+	int getCarTyreLeakSeconds();
+
+	/**
 	 * Played at a tyre that was hit and holds ({@code Gadgets.Car.Tyres.Damaged_Sound}); null = silent.
 	 *
 	 * @since 0.24.0
