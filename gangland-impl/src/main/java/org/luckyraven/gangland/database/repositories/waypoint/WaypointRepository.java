@@ -33,6 +33,7 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 	private final WaypointTable waypointTable;
 	private final Set<Integer>  skippedIds;
 	private       int           highestStoredId;
+	private       boolean       loaded;
 
 	public WaypointRepository(JavaPlugin plugin, DatabaseHandler databaseHandler, DatabaseBackend backend) {
 		super(plugin, databaseHandler, backend);
@@ -46,6 +47,11 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 		return highestStoredId;
 	}
 
+	/** False when the last load failed: the table then holds rows nobody here knows about. */
+	public boolean isLoaded() {
+		return loaded;
+	}
+
 	/** The ids of the rows the last load skipped for an unknown type (R35): those rows keep their ids. */
 	public Set<Integer> getSkippedIds() {
 		return Collections.unmodifiableSet(skippedIds);
@@ -53,6 +59,8 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 
 	@Override
 	protected Collection<Waypoint> doLoadAll() throws SQLException {
+		loaded = false;
+
 		List<Waypoint> waypoints = new ArrayList<>();
 		List<Object[]> data      = tableBackend().selectAll();
 
@@ -103,6 +111,7 @@ public class WaypointRepository extends AbstractRepository<Waypoint> {
 			waypoints.add(waypoint);
 		}
 
+		loaded = true;
 		return waypoints;
 	}
 

@@ -117,16 +117,25 @@ public class WaypointManager implements BeanLifecycle, WaypointLookupContract {
 	 */
 	public void delete(Waypoint waypoint) {
 		IRepository<Waypoint> repository = database.getRepositoryRegistry().getRepository(Waypoint.class);
-		// a row skipped at load (R35) keeps its row and its id, the loaded waypoints are renumbered around it
-		Set<Integer> skipped = repository instanceof WaypointRepository stored ? stored.getSkippedIds() : Set.of();
 
 		waypoints.remove(waypoint.getUsedId());
-		repository.delete(waypoint);
+		selectedWaypoints.values().removeIf(selected -> selected == waypoint);
+
+		Set<Integer> skipped = Set.of();
+		if (repository instanceof WaypointRepository stored) {
+			// after a failed load the table holds rows nobody here knows about: renumbering would write over them
+			if (!stored.isLoaded()) {
+				repository.delete(waypoint);
+				return;
+			}
+			// a row skipped at load (R35) keeps its row and its id, the loaded waypoints are renumbered around it
+			skipped = stored.getSkippedIds();
+		}
 
 		List<Waypoint> ordered = new ArrayList<>(waypoints.values());
 		ordered.sort(Comparator.comparingInt(Waypoint::getUsedId));
 
-		Set<Integer>   freedIds = new HashSet<>();
+		Set<Integer>   freedIds = new HashSet<>(Set.of(waypoint.getUsedId()));
 		List<Waypoint> moved    = new ArrayList<>();
 		int            nextId   = 1;
 		for (Waypoint kept : ordered) {
@@ -146,7 +155,7 @@ public class WaypointManager implements BeanLifecycle, WaypointLookupContract {
 		for (Waypoint kept : ordered) waypoints.put(kept.getUsedId(), kept);
 		freedIds.removeAll(waypoints.keySet());
 
-		// the new rows first: a crash between the two leaves a row twice, never none
+		// the moved rows first, then the ids nobody holds any more: a crash between the two leaves a row twice, never none
 		if (!moved.isEmpty()) repository.saveAll(moved);
 		for (int id : freedIds) {
 			Waypoint oldRow = new Waypoint("", "");

@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.data.teleportation;
 
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +22,7 @@ import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.luckyraven.keystone.testkit.DbFiles;
 import org.luckyraven.keystone.testkit.PluginMocks;
 import org.luckyraven.keystone.testkit.SqliteDbs;
+import org.mockito.InOrder;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -34,9 +36,14 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -242,5 +249,81 @@ class WaypointDeleteOrderTest {
 
 		assertSame(noId, manager.get(0));
 		assertEquals(Map.of(1, "b"), rows());
+	}
+
+	@Test
+	@DisplayName("after a failed load a delete renumbers nothing: the stored rows it does not know stay as they are")
+	void delete_afterAFailedLoad_keepsTheStoredRows() throws SQLException {
+		store("a", 1);
+		store("b", 2);
+		manager.initialize();
+		failNextLoad();
+		Waypoint x = new Waypoint("x", "gangland");
+		Waypoint y = new Waypoint("y", "gangland");
+		manager.add(x);
+		manager.add(y);
+
+		manager.delete(x);
+		repository.saveAllFromMemory();
+		runTasksNewestFirst();
+
+		assertEquals(Map.of(1, "a", 2, "b", 4, "y"), rows());
+		assertEquals(5, new Waypoint("next", "gangland").getUsedId());
+	}
+
+	@Test
+	@DisplayName("nobody keeps a deleted waypoint selected: it could still be teleported to")
+	void delete_clearsTheSelectionOfTheDeletedWaypoint() {
+		store("a", 1);
+		store("b", 2);
+		manager.initialize();
+		Player onDeleted = mock(Player.class);
+		Player onKept    = mock(Player.class);
+		Waypoint kept    = manager.get(2);
+		manager.playerSelect(onDeleted, manager.get(1));
+		manager.playerSelect(onKept, kept);
+
+		manager.delete(manager.get(1));
+
+		assertNull(manager.getSelected(onDeleted));
+		assertSame(kept, manager.getSelected(onKept));
+	}
+
+	private void failNextLoad() throws SQLException {
+		manager.clear();
+		sql("ALTER TABLE waypoint RENAME TO waypoint_away");
+		manager.initialize();
+		sql("ALTER TABLE waypoint_away RENAME TO waypoint");
+		assertEquals(0, manager.size());
+	}
+
+	@Test
+	@DisplayName("the moved rows are written before the freed ids are deleted, so no kept waypoint is ever without a row")
+	void delete_writesTheMovedRowsBeforeItDeletesTheFreedId() {
+		Waypoint a = stored("a", 1);
+		Waypoint b = stored("b", 2);
+		Waypoint d = stored("c", 3);
+		WaypointRepository mocked   = mock(WaypointRepository.class);
+		GanglandDatabase   database = mock(GanglandDatabase.class);
+		RepositoryRegistry registry = mock(RepositoryRegistry.class);
+		when(database.getRepositoryRegistry()).thenReturn(registry);
+		when(registry.getRepository(Waypoint.class)).thenReturn(mocked);
+		when(mocked.loadAll()).thenReturn(List.of(a, b, d));
+		when(mocked.isLoaded()).thenReturn(true);
+		WaypointManager mockedManager = new WaypointManager(database, mock(PermissionManager.class));
+		mockedManager.initialize();
+
+		mockedManager.delete(a);
+
+		InOrder order = inOrder(mocked);
+		order.verify(mocked).saveAll(List.of(b, d));
+		order.verify(mocked).delete(argThat(row -> row.getUsedId() == 3));
+		verify(mocked, times(1)).delete(any());
+	}
+
+	private static Waypoint stored(String name, int id) {
+		Waypoint waypoint = new Waypoint(name, "gangland");
+		waypoint.setUsedId(id);
+		return waypoint;
 	}
 }
