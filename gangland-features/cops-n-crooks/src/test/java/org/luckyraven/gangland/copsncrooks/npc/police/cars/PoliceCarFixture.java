@@ -28,6 +28,7 @@ import org.luckyraven.keystone.npc.NpcSquad;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -183,6 +184,10 @@ final class PoliceCarFixture implements AutoCloseable {
 
 	final Map<Entity, Location[]>                    carAt     = new IdentityHashMap<>();
 	final Map<Entity, AtomicBoolean>                 carValid  = new IdentityHashMap<>();
+	/** The cars the gadget module still holds: in from {@code spawn}, out once {@code remove} really removed them. */
+	final Set<Entity>                                carsHeld  = Collections.newSetFromMap(new IdentityHashMap<>());
+	/** {@code cars.remove} fails (the car stays held and valid) while this is set. */
+	final AtomicBoolean                              removeFails = new AtomicBoolean();
 	final Map<CopNpc, Location[]>                    copLoc    = new HashMap<>();
 	final Map<CopNpc, LivingEntity>                  copBody   = new HashMap<>();
 	final Map<CopNpc, AtomicBoolean>                 copValid  = new HashMap<>();
@@ -213,8 +218,10 @@ final class PoliceCarFixture implements AutoCloseable {
 				inv -> watchedX.contains(((Location) inv.getArgument(0)).getX()));
 		target   = player("Runner");
 		targetId = target.getUniqueId();
-		when(cars.factsOf(any(Entity.class))).thenReturn(Optional.empty());
-		when(cars.factsOf(targetSeat.get())).thenReturn(Optional.of(new CarFacts("sports_car", "Sports Car", "red")));
+		carsHeld.add(targetSeat.get());
+		when(cars.factsOf(any(Entity.class))).thenAnswer(
+				inv -> carsHeld.contains((Entity) inv.getArgument(0)) ? Optional.of(new CarFacts("sports_car", "Sports Car", "red"))
+				                                                      : Optional.empty());
 		when(server.getPlayer(any(UUID.class))).thenAnswer(inv -> {
 			UUID id = inv.getArgument(0);
 			return id.equals(targetId) && targetOnline.get() ? target : null;
@@ -267,7 +274,14 @@ final class PoliceCarFixture implements AutoCloseable {
 			return null;
 		}).when(cars).park(any(Entity.class));
 		doAnswer(inv -> {
-			AtomicBoolean valid = carValid.get((Entity) inv.getArgument(0));
+			Entity car = inv.getArgument(0);
+			// as GadgetNpcCars does: refused, without a word, while a live real player sits in it
+			if (removeFails.get() || car.getPassengers().stream().anyMatch(
+					e -> e instanceof Player p && p.isValid() && !p.isDead() && !p.hasMetadata("NPC"))) {
+				return null;
+			}
+			carsHeld.remove(car);
+			AtomicBoolean valid = carValid.get(car);
 			if (valid != null) {
 				valid.set(false);
 			}
@@ -392,6 +406,7 @@ final class PoliceCarFixture implements AutoCloseable {
 		when(car.getUniqueId()).thenReturn(UUID.randomUUID());
 		carAt.put(car, pos);
 		carValid.put(car, valid);
+		carsHeld.add(car);
 		carsMade.add(car);
 		return car;
 	}

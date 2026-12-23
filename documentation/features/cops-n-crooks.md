@@ -1644,8 +1644,10 @@ This only slows the car for a bend in the trail it follows. It does not see wall
 - A cop who is heading home (RETURNING or IDLE) does not walk back to his car.
 
 ### Sent home
-When the chase ends (your wanted level is cleared, you go offline, the cop leaves the group, or the cop heads home), his
-police car is parked and removed, and the cop walks home. A waiting car is removed the same way.
+When the chase ends (your wanted level is cleared, you are jailed, you go offline, or its cops are gone), every police car
+of that chase is removed, within a second: driven, waiting or left by a dead cop. Only a car a player sits in at that
+moment stays (see "taken" below). The cops walk home. While the cops still search for you after an escape, the chase is
+not over. One cop's car also goes when that cop leaves the group or heads home.
 
 ### Stalled
 A police car with its cop driving that cannot move for 5 seconds while it has somewhere to go is stalled. It is removed and
@@ -1654,11 +1656,16 @@ the cop is not given another car.
 ### Death, theft and clean-up
 - **A wrecked car** (destroyed, or lost with its chunk) is removed. The cop is not given another car.
 - **A dead cop's car** stays where it is, locked. A lockpick hotwires it (`Car_Theft`, as for any car) and a player can then
-  drive it off. If nobody takes it within `Free_Car_Seconds` (120, at least 10) it is removed.
-- **A waiting car** (the cop got out) is taken the same way: a player who sits in it takes it, and it is no longer a
-  police car of the chase.
+  drive it off. If nobody takes it within `Free_Car_Seconds` (120, at least 10) it is removed, and at once when the chase
+  ends first.
+- **A waiting car** (the cop got out) is taken the same way: a player who sits in it takes it.
+- **A taken car** is no part of the chase any more, so the end of the chase does not remove it. Nothing happens to it while a
+  player sits in it. Once nobody does, it is removed `Free_Car_Seconds` later; getting back in stops the clock. It stays a
+  police car: no garage takes it and it cannot be picked up.
 - **No car survives a restart or a reload.** Police cars are never saved; a shutdown or a reload removes every one of
-  them, driven, waiting or freed.
+  them, driven, waiting, freed or taken. Only a car a player sits in during a reload stays, until `Free_Car_Seconds` after
+  he left it.
+- **A removal that fails is tried again** every second until the car is gone.
 
 ### Config
 Block `Cops.Police_Cars` in `copsncrooks/cops.yml`. A missing block reads the defaults, so an existing server is unchanged
@@ -1673,7 +1680,7 @@ except for the new units. The text to paste is in
 | `Max_Per_Chase` | 2 | Most police cars in one chase (0 to 6; 0 = none). |
 | `Bail_Distance` | 10.0 | Blocks from a non-driving suspect at which the cop gets out (4 to 32). |
 | `Remount_Radius` | 24.0 | Blocks within which a cop walks back to his car (0 to 64; 0 = never). |
-| `Free_Car_Seconds` | 120 | Seconds a dead cop's car waits before it is removed (at least 10). |
+| `Free_Car_Seconds` | 120 | Seconds a dead cop's car, or a car a player took and left, stands before it is removed (at least 10). |
 
 The gadget module's `Gadgets.Car.Npc_Corner_Speed` (0.3) and `Gadgets.Car.Npc_Corner_Angle` (45.0) are in
 `gadget/gadget_settings.yml`.
@@ -1683,7 +1690,7 @@ With `Debug.Enabled` on and `Cops N Crooks` in `Debug.Modules`, `POLICE_CAR <pla
 is `spawned` (car built), `own_sight` (the squad has lost the suspect and only the cop at the wheel still sees him),
 `parked` (cop got out), `remounted` (cop got back in), `abandoned` (chase over or cop gone),
 `wrecked` (car lost), `stalled` (could not move), `freed` (cop died, car left locked), `stolen` (a player sat in a waiting
-or freed car) or `expired` (freed car timed out).
+or freed car) or `expired` (a freed or taken car timed out).
 
 ### Known limits
 - **A wide, gently rounded turn:** a police car measures a bend from the way it came in, so on a wide turn that bends a little at a time it can enter at full speed and slow down only for the second half.
