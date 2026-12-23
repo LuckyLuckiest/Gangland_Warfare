@@ -212,9 +212,11 @@ A garage is a marked area with a mechanic in it. He repaints a car, repairs it a
 
 | Service | What you get | Price | Key in `gadget/gadget_settings.yml` |
 |---------|--------------|-------|-----|
-| Repaint | Another color. Pick it from the palette; a model with more than one paint slot, such as the cruiser, asks for the part first. | 500 | `Garage.Repaint.Price`, or the color's own `Price` |
-| Repair | Full durability. The tyres stay as they are. | 2 for each missing point | `Garage.Repair.Price_Per_Point` |
-| New tyres | Every tyre back on, full speed again. | 150 for each missing tyre | `Garage.Tyres.Price` |
+| Repaint | Another color. Pick it from the palette; a model with more than one paint slot, such as the cruiser, asks for the part first. | 500 | `Garage.Repaint.Price`, a car type's `Repaint`, or the color's own `Price` |
+| Repair | Full durability. The tyres stay as they are. | 2 for each missing point | `Garage.Repair.Price_Per_Point`, or a car type's `Repair_Per_Point` |
+| New tyres | Every tyre back on, full speed again. | 150 for each missing tyre | `Garage.Tyres.Price`, or a car type's `Tyre` |
+
+The prices above are the shared ones; a sports car pays more and a sedan less, as shipped (see below).
 
 - Your cars are the ones you placed and those of your gang. `gangland.cars.bypass` opens every car. A police car is never
   served, and a car you hotwired is not yours.
@@ -249,9 +251,23 @@ is inside the area. Where two areas overlap, the mechanic of either garage serve
 - **Without Citizens** the garages and the mechanics' spots are kept, no mechanic appears, and the console says so once. They
   appear when Citizens is installed. Until then every player may use `/glw garage open`; the game does not suggest the
   command to a player without `gangland.command.garage`, so put it on a sign.
-- **Prices.** 0 is free. A negative price, or one that is not a number, is one console warning per load, and the shipped price
-  is used. A car has no price in the shipped files (your `car-buy` signs set it), so set these three beside your signs. As
-  shipped, a sports car at half its 500 points costs 500 to repair and four tyres cost 600.
+- **Prices.** 0 is free. A negative price, or one that is not a number, is one console warning per load, and the shared price
+  is used (for a shared price, the shipped one). A car has no price in the shipped files (your `car-buy` signs set it), so
+  set the garage's prices beside your signs.
+- **Prices per car type.** `Garage.Cars.<id>`, with the id from `items/cars.yml`, may hold any of `Repaint`,
+  `Repair_Per_Point` and `Tyre`. A value there replaces the shared price for that type; what is left out stays shared. A
+  color's own `Price` still wins over the type's `Repaint`. An id that `items/cars.yml` does not have is one console warning
+  per load.
+
+  | Car type | Repaint | Repair, per point | Tyre |
+  |----------|---------|-------------------|------|
+  | `sports_car`, `sports_car_black` | 1000 | 4 | 300 |
+  | `sedan` | 350 | 1.5 | 100 |
+  | every other | 500 | 2 | 150 |
+
+  So a sports car at half its 500 points costs 1000 to repair and four tyres cost 1200.
+- **Turning a service off.** `Enable: false` under `Garage.Repaint`, `Garage.Repair` or `Garage.Tyres` takes it out of the
+  menu. A menu that was open during the reload sells nothing of it. A file without these keys has all three on.
 - A list shows at most 54 entries: colors past the 54th of a palette of your own are not offered.
 - Debug lines: `CAR_EVENT garage corner`, `create`, `remove`, `mechanic`, `tp` and `open`, each with the player and the garage,
   `CAR_EVENT mechanic spawn`, `CAR_EVENT mechanic remove` and `CAR_EVENT garages loaded=<n>`. `open` also has `cars=<n>`, the

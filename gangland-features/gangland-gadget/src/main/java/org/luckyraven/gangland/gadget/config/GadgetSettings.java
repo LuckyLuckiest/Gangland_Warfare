@@ -14,9 +14,14 @@ import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileInitializer;
 import org.luckyraven.keystone.persistence.FileManager;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * {@link GadgetPhysicsConfig} backed by the module's own {@code gadget/gadget_settings.yml} (settings ownership,
@@ -25,6 +30,8 @@ import java.util.Map;
  */
 @CustomLog
 public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
+
+	private static final List<String> CAR_PRICE_KEYS = List.of("Repaint", "Repair_Per_Point", "Tyre");
 
 	private final FileHandler fileHandler;
 	private final FileManager fileManager;
@@ -72,6 +79,14 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	private double garageRepairPrice  = 2;
 	@Getter
 	private double garageTyrePrice    = 150;
+	@Getter
+	private boolean garageRepaintEnabled = true;
+	@Getter
+	private boolean garageRepairEnabled  = true;
+	@Getter
+	private boolean garageTyresEnabled   = true;
+	/** {@code Garage.Cars} by lower-cased car id, as cars.yml ids are matched. */
+	private Map<String, CarPrices> garageCarPrices = Map.of();
 
 	public GadgetSettings(FileHandler fileHandler, FileManager fileManager) {
 		this.fileHandler = fileHandler;
@@ -81,6 +96,21 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 	@Override
 	public FileHandler getFileHandler() {
 		return fileHandler;
+	}
+
+	@Override
+	public double getGarageRepaintPrice(String carId) {
+		return Objects.requireNonNullElse(carPrices(carId).repaint(), garageRepaintPrice);
+	}
+
+	@Override
+	public double getGarageRepairPrice(String carId) {
+		return Objects.requireNonNullElse(carPrices(carId).repairPerPoint(), garageRepairPrice);
+	}
+
+	@Override
+	public double getGarageTyrePrice(String carId) {
+		return Objects.requireNonNullElse(carPrices(carId).tyre(), garageTyrePrice);
 	}
 
 	@Override
@@ -115,23 +145,84 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 		hotwireLockpickItem    = module.getString("Hotwire.Lockpick_Item", "lockpick");
 		garagePalette = readPalette(module.getConfigurationSection("Garage.Palette"));
 		garageMechanicName = module.getString("Garage.Mechanic_Name", "Mechanic");
-		garageRepaintPrice = price(module, "Garage.Repaint.Price", 500.0);
-		garageRepairPrice  = price(module, "Garage.Repair.Price_Per_Point", 2.0);
-		garageTyrePrice    = price(module, "Garage.Tyres.Price", 150.0);
+		garageRepaintPrice = price(module, "Garage.Repaint.Price", 500.0, 500);
+		garageRepairPrice  = price(module, "Garage.Repair.Price_Per_Point", 2.0, 2);
+		garageTyrePrice    = price(module, "Garage.Tyres.Price", 150.0, 150);
+		garageRepaintEnabled = enabled(module, "Garage.Repaint.Enable");
+		garageRepairEnabled  = enabled(module, "Garage.Repair.Enable");
+		garageTyresEnabled   = enabled(module, "Garage.Tyres.Enable");
+		garageCarPrices      = readCarPrices(module);
 		// Police (NPC-driven) cars only; a speed of 0 or less turns the sharp-bend slow-down off.
 		npcCornerSpeed = Math.max(0.0, module.getDouble("Gadgets.Car.Npc_Corner_Speed", 0.3));
 		npcCornerAngle = Math.min(90.0, Math.max(10.0, module.getDouble("Gadgets.Car.Npc_Corner_Angle", 45.0)));
 	}
 
-	/** A key that is not there is the fallback; one that is no price is too, with a warning. */
-	private static @Nullable Double price(ConfigurationSection section, String key, @Nullable Double fallback) {
+	private CarPrices carPrices(String carId) {
+		return garageCarPrices.getOrDefault(carId.toLowerCase(Locale.ROOT), CarPrices.SHARED);
+	}
+
+	private Map<String, CarPrices> readCarPrices(FileConfiguration module) {
+		Object value = module.get("Garage.Cars");
+		if (value == null) return Map.of();
+		if (!(value instanceof ConfigurationSection section)) {
+			log.warn("Garage.Cars in gadget_settings.yml is not a list of cars - every car pays the shared prices.");
+			return Map.of();
+		}
+
+		// null only where no cars.yml is registered; then no id can be checked
+		FileHandler cars  = fileManager.getFile("cars");
+		Set<String> known = cars == null ? null : cars.getFileConfiguration()
+		                                              .getKeys(false)
+		                                              .stream()
+		                                              .map(id -> id.toLowerCase(Locale.ROOT))
+		                                              .collect(Collectors.toSet());
+
+		Map<String, CarPrices> prices = new HashMap<>();
+		for (String id : section.getKeys(false)) {
+			String               path  = "Garage.Cars." + id;
+			ConfigurationSection entry = section.getConfigurationSection(id);
+			if (entry == null) {
+				log.warn("{} in gadget_settings.yml has no Repaint, Repair_Per_Point or Tyre - the shared prices are used.",
+				         path);
+				continue;
+			}
+			if (known != null && !known.contains(id.toLowerCase(Locale.ROOT))) {
+				log.warn("{} in gadget_settings.yml: items/cars.yml has no car '{}'.", path, id);
+				continue;
+			}
+			for (String key : entry.getKeys(false)) {
+				if (CAR_PRICE_KEYS.contains(key)) continue;
+				log.warn("{}.{} in gadget_settings.yml is not one of {} - it is ignored.", path, key, CAR_PRICE_KEYS);
+			}
+			prices.put(id.toLowerCase(Locale.ROOT), new CarPrices(
+					price(module, path + ".Repaint", null, "Garage.Repaint.Price"),
+					price(module, path + ".Repair_Per_Point", null, "Garage.Repair.Price_Per_Point"),
+					price(module, path + ".Tyre", null, "Garage.Tyres.Price")));
+		}
+		return prices;
+	}
+
+	/** On unless the file says false. */
+	private static boolean enabled(ConfigurationSection section, String key) {
+		Object value = section.get(key);
+		if (value == null) return true;
+		if (value instanceof Boolean flag) return flag;
+		log.warn("{} in gadget_settings.yml is not true or false: '{}' - true is used.", key, value);
+		return true;
+	}
+
+	/**
+	 * A key that is not there is the fallback; one that is no price is too, with a warning that names what is used
+	 * instead: {@code instead}.
+	 */
+	private static @Nullable Double price(ConfigurationSection section, String key, @Nullable Double fallback,
+	                                      Object instead) {
 		Object value = section.get(key);
 		if (value == null) return fallback;
 		if (value instanceof Number number && Double.isFinite(number.doubleValue()) && number.doubleValue() >= 0) {
 			return number.doubleValue();
 		}
-		log.warn("{} in gadget_settings.yml is not a price: '{}' - {} is used.", key, value,
-		         fallback == null ? "Garage.Repaint.Price" : fallback);
+		log.warn("{} in gadget_settings.yml is not a price: '{}' - {} is used.", key, value, instead);
 		return fallback;
 	}
 
@@ -155,9 +246,17 @@ public class GadgetSettings implements GadgetPhysicsConfig, FileInitializer {
 				continue;
 			}
 			palette.put(id, new PaletteColor(id, section.getString(id + ".Name", id), material,
-			                                 price(section.getRoot(), "Garage.Palette." + id + ".Price", null)));
+			                                 price(section.getRoot(), "Garage.Palette." + id + ".Price", null,
+			                                       "the repaint price")));
 		}
 		return palette;
+	}
+
+	/** One {@code Garage.Cars} entry; null = the shared price. */
+	private record CarPrices(@Nullable Double repaint, @Nullable Double repairPerPoint, @Nullable Double tyre) {
+
+		private static final CarPrices SHARED = new CarPrices(null, null, null);
+
 	}
 
 }

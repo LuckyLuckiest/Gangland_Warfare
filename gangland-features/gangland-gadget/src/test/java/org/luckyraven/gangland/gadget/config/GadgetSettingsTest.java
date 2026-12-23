@@ -9,8 +9,10 @@ import org.luckyraven.gangland.gadget.car.PaletteColor;
 import org.luckyraven.keystone.persistence.FileHandler;
 import org.luckyraven.keystone.persistence.FileManager;
 
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("GadgetSettings")
@@ -26,6 +29,7 @@ class GadgetSettingsTest {
 	private YamlConfiguration module;
 	private YamlConfiguration legacy;
 	private GadgetSettings    settings;
+	private FileManager       fileManager;
 
 	@BeforeEach
 	void setUp() throws Exception {
@@ -44,7 +48,7 @@ class GadgetSettingsTest {
 		FileHandler legacyFile = mock(FileHandler.class);
 		when(legacyFile.getFileConfiguration()).thenReturn(legacy);
 
-		FileManager fileManager = mock(FileManager.class);
+		fileManager = mock(FileManager.class);
 		when(fileManager.getFile("settings")).thenReturn(legacyFile);
 
 		settings = new GadgetSettings(moduleFile, fileManager);
@@ -226,6 +230,110 @@ class GadgetSettingsTest {
 		settings.initialize();
 
 		assertPrices(500.0, 2.0, 150.0);
+	}
+
+	@Test
+	@DisplayName("a car type's own garage price replaces the shared one; what it leaves out stays shared")
+	void carPrices_read() {
+		module.set("Garage.Cars", null);
+		module.set("Garage.Cars.Sports_Car.Repaint", 900);
+		module.set("Garage.Cars.Sports_Car.Repair_Per_Point", 0);
+		module.set("Garage.Cars.sedan.Tyre", 90);
+
+		settings.initialize();
+
+		assertCar("sports_car", 900, 0, 150);
+		assertCar("sedan", 500, 2, 90);
+		assertCar("van", 500, 2, 150);
+	}
+
+	@Test
+	@DisplayName("a file from before the new keys: shared prices for every car, every service on")
+	void carPrices_oldFile() {
+		module.set("Garage.Cars", null);
+		module.set("Garage.Repaint.Enable", null);
+		module.set("Garage.Repair.Enable", null);
+		module.set("Garage.Tyres.Enable", null);
+
+		settings.initialize();
+
+		assertCar("sports_car", 500, 2, 150);
+		assertServices(true, true, true);
+	}
+
+	@Test
+	@DisplayName("a broken car price falls back to the shared one, a broken Enable is on")
+	void carPrices_broken() {
+		module.set("Garage.Cars", null);
+		module.set("Garage.Cars.sedan.Repaint", -1);
+		module.set("Garage.Cars.sedan.Repair_Per_Point", "cheap");
+		module.set("Garage.Cars.sedan.Tyre", Double.NaN);
+		module.set("Garage.Cars.sedan.Repiar", 1);
+		module.set("Garage.Cars.van", 300);
+		module.set("Garage.Repaint.Enable", "nope");
+
+		settings.initialize();
+
+		assertCar("sedan", 500, 2, 150);
+		assertCar("van", 500, 2, 150);
+		assertServices(true, true, true);
+	}
+
+	@Test
+	@DisplayName("each garage service can be turned off")
+	void services_off() {
+		module.set("Garage.Repaint.Enable", false);
+		module.set("Garage.Tyres.Enable", false);
+
+		settings.initialize();
+
+		assertServices(false, true, false);
+	}
+
+	@Test
+	@DisplayName("every shipped Garage.Cars entry names a shipped car, and one is dearer and one cheaper than shared")
+	void carPrices_shipped() {
+		YamlConfiguration cars = shipped("/items/cars.yml");
+		settings.initialize();
+
+		for (String id : module.getConfigurationSection("Garage.Cars").getKeys(false)) {
+			assertTrue(cars.isConfigurationSection(id), id);
+		}
+		assertTrue(settings.getGarageRepaintPrice("sports_car") > settings.getGarageRepaintPrice());
+		assertTrue(settings.getGarageRepaintPrice("sedan") < settings.getGarageRepaintPrice());
+	}
+
+	@Test
+	@DisplayName("an entry for a car that does not exist is looked up in cars.yml and harms nothing")
+	void carPrices_unknownCar() {
+		FileHandler cars = mock(FileHandler.class);
+		when(cars.getFileConfiguration()).thenReturn(shipped("/items/cars.yml"));
+		when(fileManager.getFile("cars")).thenReturn(cars);
+		module.set("Garage.Cars.tank.Repaint", 1);
+
+		settings.initialize();
+
+		verify(cars).getFileConfiguration();
+	}
+
+	private YamlConfiguration shipped(String resource) {
+		try (Reader reader = new InputStreamReader(getClass().getResourceAsStream(resource), StandardCharsets.UTF_8)) {
+			return YamlConfiguration.loadConfiguration(reader);
+		} catch (IOException exception) {
+			throw new UncheckedIOException(exception);
+		}
+	}
+
+	private void assertCar(String car, double repaint, double perPoint, double tyre) {
+		assertEquals(repaint, settings.getGarageRepaintPrice(car), car);
+		assertEquals(perPoint, settings.getGarageRepairPrice(car), car);
+		assertEquals(tyre, settings.getGarageTyrePrice(car), car);
+	}
+
+	private void assertServices(boolean repaint, boolean repair, boolean tyres) {
+		assertEquals(repaint, settings.isGarageRepaintEnabled());
+		assertEquals(repair, settings.isGarageRepairEnabled());
+		assertEquals(tyres, settings.isGarageTyresEnabled());
 	}
 
 	private void assertPrices(double repaint, double perPoint, double tyre) {

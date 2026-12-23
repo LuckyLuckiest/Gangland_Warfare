@@ -111,18 +111,35 @@ public interface GadgetPhysicsConfig {
 	String getGarageMechanicName();
 
 	/**
-	 * What a repaint costs in a color without a price of its own ({@code Garage.Repaint.Price}).
+	 * What a repaint of that car type costs in a color without a price of its own: {@code Garage.Cars.<carId>.Repaint},
+	 * else {@code Garage.Repaint.Price}.
 	 */
-	double getGarageRepaintPrice();
+	double getGarageRepaintPrice(String carId);
 
 	/**
-	 * What one point of durability costs ({@code Garage.Repair.Price_Per_Point}).
+	 * What one point of durability costs on that car type: {@code Garage.Cars.<carId>.Repair_Per_Point}, else
+	 * {@code Garage.Repair.Price_Per_Point}.
 	 */
-	double getGarageRepairPrice();
+	double getGarageRepairPrice(String carId);
 
 	/**
-	 * What one new tyre costs ({@code Garage.Tyres.Price}).
+	 * What one new tyre costs for that car type: {@code Garage.Cars.<carId>.Tyre}, else {@code Garage.Tyres.Price}.
 	 */
-	double getGarageTyrePrice();
+	double getGarageTyrePrice(String carId);
+
+	/**
+	 * Whether a garage sells a repaint ({@code Garage.Repaint.Enable}).
+	 */
+	boolean isGarageRepaintEnabled();
+
+	/**
+	 * Whether a garage sells a repair ({@code Garage.Repair.Enable}).
+	 */
+	boolean isGarageRepairEnabled();
+
+	/**
+	 * Whether a garage sells new tyres ({@code Garage.Tyres.Enable}).
+	 */
+	boolean isGarageTyresEnabled();
 
 }

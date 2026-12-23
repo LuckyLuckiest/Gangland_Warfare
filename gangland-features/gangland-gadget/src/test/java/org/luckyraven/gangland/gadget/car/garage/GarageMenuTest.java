@@ -130,9 +130,12 @@ class GarageMenuTest {
 		when(player.getName()).thenReturn("Racer");
 		when(player.getOpenInventory()).thenReturn(mock(InventoryView.class));
 
-		when(settings.getGarageRepaintPrice()).thenReturn(500.0);
-		when(settings.getGarageRepairPrice()).thenReturn(2.0);
-		when(settings.getGarageTyrePrice()).thenReturn(150.0);
+		when(settings.getGarageRepaintPrice("sports_car")).thenReturn(500.0);
+		when(settings.getGarageRepairPrice("sports_car")).thenReturn(2.0);
+		when(settings.getGarageTyrePrice("sports_car")).thenReturn(150.0);
+		when(settings.isGarageRepaintEnabled()).thenReturn(true);
+		when(settings.isGarageRepairEnabled()).thenReturn(true);
+		when(settings.isGarageTyresEnabled()).thenReturn(true);
 		Map<String, PaletteColor> palette = new LinkedHashMap<>();
 		palette.put("blue", new PaletteColor("blue", "blue", Material.BLUE_CONCRETE, null));
 		palette.put("gold", new PaletteColor("gold", "golden", Material.GOLD_BLOCK, 900.0));
@@ -501,7 +504,7 @@ class GarageMenuTest {
 	@DisplayName("a price of 0 is free, also with nothing on the account")
 	void free() {
 		economy.setAmount(BigDecimal.ZERO);
-		when(settings.getGarageRepairPrice()).thenReturn(0.0);
+		when(settings.getGarageRepairPrice("sports_car")).thenReturn(0.0);
 		UUID cart = park(me, 350, 5);
 		menu.open(player, garage);
 
@@ -511,6 +514,65 @@ class GarageMenuTest {
 		assertBalance("0");
 		verify(player, never()).sendMessage(anyString());
 		verify(messages, atLeastOnce()).menuPrice("$0");
+	}
+
+	@Test
+	@DisplayName("a car type's price that rose while the menu was open is shown first, then charged")
+	void carPriceRose() {
+		UUID cart = park(me, 500, 5);
+		flat.put(cart, 1);
+		menu.open(player, garage);
+		when(settings.getGarageTyrePrice("sports_car")).thenReturn(400.0);
+
+		click(TYRES);
+		verify(cars, never()).fitTyres(cart);
+		assertBalance("1000");
+
+		click(TYRES);
+		assertBalance("600");
+	}
+
+	@Test
+	@DisplayName("a service that is off has no entry")
+	void servicesOff() {
+		when(settings.isGarageRepaintEnabled()).thenReturn(false);
+		when(settings.isGarageRepairEnabled()).thenReturn(false);
+		when(settings.isGarageTyresEnabled()).thenReturn(false);
+		park(me, 350, 5);
+
+		menu.open(player, garage);
+
+		for (int slot : new int[]{REPAINT, REPAIR, TYRES}) assertEquals(Material.BLACK_STAINED_GLASS_PANE, icon(slot));
+	}
+
+	@Test
+	@DisplayName("a service turned off while its menu was open sells nothing")
+	void turnedOffWhileOpen() {
+		slots("Body", "Doors");
+		UUID cart = park(me, 350, 5);
+		flat.put(cart, 1);
+		menu.open(player, garage);
+		ChestMenu services = open();
+		click(REPAINT);
+		ChestMenu parts = open();
+		click(0);
+		ChestMenu palette = open();
+		when(settings.isGarageRepaintEnabled()).thenReturn(false);
+		when(settings.isGarageRepairEnabled()).thenReturn(false);
+		when(settings.isGarageTyresEnabled()).thenReturn(false);
+
+		click(palette, 0);
+		click(parts, 0);
+		assertEquals(27, open().size(), "back to the services, not to an empty palette");
+		click(services, REPAIR);
+		click(services, TYRES);
+		click(services, REPAINT);
+
+		verify(models, never()).repaint(any(), anyString(), any(), anyString());
+		verify(cars, never()).repair(any());
+		verify(cars, never()).fitTyres(any());
+		assertEquals(27, open().size());
+		assertBalance("1000");
 	}
 
 	@Test

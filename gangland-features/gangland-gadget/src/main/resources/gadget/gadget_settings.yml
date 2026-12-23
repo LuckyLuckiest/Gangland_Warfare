@@ -45,18 +45,38 @@ Garage:
    # The name over a mechanic (needs Citizens). Color codes with & are allowed.
    Mechanic_Name: Mechanic
    Repaint:
+      # false = a garage sells no repaint: the entry is not in the menu. The same for Repair and Tyres.
+      Enable: true
       # What a repaint costs, for a color without a Price of its own. 0 = free, here and below.
       Price: 500
    Repair:
+      Enable: true
       # What one point of durability costs. A sports car has 500 points (Max_Durability in items/cars.yml).
       Price_Per_Point: 2
    Tyres:
+      Enable: true
       # What one new tyre costs. A car that ran over a spike strip needs all of them.
       Price: 150
+   # Prices of one car type, by its id in items/cars.yml. Each may have any of Repaint, Repair_Per_Point and Tyre;
+   # what is here replaces the shared price above for that type, what is left out stays shared.
+   # A color with its own Price (below) costs that for a repaint, whatever the car type says.
+   Cars:
+      sports_car:
+         Repaint: 1000
+         Repair_Per_Point: 4
+         Tyre: 300
+      sports_car_black:
+         Repaint: 1000
+         Repair_Per_Point: 4
+         Tyre: 300
+      sedan:
+         Repaint: 350
+         Repair_Per_Point: 1.5
+         Tyre: 100
    # One entry per color. The id is what /glw car give <name> <amount> <color> takes.
    # Name is the word for the color, on the car item and in the police's description of the car.
    # Material is the block the car's body is painted with.
-   # Price is optional: what this color costs in a garage, in place of Repaint.Price.
+   # Price is optional: what this color costs in a garage, in place of Repaint.Price and of a car type's Repaint.
    Palette:
       white:
          Name: white

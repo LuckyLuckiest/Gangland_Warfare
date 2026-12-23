@@ -59,8 +59,10 @@ public class GadgetFileConfig {
 		};
 	}
 
+	/** {@code carAddon} first: it registers cars.yml, which {@code Garage.Cars} is checked against. */
 	@Bean
-	public GadgetPhysicsConfig gadgetPhysicsConfig(FileManager fileManager, ModuleLoader moduleLoader) {
+	public GadgetPhysicsConfig gadgetPhysicsConfig(FileManager fileManager, ModuleLoader moduleLoader,
+	                                               CarAddon carAddon) {
 		FileHandler handler = new FileHandler(plugin, "gadget_settings", "gadget", ".yml", moduleLoader.classLoader());
 		fileManager.addFile(handler, true);
 

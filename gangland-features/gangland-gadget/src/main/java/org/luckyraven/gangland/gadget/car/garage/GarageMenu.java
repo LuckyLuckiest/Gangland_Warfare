@@ -111,7 +111,7 @@ public final class GarageMenu {
 
 	private void services(Player player, Garage garage, UUID cart) {
 		Car        car       = cars.getParkedVehicle(cart).getCar();
-		BigDecimal cheapest  = settings.getGaragePalette().values().stream().map(this::priceOf)
+		BigDecimal cheapest  = settings.getGaragePalette().values().stream().map(color -> priceOf(color, car))
 		                               .min(Comparator.naturalOrder()).orElse(null);
 		boolean    paintable = cheapest != null && !models.paintSlots(car).isEmpty();
 
@@ -120,20 +120,27 @@ public final class GarageMenu {
 		                                        : messages.notPaintable(car.getDisplayName()),
 		                              onCar(garage, cart, clicker -> pickPart(clicker, garage, cart)));
 
-		menu(messages.menuServices(car.getDisplayName()), 3)
-				.slot(SLOT_CAR, ItemComponent.of(carItem(player, cart)))
-				.slot(SLOT_REPAINT, repaint)
-				.slot(SLOT_REPAIR, paid(garage, cart, Material.ANVIL, messages.menuRepair(), "repair",
-				                        () -> priceOf(settings.getGarageRepairPrice(), cars.missingDurability(cart)),
-				                        () -> cars.repair(cart)))
-				.slot(SLOT_TYRES, paid(garage, cart, Material.BLACK_CONCRETE, messages.menuTyres(), "tyres",
-				                       () -> priceOf(settings.getGarageTyrePrice(), cars.missingTyres(cart)),
-				                       () -> cars.fitTyres(cart)))
-				.build().open(player);
+		ChestMenuBuilder menu = menu(messages.menuServices(car.getDisplayName()), 3)
+				.slot(SLOT_CAR, ItemComponent.of(carItem(player, cart)));
+		// a service that is off has no entry; its price is null too, for a menu that was open before the reload
+		if (settings.isGarageRepaintEnabled()) menu.slot(SLOT_REPAINT, repaint);
+		if (settings.isGarageRepairEnabled()) {
+			menu.slot(SLOT_REPAIR, paid(garage, cart, Material.ANVIL, messages.menuRepair(), "repair",
+			                            () -> repairPrice(cart), () -> cars.repair(cart)));
+		}
+		if (settings.isGarageTyresEnabled()) {
+			menu.slot(SLOT_TYRES, paid(garage, cart, Material.BLACK_CONCRETE, messages.menuTyres(), "tyres",
+			                           () -> tyrePrice(cart), () -> cars.fitTyres(cart)));
+		}
+		menu.build().open(player);
 	}
 
 	/** A model with one paint slot goes straight to its palette. */
 	private void pickPart(Player player, Garage garage, UUID cart) {
+		if (!settings.isGarageRepaintEnabled()) {
+			services(player, garage, cart);
+			return;
+		}
 		List<String> slots = List.copyOf(models.paintSlots(cars.getParkedVehicle(cart).getCar()));
 		if (slots.size() == 1) {
 			pickColor(player, garage, cart, slots.get(0));
@@ -150,6 +157,10 @@ public final class GarageMenu {
 	}
 
 	private void pickColor(Player player, Garage garage, UUID cart, String slot) {
+		if (!settings.isGarageRepaintEnabled()) {
+			services(player, garage, cart);
+			return;
+		}
 		List<ItemComponent> entries = new ArrayList<>();
 		settings.getGaragePalette().forEach((id, color) -> entries.add(
 				paid(garage, cart, color.material(), "&f" + color.name(), "repaint", () -> repaintPrice(cart, slot, id),
@@ -286,20 +297,39 @@ public final class GarageMenu {
 	// The prices
 	// ------------------------------------------------------------------
 
-	/** What painting the slot in that color costs; null = the color is gone from the palette or already on the slot. */
+	/**
+	 * What painting the slot in that color costs; null = repaints are off, or the color is gone from the palette or already
+	 * on the slot.
+	 */
 	private @Nullable BigDecimal repaintPrice(UUID cart, String slot, String id) {
 		PaletteColor color = settings.getGaragePalette().get(id);
-		if (color == null) return null;
+		if (color == null || !settings.isGarageRepaintEnabled()) return null;
 		Material now = paintOf(cart, slot);
 		// a body in the model's own material: only its type's word for the color is known
 		boolean same = now != null ? now == color.material()
 		                           : slot.equals(CarPaint.BODY) &&
 		                             color.name().equalsIgnoreCase(cars.getParkedVehicle(cart).getCar().getColorName());
-		return same ? null : priceOf(color);
+		return same ? null : priceOf(color, cars.getParkedVehicle(cart).getCar());
 	}
 
-	private BigDecimal priceOf(PaletteColor color) {
-		return Currency.of(Objects.requireNonNullElse(color.price(), settings.getGarageRepaintPrice()));
+	/** The color's own price, else the car type's, else the shared one. */
+	private BigDecimal priceOf(PaletteColor color, Car car) {
+		return Currency.of(Objects.requireNonNullElseGet(color.price(),
+		                                                 () -> settings.getGarageRepaintPrice(car.getCarId())));
+	}
+
+	/** Null = nothing to do, or repairs are off. */
+	private @Nullable BigDecimal repairPrice(UUID cart) {
+		if (!settings.isGarageRepairEnabled()) return null;
+		String type = cars.getParkedVehicle(cart).getCar().getCarId();
+		return priceOf(settings.getGarageRepairPrice(type), cars.missingDurability(cart));
+	}
+
+	/** Null = nothing to do, or new tyres are off. */
+	private @Nullable BigDecimal tyrePrice(UUID cart) {
+		if (!settings.isGarageTyresEnabled()) return null;
+		String type = cars.getParkedVehicle(cart).getCar().getCarId();
+		return priceOf(settings.getGarageTyrePrice(type), cars.missingTyres(cart));
 	}
 
 	/** Null = nothing to do. */
