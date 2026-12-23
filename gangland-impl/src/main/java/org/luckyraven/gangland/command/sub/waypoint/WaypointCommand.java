@@ -11,7 +11,6 @@ import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.gangland.data.gang.GangMembership;
 import org.luckyraven.gangland.data.teleportation.Waypoint;
 import org.luckyraven.gangland.data.teleportation.WaypointManager;
-import org.luckyraven.gangland.database.GanglandDatabase;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.util.GanglandChatUtil;
@@ -25,21 +24,18 @@ public final class WaypointCommand extends Command {
 
 	private final UserManager<Player> userManager;
 	private final WaypointManager     waypointManager;
-	private final GanglandDatabase    ganglandDatabase;
 	private final PermissionManager   permissionManager;
 	private final GangMembership      gangMembership;
 
 	public WaypointCommand(JavaPlugin gangland,
 	                       @Qualifier("online") UserManager<Player> userManager,
 	                       WaypointManager waypointManager,
-	                       GanglandDatabase ganglandDatabase,
 	                       PermissionManager permissionManager,
 	                       GangMembership gangMembership) {
 		super(gangland, "waypoint", true);
 
 		this.userManager       = userManager;
 		this.waypointManager   = waypointManager;
-		this.ganglandDatabase  = ganglandDatabase;
 		this.permissionManager = permissionManager;
 		this.gangMembership    = gangMembership;
 
@@ -75,7 +71,7 @@ public final class WaypointCommand extends Command {
 		Argument create = new WaypointCreateCommand(getPlugin(), getArgumentTree(), getArgument(), userManager,
 		                                            waypointManager, permissionManager);
 		Argument delete = new WaypointDeleteCommand(getPlugin(), getArgumentTree(), getArgument(), userManager,
-		                                            waypointManager, ganglandDatabase, permissionManager);
+		                                            waypointManager, permissionManager);
 
 		Argument select = new WaypointSelectCommand(getPlugin(), getArgumentTree(), getArgument(), userManager,
 		                                            waypointManager);

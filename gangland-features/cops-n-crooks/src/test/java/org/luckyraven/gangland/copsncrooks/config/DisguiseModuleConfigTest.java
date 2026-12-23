@@ -4,8 +4,10 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +27,7 @@ import org.luckyraven.gangland.copsncrooks.npc.police.patrol.PatrolManager;
 import org.luckyraven.gangland.copsncrooks.npc.police.perception.CopPerception;
 import org.luckyraven.gangland.copsncrooks.npc.police.radio.CopRadio;
 import org.luckyraven.gangland.copsncrooks.npc.police.state.CopState;
+import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.copsncrooks.wanted.disguise.DisguiseFilter;
 import org.luckyraven.gangland.copsncrooks.wanted.disguise.DisguiseTick;
 import org.luckyraven.gangland.copsncrooks.wanted.config.ChaseConfigLoader;
@@ -34,6 +37,8 @@ import org.luckyraven.gangland.copsncrooks.wanted.disguise.SuspectDescriptions;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.core.wanted.Wanted;
+import org.luckyraven.gangland.vehicle.CarFacts;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.PostConstruct;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
@@ -42,6 +47,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -90,6 +96,25 @@ class DisguiseModuleConfigTest {
 		container.registerInstance(HeatLedger.class, ledger);
 
 		config = new DisguiseModuleConfig(mock(JavaPlugin.class), container);
+	}
+
+	@Test
+	@DisplayName("suspectDescriptions asks the NpcCars in the container, looked up per call")
+	void suspectDescriptionsAskNpcCars() {
+		DependencyContainer container = new DependencyContainer();
+		SuspectDescriptions subject   = new DisguiseModuleConfig(mock(JavaPlugin.class), container)
+				.suspectDescriptions(mock(CopLoader.class), item -> null, mock(WantedMessages.class));
+		Player player = mock(Player.class);
+		Entity car    = mock(Entity.class);
+		when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
+		when(player.getVehicle()).thenReturn(car);
+		assertEquals("", subject.describe(player).vehicle().type(), "no gadget module");
+
+		NpcCars cars = mock(NpcCars.class);
+		when(cars.factsOf(car)).thenReturn(Optional.of(new CarFacts("sedan", "Sedan", "white")));
+		container.registerInstance(NpcCars.class, cars);
+
+		assertEquals("sedan", subject.describe(player).vehicle().type());
 	}
 
 	@Test

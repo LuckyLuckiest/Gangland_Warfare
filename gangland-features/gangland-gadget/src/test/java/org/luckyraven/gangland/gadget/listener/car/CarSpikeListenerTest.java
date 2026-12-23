@@ -22,8 +22,10 @@ import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.gangland.gadget.config.GadgetPhysicsConfig;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
+import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.luckyraven.keystone.util.ActionBarManager;
 import org.mockito.MockedStatic;
@@ -60,6 +62,7 @@ class CarSpikeListenerTest {
 	private CarService                     carService;
 	private TyreMessages                   messages;
 	private CarSpikeListener               listener;
+	private SoundEffect                    burstSound;
 
 	@BeforeEach
 	void setUp() {
@@ -74,7 +77,10 @@ class CarSpikeListenerTest {
 		when(carService.getVehicleRegistry()).thenReturn(registry);
 		messages = mock(TyreMessages.class);
 		when(messages.tyresShredded()).thenReturn("shredded");
-		listener = new CarSpikeListener(carService, messages);
+		GadgetPhysicsConfig settings = mock(GadgetPhysicsConfig.class);
+		burstSound = mock(SoundEffect.class);
+		when(settings.getCarTyreBurstSound()).thenReturn(burstSound);
+		listener = new CarSpikeListener(carService, messages, settings);
 	}
 
 	@AfterEach
@@ -131,6 +137,68 @@ class CarSpikeListenerTest {
 		assertEquals(450, session.getCurrentDurability());
 		assertTrue(session.isFlat());
 		bar.verify(() -> ActionBarManager.send(driver, "shredded"), times(1));
+	}
+
+	@Test
+	@DisplayName("stripTakesEveryTyre: a driven car with one shot tyre keeps no list of parts, so all its tyres are gone")
+	void stripTakesEveryTyre() {
+		UUID           uuid    = UUID.randomUUID();
+		Player         driver  = driver();
+		VehicleSession session = drive(uuid, driver, 500);
+		session.setFlat(true);
+		session.setHiddenParts(List.of("Front_Tyre_Left"));
+
+		listener.onCarSpiked(spike(driver, vehicle(uuid), 0.5, 50));
+
+		assertTrue(session.isFlat());
+		assertEquals(Set.of(), session.getHiddenParts());
+	}
+
+	@Test
+	@DisplayName("oneBurstSoundPerCar: also with one tyre shot and one damaged; a car with no tyre left bursts none")
+	void oneBurstSoundPerCar() {
+		UUID           uuid    = UUID.randomUUID();
+		Player         driver  = driver();
+		VehicleSession session = drive(uuid, driver, 500);
+		session.setFlat(true);
+		session.setHiddenParts(List.of("Front_Tyre_Left", "Rear_Tyre_Left:1"));
+		CarSpikedEvent event = spike(driver, vehicle(uuid), 0.5, 50);
+
+		listener.onCarSpiked(event);
+		listener.onCarSpiked(event);
+
+		verify(burstSound, times(1)).playAtLocation(event.getAt());
+		assertEquals(Set.of(), session.getHiddenParts());
+	}
+
+	@Test
+	@DisplayName("oneByOne_noSound: every tyre of the drawn model already shot off, so the strip bursts none")
+	void oneByOne_noSound() {
+		UUID           uuid    = UUID.randomUUID();
+		Player         driver  = driver();
+		VehicleSession session = drive(uuid, driver, 500);
+		session.setFlat(true);
+		session.setHiddenParts(List.of("Front_Tyre_Left", "Rear_Tyre_Left"));
+		when(carService.drawnTyres(uuid)).thenReturn(Set.of("Front_Tyre_Left", "Rear_Tyre_Left"));
+
+		listener.onCarSpiked(spike(driver, vehicle(uuid), 0.5, 50));
+
+		verify(burstSound, never()).playAtLocation(any());
+	}
+
+	@Test
+	@DisplayName("parkedCar_burstSound: a parked car's tyres burst with one sound; a damaged tyre's entry goes too")
+	void parkedCar_burstSound() {
+		UUID          uuid   = UUID.randomUUID();
+		ParkedVehicle parked = new ParkedVehicle(mock(VehicleEntity.class), null, uuid, 0, 0, 500, null);
+		parked.setHiddenParts(List.of("Rear_Tyre_Left:1"));
+		when(carService.getParkedVehicle(uuid)).thenReturn(parked);
+		CarSpikedEvent event = spike(null, vehicle(uuid), 0.5, 50);
+
+		listener.onCarSpiked(event);
+
+		verify(burstSound, times(1)).playAtLocation(event.getAt());
+		assertEquals(Set.of(), parked.getHiddenParts());
 	}
 
 	@Test
@@ -249,13 +317,13 @@ class CarSpikeListenerTest {
 	}
 
 	@Test
-	@DisplayName("isScannedListener: @ListenerHandler plus @AutowireTarget naming CarService and TyreMessages")
+	@DisplayName("isScannedListener: @ListenerHandler plus @AutowireTarget naming CarService, TyreMessages and the settings")
 	void isScannedListener() {
 		assertNotNull(CarSpikeListener.class.getAnnotation(ListenerHandler.class),
 		              "without @ListenerHandler the listener is never registered");
 		AutowireTarget target = CarSpikeListener.class.getAnnotation(AutowireTarget.class);
 		assertNotNull(target);
-		assertEquals(Set.of(CarService.class, TyreMessages.class), Set.of(target.value()));
+		assertEquals(Set.of(CarService.class, TyreMessages.class, GadgetPhysicsConfig.class), Set.of(target.value()));
 	}
 
 	// ------------------------------------------------------------------ NPC driver (lane gadget-npc-drive, R13)

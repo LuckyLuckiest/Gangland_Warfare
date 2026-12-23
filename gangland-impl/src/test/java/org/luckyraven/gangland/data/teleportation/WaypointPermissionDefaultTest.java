@@ -8,7 +8,6 @@ import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.database.GanglandDatabase;
 import org.luckyraven.gangland.database.repositories.waypoint.WaypointRepository;
 import org.luckyraven.keystone.permission.PermissionManager;
@@ -58,7 +57,7 @@ class WaypointPermissionDefaultTest {
 			bukkit.when(Bukkit::getServer).thenReturn(server);
 			bukkit.when(Bukkit::getPluginManager).thenReturn(plugins);
 
-			new WaypointManager(mock(Gangland.class), database, manager).initialize();
+			new WaypointManager(database, manager).initialize();
 		}
 
 		ArgumentCaptor<Permission> added = ArgumentCaptor.forClass(Permission.class);

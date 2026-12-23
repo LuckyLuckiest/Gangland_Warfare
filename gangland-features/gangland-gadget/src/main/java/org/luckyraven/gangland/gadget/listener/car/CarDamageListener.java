@@ -1,13 +1,16 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import com.cryptomorin.xseries.XAttribute;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
@@ -31,7 +34,8 @@ import java.util.UUID;
  *   <li>{@link VehicleDamageEvent} — player left-click. Bukkit fires this instead of
  *       {@code EntityDamageEvent} for vehicle entities. Uses melee weapon damage if held (via
  *       {@link CarMeleeWeaponLookup}, only when Bartizan is available); falls back to the raw punch value. Shift +
- *       left-click picks up a parked car.</li>
+ *       left-click picks up a parked car. A left click on a click box over the car's drawn body arrives as an
+ *       {@link EntityDamageByEntityEvent} on that box and takes the same path.</li>
  *   <li>{@link EntityDamageEvent} at {@code NORMAL} — explosions, fire, and other non-projectile
  *       sources. Projectile cause is skipped here to avoid double-counting with the raytracer hook.</li>
  * </ul>
@@ -63,9 +67,7 @@ public class CarDamageListener implements Listener {
 	@EventHandler(priority = EventPriority.LOWEST)
 	public void onCarRightClick(PlayerInteractEntityEvent event) {
 		if (event.getHand() != EquipmentSlot.HAND) return;
-		UUID entityUUID = event.getRightClicked().getUniqueId();
-		if (!carService.isParkedVehicle(entityUUID) && carService.getVehicleRegistry().getByEntity(entityUUID) == null)
-			return;
+		if (carService.carOf(event.getRightClicked()) == null) return;
 		UUID playerUUID = event.getPlayer().getUniqueId();
 		carDamageState.markPendingRightClickInteract(playerUUID);
 		// Clean up after 1 tick in case VehicleDamageEvent never fires for this interact
@@ -79,14 +81,12 @@ public class CarDamageListener implements Listener {
 
 	/**
 	 * {@code EntityDamageEvent} does not fire when a player punches a Minecart; Bukkit fires {@code VehicleDamageEvent}
-	 * instead. This handler applies melee weapon damage or vanilla punch damage. Shift + left-click while the car is
-	 * parked picks it up.
+	 * instead, for every source. This handler applies melee weapon damage or vanilla punch damage, and any non-player
+	 * damage as environmental damage. Shift + left-click while the car is parked picks it up.
 	 */
 	@EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
 	public void onVehicleDamage(VehicleDamageEvent event) {
 		if (!(event.getVehicle() instanceof Minecart)) return;
-		// Projectile/explosion sources produce their own events; only handle direct player punches
-		if (!(event.getAttacker() instanceof Player player)) return;
 
 		UUID           entityUUID = event.getVehicle().getUniqueId();
 		VehicleSession session    = carService.getVehicleRegistry().getByEntity(entityUUID);
@@ -101,6 +101,23 @@ public class CarDamageListener implements Listener {
 		// weapon-configured explosion damage applied by CarWeaponDamageListener.onWeaponEntityDamage was
 		// immediately doubled here as an ordinary punch.
 		if (carDamageState.consumeRecentWeaponExplosionDamage(entityUUID)) return;
+
+		// A cart gets no EntityDamageEvent: every non-player source (console /damage, mobs, lava, a sourceless
+		// explosion) arrives here. Left uncancelled, vanilla destroys the cart behind CarService and the parked
+		// record brings the car back on the next start.
+		if (!(event.getAttacker() instanceof Player player)) {
+			int damage = Math.max(1, (int) Math.ceil(event.getDamage()));
+			if (fireCarDamage(event.getVehicle(), null, damage)) return;
+			CarDamageMath.applyDamage(entityUUID, session, parked, damage, carService);
+			return;
+		}
+
+		leftClick(player, event.getVehicle(), session, parked, event.getDamage());
+	}
+
+	/** A player's left click on a car: on its cart, or on a click box over its body. */
+	private void leftClick(Player player, Entity car, VehicleSession session, ParkedVehicle parked, double rawDamage) {
+		UUID entityUUID = car.getUniqueId();
 
 		// Shift + left-click on a parked car → pick it up.
 		// Guard: if VehicleDamageEvent was caused by a right-click interact (Paper quirk where cancelling
@@ -120,10 +137,18 @@ public class CarDamageListener implements Listener {
 			return;
 		}
 
-		int fallback = Math.max(1, (int) Math.ceil(event.getDamage()));
+		// one click, one strike: the rays of its swing may have met the car already, or still will
+		if (holdingWeapon) {
+			UUID playerUUID = player.getUniqueId();
+			if (!carDamageState.markStruck(playerUUID, entityUUID)) return;
+			Bukkit.getScheduler()
+			      .runTaskLater(carService.getPlugin(), () -> carDamageState.removeStruck(playerUUID, entityUUID), 1L);
+		}
+
+		int fallback = Math.max(1, (int) Math.ceil(rawDamage));
 		int damage   = Settings.isBartizanAvailable() ? CarMeleeWeaponLookup.resolveMeleeDamage(player, fallback) :
 				fallback;
-		if (fireCarDamage(event.getVehicle(), player, damage)) return;
+		if (fireCarDamage(car, player, damage)) return;
 		CarDamageMath.applyDamage(entityUUID, session, parked, damage, carService);
 	}
 
@@ -160,11 +185,58 @@ public class CarDamageListener implements Listener {
 	}
 
 	/**
+	 * A left click on a click box over a parked car's body is a left click on the car. The box itself never takes damage, and
+	 * anything but a player's click on it is dropped: a blast reaches the car through its cart.
+	 *
+	 * <p>Not {@code ignoreCancelled}: with a weapon in hand Bartizan has already cancelled this event ({@code LOWEST}) and
+	 * swung or fired. A shot that was fired is the click's damage, and so is a swing that struck the car; one that did not
+	 * (the gun is empty or fires on the other button, the swing was too early or too short) counts as on the cart, unless he
+	 * stands inside the body, where every click meets the box.
+	 */
+	@EventHandler(priority = EventPriority.NORMAL)
+	public void onClickBoxDamage(EntityDamageEvent event) {
+		Entity box = event.getEntity();
+		Entity car = carService.carOf(box);
+		if (car == null || car.getUniqueId().equals(box.getUniqueId())) return;
+
+		boolean refused = event.isCancelled();
+		event.setCancelled(true);
+		if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK ||
+		    !(event instanceof EntityDamageByEntityEvent hit) || !(hit.getDamager() instanceof Player player)) {
+			return;
+		}
+		boolean armed = Settings.isBartizanAvailable() && CarMeleeWeaponLookup.isHoldingWeapon(player);
+		if (armed ? carDamageState.hasShot(player.getUniqueId()) ||
+		            CarEntityInteractListener.standsInBody(player, box, car) : refused) {
+			return;
+		}
+
+		UUID           entityUUID = car.getUniqueId();
+		VehicleSession session    = carService.getVehicleRegistry().getByEntity(entityUUID);
+		ParkedVehicle  parked     = carService.getParkedVehicle(entityUUID);
+		if (session == null && parked == null) return;
+
+		leftClick(player, car, session, parked, attackDamage(player, event.getDamage()));
+	}
+
+	/**
+	 * What this click would do to the cart. The server says 1 for every click on a box, whatever is in his hand, so the
+	 * attack is worked out as vanilla does: the attack attribute, less for a hit before the hand is ready again.
+	 */
+	private static double attackDamage(Player player, double fallback) {
+		AttributeInstance attack = player.getAttribute(XAttribute.ATTACK_DAMAGE.get());
+		if (attack == null) return fallback;
+
+		double ready = player.getAttackCooldown();
+		return attack.getValue() * (0.2 + ready * ready * 0.8);
+	}
+
+	/**
 	 * Publishes the cancellable {@link CarDamageEvent} for damage about to be applied to a car.
 	 *
 	 * @return {@code true} when a listener cancelled it, so the caller skips the damage
 	 */
-	private boolean fireCarDamage(Entity vehicle, Entity damager, int damage) {
+	static boolean fireCarDamage(Entity vehicle, Entity damager, int damage) {
 		CarDamageEvent carDamage = new CarDamageEvent(vehicle, damager, damage);
 		Bukkit.getPluginManager().callEvent(carDamage);
 		return carDamage.isCancelled();

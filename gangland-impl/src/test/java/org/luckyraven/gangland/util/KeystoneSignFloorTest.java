@@ -33,12 +33,13 @@ class KeystoneSignFloorTest {
 	}
 
 	@Test
-	@DisplayName("Keystone 1.16.x and older are refused, 1.17.0 passes")
+	@DisplayName("Keystone 1.17.x and older are refused, 1.18.0 (keystone-model, 0.24.0) passes")
 	void olderKeystoneIsRefused() {
 		String floor = bakedFloor();
 
 		assertFalse(KeystoneFloor.satisfied("1.16.0", floor), "1.16.0 has no keystone-sign");
 		assertFalse(KeystoneFloor.satisfied("1.15.5", floor), "1.15.5 has no keystone-sign");
-		assertTrue(KeystoneFloor.satisfied("1.17.0", floor), "1.17.0 ships keystone-sign");
+		assertFalse(KeystoneFloor.satisfied("1.17.0", floor), "1.17.0 has no keystone-model");
+		assertTrue(KeystoneFloor.satisfied("1.18.0", floor), "1.18.0 ships keystone-model");
 	}
 }

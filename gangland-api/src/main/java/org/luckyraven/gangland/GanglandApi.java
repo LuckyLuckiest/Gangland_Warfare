@@ -43,8 +43,11 @@ public interface GanglandApi {
 	 * types. A {@code Host_Api: 2.x} module is refused by a 3.0 host ({@code module.host.incompatible}); every
 	 * official module re-declares {@code Host_Api: 3.0} in the same release.
 	 * <p>3.1 (0.23.1) adds vehicle.NpcCars (police cars, documentation/gangland-api.md section Api 3.1).
+	 * <p>3.2 (0.24.0) adds the host's {@code ModelService} bean (keystone-model), which the gadget and cops-n-crooks
+	 * modules inject, {@code NpcCars.factsOf} with {@code vehicle.CarFacts}, and
+	 * {@code npc.GanglandNpcMetadata} (documentation/gangland-api.md section Api 3.2).
 	 */
-	String VERSION = "3.1";
+	String VERSION = "3.2";
 
 	/**
 	 * The permission namespace and long command alias ({@code /gangland}).

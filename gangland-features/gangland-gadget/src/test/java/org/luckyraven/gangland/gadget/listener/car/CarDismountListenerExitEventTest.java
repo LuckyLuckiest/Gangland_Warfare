@@ -1,6 +1,9 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -13,9 +16,11 @@ import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.events.vehicle.CarExitEvent;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarService;
+import org.luckyraven.gangland.gadget.car.vehicle.VehicleMovementTask;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.keystone.testkit.BukkitStatics;
+import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -116,6 +122,45 @@ class CarDismountListenerExitEventTest {
 		assertTrue(event.isParked());
 		verify(carService).parkCar(carUuid);
 		assertEquals(List.of("park", "event"), trace, "parked before the event is published");
+	}
+
+	@Test
+	@DisplayName("sneakingDismount_standsBesideTheCar: at its door by the car's heading, not in its body, looking where he looked")
+	void sneakingDismount_standsBesideTheCar() {
+		World world = mock(World.class);
+		when(world.getBlockAt(any(Location.class))).thenAnswer(invocation -> {
+			Block block = mock(Block.class);
+			when(block.isPassable()).thenReturn(invocation.<Location>getArgument(0).getY() >= 64);
+			when(block.getType()).thenReturn(Material.AIR);
+			return block;
+		});
+		Minecart cart = cart();
+		when(cart.getLocation()).thenReturn(new Location(world, 0.5, 64, 0.5, 0, 0));
+		VehicleMovementTask task = mock(VehicleMovementTask.class);
+		when(task.getCurrentYaw()).thenReturn(90f);
+		VehicleSession session = session();
+		when(session.getTask()).thenReturn(task);
+		when(registry.getByEntity(carUuid)).thenReturn(session);
+		// parking ends the task, so its yaw has to be read before
+		doAnswer(invocation -> {
+			when(session.getTask()).thenReturn(null);
+			return null;
+		}).when(carService).parkCar(carUuid);
+		when(player.isSneaking()).thenReturn(true);
+		when(player.isOnline()).thenReturn(true);
+		when(player.getLocation()).thenReturn(new Location(world, 0.5, 64, 0.5, 33, 12));
+
+		listener.onDismount(exitFrom(cart));
+
+		ArgumentCaptor<Runnable> later = ArgumentCaptor.forClass(Runnable.class);
+		verify(bukkit.scheduler()).runTaskLater(any(), later.capture(), eq(1L));
+		later.getValue().run();
+		ArgumentCaptor<Location> exit = ArgumentCaptor.forClass(Location.class);
+		verify(player).teleport(exit.capture());
+		assertEquals(0.5, exit.getValue().getX(), 1e-6);
+		assertEquals(2.4, exit.getValue().getZ(), 1e-6);
+		assertEquals(33f, exit.getValue().getYaw());
+		assertEquals(12f, exit.getValue().getPitch());
 	}
 
 	@Test

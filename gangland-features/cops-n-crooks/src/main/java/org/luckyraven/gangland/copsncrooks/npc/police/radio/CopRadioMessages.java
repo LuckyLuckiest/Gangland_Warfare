@@ -120,10 +120,27 @@ public class CopRadioMessages extends LocalizedModuleYaml implements RadioLines 
 			Map.entry("K9_Back", List.of("Dog's back with me.")),
 			Map.entry("K9_Overdue", List.of("My dog's not answering! Fan out, find him!")),
 			Map.entry("K9_Down", List.of("They got the dog! K9 down!")),
-			Map.entry("Chopper_Up", List.of("Air One on station over %place%.")),
-			Map.entry("Chopper_Spotted", List.of("Air One: spotlight on the suspect near %place%!")),
-			Map.entry("Chopper_Lost", List.of("Air One: lost him under cover.")),
-			Map.entry("Chopper_Down", List.of("Air One is going down! Air One is down!")));
+			Map.entry("Chopper_Up", List.of("%callsign% on station over %place%.")),
+			Map.entry("Chopper_Spotted", List.of("%callsign%: spotlight on the suspect near %place%!")),
+			Map.entry("Chopper_Lost", List.of("%callsign%: lost him under cover.")),
+			Map.entry("Chopper_Down", List.of("%callsign% is going down! %callsign% is down!")),
+			// 0.24.0: a chase with a car, and the arrest
+			Map.entry("Vehicle_Pursuit", List.of("In pursuit of a %vehicle%, heading %direction%.",
+			          "He's running in a %vehicle%, heading %direction%!")),
+			Map.entry("Suspect_Bailed", List.of("He's out of the car, on foot!",
+			          "He left the car, he's on foot now!")),
+			Map.entry("Roadblock_Set", List.of("Roadblock is up near %place%.",
+			          "We have the road closed near %place%.")),
+			Map.entry("Spikes_Hit", List.of("Spikes got him, his tyres are gone!",
+			          "He hit the spikes, he won't get far!")),
+			Map.entry("Pull_Over_Fled", List.of("He ran the stop, %vehicle%, heading %direction%.",
+			          "Driver failed to stop, %vehicle%, heading %direction%.")),
+			Map.entry("Out_Of_Car", List.of("Out of the car, hands where I can see them!",
+			          "Get out of the car, now!")),
+			Map.entry("Cuffing", List.of("Cuffing him, cover me.",
+			          "Putting the cuffs on, watch my back.")),
+			Map.entry("In_Custody", List.of("Suspect in custody.",
+			          "Cuffs are on, we have him.")));
 
 	public CopRadioMessages(FileManager fileManager) {
 		super(fileManager, BASE_NAME);

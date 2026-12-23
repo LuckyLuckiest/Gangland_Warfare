@@ -1,7 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.listener.police;
 
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -10,21 +9,18 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.luckyraven.bartizan.api.event.WeaponShootEvent;
+import org.luckyraven.bartizan.api.weapon.GunWeapon;
+import org.luckyraven.bartizan.api.weapon.Weapon;
 import org.luckyraven.bartizan.api.weapon.WeaponType;
 import org.luckyraven.gangland.copsncrooks.npc.police.chopper.ChopperController;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
-import org.luckyraven.keystone.flight.FlightBody;
 import org.luckyraven.keystone.flight.FlightBodyHitEvent;
 import org.luckyraven.keystone.npc.NpcSupport;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
 /**
- * Turns a vanilla hit on the chopper ({@link FlightBodyHitEvent}), a Bartizan gun shot and a quit into
- * {@link ChopperController} calls (0.23.0 chopper-bind, DESIGN-flight 15).
+ * Turns a vanilla hit on the chopper ({@link FlightBodyHitEvent}, with its Bukkit damage), a Bartizan gun shot (its
+ * base damage, only without ray targets) and a quit into {@link ChopperController} calls (0.23.0 chopper-bind,
+ * DESIGN-flight 15; damage, 0.24.0).
  *
  * @since 0.23.0
  */
@@ -32,10 +28,6 @@ import java.util.UUID;
 public class ChopperListener implements Listener {
 
 	private final ChopperController controller;
-
-	// ponytail: per-tick dedupe set, cleared on the first hit of each game tick; no cross-tick state kept
-	private long lastTick = Long.MIN_VALUE;
-	private final Set<List<UUID>> seen = new HashSet<>();
 
 	public ChopperListener(ChopperController controller) {
 		this.controller = controller;
@@ -53,12 +45,10 @@ public class ChopperListener implements Listener {
 			return;
 		}
 
-		FlightBody body = event.getBody();
-		if (!firstHitThisTick(body, damager)) {
-			return;
-		}
-
-		controller.onHit(shooter, body.id());
+		// one event per damaged part: the controller takes the largest damage once per damage source and body per
+		// tick. A player damager (a Bartizan blast, melee) is the shooter's source, an arrow is its own. A Bartizan
+		// bullet never arrives here: its entity scan skips armor stands, so it reaches the body only as a ray target.
+		controller.onHit(shooter, event.getBody().id(), damager.getUniqueId(), event.getDamage());
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -70,8 +60,19 @@ public class ChopperListener implements Listener {
 			return;
 		}
 
+		if (controller.rayTargetsRegistered()) {
+			return;
+		}
+
+		// before Bartizan 0.6.3: one hit per trigger pull with the gun's base damage (no pellets, no distance drop)
 		Location eye = shooter.getEyeLocation();
-		controller.onShot(shooter, eye, eye.getDirection());
+		controller.onShot(shooter, eye, eye.getDirection(), baseDamage(event.getWeapon()));
+	}
+
+	/** A gun's projectile damage before any distance drop; 0 for a weapon that carries none. */
+	private static double baseDamage(Weapon weapon) {
+		return weapon instanceof GunWeapon gun && gun.getProjectileData() != null ? gun.getProjectileData().getDamage()
+		                                                                          : 0.0;
 	}
 
 	@EventHandler
@@ -87,24 +88,5 @@ public class ChopperListener implements Listener {
 			return player;
 		}
 		return null;
-	}
-
-	/**
-	 * One damage source sweeping several parts of a body in one game tick is one hit point (C-63, D-23-42). A body
-	 * with no location or world cannot be placed in a tick, so every hit counts.
-	 */
-	private boolean firstHitThisTick(FlightBody body, Entity damager) {
-		Location at = body.location();
-		World world = at == null ? null : at.getWorld();
-		if (world == null) {
-			return true;
-		}
-
-		long tick = world.getGameTime();
-		if (tick != lastTick) {
-			seen.clear();
-			lastTick = tick;
-		}
-		return seen.add(List.of(body.id(), damager.getUniqueId()));
 	}
 }

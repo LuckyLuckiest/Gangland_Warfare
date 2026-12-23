@@ -95,6 +95,18 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 3.2 (0.24.0)
+
+`GanglandApi.VERSION` is `"3.2"`. Additive only: nothing in 3.1 changed. The host now provides a `ModelService` bean (Keystone 1.18.0 `keystone-model`, built in `ModelConfig`), and the gadget and cops-n-crooks modules inject it, so they declare `Host_Api: 3.2`. A 3.2 module is refused by a 0.23.x host (api 3.1) with `module.host.incompatible` instead of failing the whole boot on a missing bean. The other modules keep `Host_Api: 3.0` and load on a 3.2 host.
+
+| Addition | Where | Kind |
+|---|---|---|
+| `ModelService` bean | `org.luckyraven.keystone.model` (Keystone), provided by gangland-impl `ModelConfig` | Container bean: one per plugin, fed by `models.yml`. Inject it as a `@Bean` parameter. |
+| `NpcCars.factsOf(Entity)` | `org.luckyraven.gangland.vehicle` | Read-only lookup, `Optional<CarFacts>`: what a gadget car is, driven or parked. Empty for any other entity. |
+| `NpcCars.putOut(Player)` | `org.luckyraven.gangland.vehicle` | Puts the player who drives a gadget car out of it, without his consent. The car stays parked as after his own exit, `CarExitEvent` is called, and he stands beside the car when it returns, so he can be teleported at once. `false` when he drives none, or when another plugin refused the exit (the car is parked all the same). |
+| `CarFacts` | `org.luckyraven.gangland.vehicle` | Record: `typeId` (the key in `cars.yml`), `displayName` without color codes, `colorName` (`Color_Name`, empty when the type has none). |
+| `GanglandNpcMetadata.MECHANIC_ID` | `org.luckyraven.gangland.npc` | Constant `"gangland.mechanic.id"`: the Citizens metadata key on a garage mechanic, the id of his garage. A module that takes protection off NPCs must leave one with this key alone, as it does for Keystone's `NpcMetadata.TRADER_ID` and `BANKER_ID`. |
+
 ## Api 3.1 (0.23.1)
 
 `GanglandApi.VERSION` is `"3.1"`. Additive only: nothing in 3.0 changed. The gadget and cops-n-crooks modules declare `Host_Api: 3.1`; a 3.0 module still loads on a 3.1 host, but a 3.1 module is refused by a 3.0 host with `module.host.incompatible`.
@@ -137,7 +149,7 @@ Added in 2.7:
 | `CarEnterEvent` | `org.luckyraven.gangland.events.vehicle` | Bukkit event, synchronous, not cancellable. `getPlayer()`, `getVehicle()`, `getCarType()`. Fired by gangland-gadget when a player enters a gadget car. |
 | `CarExitEvent` | same | Bukkit event, synchronous, not cancellable. `getPlayer()`, `getVehicle()`, `isParked()`. Fired by gangland-gadget when a player leaves a gadget car. |
 | `CarMoveEvent` | same | Bukkit event, synchronous, not cancellable. `getDriver()`, `getVehicle()`, `getFrom()`, `getTo()`, `getBlocksPerSecond()`. Fired by gangland-gadget, throttled. Both locations are defensively cloned in the constructor. |
-| `CarDamageEvent` | same | Bukkit event, synchronous, `Cancellable`. `getVehicle()`, `getDamager()` (nullable), `getDamage()`. Fired by gangland-gadget when a gadget car takes damage; cancelling it stops the damage. |
+| `CarDamageEvent` | same | Bukkit event, synchronous, `Cancellable`. `getVehicle()`, `getDamager()` (nullable), `getDamage()`. Fired by gangland-gadget when a gadget car takes a punch, a melee swing or environmental damage (not bullets or weapon explosions); cancelling it stops that damage. |
 | `CarTheftAttemptEvent` | same | Bukkit event, synchronous, `Cancellable`. `getThief()`, `getVehicle()`, `getOwner()` (nullable UUID). Fired by gangland-gadget when a player tries to hotwire a gadget car; cancelling it stops the hotwire. |
 | `Crimes.BRANDISH_NEAR_COP`, `CAR_THEFT`, `SAFE_CRACKING`, `STORE_ROBBERY`, `TRESPASS_RESTRICTED`, `EVADING_POLICE` | `org.luckyraven.gangland.crime` | Crime id constants (`"Brandish_Near_Cop"`, `"Car_Theft"`, `"Safe_Cracking"`, `"Store_Robbery"`, `"Trespass_Restricted"`, `"Evading_Police"`). They match the heat weight keys. Ids are plain strings, so a new crime needs no api bump. |
 | `RadioVoice.overhears(Player listener, NpcSquad squad)` | `org.luckyraven.gangland.npc.radio` | Default method returning `false`, so today's behaviour is unchanged. A voice that returns `true` for a listener gets that squad's lines from any distance. The voice owns its own range and item checks. The squad and player gaps still apply. |

@@ -1,5 +1,8 @@
 package org.luckyraven.gangland.copsncrooks.config;
 
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Horse;
+import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +16,8 @@ import org.luckyraven.gangland.copsncrooks.npc.police.spawn.CopSpawnManager;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.crime.CrimeService;
 import org.luckyraven.gangland.turf.manager.TurfManager;
+import org.luckyraven.gangland.vehicle.CarFacts;
+import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.PostConstruct;
@@ -21,11 +26,16 @@ import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.mockito.ArgumentCaptor;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -73,6 +83,44 @@ class MountedModuleConfigTest {
 		verify(manager, times(1)).addCopAttackedHook(any());
 		verify(manager, never()).addPoliceUnit(any());
 		verify(mounted, times(1)).start();
+	}
+
+	@Test
+	@DisplayName("drivesGadgetCar: only a vehicle NpcCars knows counts; on foot, on a horse, in a plain minecart or with no gadget module he is not driving")
+	void drivesGadgetCar_onlyAGadgetCar() {
+		Player  suspect = mock(Player.class);
+		Entity  car     = mock(Entity.class);
+		NpcCars cars    = mock(NpcCars.class);
+		when(cars.factsOf(any(Entity.class))).thenReturn(Optional.empty());
+		when(cars.factsOf(car)).thenReturn(Optional.of(new CarFacts("sports_car", "Sports Car", "red")));
+
+		when(suspect.getVehicle()).thenReturn(car);
+		assertFalse(config.drivesGadgetCar(suspect), "no gadget module");
+		when(container.getAllInstances(NpcCars.class)).thenReturn(List.of(cars));
+		assertTrue(config.drivesGadgetCar(suspect), "looked up per call");
+		when(suspect.getVehicle()).thenReturn(mock(Horse.class));
+		assertFalse(config.drivesGadgetCar(suspect), "a horse");
+		when(suspect.getVehicle()).thenReturn(mock(Minecart.class));
+		assertFalse(config.drivesGadgetCar(suspect), "a plain minecart");
+		when(suspect.getVehicle()).thenReturn(null);
+		assertFalse(config.drivesGadgetCar(suspect), "on foot");
+	}
+
+	@Test
+	@DisplayName("mountedUnits_wiresTheDrivingCheck: the bean is built with drivesGadgetCar, not with a stand-in")
+	@SuppressWarnings("unchecked")
+	void mountedUnits_wiresTheDrivingCheck() throws Exception {
+		MountedUnits built = config.mountedUnits(mock(CopLoader.class), manager, mock(CopSpawnManager.class),
+		                                         mock(CrimeService.class), mock(TurfManager.class), mock(UserManager.class));
+		Field field = MountedUnits.class.getDeclaredField("drivesCar");
+		field.setAccessible(true);
+		Player  suspect = mock(Player.class);
+		Entity  car     = mock(Entity.class);
+		NpcCars cars    = mock(NpcCars.class);
+		when(suspect.getVehicle()).thenReturn(car);
+		when(cars.factsOf(car)).thenReturn(Optional.of(new CarFacts("sports_car", "Sports Car", "red")));
+		when(container.getAllInstances(NpcCars.class)).thenReturn(List.of(cars));
+		assertTrue(((Predicate<Player>) field.get(built)).test(suspect));
 	}
 
 	@Test

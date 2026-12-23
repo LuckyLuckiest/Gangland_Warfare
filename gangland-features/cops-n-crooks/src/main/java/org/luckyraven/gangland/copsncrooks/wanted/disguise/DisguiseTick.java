@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.wanted.disguise;
 
+import lombok.CustomLog;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 import org.luckyraven.gangland.copsncrooks.npc.police.CopGroup;
@@ -24,6 +25,7 @@ import java.util.function.Supplier;
  * sighting by the memory for the player's stars ({@link DisguiseFilter#memoryMillis}, 0.21.6): a change made inside it
  * is learned at the next sighting, and only a sighting teaches the cops anything.
  */
+@CustomLog
 public class DisguiseTick {
 
 	private static final String LINE = "Suspect_Description";
@@ -89,8 +91,7 @@ public class DisguiseTick {
 		// only a cop who sees the player learns anything
 		if (eyes && known) {
 			lastSeen.put(id, now);
-			learned.put(id, now);
-			descriptions.store(id, descriptions.describe(player));
+			learn(player);
 			// they see him in it: it no longer fools them
 			if (outfit.worn(player)) {
 				outfit.blow(id);
@@ -178,9 +179,23 @@ public class DisguiseTick {
 			return;
 		}
 
-		descriptions.store(id, descriptions.describe(attacker));
-		learned.put(id, radio.now());
+		learn(attacker);
 		witnessed(attacker);
+	}
+
+	/** The cops know what he looks like now. A vehicle that differs from the one they knew is logged (0.24.0). */
+	private void learn(Player player) {
+		UUID               id     = player.getUniqueId();
+		SuspectDescription before = descriptions.latest(id);
+		SuspectDescription look   = descriptions.describe(player);
+		descriptions.store(id, look);
+		learned.put(id, radio.now());
+
+		SuspectDescription.Vehicle vehicle = look.vehicle();
+		if (before == null || vehicle.differs(before.vehicle())) {
+			log.debug("SUSPECT_VEHICLE {} kind={} type={} color={}", player.getName(), vehicle.kind(),
+			          vehicle.type().isEmpty() ? "-" : vehicle.type(), vehicle.color().isEmpty() ? "-" : vehicle.color());
+		}
 	}
 
 	/**

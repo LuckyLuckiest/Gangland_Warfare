@@ -4,13 +4,20 @@ import lombok.CustomLog;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.gadget.car.CarModels;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.gangland.gadget.car.npc.GadgetNpcCars;
 import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.access.GanglandCarGangs;
 import org.luckyraven.gangland.gadget.car.config.CarAddon;
+import org.luckyraven.gangland.gadget.car.garage.Garage;
+import org.luckyraven.gangland.gadget.car.garage.GarageMechanics;
+import org.luckyraven.gangland.gadget.car.garage.GarageMenu;
+import org.luckyraven.gangland.gadget.car.garage.GarageRegistry;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
+import org.luckyraven.gangland.gadget.car.message.GarageMessages;
+import org.luckyraven.gangland.gadget.car.message.TyreMessages;
 import org.luckyraven.gangland.gadget.car.theft.HotwireMessages;
 import org.luckyraven.gangland.gadget.car.theft.HotwireService;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
@@ -31,6 +38,8 @@ import org.luckyraven.gangland.gadget.item.JetpackItemSerializer;
 import org.luckyraven.gangland.gadget.jetpack.JetpackService;
 import org.luckyraven.gangland.gadget.jetpack.config.JetpackAddon;
 import org.luckyraven.gangland.gadget.listener.car.CarDamageState;
+import org.luckyraven.gangland.gadget.listener.car.CarRayTargets;
+import org.luckyraven.gangland.gadget.listener.car.CarWeaponDamageListener;
 import org.luckyraven.gangland.gadget.sign.CarSignContribution;
 import org.luckyraven.gangland.gadget.sign.CarSignViewProvider;
 import org.luckyraven.gangland.vehicle.NpcCars;
@@ -45,7 +54,9 @@ import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.model.ModelService;
 import org.luckyraven.keystone.permission.PermissionManager;
+import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
@@ -107,12 +118,66 @@ public class GadgetModuleConfig {
 	public CarService carService(CarAddon carAddon,
 	                             RepositoryRegistry repositoryRegistry,
 	                             FuelService fuelService,
-	                             GadgetPhysicsConfig gadgetPhysicsConfig) {
+	                             GadgetPhysicsConfig gadgetPhysicsConfig,
+	                             TyreMessages tyreMessages,
+	                             GarageMessages garageMessages) {
+		carAddon.setColorLine(garageMessages::colorLine);
+		carAddon.setFlatTyreLine(garageMessages::flatTyreLine);
 		IRepository<ParkedCar> parkedCarRepository = repositoryRegistry.getRepository(ParkedCar.class);
 		CarService carService = new CarService(carAddon, new VehicleRegistry(), plugin, parkedCarRepository,
 		                                       fuelService, gadgetPhysicsConfig);
+		carService.setWreckedLine(tyreMessages::carWrecked);
 		carService.reloadParkedVehicles();
 		return carService;
+	}
+
+	/**
+	 * The car models (0.24.0): one per car whose {@code Model} is set, drawn on its minecart. With Bartizan 0.6.3 its
+	 * zones answer bullets through {@link CarRayTargets}, registered and unregistered with this bean's lifecycle;
+	 * without it a car is hit through its minecart as before and tyres cannot be shot.
+	 */
+	@Bean
+	public CarModels carModels(CarService carService, ModelService modelService, CarDamageState carDamageState,
+	                           CarAddon carAddon, FileManager fileManager,
+	                           GadgetPhysicsConfig gadgetPhysicsConfig) {
+		// ModelsFile, which loads modelService, reads this same handler
+		CarModels carModels = new CarModels(plugin, carService, modelService, carAddon,
+		                                    () -> fileManager.getFile("models").getParsedDocument());
+		carModels.start();
+		installRayTargets(carService, carModels, carDamageState, gadgetPhysicsConfig);
+		return carModels;
+	}
+
+	@Bean
+	public GarageRegistry garageRegistry(RepositoryRegistry repositoryRegistry) {
+		return new GarageRegistry(repositoryRegistry.getRepository(Garage.class));
+	}
+
+	@Bean
+	public GarageMechanics garageMechanics(GarageRegistry garageRegistry, GadgetPhysicsConfig gadgetPhysicsConfig) {
+		return new GarageMechanics(plugin, garageRegistry, gadgetPhysicsConfig);
+	}
+
+	@Bean
+	public GarageMenu garageMenu(GarageMessages garageMessages, InventoryService inventoryService,
+	                             CarService carService, CarModels carModels, CarAccessPolicy carAccessPolicy,
+	                             GarageRegistry garageRegistry, GadgetPhysicsConfig gadgetPhysicsConfig,
+	                             @Qualifier("online") UserManager<Player> userManager) {
+		return new GarageMenu(garageMessages, inventoryService, carService, carModels, carAccessPolicy,
+		                      garageRegistry, gadgetPhysicsConfig, userManager);
+	}
+
+	/** Bartizan 0.6.3 only; this class names no Bartizan type in a field or a signature. */
+	private void installRayTargets(CarService carService, CarModels carModels, CarDamageState carDamageState,
+	                               GadgetPhysicsConfig gadgetPhysicsConfig) {
+		try {
+			Class.forName("org.luckyraven.bartizan.api.raytrace.RayTargetProvider");
+		} catch (ClassNotFoundException | LinkageError exception) {
+			log.info("Shootable car zones are off: Bartizan 0.6.3 or newer was not found");
+			return;
+		}
+		CarRayTargets.install(plugin, carService, carModels, new CarWeaponDamageListener(carService, carDamageState),
+		                      gadgetPhysicsConfig);
 	}
 
 	/**
@@ -149,9 +214,12 @@ public class GadgetModuleConfig {
 
 	@Bean
 	public HotwireService hotwireService(CarAccessPolicy carAccessPolicy, CrimeService crimeService,
-	                                     GadgetPhysicsConfig gadgetPhysicsConfig, HotwireMessages hotwireMessages) {
-		return new HotwireService(plugin, carAccessPolicy, crimeService, gadgetPhysicsConfig, hotwireMessages,
-		                          UniqueItemUtil::getUniqueItemKey);
+	                                     GadgetPhysicsConfig gadgetPhysicsConfig, HotwireMessages hotwireMessages,
+	                                     CarModels carModels) {
+		HotwireService hotwire = new HotwireService(plugin, carAccessPolicy, crimeService, gadgetPhysicsConfig,
+		                                            hotwireMessages, UniqueItemUtil::getUniqueItemKey);
+		hotwire.setDistance(carModels::distance);
+		return hotwire;
 	}
 
 	@Bean
@@ -217,8 +285,8 @@ public class GadgetModuleConfig {
 
 	@Bean
 	public CarSignContribution carSignContribution(@Qualifier("online") UserManager<Player> userManager,
-	                                               CarAddon carAddon) {
-		return new CarSignContribution(userManager, carAddon);
+	                                               CarAddon carAddon, GarageMessages garageMessages) {
+		return new CarSignContribution(userManager, carAddon, garageMessages);
 	}
 
 	@Bean

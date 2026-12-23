@@ -12,8 +12,6 @@ import org.luckyraven.gangland.core.testsupport.BukkitRegistryFixture;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.data.teleportation.Waypoint;
 import org.luckyraven.gangland.data.teleportation.WaypointManager;
-import org.luckyraven.gangland.database.GanglandDatabase;
-import org.luckyraven.gangland.database.tables.waypoint.WaypointTable;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.support.FakeMessageProvider;
 import org.luckyraven.gangland.support.SettingsFixture;
@@ -22,14 +20,11 @@ import org.luckyraven.keystone.command.argument.types.ConfirmArgument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.keystone.datastructure.Tree;
 import org.luckyraven.keystone.permission.PermissionManager;
-import org.luckyraven.keystone.persistence.database.DatabaseHelper;
 import org.luckyraven.keystone.timer.CountdownTimer;
 import org.mockito.MockedConstruction;
 
 import java.nio.file.Path;
-import java.util.List;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
@@ -66,7 +61,6 @@ class WaypointDeleteConfirmTest {
 		tree.add(parent.getNode());
 		UserManager<Player> userManager     = mock(UserManager.class);
 		WaypointManager     waypointManager = mock(WaypointManager.class);
-		GanglandDatabase    database        = mock(GanglandDatabase.class);
 		PermissionManager   permissions     = mock(PermissionManager.class);
 		Player              sender          = mock(Player.class);
 
@@ -76,12 +70,9 @@ class WaypointDeleteConfirmTest {
 		when(asked.getUsedId()).thenReturn(5);
 		when(neighbor.getUsedId()).thenReturn(6);
 		when(waypointManager.get(5)).thenReturn(asked);
-		when(database.getTables()).thenReturn(List.of(new WaypointTable()));
 
-		try (MockedConstruction<CountdownTimer> timers = mockConstruction(CountdownTimer.class);
-		     MockedConstruction<DatabaseHelper> helpers = mockConstruction(DatabaseHelper.class)) {
-			Argument command = new WaypointDeleteCommand(plugin, tree, parent, userManager, waypointManager, database,
-			                                             permissions);
+		try (MockedConstruction<CountdownTimer> timers = mockConstruction(CountdownTimer.class)) {
+			Argument command = new WaypointDeleteCommand(plugin, tree, parent, userManager, waypointManager, permissions);
 
 			ConfirmArgument confirm = (ConfirmArgument) command.getNode().getChildren().stream()
 					.map(node -> node.getData()).filter(ConfirmArgument.class::isInstance).findFirst().orElseThrow();
@@ -99,7 +90,7 @@ class WaypointDeleteConfirmTest {
 			confirm.getAction().accept(confirm, sender, new String[]{"waypoint", "delete", "confirm"});
 		}
 
-		verify(waypointManager, never()).remove(neighbor);
-		verify(waypointManager).remove(asked);
+		verify(waypointManager, never()).delete(neighbor);
+		verify(waypointManager).delete(asked);
 	}
 }

@@ -11,6 +11,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.luckyraven.gangland.civilians.npc.entity.EntityMark;
 import org.luckyraven.gangland.civilians.npc.entity.EntityMarks;
+import org.luckyraven.gangland.npc.GanglandNpcMetadata;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.npc.NpcMetadata;
@@ -126,13 +127,14 @@ public class NpcDamageUnprotectListener implements Listener {
 	private static final class CitizensBridge {
 
 		/**
-		 * True for a trader or banker NPC — both opt out of strip-protection (T-J4: replaced the single
+		 * True for a trader, a banker or a garage mechanic NPC — all opt out of strip-protection (T-J4: replaced the single
 		 * trader-metadata check, which required importing a now-cross-module npc-shops type, with the shared
 		 * {@link NpcMetadata} keys; also closes the pre-existing gap where a banker's own {@code Invulnerable}
 		 * setting was never honored here).
 		 */
 		private static boolean isShopNpc(NPC npc) {
-			return npc != null && (npc.data().has(NpcMetadata.TRADER_ID) || npc.data().has(NpcMetadata.BANKER_ID));
+			return npc != null && (npc.data().has(NpcMetadata.TRADER_ID) || npc.data().has(NpcMetadata.BANKER_ID)
+			                       || npc.data().has(GanglandNpcMetadata.MECHANIC_ID));
 		}
 	}
 }

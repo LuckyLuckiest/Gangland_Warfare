@@ -18,6 +18,7 @@ import org.luckyraven.keystone.npc.NpcSupport;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -153,6 +154,52 @@ class MountedUnitsTest {
 		fx.tick();
 		assertEquals(0, fx.factoryCalls);
 		verify(fx.rider(), never()).setMounted(anyBoolean());
+	}
+
+	@Test
+	@DisplayName("notQualified_suspectDrives: while the suspect drives a gadget car a fresh ring cop gets no horse, with one debug line for him however often he is asked")
+	void notQualified_suspectDrives() {
+		fx.drivesCar.set(true);
+		fx.tick();
+		fx.tick();
+		assertEquals(0, fx.factoryCalls);
+		verify(fx.rider(), never()).setMounted(anyBoolean());
+		assertEquals(List.of("MOUNTED Bandit cop=" + fx.rider().getNpc().getId()
+		                     + " horse=- state=not_mounted_suspect_drives at=0,64,0"), log.matching("MOUNTED .*"));
+	}
+
+	@Test
+	@DisplayName("suspectDrives_notTried: the skipped cop gets his horse once the suspect is on foot while the cop is still fresh, and not when he is no longer fresh")
+	void suspectDrives_notTried() {
+		CopNpc late = fx.cop(5, CopState.PURSUING);
+		fx.drivesCar.set(true);
+		fx.tick();
+		fx.drivesCar.set(false);
+		fx.spawnedAgo(late, 1_000);
+		fx.tick();
+		assertEquals(1, fx.factoryCalls);
+		verify(fx.rider()).setMounted(true);
+		verify(late, never()).setMounted(anyBoolean());
+	}
+
+	@Test
+	@DisplayName("suspectDrives_silentWhenNoHorseAnyway: a cop who would get no horse for another reason is not logged")
+	void suspectDrives_silentWhenNoHorseAnyway() {
+		fx.drivesCar.set(true);
+		fx.turfClaimed.set(true);
+		fx.tick();
+		assertTrue(log.lines.isEmpty(), log.lines.toString());
+	}
+
+	@Test
+	@DisplayName("suspectGetsIntoCar_riderKeepsHorse: a cop already on a horse rides on when the suspect starts to drive")
+	void suspectGetsIntoCar_riderKeepsHorse() {
+		fx.tick();
+		fx.drivesCar.set(true);
+		fx.tick();
+		verify(fx.rider(), never()).setMounted(false);
+		assertTrue(fx.dismounted.isEmpty());
+		assertTrue(fx.units.holds(fx.rider()));
 	}
 
 	@Test

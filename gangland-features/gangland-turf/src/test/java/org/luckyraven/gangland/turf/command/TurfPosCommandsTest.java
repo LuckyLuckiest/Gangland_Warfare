@@ -29,6 +29,8 @@ import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,6 +50,9 @@ import static org.mockito.Mockito.when;
  */
 @DisplayName("TurfPos1Command / TurfPos2Command - set one corner")
 class TurfPosCommandsTest {
+
+	/** A Location holds its world weakly: without this the collector may take the mock in the middle of a test. */
+	private static final List<World> WORLDS = new ArrayList<>();
 
 	@TempDir(cleanup = CleanupMode.NEVER)
 	Path tempDir;
@@ -83,6 +88,7 @@ class TurfPosCommandsTest {
 
 	private static World world(String name) {
 		World world = mock(World.class);
+		WORLDS.add(world);
 		when(world.getName()).thenReturn(name);
 		return world;
 	}

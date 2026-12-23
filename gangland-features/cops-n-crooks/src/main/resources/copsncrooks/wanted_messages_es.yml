@@ -12,8 +12,19 @@ Suspect:
    Unknown: "desconocido"
    # A pie
    On_Foot: "a pie"
-   # En un vehículo
+   # En un auto del que no se sabe nada más
    In_Car: "en un auto"
+   # En un auto de items/cars.yml; %car% es su Display_Name y %color% su Color_Name (se omite si no lo tiene o si el
+   # nombre ya lo dice)
+   In_Named_Car: "en un %car% %color%"
+   # A caballo (también burro o mula)
+   On_Horse: "a caballo"
+   # En cualquier otro vehículo
+   In_Vehicle: "en un vehículo"
+   # El auto de In_Named_Car como sustantivo: %vehicle% en cop_radio_messages_es.yml
+   Named_Car: "%car% %color%"
+   # %vehicle% cuando no es un auto de items/cars.yml
+   Vehicle: "vehículo"
    # Un sospechoso enmascarado; %head% es la máscara
    Masked: "enmascarado con %head%"
    # Lo que lleva puesto; %items% enumera cabeza, pecho, piernas y botas
@@ -32,7 +43,7 @@ Disguise:
    Outfit: "&9Con el uniforme, la policía te toma por uno de los suyos."
    # Se dice una vez cuando ningún policía te ha visto durante la memoria; %suspect% es lo que buscan, %changes% cuántas
    # piezas deben ser distintas con tus estrellas
-   Lost: "&eLa policía te ha perdido. Busca a: &7%suspect%&e. Deben ser distintos %changes% de: cabeza, pecho, piernas, botas, a pie / en auto."
+   Lost: "&eLa policía te ha perdido. Busca a: &7%suspect%&e. Deben ser distintos %changes% de: cabeza, pecho, piernas, botas, vehículo."
 # Helicópteros: el aviso sobre la cabeza, los dos delitos y la línea del reporte
 Hud:
    # Un helicóptero policial te ve desde arriba: ponte bajo un techo
@@ -63,3 +74,7 @@ No_Cell:
 Seized:
    # La línea cuando los objetos incautados aún no se pueden devolver
    Restore_Failed: "&cNo se pueden devolver tus objetos incautados por ahora. Se guardan y vuelven cuando entres de nuevo."
+# El arresto de un conductor
+Arrest:
+   # Un policía te sacó de tu auto para esposarte; el auto queda estacionado allí (vacío = sin línea)
+   Taken_Out_Of_Car: "&cTe sacan a la fuerza de tu auto."

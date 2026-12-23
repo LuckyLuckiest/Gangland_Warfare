@@ -546,6 +546,7 @@ All table classes are in `gangland-impl` under `org.luckyraven.gangland.database
 | `WaypointTable`        | `waypoint`         | `Waypoint`                      | id (PK), gang_id (FK->gang, nullable), name, world, x, y, z, yaw, pitch, type, shield, timer, cooldown, cost, radius           |
 | `WeaponTable`          | `weapon`           | `Weapon`                        | uuid (PK), type                                                                                                                |
 | `ParkedCarTable`       | `parked_car`       | `ParkedCar`                     | id (PK), car_id, world, x, y, z, yaw, fuel, max_fuel, durability, placer_uuid (nullable), exhaust_side (nullable)              |
+| `GarageTable`          | `garage`           | `Garage`                        | id (PK), name, world, min_x, min_y, min_z, max_x, max_y, max_z, mechanic_x, mechanic_y, mechanic_z, mechanic_yaw (the four nullable) |
 | `LootChestTable`       | `loot_chest`       | `LootChestData`                 | id (PK), world, x, y, z, loot_table_id, tier_id (nullable), respawn_time, inventory_size, display_name, last_opened, is_looted |
 | `CopSpawnerTable`      | `cop_spawner`      | `CopSpawner`                    | id (PK), world, x, y, z, yaw, pitch                                                                                            |
 | `CivilianSpawnerTable` | `civilian_spawner` | `CivilianSpawner`               | id (PK), type_id (nullable), group_id (nullable), world, x, y, z, yaw, pitch                                                   |
@@ -577,7 +578,7 @@ jail
 ```
 
 Tables with no foreign keys (can be created first): `user`, `gang`, `rank_tree`, `permission`, `plugin_data`, `weapon`,
-`cop_spawner`, `civilian_spawner`, `jail`, `loot_chest`, `parked_car`.
+`cop_spawner`, `civilian_spawner`, `jail`, `loot_chest`, `parked_car`, `garage`.
 
 ---
 

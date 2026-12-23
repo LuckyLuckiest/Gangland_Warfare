@@ -9,6 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.luckyraven.gangland.npc.GanglandNpcMetadata;
 import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.npc.NpcMetadata;
@@ -46,7 +47,7 @@ public class NpcSpawnUnprotectListener implements Listener {
 			return;
 		}
 
-		// Traders/bankers opt out of strip-protection: the Invulnerable trait needs the Citizens/Bukkit flags to
+		// Traders, bankers and garage mechanics opt out of strip-protection: the Invulnerable trait needs the Citizens/Bukkit flags to
 		// stay set.
 		if (isShopNpc(npc)) {
 			return;
@@ -69,12 +70,13 @@ public class NpcSpawnUnprotectListener implements Listener {
 	}
 
 	/**
-	 * True for a trader or banker NPC — both opt out of strip-protection (see
+	 * True for a trader, a banker or a garage mechanic NPC — all opt out of strip-protection (see
 	 * {@link NpcDamageUnprotectListener#isShopNpc(NPC)}, duplicated here rather than shared: two small private
 	 * checks across a class the module loader must be able to skip independently of this one).
 	 */
 	private boolean isShopNpc(NPC npc) {
-		return npc != null && (npc.data().has(NpcMetadata.TRADER_ID) || npc.data().has(NpcMetadata.BANKER_ID));
+		return npc != null && (npc.data().has(NpcMetadata.TRADER_ID) || npc.data().has(NpcMetadata.BANKER_ID)
+		                       || npc.data().has(GanglandNpcMetadata.MECHANIC_ID));
 	}
 
 	private void stripProtection(NPC npc) {

@@ -730,4 +730,67 @@ class SquadRadioTest {
 		clock.addAndGet(100);
 		assertFalse(radio.say(squad, voice, a.getEntity(), "SWAT-1", "Hit", "Format", null, null, Map.of()));
 	}
+
+	/** Runs what is queued, in order, as if its delay had passed. */
+	private void runScheduled() {
+		List<Object[]> due = List.copyOf(scheduled);
+		scheduled.clear();
+		due.forEach(entry -> ((Runnable) entry[0]).run());
+	}
+
+	@Test
+	@DisplayName("0.24.0: a speakerless sayLater line waits its steps, gets past both gaps and reads the spot when it is said")
+	void speakerlessLater_pastBothGaps_liveSpot() {
+		Player p = newPlayer(0, 64, 0);
+		when(world.getPlayers()).thenReturn(List.of(p));
+		NpcSquad             squad = new NpcSquad();
+		Map<String, String>  extra = new HashMap<>(Map.of("member", "before"));
+		Location[]           spot  = {new Location(world, 500, 64, 0)};
+
+		radio.say(squad, voice, null, "Dispatch", "Search", "Format", p.getLocation(), null, Map.of());
+		radio.sayLater(squad, voice, "Dispatch", "Leader_Down", "Format", () -> spot[0], () -> extra, 2, () -> true);
+		verify(p, times(1)).sendMessage(anyString());
+		assertEquals(50L, scheduled.get(0)[1]);
+
+		extra.put("member", "after");
+		spot[0] = p.getLocation();
+		runScheduled();
+
+		verify(p).sendMessage("[RADIO] Dispatch: after is down!");
+	}
+
+	@Test
+	@DisplayName("0.24.0: a speakerless sayLater line stays silent once it is no longer relevant")
+	void speakerlessLater_silentWhenIrrelevant() {
+		Player p = newPlayer(0, 64, 0);
+		when(world.getPlayers()).thenReturn(List.of(p));
+
+		radio.sayLater(new NpcSquad(), voice, "Dispatch", "Search", "Format", p::getLocation, Map::of, 1, () -> false);
+		runScheduled();
+
+		verify(p, never()).sendMessage(anyString());
+	}
+
+	@Test
+	@DisplayName("0.24.0: Chopper_Up keeps its cooldown per callsign: a second helicopter's arrival is not the first one's repeat")
+	void chopperUp_cooldownPerCallsign() {
+		settings = new RadioSettings(true, 20.0, 40.0, 0, 0, 25, 2, Map.of("Chopper_Up", 30_000L), Set.of(), null, 0.4f, 1.0f);
+		lines    = key -> key.equals("Chopper_Up") ? List.of("%callsign% on station.") : LINE_POOLS.getOrDefault(key, List.of());
+		radio    = new SquadRadio(() -> settings, lines, clock::get, () -> 0.0, (task, ticks) -> { });
+		Player p = newPlayer(0, 64, 0);
+		when(world.getPlayers()).thenReturn(List.of(p));
+		NpcSquad squad = new NpcSquad();
+
+		assertTrue(arrival(squad, p, "Air One"));
+		assertTrue(arrival(squad, p, "Air Two"));
+		clock.addAndGet(29_000);
+		assertFalse(arrival(squad, p, "Air One"));
+		clock.addAndGet(1_000);
+		assertTrue(arrival(squad, p, "Air One"));
+	}
+
+	private boolean arrival(NpcSquad squad, Player near, String callsign) {
+		return radio.say(squad, voice, null, "Dispatch", "Chopper_Up", "Format", near.getLocation(), null,
+		                 Map.of("callsign", callsign));
+	}
 }

@@ -24,6 +24,28 @@ Gadgets:
       # Bend angle in degrees (10 to 90) that counts as sharp, so police cars slow down for it. Player cars are not affected.
       # A police car that slowed for a bend speeds up again once it has turned by this angle and the road ahead is straight, or once the bend is behind it or off its trail.
       Npc_Corner_Angle: 45.0
+      # What a gun does to a tyre. Only a garage mends one, also a tyre that was hit and still holds.
+      Tyres:
+         # Shots at one tyre until it bursts, from 1. 1 = the first shot bursts it. The pellets of one shotgun blast are one shot.
+         Shots_To_Burst: 2
+         # Hits on the same tyre within this many ticks of a shot that counted are still that shot, from 1 to 100 (20 = 1 second).
+         # They damage the car instead of the tyre.
+         # An automatic gun fires several bullets with one tap; with 4 it needs two taps or a short hold,
+         # and every click of a fast pistol still counts. 1 = every bullet counts.
+         Shot_Gap_Ticks: 4
+         # Seconds after which a tyre that was hit and still holds goes flat by itself. 0 = never, it holds until the next shot.
+         # The time starts again after a server restart, and when the car is picked up and placed.
+         Leak_Seconds: 60
+         # Played at a tyre that was hit and still holds. Sound: "" = silent. The same for Burst_Sound.
+         Damaged_Sound:
+            Sound: ENTITY_ZOMBIE_ATTACK_IRON_DOOR
+            Volume: 0.6
+            Pitch: 0.7
+         # Played at a tyre that bursts, and once at a car whose tyres a spike strip takes.
+         Burst_Sound:
+            Sound: ENTITY_FIREWORK_ROCKET_LARGE_BLAST
+            Volume: 1.5
+            Pitch: 1.2
 # Car events: CarMoveEvent cadence (ticks between events while the car moves).
 Car_Events:
    # One CarMoveEvent every N ticks while the car is moving (minimum 1).
@@ -34,9 +56,95 @@ Hotwire:
    Enable: true
    # Seconds the hotwire takes before the engine starts.
    Seconds: 6
-   # Maximum distance (blocks) from the car to start hotwiring.
+   # How far (blocks) the thief may stand from the car's body while hotwiring. Further away it stops.
    Max_Distance: 3.0
    # Consume the lockpick when the hotwire succeeds.
    Consume_Lockpick: true
    # Item id of the lockpick (an item from the item vocabulary).
    Lockpick_Item: lockpick
+# Garage: the mechanic, his prices, and the colors a car can be painted in.
+Garage:
+   # The name over a mechanic (needs Citizens). Color codes with & are allowed.
+   Mechanic_Name: Mechanic
+   Repaint:
+      # false = a garage sells no repaint: the entry is not in the menu. The same for Repair and Tyres.
+      Enable: true
+      # What a repaint costs, for a color without a Price of its own. 0 = free, here and below.
+      Price: 500
+   Repair:
+      Enable: true
+      # What one point of durability costs. A sports car has 500 points (Max_Durability in items/cars.yml).
+      Price_Per_Point: 2
+   Tyres:
+      Enable: true
+      # What one new tyre costs. A car that ran over a spike strip needs all of them.
+      Price: 150
+   # Prices of one car type, by its id in items/cars.yml. Each may have any of Repaint, Repair_Per_Point and Tyre;
+   # what is here replaces the shared price above for that type, what is left out stays shared.
+   # A color with its own Price (below) costs that for a repaint, whatever the car type says.
+   Cars:
+      sports_car:
+         Repaint: 1000
+         Repair_Per_Point: 4
+         Tyre: 300
+      sports_car_black:
+         Repaint: 1000
+         Repair_Per_Point: 4
+         Tyre: 300
+      sedan:
+         Repaint: 350
+         Repair_Per_Point: 1.5
+         Tyre: 100
+   # One entry per color. The id is what /glw car give <name> <amount> <color> takes.
+   # Name is the word for the color, on the car item and in the police's description of the car.
+   # Material is the block the car's body is painted with.
+   # Price is optional: what this color costs in a garage, in place of Repaint.Price and of a car type's Repaint.
+   Palette:
+      white:
+         Name: white
+         Material: WHITE_CONCRETE
+      orange:
+         Name: orange
+         Material: ORANGE_CONCRETE
+      magenta:
+         Name: magenta
+         Material: MAGENTA_CONCRETE
+      light_blue:
+         Name: light blue
+         Material: LIGHT_BLUE_CONCRETE
+      yellow:
+         Name: yellow
+         Material: YELLOW_CONCRETE
+      lime:
+         Name: lime
+         Material: LIME_CONCRETE
+      pink:
+         Name: pink
+         Material: PINK_CONCRETE
+      gray:
+         Name: gray
+         Material: GRAY_CONCRETE
+      light_gray:
+         Name: light gray
+         Material: LIGHT_GRAY_CONCRETE
+      cyan:
+         Name: cyan
+         Material: CYAN_CONCRETE
+      purple:
+         Name: purple
+         Material: PURPLE_CONCRETE
+      blue:
+         Name: blue
+         Material: BLUE_CONCRETE
+      brown:
+         Name: brown
+         Material: BROWN_CONCRETE
+      green:
+         Name: green
+         Material: GREEN_CONCRETE
+      red:
+         Name: red
+         Material: RED_CONCRETE
+      black:
+         Name: black
+         Material: BLACK_CONCRETE

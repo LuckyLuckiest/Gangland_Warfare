@@ -7,10 +7,13 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleSession;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
+import org.luckyraven.gangland.vehicle.CarFacts;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
@@ -49,6 +52,7 @@ class GadgetNpcCarsTest {
 	@BeforeEach
 	void setUp() {
 		carService = mock(CarService.class);
+		when(carService.carOf(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		npcCars    = new GadgetNpcCars(carService);
 		car        = mock(Entity.class);
 		carId      = UUID.randomUUID();
@@ -105,6 +109,56 @@ class GadgetNpcCarsTest {
 		when(carService.getParkedVehicle(carId)).thenReturn(null);
 
 		assertEquals(Optional.empty(), npcCars.spawn(CAR_ID, at, null));
+	}
+
+	// ---- factsOf ----
+
+	private static Car sportsCar(String colorName) {
+		return Car.builder().carId("sports_car").displayName("&6Sports &lCar").colorName(colorName).build();
+	}
+
+	@Test
+	@DisplayName("factsOf: a driven car -> its type, its name without color codes, its color name")
+	void factsOf_drivenCar() {
+		VehicleSession session = session(false);
+		when(session.getCar()).thenReturn(sportsCar("red"));
+		when(session.getPaint()).thenReturn(CarPaint.NONE);
+
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "red")), npcCars.factsOf(car));
+	}
+
+	@Test
+	@DisplayName("factsOf: a parked car answers too; a type without Color_Name has an empty color name")
+	void factsOf_parkedCar_noColor() {
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		when(parked.getCar()).thenReturn(sportsCar(null));
+		when(parked.getPaint()).thenReturn(CarPaint.NONE);
+		when(carService.getParkedVehicle(carId)).thenReturn(parked);
+
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "")), npcCars.factsOf(car));
+	}
+
+	@Test
+	@DisplayName("factsOf: a repainted car -> its own color name, driven and parked")
+	void factsOf_ownColor() {
+		CarPaint       blue    = new CarPaint("Body=BLUE_CONCRETE", "blue");
+		VehicleSession session = session(false);
+		when(session.getCar()).thenReturn(sportsCar("red"));
+		when(session.getPaint()).thenReturn(blue);
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "blue")), npcCars.factsOf(car));
+
+		when(carService.sessionOf(carId)).thenReturn(null);
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		when(parked.getCar()).thenReturn(sportsCar("red"));
+		when(parked.getPaint()).thenReturn(blue);
+		when(carService.getParkedVehicle(carId)).thenReturn(parked);
+		assertEquals(Optional.of(new CarFacts("sports_car", "Sports Car", "blue")), npcCars.factsOf(car));
+	}
+
+	@Test
+	@DisplayName("factsOf: any other entity (a horse, a plain minecart) -> Optional.empty()")
+	void factsOf_notAGadgetCar_empty() {
+		assertEquals(Optional.empty(), npcCars.factsOf(car));
 	}
 
 	// ---- seat ----
@@ -218,6 +272,22 @@ class GadgetNpcCarsTest {
 		verify(carService, never()).parkCar(any());
 	}
 
+	// ---- factsOf a click box ----
+
+	@Test
+	@DisplayName("factsOf: a click box over a parked car answers for that car, so a click on it is a click on a car everywhere")
+	void factsOf_clickBox() {
+		Entity box = mock(Entity.class);
+		when(box.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(carService.carOf(box)).thenReturn(car);
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		when(parked.getCar()).thenReturn(Car.builder().carId("sedan").displayName("Sedan").build());
+		when(parked.getPaint()).thenReturn(CarPaint.NONE);
+		when(carService.getParkedVehicle(carId)).thenReturn(parked);
+
+		assertEquals("sedan", npcCars.factsOf(box).orElseThrow().typeId());
+	}
+
 	// ---- remove ----
 
 	@Test
@@ -242,6 +312,22 @@ class GadgetNpcCarsTest {
 		npcCars.remove(car);
 
 		verify(carService, never()).destroyCar(any(), anyBoolean());
+	}
+
+	@Test
+	@DisplayName("remove: the parts of the car's model on the cart are no players: alone they do not block it, before a player they do not hide him")
+	void remove_partsAboard() {
+		when(carService.isTransient(carId)).thenReturn(true);
+		Player player = mock(Player.class);
+		when(player.isValid()).thenReturn(true);
+		when(car.getPassengers()).thenReturn(List.of(mock(Entity.class), player, mock(Entity.class)));
+
+		npcCars.remove(car);
+		verify(carService, never()).destroyCar(any(), anyBoolean());
+
+		when(car.getPassengers()).thenReturn(List.of(mock(Entity.class), mock(Entity.class)));
+		npcCars.remove(car);
+		verify(carService).destroyCar(carId, false);
 	}
 
 	@Test

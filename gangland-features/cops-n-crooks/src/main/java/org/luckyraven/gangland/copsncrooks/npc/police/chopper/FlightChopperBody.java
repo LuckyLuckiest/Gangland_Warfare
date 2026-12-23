@@ -26,7 +26,8 @@ public final class FlightChopperBody implements ChopperBody {
 	/** @param partModelData the custom model data of each part (0 = none), read back from the built items */
 	public FlightChopperBody(FlightBody body, List<Integer> partModelData) {
 		this.body          = body;
-		this.partModelData = List.copyOf(partModelData);
+		// a model body draws no part items, so it has no part model data
+		this.partModelData = body.model().isPresent() ? List.of() : List.copyOf(partModelData);
 	}
 
 	@Override
@@ -61,7 +62,15 @@ public final class FlightChopperBody implements ChopperBody {
 
 	@Override
 	public OptionalDouble rayHit(Location origin, Vector dir, double max) {
-		return body.rayHit(origin, dir, max);
+		// the box of the flight profile it flies, so of its own type
+		OptionalDouble box = body.rayHit(origin, dir, max);
+		// a model's zones (the tail boom, the rotor) reach past the flight box: the nearer of the two wins
+		OptionalDouble zone = body.model().flatMap(model -> model.rayHit(origin, dir, max))
+		                          .map(hit -> OptionalDouble.of(hit.distance())).orElse(OptionalDouble.empty());
+		if (box.isEmpty()) {
+			return zone;
+		}
+		return zone.isPresent() && zone.getAsDouble() < box.getAsDouble() ? zone : box;
 	}
 
 	@Override

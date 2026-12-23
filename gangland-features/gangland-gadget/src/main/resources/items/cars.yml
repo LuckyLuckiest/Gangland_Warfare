@@ -20,6 +20,16 @@
 #   Display_Name        - display name (supports & color codes)
 #   Custom_Model_Data   - integer for resource pack model
 #   Lore                - list of lore lines
+#   Model               - optional id of a model in models.yml drawn on the minecart (Minecraft 1.19.4+);
+#                         absent, or an unknown id, means the plain minecart. On a car model every group
+#                         whose name contains "Tyre" is a tyre: shown on a healthy car and hidden on a bare
+#                         one, so no other group of a car model may carry that word
+#   Paint               - optional map of the model's paint slots to materials, so one model comes in several
+#                         colors. A slot is a "Paint" name in models.yml: every shipped car model has Body,
+#                         and police_cruiser also has Doors. A slot left out, a slot the model does not
+#                         have, and a material that is no item keep the model's own; the last two are a
+#                         console warning
+#   Color_Name          - optional word for the car's color, such as red; the police radio says it before the name
 #
 # Permission nodes are derived automatically as "gangland.cars.<key>"
 # (e.g. sports_car → gangland.cars.sports_car).
@@ -35,6 +45,8 @@
 #                         radius is about Max_Speed / Turn_Speed in radians (11.5 blocks
 #                         for sports_car at full speed)
 #     Max_Health        - vehicle hit points (default 100.0)
+#     Flat_Tyre_Speed   - speed multiplier after a tyre of the model burst (default 0.5,
+#                         0.05 to 0.95); a car that is already slower stays slower
 #
 #   Fuel:
 #     Enabled           - whether fuel is consumed while driving
@@ -47,6 +59,32 @@ sports_car:
    Material: MINECART
    Display_Name: "&6Sports Car"
    Custom_Model_Data: 1001
+   Model: sports_car
+   Color_Name: red
+   Lore:
+      - "&7A sleek and fast street car"
+      - "&8Top speed: Fast"
+   Vehicle:
+      Max_Speed: 0.8
+      Acceleration: 0.04
+      Deceleration: 0.02
+      Turn_Speed: 4.0
+      Max_Health: 100.0
+   Fuel:
+      Enabled: false
+      Fuel_Key: ""
+      Max_Fuel: 3200
+   Repair:
+      Max_Durability: 500
+
+sports_car_black:
+   Material: MINECART
+   Display_Name: "&8Black Sports Car"
+   Custom_Model_Data: 1003
+   Model: sports_car
+   Paint:
+      Body: BLACK_CONCRETE
+   Color_Name: black
    Lore:
       - "&7A sleek and fast street car"
       - "&8Top speed: Fast"
@@ -65,8 +103,12 @@ sports_car:
 
 pickup_truck:
    Material: MINECART
-   Display_Name: "&2Pickup Truck"
+   Display_Name: "&9Pickup Truck"
    Custom_Model_Data: 1002
+   Model: pickup_truck
+   Paint:
+      Body: BLUE_CONCRETE
+   Color_Name: blue
    Lore:
       - "&7Heavy duty transport"
       - "&8Top speed: Moderate"
@@ -82,3 +124,77 @@ pickup_truck:
       Max_Fuel: 10600
    Repair:
       Max_Durability: 800
+
+sedan:
+   Material: MINECART
+   Display_Name: "&fSedan"
+   Custom_Model_Data: 1004
+   Model: sedan
+   Paint:
+      Body: WHITE_CONCRETE
+   Color_Name: white
+   Lore:
+      - "&7A family car with four doors"
+      - "&8Top speed: Quick"
+   Vehicle:
+      Max_Speed: 0.65
+      Acceleration: 0.03
+      Deceleration: 0.018
+      Turn_Speed: 3.5
+      Max_Health: 130.0
+   Fuel:
+      Enabled: true
+      Fuel_Key: "gasoline"
+      Max_Fuel: 5600
+   Repair:
+      Max_Durability: 600
+
+van:
+   Material: MINECART
+   Display_Name: "&eVan"
+   Custom_Model_Data: 1005
+   Model: van
+   Paint:
+      Body: YELLOW_CONCRETE
+   Color_Name: yellow
+   Lore:
+      - "&7A tall box on wheels"
+      - "&8Top speed: Moderate"
+   Vehicle:
+      Max_Speed: 0.55
+      Acceleration: 0.025
+      Deceleration: 0.016
+      Turn_Speed: 3.2
+      Max_Health: 170.0
+   Fuel:
+      Enabled: true
+      Fuel_Key: "gasoline"
+      Max_Fuel: 8000
+   Repair:
+      Max_Durability: 700
+
+police_cruiser:
+   Material: MINECART
+   Display_Name: "&9Police Cruiser"
+   Custom_Model_Data: 1006
+   Model: police_cruiser
+   Paint:
+      Body: BLACK_CONCRETE
+      Doors: WHITE_CONCRETE
+   Color_Name: black and white
+   Lore:
+      - "&7The car the police chase drivers in"
+      - "&8Top speed: Fast"
+   Vehicle:
+      # A little faster than the sports car, so a police car keeps up with a driver at full speed.
+      Max_Speed: 0.9
+      Acceleration: 0.04
+      Deceleration: 0.02
+      Turn_Speed: 4.0
+      Max_Health: 150.0
+   Fuel:
+      Enabled: false
+      Fuel_Key: ""
+      Max_Fuel: 3200
+   Repair:
+      Max_Durability: 650

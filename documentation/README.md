@@ -10,7 +10,8 @@
 
 | Version                                 | Status  | Changelog                                                      |
 |-----------------------------------------|---------|----------------------------------------------------------------|
-| [v0.23.2](./v0.23.2/CHANGELOG.md)       | Current | Nothing lost, every arrest counts: no free cell is a fine and a release, items are never lost or duplicated, quickstart jail setup, the cuffed countdown and Paperwork in hand, permission defaults declared (needs Keystone 1.17.0, gangland-api 3.1) |
+| [v0.24.0](./v0.24.0/CHANGELOG.md)       | Current | Models: drawn models from `models.yml` (police helicopters, cars with shootable tyres) and `/glw reload models`, bullets stop on car zones and helicopter hitboxes with Bartizan 0.6.3 (needs Keystone 1.18.0, gangland-api 3.2; replace Keystone, the core and every module jar together) |
+| [v0.23.2](./v0.23.2/CHANGELOG.md)       | Previous | Nothing lost, every arrest counts: no free cell is a fine and a release, items are never lost or duplicated, quickstart jail setup, the cuffed countdown and Paperwork in hand, permission defaults declared (needs Keystone 1.17.0, gangland-api 3.1) |
 | [v0.23.1](./v0.23.1/CHANGELOG.md)       | Previous | Police cars: cops chase drivers in cars from 2 stars, cars now move at their Max_Speed, the prisoner escort walks to the prisoner first (needs Keystone 1.17.0, gangland-api 3.1) |
 | [v0.23.0](./v0.23.0/CHANGELOG.md)       | Previous | Heavy units: K9 dogs with a handler, a police chopper over the chase, mounted police on horses, horse theft and chopper crimes (needs Keystone 1.17.0, gangland-api 3.0) |
 | [v0.22.0](./v0.22.0/CHANGELOG.md)       | Previous | Record, jail and the road: criminal record and Dead or Alive, wanted posters, NPC bounty hunters and licences, playable jail with quarry and commissary, prisoner transport on foot, gang heat and raids, precinct payroll, phone bounty board, friend bail, roadblocks and spike strips, pursuit breakers, temporary block restore, signs on keystone-sign (needs Keystone 1.17.0, gangland-api 3.0; replace Keystone, the core and every module jar together) |
@@ -59,6 +60,7 @@ Guides for features that are part of the base plugin and not tied to a specific 
 | 15 | [Bank & Banker](./features/bank.md)                | Banker NPC, tier ladder, daily caps, interest, loans (module: `gangland-npc-shops`) |
 | 16 | [Jail & Detainment](./features/jail-detainment.md) | Handcuffing, jailing, bail, bribery, and sentence timers         |
 | 17 | [Turf](./features/turf.md)                         | Turf capture, the `/glw map` grid, HUD line, placeholders and turf admin (module: `gangland-turf`) |
+| 18 | [Models](./features/models.md)                     | `models.yml`, the helicopter and sports car models, shootable tyres |
 
 Weapons, ammunition and wearables are provided by the standalone **Bartizan** plugin as of 0.9.0, not this repo —
 see its own documentation in `E:\Programming\java\Bartizan\documentation`.

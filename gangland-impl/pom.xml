@@ -87,6 +87,12 @@
         </dependency>
         <dependency>
             <groupId>org.luckyraven</groupId>
+            <artifactId>keystone-model</artifactId>
+            <version>${keystone.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.luckyraven</groupId>
             <artifactId>keystone-shop</artifactId>
         </dependency>
         <dependency>

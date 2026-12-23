@@ -36,13 +36,16 @@ public class PullOverTracker implements BeanLifecycle {
 
 	private static final class Order {
 
-		final long start;
+		final long     start;
+		/** Run after his crime when he does not stop; made when the order was given, so it knows the car he was in. */
+		final Runnable fled;
 		double speed;
 		long   speedAt;
 		long   holdStart = -1;
 
-		Order(long start, double speed) {
+		Order(long start, Runnable fled, double speed) {
 			this.start   = start;
+			this.fled    = fled;
 			this.speed   = speed;
 			this.speedAt = start;
 		}
@@ -59,6 +62,7 @@ public class PullOverTracker implements BeanLifecycle {
 	private final Map<UUID, Order>                    orders      = new HashMap<>();
 	private final Map<UUID, Long>                     lastOrdered = new HashMap<>();
 	private       BukkitTask                          task;
+	private       Function<Player, Runnable>          onOrder     = driver -> () -> { };
 
 	/**
 	 * @param players resolves an online player by id ({@code null} when gone)
@@ -75,6 +79,14 @@ public class PullOverTracker implements BeanLifecycle {
 		this.messages = messages;
 		this.players  = players;
 		this.money    = money;
+	}
+
+	/**
+	 * Asked when a driver is told to stop (0.24.0): what it answers is run after his crime when he does not. By then he may
+	 * have left the car.
+	 */
+	public void setOnOrder(Function<Player, Runnable> onOrder) {
+		this.onOrder = onOrder;
 	}
 
 	/** Enabled, no open order and the repeat cooldown (counted from the order) over. */
@@ -96,7 +108,7 @@ public class PullOverTracker implements BeanLifecycle {
 			return false;
 		}
 		long now = clock.getAsLong();
-		orders.put(id, new Order(now, speed));
+		orders.put(id, new Order(now, onOrder.apply(player), speed));
 		lastOrdered.put(id, now);
 		player.sendMessage(messages.format(WantedMessages.Key.PATROL_PULL_OVER,
 		                                   Map.of("seconds", String.valueOf(settings.get().complySeconds()))));
@@ -151,6 +163,7 @@ public class PullOverTracker implements BeanLifecycle {
 			} else if (now - order.start >= s.complySeconds() * 1000L) {
 				crimes.commit(player, Crimes.EVADING_POLICE, player.getLocation(), true, 0);
 				player.sendMessage(messages.format(WantedMessages.Key.PATROL_FLED, Map.of()));
+				order.fled.run();
 				orders.remove(id);
 				log.debug("PULLOVER {} speed={} result=fled amount=0", player.getName(), speed);
 			}

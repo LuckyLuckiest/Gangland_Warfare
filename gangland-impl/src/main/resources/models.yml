@@ -1,0 +1,1668 @@
+# Part keys (only Material is required):
+#   Material              - item shown; in Pack, the item that carries the model number
+#   Custom_Model_Data     - resource-pack model number (default 0 = vanilla)
+#   Right, Up, Forward    - centre of the part in blocks from the model origin (default 0)
+#   Pitch, Yaw, Roll      - tilt in degrees; + is nose down, clockwise, right side down (default 0)
+#   Width, Height, Length - size in blocks (default 1.0)
+#   Mirror                - true adds the same part on the other side
+#   Spin_Axis, Spin_Speed - Pitch, Yaw or Roll; degrees per second, -900..900, about the part's own centre
+#   Copies                - draws the bar this many times, evenly turned about Spin_Axis (2 = a cross, 4 = a round wheel)
+#   Group                 - a name; ModelInstance.show(group, false) hides every part with it (a shot-off tyre or rotor)
+#   Paint                 - a paint slot name (letters, digits and _): Paint of a car in items/cars.yml gives the slot another material
+#   Hidden                - true = the group starts hidden (a wreck look to swap in). Needs Group.
+# On a model a car draws (Model in items/cars.yml), every group whose name contains "Tyre" is a tyre: shown on a
+# healthy car and hidden on a bare one, so no other group of a car model, Hidden or not, may carry that word.
+# With Mirror: true, a part's Group and a zone's name get _Right and _Left: Front_Tyre becomes Front_Tyre_Right, Front_Tyre_Left.
+# Two zones may not end up with the same name. LEGACY_ materials and AIR are refused.
+# A zone, hitbox or seat with nothing under it uses all defaults; a part with nothing under it is an error (Material is required).
+Models:
+   police_chopper:
+      Built:
+         Cabin:
+            Material: WHITE_CONCRETE
+            Width: 1.6
+            Height: 1.4
+            Length: 2.2
+         Nose:
+            Material: WHITE_CONCRETE
+            Up: -0.25
+            Forward: 1.45
+            Width: 1.5
+            Height: 0.9
+            Length: 0.7
+         Windscreen:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Up: 0.43
+            Forward: 1.43
+            Pitch: 35.5
+            Width: 1.5
+            Height: 0.1
+            Length: 0.88
+         Nose_Glass:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Right: 0.74
+            Up: 0.36
+            Forward: 1.22
+            Width: 0.04
+            Height: 0.32
+            Length: 0.25
+            Mirror: true
+         Window:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Right: 0.81
+            Up: 0.25
+            Forward: 0.45
+            Width: 0.04
+            Height: 0.5
+            Length: 1.1
+            Mirror: true
+         Stripe:
+            Material: BLUE_CONCRETE
+            Up: -0.2
+            Width: 1.62
+            Height: 0.22
+            Length: 2.22
+         Nose_Stripe:
+            Material: BLUE_CONCRETE
+            Up: -0.2
+            Forward: 1.45
+            Width: 1.52
+            Height: 0.22
+            Length: 0.72
+         Rear_Taper:
+            Material: WHITE_CONCRETE
+            Up: 0.15
+            Forward: -1.35
+            Width: 1.1
+            Height: 0.9
+            Length: 0.5
+         Engine:
+            Material: LIGHT_GRAY_CONCRETE
+            Up: 0.85
+            Forward: -0.3
+            Width: 1.0
+            Height: 0.35
+            Length: 1.5
+         Mast:
+            Material: GRAY_CONCRETE
+            Up: 1.15
+            Width: 0.15
+            Height: 0.4
+            Length: 0.15
+         Hub:
+            Material: BLACK_CONCRETE
+            Up: 1.35
+            Width: 0.35
+            Height: 0.15
+            Length: 0.35
+            Spin_Axis: Yaw
+            Spin_Speed: 720.0
+         Rotor:
+            Material: BLACK_CONCRETE
+            Up: 1.38
+            Width: 7.0
+            Height: 0.04
+            Length: 0.28
+            Spin_Axis: Yaw
+            Copies: 2
+            Spin_Speed: 720.0
+            Group: Rotor
+         Boom_Front:
+            Material: WHITE_CONCRETE
+            Up: 0.3
+            Forward: -2.2
+            Pitch: -3.0
+            Width: 0.5
+            Height: 0.5
+            Length: 1.4
+         Boom_Rear:
+            Material: WHITE_CONCRETE
+            Up: 0.42
+            Forward: -3.6
+            Pitch: -3.0
+            Width: 0.3
+            Height: 0.3
+            Length: 1.5
+         Stabilizer:
+            Material: BLUE_CONCRETE
+            Up: 0.45
+            Forward: -3.8
+            Width: 1.3
+            Height: 0.06
+            Length: 0.35
+         Fin:
+            Material: BLUE_CONCRETE
+            Up: 0.9
+            Forward: -4.3
+            Pitch: -20.0
+            Width: 0.08
+            Height: 1.0
+            Length: 0.5
+         Tail_Rotor:
+            Material: BLACK_CONCRETE
+            Right: 0.12
+            Up: 0.95
+            Forward: -4.35
+            Width: 0.04
+            Height: 1.1
+            Length: 0.14
+            Spin_Axis: Pitch
+            Copies: 2
+            Spin_Speed: 900.0
+            Group: Tail_Rotor
+         Skid:
+            Material: GRAY_CONCRETE
+            Right: 0.75
+            Up: -0.96
+            Forward: 0.1
+            Width: 0.1
+            Height: 0.08
+            Length: 2.6
+            Mirror: true
+         Skid_Tip:
+            Material: GRAY_CONCRETE
+            Right: 0.75
+            Up: -0.87
+            Forward: 1.52
+            Pitch: -35.0
+            Width: 0.1
+            Height: 0.08
+            Length: 0.4
+            Mirror: true
+         Strut_Front:
+            Material: GRAY_CONCRETE
+            Right: 0.7
+            Up: -0.81
+            Forward: 0.7
+            Roll: -15.0
+            Width: 0.08
+            Height: 0.3
+            Length: 0.08
+            Mirror: true
+         Strut_Rear:
+            Material: GRAY_CONCRETE
+            Right: 0.7
+            Up: -0.81
+            Forward: -0.6
+            Roll: -15.0
+            Width: 0.08
+            Height: 0.3
+            Length: 0.08
+            Mirror: true
+         Searchlight:
+            Material: SEA_LANTERN
+            Up: -0.78
+            Forward: 1.3
+            Width: 0.25
+            Height: 0.2
+            Length: 0.25
+         Beacon_Red:
+            Material: REDSTONE_BLOCK
+            Right: -0.3
+            Up: 0.75
+            Forward: 0.7
+            Width: 0.25
+            Height: 0.1
+            Length: 0.15
+         Beacon_Blue:
+            Material: BLUE_STAINED_GLASS
+            Right: 0.3
+            Up: 0.75
+            Forward: 0.7
+            Width: 0.25
+            Height: 0.1
+            Length: 0.15
+      Hitboxes:
+         Front:
+            Up: -1.0
+            Forward: 0.6
+         Rear:
+            Up: -1.0
+            Forward: -0.6
+      Zones:
+         Cabin:
+            Up: 0.15
+            Forward: 0.1
+            Width: 1.6
+            Height: 1.75
+            Length: 3.4
+         Tail:
+            Up: 0.45
+            Forward: -3.0
+            Width: 0.5
+            Height: 0.6
+            Length: 3.0
+         Rotor:
+            Up: 1.38
+            Width: 7.0
+            Height: 0.2
+            Length: 7.0
+         Tail_Rotor:
+            Right: 0.12
+            Up: 0.95
+            Forward: -4.35
+            Width: 0.2
+            Height: 1.1
+            Length: 1.1
+   sports_car:
+      Built:
+         Body:
+            Material: RED_CONCRETE
+            Paint: Body
+            Up: 0.625
+            Width: 2.25
+            Height: 0.5
+            Length: 5.55
+         Underbody:
+            Material: COAL_BLOCK
+            Up: 0.22
+            Width: 1.3
+            Height: 0.36
+            Length: 4.6
+         Hood:
+            Material: RED_CONCRETE
+            Paint: Body
+            Up: 0.925
+            Forward: 1.625
+            Pitch: 6.0
+            Width: 2.2
+            Height: 0.15
+            Length: 1.875
+         Rear_Deck:
+            Material: RED_CONCRETE
+            Paint: Body
+            Up: 0.95
+            Forward: -1.938
+            Width: 2.2
+            Height: 0.2
+            Length: 1.375
+         Roof:
+            Material: RED_CONCRETE
+            Paint: Body
+            Up: 1.45
+            Forward: -0.312
+            Width: 1.75
+            Height: 0.1
+            Length: 1.625
+         Windshield:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.188
+            Forward: 0.838
+            Pitch: 36.0
+            Width: 1.812
+            Height: 0.062
+            Length: 0.875
+         Rear_Window:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.225
+            Forward: -1.562
+            Pitch: -25.0
+            Width: 1.812
+            Height: 0.062
+            Length: 0.975
+         Side_Window:
+            Material: BLACK_STAINED_GLASS
+            Right: 0.938
+            Up: 1.188
+            Forward: -0.312
+            Roll: 12.0
+            Width: 0.062
+            Height: 0.45
+            Length: 1.75
+            Mirror: true
+         Grille:
+            Material: BLACK_CONCRETE
+            Up: 0.525
+            Forward: 2.788
+            Width: 1.125
+            Height: 0.175
+            Length: 0.05
+         Headlight:
+            Material: SEA_LANTERN
+            Right: 0.775
+            Up: 0.725
+            Forward: 2.788
+            Width: 0.475
+            Height: 0.15
+            Length: 0.075
+            Mirror: true
+         Taillight:
+            Material: REDSTONE_BLOCK
+            Right: 0.775
+            Up: 0.775
+            Forward: -2.637
+            Width: 0.5
+            Height: 0.15
+            Length: 0.05
+            Mirror: true
+         Spoiler:
+            Material: BLACK_CONCRETE
+            Up: 1.125
+            Forward: -2.438
+            Width: 2.25
+            Height: 0.062
+            Length: 0.438
+         Wheel_Front:
+            Material: COAL_BLOCK
+            Right: 1.1125
+            Up: 0.425
+            Forward: 1.688
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Front_Tyre
+         Wheel_Rear:
+            Material: COAL_BLOCK
+            Right: 1.1125
+            Up: 0.425
+            Forward: -1.688
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Rear_Tyre
+         Hubcaps_Front:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: 1.688
+            Width: 2.65
+            Height: 0.375
+            Length: 0.375
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+         Hubcaps_Rear:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: -1.688
+            Width: 2.65
+            Height: 0.375
+            Length: 0.375
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+      Zones:
+         Body:
+            Up: 0.9375
+            Width: 2.25
+            Height: 1.125
+            Length: 5.55
+         Front_Tyre:
+            Right: 1.1125
+            Up: 0.425
+            Forward: 1.688
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+         Rear_Tyre:
+            Right: 1.1125
+            Up: 0.425
+            Forward: -1.688
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+   pickup_truck:
+      Built:
+         Body:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Up: 0.63
+            Width: 2.35
+            Height: 0.42
+            Length: 6.1
+         Underbody:
+            Material: COAL_BLOCK
+            Up: 0.27
+            Width: 1.4
+            Height: 0.34
+            Length: 5.2
+         Hood:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Up: 0.845
+            Forward: 2.08
+            Pitch: 6.5
+            Width: 2.3
+            Height: 0.2
+            Length: 1.88
+         Door:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Right: 1.08
+            Up: 1.0
+            Forward: 0.2
+            Width: 0.14
+            Height: 0.36
+            Length: 1.95
+            Mirror: true
+         Cab_Back:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Up: 1.06
+            Forward: -0.72
+            Width: 2.1
+            Height: 0.48
+            Length: 0.1
+         Rear_Window:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.59
+            Forward: -0.72
+            Width: 1.95
+            Height: 0.62
+            Length: 0.06
+         Side_Window:
+            Material: BLACK_STAINED_GLASS
+            Right: 1.02
+            Up: 1.53
+            Forward: -0.09
+            Roll: -7.0
+            Width: 0.06
+            Height: 0.76
+            Length: 1.3
+            Mirror: true
+         Quarter_Window:
+            Material: BLACK_STAINED_GLASS
+            Right: 1.04
+            Up: 1.37
+            Forward: 0.65
+            Roll: -7.0
+            Width: 0.06
+            Height: 0.44
+            Length: 0.3
+            Mirror: true
+         Windshield:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.47
+            Forward: 0.89
+            Pitch: 52.0
+            Width: 1.98
+            Height: 0.06
+            Length: 1.1
+         Roof:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Up: 1.93
+            Forward: -0.1
+            Width: 2.0
+            Height: 0.12
+            Length: 1.36
+         Bed_Floor:
+            Material: GRAY_CONCRETE
+            Up: 0.86
+            Forward: -1.89
+            Width: 2.06
+            Height: 0.08
+            Length: 2.24
+         Bed_Side:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Right: 1.1
+            Up: 1.04
+            Forward: -1.9
+            Width: 0.14
+            Height: 0.44
+            Length: 2.3
+            Mirror: true
+         Tailgate:
+            Material: BLUE_CONCRETE
+            Paint: Body
+            Up: 1.04
+            Forward: -2.98
+            Width: 2.08
+            Height: 0.42
+            Length: 0.12
+         Grille:
+            Material: BLACK_CONCRETE
+            Up: 0.62
+            Forward: 3.07
+            Width: 1.2
+            Height: 0.2
+            Length: 0.06
+         Headlights:
+            Material: SEA_LANTERN
+            Up: 0.73
+            Forward: 3.06
+            Width: 2.1
+            Height: 0.14
+            Length: 0.06
+         Taillight:
+            Material: REDSTONE_BLOCK
+            Right: 1.1
+            Up: 1.0
+            Forward: -3.06
+            Width: 0.12
+            Height: 0.32
+            Length: 0.06
+            Mirror: true
+         Front_Bumper:
+            Material: IRON_BLOCK
+            Up: 0.45
+            Forward: 3.08
+            Width: 2.3
+            Height: 0.12
+            Length: 0.14
+         Wheel_Front:
+            Material: COAL_BLOCK
+            Right: 1.17
+            Up: 0.46
+            Forward: 1.95
+            Width: 0.3
+            Height: 0.379
+            Length: 0.92
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Front_Tyre
+         Wheel_Rear:
+            Material: COAL_BLOCK
+            Right: 1.17
+            Up: 0.46
+            Forward: -1.95
+            Width: 0.3
+            Height: 0.379
+            Length: 0.92
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Rear_Tyre
+         Hubcaps_Front:
+            Material: IRON_BLOCK
+            Up: 0.46
+            Forward: 1.95
+            Width: 2.74
+            Height: 0.4048
+            Length: 0.4048
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+         Hubcaps_Rear:
+            Material: IRON_BLOCK
+            Up: 0.46
+            Forward: -1.95
+            Width: 2.74
+            Height: 0.4048
+            Length: 0.4048
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+      Zones:
+         Body:
+            Up: 0.835
+            Width: 2.35
+            Height: 0.83
+            Length: 6.1
+         Cab:
+            Up: 1.62
+            Forward: 0.2
+            Width: 2.16
+            Height: 0.74
+            Length: 2.0
+         Front_Tyre:
+            Right: 1.17
+            Up: 0.46
+            Forward: 1.95
+            Width: 0.3
+            Height: 0.92
+            Length: 0.92
+            Mirror: true
+         Rear_Tyre:
+            Right: 1.17
+            Up: 0.46
+            Forward: -1.95
+            Width: 0.3
+            Height: 0.92
+            Length: 0.92
+            Mirror: true
+   sedan:
+      Built:
+         Body:
+            Material: WHITE_CONCRETE
+            Paint: Body
+            Up: 0.625
+            Width: 2.2
+            Height: 0.5
+            Length: 5.5
+         Door_Seam:
+            Material: COAL_BLOCK
+            Up: 0.64
+            Forward: -0.1
+            Width: 2.25
+            Height: 0.44
+            Length: 0.04
+         Handle_Front:
+            Material: IRON_BLOCK
+            Up: 0.79
+            Forward: 0.05
+            Width: 2.27
+            Height: 0.04
+            Length: 0.18
+         Handle_Rear:
+            Material: IRON_BLOCK
+            Up: 0.79
+            Forward: -0.85
+            Width: 2.27
+            Height: 0.04
+            Length: 0.18
+         Underbody:
+            Material: COAL_BLOCK
+            Up: 0.22
+            Width: 1.3
+            Height: 0.36
+            Length: 4.5
+         Hood:
+            Material: WHITE_CONCRETE
+            Paint: Body
+            Up: 0.9
+            Forward: 1.85
+            Pitch: 6.0
+            Width: 2.15
+            Height: 0.15
+            Length: 1.7
+         Trunk:
+            Material: WHITE_CONCRETE
+            Paint: Body
+            Up: 0.97
+            Forward: -2.05
+            Width: 2.15
+            Height: 0.22
+            Length: 1.3
+         Roof:
+            Material: WHITE_CONCRETE
+            Paint: Body
+            Up: 1.6
+            Forward: -0.25
+            Width: 1.75
+            Height: 0.1
+            Length: 1.6
+         Windshield:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.3
+            Forward: 0.85
+            Pitch: 43.0
+            Width: 1.8
+            Height: 0.06
+            Length: 0.86
+         Rear_Window:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.31
+            Forward: -1.33
+            Pitch: -40.0
+            Width: 1.8
+            Height: 0.06
+            Length: 0.84
+         Window_Front:
+            Material: BLACK_STAINED_GLASS
+            Right: 0.94
+            Up: 1.21
+            Forward: 0.325
+            Roll: -12.0
+            Width: 0.06
+            Height: 0.72
+            Length: 0.75
+            Mirror: true
+         Window_Rear:
+            Material: BLACK_STAINED_GLASS
+            Right: 0.94
+            Up: 1.21
+            Forward: -0.575
+            Roll: -12.0
+            Width: 0.06
+            Height: 0.72
+            Length: 0.85
+            Mirror: true
+         Pillar:
+            Material: WHITE_CONCRETE
+            Paint: Body
+            Right: 0.945
+            Up: 1.21
+            Forward: -0.1
+            Roll: -12.0
+            Width: 0.08
+            Height: 0.74
+            Length: 0.12
+            Mirror: true
+         Grille:
+            Material: COAL_BLOCK
+            Up: 0.55
+            Forward: 2.77
+            Width: 1.1
+            Height: 0.2
+            Length: 0.06
+         Headlights:
+            Material: SEA_LANTERN
+            Up: 0.74
+            Forward: 2.76
+            Width: 2.0
+            Height: 0.14
+            Length: 0.06
+         Taillights:
+            Material: REDSTONE_BLOCK
+            Up: 0.76
+            Forward: -2.76
+            Width: 2.0
+            Height: 0.14
+            Length: 0.06
+         Wheel_Front:
+            Material: COAL_BLOCK
+            Right: 1.0875
+            Up: 0.425
+            Forward: 1.7
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Front_Tyre
+         Wheel_Rear:
+            Material: COAL_BLOCK
+            Right: 1.0875
+            Up: 0.425
+            Forward: -1.7
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Rear_Tyre
+         Hubcaps_Front:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: 1.7
+            Width: 2.6
+            Height: 0.374
+            Length: 0.374
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+         Hubcaps_Rear:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: -1.7
+            Width: 2.6
+            Height: 0.374
+            Length: 0.374
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+      Zones:
+         Body:
+            Up: 0.73
+            Width: 2.2
+            Height: 0.71
+            Length: 5.5
+         Cabin:
+            Up: 1.365
+            Forward: -0.24
+            Width: 1.98
+            Height: 0.57
+            Length: 2.86
+         Front_Tyre:
+            Right: 1.0875
+            Up: 0.425
+            Forward: 1.7
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+         Rear_Tyre:
+            Right: 1.0875
+            Up: 0.425
+            Forward: -1.7
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+   van:
+      Built:
+         Body:
+            Material: YELLOW_CONCRETE
+            Paint: Body
+            Up: 0.62
+            Width: 2.25
+            Height: 0.5
+            Length: 5.6
+         Underbody:
+            Material: COAL_BLOCK
+            Up: 0.22
+            Width: 1.3
+            Height: 0.36
+            Length: 4.6
+         Cargo:
+            Material: YELLOW_CONCRETE
+            Paint: Body
+            Up: 1.585
+            Forward: -1.625
+            Width: 2.2
+            Height: 1.45
+            Length: 2.35
+         Roof:
+            Material: YELLOW_CONCRETE
+            Paint: Body
+            Up: 2.35
+            Forward: -0.875
+            Width: 2.12
+            Height: 0.14
+            Length: 3.85
+         Hood:
+            Material: YELLOW_CONCRETE
+            Paint: Body
+            Up: 0.86
+            Forward: 2.2
+            Pitch: 6.0
+            Width: 2.2
+            Height: 0.15
+            Length: 1.15
+         Door:
+            Material: YELLOW_CONCRETE
+            Paint: Body
+            Right: 1.06
+            Up: 1.005
+            Forward: 0.575
+            Width: 0.08
+            Height: 0.31
+            Length: 2.05
+            Mirror: true
+         Windshield:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.62
+            Forward: 1.39
+            Pitch: 62.0
+            Width: 2.1
+            Height: 0.06
+            Length: 1.52
+         Window:
+            Material: BLACK_STAINED_GLASS
+            Right: 1.04
+            Up: 1.725
+            Forward: 0.32
+            Width: 0.06
+            Height: 1.17
+            Length: 1.52
+            Mirror: true
+         Quarter_Window:
+            Material: BLACK_STAINED_GLASS
+            Right: 1.04
+            Up: 1.455
+            Forward: 1.21
+            Width: 0.06
+            Height: 0.63
+            Length: 0.28
+            Mirror: true
+         Rear_Seam:
+            Material: COAL_BLOCK
+            Up: 1.4
+            Forward: -2.81
+            Width: 0.04
+            Height: 1.6
+            Length: 0.06
+         Grille:
+            Material: BLACK_CONCRETE
+            Up: 0.52
+            Forward: 2.82
+            Width: 1.2
+            Height: 0.2
+            Length: 0.06
+         Headlights:
+            Material: SEA_LANTERN
+            Up: 0.72
+            Forward: 2.81
+            Width: 2.05
+            Height: 0.16
+            Length: 0.06
+         Taillight:
+            Material: REDSTONE_BLOCK
+            Right: 0.98
+            Up: 1.15
+            Forward: -2.81
+            Width: 0.14
+            Height: 0.5
+            Length: 0.06
+            Mirror: true
+         Rear_Bumper:
+            Material: BLACK_CONCRETE
+            Up: 0.43
+            Forward: -2.83
+            Width: 2.1
+            Height: 0.14
+            Length: 0.12
+         Wheel_Front:
+            Material: COAL_BLOCK
+            Right: 1.1125
+            Up: 0.425
+            Forward: 1.75
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Front_Tyre
+         Wheel_Rear:
+            Material: COAL_BLOCK
+            Right: 1.1125
+            Up: 0.425
+            Forward: -1.75
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Rear_Tyre
+         Hubcaps_Front:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: 1.75
+            Width: 2.65
+            Height: 0.374
+            Length: 0.374
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+         Hubcaps_Rear:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: -1.75
+            Width: 2.65
+            Height: 0.374
+            Length: 0.374
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+      Zones:
+         Body:
+            Up: 0.685
+            Width: 2.25
+            Height: 0.63
+            Length: 5.6
+         Cabin:
+            Up: 1.7
+            Forward: -0.525
+            Width: 2.2
+            Height: 1.44
+            Length: 4.55
+         Front_Tyre:
+            Right: 1.1125
+            Up: 0.425
+            Forward: 1.75
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+         Rear_Tyre:
+            Right: 1.1125
+            Up: 0.425
+            Forward: -1.75
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+   police_cruiser:
+      Built:
+         Body:
+            Material: BLACK_CONCRETE
+            Paint: Body
+            Up: 0.625
+            Width: 2.2
+            Height: 0.5
+            Length: 5.5
+         Doors:
+            Material: WHITE_CONCRETE
+            Paint: Doors
+            Up: 0.64
+            Forward: -0.1
+            Width: 2.23
+            Height: 0.42
+            Length: 1.9
+         Door_Seam:
+            Material: COAL_BLOCK
+            Up: 0.64
+            Forward: -0.1
+            Width: 2.25
+            Height: 0.44
+            Length: 0.04
+         Underbody:
+            Material: COAL_BLOCK
+            Up: 0.22
+            Width: 1.3
+            Height: 0.36
+            Length: 4.5
+         Hood:
+            Material: BLACK_CONCRETE
+            Paint: Body
+            Up: 0.9
+            Forward: 1.85
+            Pitch: 6.0
+            Width: 2.15
+            Height: 0.15
+            Length: 1.7
+         Trunk:
+            Material: BLACK_CONCRETE
+            Paint: Body
+            Up: 0.97
+            Forward: -2.05
+            Width: 2.15
+            Height: 0.22
+            Length: 1.3
+         Roof:
+            Material: BLACK_CONCRETE
+            Paint: Body
+            Up: 1.6
+            Forward: -0.25
+            Width: 1.75
+            Height: 0.1
+            Length: 1.6
+         Windshield:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.3
+            Forward: 0.85
+            Pitch: 43.0
+            Width: 1.8
+            Height: 0.06
+            Length: 0.86
+         Rear_Window:
+            Material: BLACK_STAINED_GLASS
+            Up: 1.31
+            Forward: -1.33
+            Pitch: -40.0
+            Width: 1.8
+            Height: 0.06
+            Length: 0.84
+         Window_Front:
+            Material: BLACK_STAINED_GLASS
+            Right: 0.94
+            Up: 1.21
+            Forward: 0.325
+            Roll: -12.0
+            Width: 0.06
+            Height: 0.72
+            Length: 0.75
+            Mirror: true
+         Window_Rear:
+            Material: BLACK_STAINED_GLASS
+            Right: 0.94
+            Up: 1.21
+            Forward: -0.575
+            Roll: -12.0
+            Width: 0.06
+            Height: 0.72
+            Length: 0.85
+            Mirror: true
+         Pillar:
+            Material: BLACK_CONCRETE
+            Paint: Body
+            Right: 0.945
+            Up: 1.21
+            Forward: -0.1
+            Roll: -12.0
+            Width: 0.08
+            Height: 0.74
+            Length: 0.12
+            Mirror: true
+         Grille:
+            Material: COAL_BLOCK
+            Up: 0.55
+            Forward: 2.77
+            Width: 1.1
+            Height: 0.2
+            Length: 0.06
+         Headlights:
+            Material: SEA_LANTERN
+            Up: 0.74
+            Forward: 2.76
+            Width: 2.0
+            Height: 0.14
+            Length: 0.06
+         Taillights:
+            Material: REDSTONE_BLOCK
+            Up: 0.76
+            Forward: -2.76
+            Width: 2.0
+            Height: 0.14
+            Length: 0.06
+         Light_Bar:
+            Material: COAL_BLOCK
+            Up: 1.67
+            Forward: -0.2
+            Width: 1.3
+            Height: 0.06
+            Length: 0.3
+         Light_Red:
+            Material: REDSTONE_BLOCK
+            Right: -0.35
+            Up: 1.76
+            Forward: -0.2
+            Width: 0.55
+            Height: 0.14
+            Length: 0.26
+         Light_Blue:
+            Material: LAPIS_BLOCK
+            Right: 0.35
+            Up: 1.76
+            Forward: -0.2
+            Width: 0.55
+            Height: 0.14
+            Length: 0.26
+         Wheel_Front:
+            Material: COAL_BLOCK
+            Right: 1.0875
+            Up: 0.425
+            Forward: 1.7
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Front_Tyre
+         Wheel_Rear:
+            Material: COAL_BLOCK
+            Right: 1.0875
+            Up: 0.425
+            Forward: -1.7
+            Width: 0.35
+            Height: 0.35
+            Length: 0.85
+            Spin_Axis: Pitch
+            Copies: 4
+            Spin_Speed: 360.0
+            Mirror: true
+            Group: Rear_Tyre
+         Hubcaps_Front:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: 1.7
+            Width: 2.6
+            Height: 0.374
+            Length: 0.374
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+         Hubcaps_Rear:
+            Material: IRON_BLOCK
+            Up: 0.425
+            Forward: -1.7
+            Width: 2.6
+            Height: 0.374
+            Length: 0.374
+            Spin_Axis: Pitch
+            Spin_Speed: 360.0
+      Zones:
+         Body:
+            Up: 0.73
+            Width: 2.2
+            Height: 0.71
+            Length: 5.5
+         Cabin:
+            Up: 1.455
+            Forward: -0.24
+            Width: 1.98
+            Height: 0.75
+            Length: 2.86
+         Front_Tyre:
+            Right: 1.0875
+            Up: 0.425
+            Forward: 1.7
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+         Rear_Tyre:
+            Right: 1.0875
+            Up: 0.425
+            Forward: -1.7
+            Width: 0.35
+            Height: 0.85
+            Length: 0.85
+            Mirror: true
+   heavy_chopper:
+      Built:
+         Cabin:
+            Material: BLUE_CONCRETE
+            Forward: -0.2
+            Width: 2.2
+            Height: 1.9
+            Length: 5.6
+         Nose:
+            Material: BLUE_CONCRETE
+            Up: -0.3
+            Forward: 2.95
+            Width: 2.0
+            Height: 1.2
+            Length: 0.9
+         Windscreen:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Up: 0.6
+            Forward: 2.98
+            Pitch: 38.7
+            Width: 2.0
+            Height: 0.1
+            Length: 1.0
+         Nose_Glass:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Right: 0.99
+            Up: 0.44
+            Forward: 2.72
+            Width: 0.04
+            Height: 0.36
+            Length: 0.3
+            Mirror: true
+         Cockpit_Window:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Right: 1.11
+            Up: 0.35
+            Forward: 2.05
+            Width: 0.04
+            Height: 0.6
+            Length: 0.8
+            Mirror: true
+         Window:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Right: 1.11
+            Up: 0.38
+            Forward: -0.5
+            Width: 0.04
+            Height: 0.42
+            Length: 3.4
+            Mirror: true
+         Stripe:
+            Material: WHITE_CONCRETE
+            Up: -0.2
+            Forward: -0.2
+            Width: 2.22
+            Height: 0.25
+            Length: 5.62
+         Nose_Stripe:
+            Material: WHITE_CONCRETE
+            Up: -0.2
+            Forward: 2.95
+            Width: 2.02
+            Height: 0.25
+            Length: 0.92
+         Rear_Taper:
+            Material: BLUE_CONCRETE
+            Up: 0.3
+            Forward: -3.3
+            Width: 1.8
+            Height: 1.3
+            Length: 0.7
+         Pylon_Front:
+            Material: BLUE_CONCRETE
+            Up: 1.2
+            Forward: 1.9
+            Width: 1.1
+            Height: 0.6
+            Length: 1.5
+         Pylon_Rear:
+            Material: BLUE_CONCRETE
+            Up: 1.65
+            Forward: -2.4
+            Width: 0.9
+            Height: 1.5
+            Length: 1.8
+         Engine:
+            Material: LIGHT_GRAY_CONCRETE
+            Right: 0.75
+            Up: 1.75
+            Forward: -2.4
+            Width: 0.64
+            Height: 0.6
+            Length: 1.5
+            Mirror: true
+         Exhaust:
+            Material: BLACK_CONCRETE
+            Right: 0.75
+            Up: 1.75
+            Forward: -3.2
+            Width: 0.42
+            Height: 0.4
+            Length: 0.2
+            Mirror: true
+         Mast_Front:
+            Material: GRAY_CONCRETE
+            Up: 1.6
+            Forward: 1.9
+            Width: 0.2
+            Height: 0.3
+            Length: 0.2
+         Mast_Rear:
+            Material: GRAY_CONCRETE
+            Up: 2.5
+            Forward: -2.4
+            Width: 0.2
+            Height: 0.3
+            Length: 0.2
+         Hub_Front:
+            Material: BLACK_CONCRETE
+            Up: 1.8
+            Forward: 1.9
+            Width: 0.45
+            Height: 0.16
+            Length: 0.45
+            Spin_Axis: Yaw
+            Spin_Speed: 600.0
+         Rotor_Front:
+            Material: BLACK_CONCRETE
+            Up: 1.83
+            Forward: 1.9
+            Width: 6.0
+            Height: 0.04
+            Length: 0.3
+            Spin_Axis: Yaw
+            Copies: 3
+            Spin_Speed: 600.0
+            Group: Rotor_Front
+         Hub_Rear:
+            Material: BLACK_CONCRETE
+            Up: 2.7
+            Forward: -2.4
+            Width: 0.45
+            Height: 0.16
+            Length: 0.45
+            Spin_Axis: Yaw
+            Spin_Speed: -600.0
+         Rotor_Rear:
+            Material: BLACK_CONCRETE
+            Up: 2.73
+            Forward: -2.4
+            Width: 6.0
+            Height: 0.04
+            Length: 0.3
+            Spin_Axis: Yaw
+            Copies: 3
+            Spin_Speed: -600.0
+            Group: Rotor_Rear
+         Fuel_Pod:
+            Material: GRAY_CONCRETE
+            Right: 1.25
+            Up: -0.68
+            Forward: -0.4
+            Width: 0.4
+            Height: 0.5
+            Length: 4.0
+            Mirror: true
+         Gear_Front:
+            Material: COAL_BLOCK
+            Right: 1.25
+            Up: -1.1
+            Forward: 1.2
+            Width: 0.22
+            Height: 0.4
+            Length: 0.4
+            Mirror: true
+         Gear_Rear:
+            Material: COAL_BLOCK
+            Right: 1.25
+            Up: -1.1
+            Forward: -2.0
+            Width: 0.22
+            Height: 0.4
+            Length: 0.4
+            Mirror: true
+         Searchlight:
+            Material: SEA_LANTERN
+            Up: -1.02
+            Forward: 2.2
+            Width: 0.35
+            Height: 0.22
+            Length: 0.35
+         Beacon_Red:
+            Material: REDSTONE_BLOCK
+            Right: -0.4
+            Up: 1.0
+            Forward: 0.3
+            Width: 0.35
+            Height: 0.14
+            Length: 0.2
+         Beacon_Blue:
+            Material: BLUE_STAINED_GLASS
+            Right: 0.4
+            Up: 1.0
+            Forward: 0.3
+            Width: 0.35
+            Height: 0.14
+            Length: 0.2
+      Hitboxes:
+         Front:
+            Right: 0.6
+            Up: -1.0
+            Forward: 1.9
+            Mirror: true
+         Middle:
+            Right: 0.6
+            Up: -1.0
+            Forward: -0.2
+            Mirror: true
+         Rear:
+            Right: 0.6
+            Up: -1.0
+            Forward: -2.3
+            Mirror: true
+         Pylon:
+            Up: 0.95
+            Forward: -2.4
+      Zones:
+         Cabin:
+            Forward: 0.2
+            Width: 2.2
+            Height: 1.9
+            Length: 6.4
+         Tail:
+            Up: 1.2
+            Forward: -2.65
+            Width: 2.2
+            Height: 2.6
+            Length: 2.3
+         Rotor_Front:
+            Up: 1.83
+            Forward: 1.9
+            Width: 6.0
+            Height: 0.2
+            Length: 6.0
+         Rotor_Rear:
+            Up: 2.73
+            Forward: -2.4
+            Width: 6.0
+            Height: 0.2
+            Length: 6.0
+   scout_chopper:
+      Built:
+         Floor:
+            Material: BLACK_CONCRETE
+            Up: -0.6
+            Forward: 0.36
+            Width: 1.2
+            Height: 0.3
+            Length: 1.72
+         Bubble:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Forward: 0.65
+            Width: 1.24
+            Height: 0.96
+            Length: 1.1
+         Bubble_Nose:
+            Material: LIGHT_BLUE_STAINED_GLASS
+            Up: -0.08
+            Forward: 1.32
+            Width: 0.9
+            Height: 0.66
+            Length: 0.3
+         Roof:
+            Material: BLACK_CONCRETE
+            Up: 0.55
+            Forward: 0.25
+            Width: 1.1
+            Height: 0.16
+            Length: 1.5
+         Cabin_Back:
+            Material: BLACK_CONCRETE
+            Up: -0.05
+            Forward: -0.2
+            Width: 1.28
+            Height: 1.2
+            Length: 0.7
+         Stripe:
+            Material: WHITE_CONCRETE
+            Up: -0.1
+            Forward: -0.2
+            Width: 1.3
+            Height: 0.16
+            Length: 0.72
+         Engine:
+            Material: LIGHT_GRAY_CONCRETE
+            Up: 0.75
+            Forward: -0.3
+            Width: 0.7
+            Height: 0.36
+            Length: 0.9
+         Mast:
+            Material: GRAY_CONCRETE
+            Up: 1.05
+            Width: 0.12
+            Height: 0.36
+            Length: 0.12
+         Hub:
+            Material: BLACK_CONCRETE
+            Up: 1.22
+            Width: 0.28
+            Height: 0.12
+            Length: 0.28
+            Spin_Axis: Yaw
+            Spin_Speed: 900.0
+         Rotor:
+            Material: BLACK_CONCRETE
+            Up: 1.24
+            Width: 5.0
+            Height: 0.04
+            Length: 0.2
+            Spin_Axis: Yaw
+            Copies: 2
+            Spin_Speed: 900.0
+            Group: Rotor
+         Boom:
+            Material: BLACK_CONCRETE
+            Up: 0.2
+            Forward: -1.9
+            Width: 0.22
+            Height: 0.22
+            Length: 2.8
+         Stabilizer:
+            Material: WHITE_CONCRETE
+            Up: 0.2
+            Forward: -2.75
+            Width: 1.0
+            Height: 0.05
+            Length: 0.28
+         Fin:
+            Material: WHITE_CONCRETE
+            Up: 0.48
+            Forward: -3.2
+            Pitch: -20.0
+            Width: 0.06
+            Height: 0.9
+            Length: 0.4
+         Tail_Rotor:
+            Material: BLACK_CONCRETE
+            Right: 0.14
+            Up: 0.45
+            Forward: -3.25
+            Width: 0.06
+            Height: 0.8
+            Length: 0.1
+            Spin_Axis: Pitch
+            Copies: 2
+            Spin_Speed: 900.0
+            Group: Tail_Rotor
+         Skid:
+            Material: GRAY_CONCRETE
+            Right: 0.65
+            Up: -1.0
+            Forward: 0.2
+            Width: 0.08
+            Height: 0.07
+            Length: 2.0
+            Mirror: true
+         Strut_Front:
+            Material: GRAY_CONCRETE
+            Right: 0.6
+            Up: -0.86
+            Forward: 0.75
+            Roll: -15.0
+            Width: 0.06
+            Height: 0.32
+            Length: 0.06
+            Mirror: true
+         Strut_Rear:
+            Material: GRAY_CONCRETE
+            Right: 0.6
+            Up: -0.86
+            Forward: -0.3
+            Roll: -15.0
+            Width: 0.06
+            Height: 0.32
+            Length: 0.06
+            Mirror: true
+         Searchlight:
+            Material: SEA_LANTERN
+            Up: -0.82
+            Forward: 1.0
+            Width: 0.2
+            Height: 0.16
+            Length: 0.2
+         Beacon_Red:
+            Material: REDSTONE_BLOCK
+            Right: -0.25
+            Up: 0.66
+            Forward: 0.7
+            Width: 0.2
+            Height: 0.08
+            Length: 0.12
+         Beacon_Blue:
+            Material: BLUE_STAINED_GLASS
+            Right: 0.25
+            Up: 0.66
+            Forward: 0.7
+            Width: 0.2
+            Height: 0.08
+            Length: 0.12
+      Hitboxes:
+         Front:
+            Up: -1.0
+            Forward: 0.8
+         Rear:
+            Up: -1.0
+            Forward: -0.1
+      Zones:
+         Cabin:
+            Up: 0.05
+            Forward: 0.45
+            Width: 1.3
+            Height: 1.75
+            Length: 2.0
+         Tail:
+            Up: 0.4
+            Forward: -2.0
+            Width: 0.4
+            Height: 0.9
+            Length: 2.9
+         Rotor:
+            Up: 1.24
+            Width: 5.0
+            Height: 0.2
+            Length: 5.0
+         Tail_Rotor:
+            Right: 0.14
+            Up: 0.45
+            Forward: -3.25
+            Width: 0.2
+            Height: 0.8
+            Length: 0.8

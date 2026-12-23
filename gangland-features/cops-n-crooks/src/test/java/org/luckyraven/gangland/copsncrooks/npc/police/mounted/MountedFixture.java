@@ -85,6 +85,8 @@ final class MountedFixture {
 	/** {@code world.getHighestBlockYAt}: 60 is below the cops (y 64), so the sky is visible. */
 	final AtomicInteger                     highestY     = new AtomicInteger(60);
 	final AtomicBoolean                     turfClaimed  = new AtomicBoolean();
+	/** The suspect drives a gadget car. */
+	final AtomicBoolean                     drivesCar    = new AtomicBoolean();
 	final AtomicBoolean                     mountWorks   = new AtomicBoolean(true);
 	final AtomicBoolean                     targetOnline = new AtomicBoolean(true);
 	final AtomicReference<CopGroup>         currentGroup = new AtomicReference<>(group);
@@ -156,7 +158,8 @@ final class MountedFixture {
 			                         rolls.incrementAndGet();
 			                         return roll.get();
 			                         }, this::nextHorseNpc,
-		                         this::mount, dismounted::add, this::buildHorse, handlers::contains);
+		                         this::mount, dismounted::add, this::buildHorse, handlers::contains,
+		                         player -> drivesCar.get());
 	}
 
 	// ── players, cops, horses ────────────────────────────────────────────────

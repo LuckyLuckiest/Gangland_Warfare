@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GanglandApiVersionTest {
 
 	@Test
-	@DisplayName("GanglandApi.VERSION is 3.1 (0.23.1 adds vehicle.NpcCars for police cars)")
-	void versionIs31() {
-		assertEquals("3.1", GanglandApi.VERSION);
+	@DisplayName("GanglandApi.VERSION is 3.2 (0.24.0: the host provides the ModelService bean)")
+	void versionIs32() {
+		assertEquals("3.2", GanglandApi.VERSION);
 	}
 
 	private static String hostApi(String module) throws IOException {
@@ -26,10 +26,10 @@ class GanglandApiVersionTest {
 	}
 
 	@Test
-	@DisplayName("gadget and cops-n-crooks declare 3.1 (they use NpcCars); the other eight stay on 3.0")
+	@DisplayName("gadget and cops-n-crooks declare 3.2 (they inject ModelService); the other eight stay on 3.0")
 	void moduleHostApiLines() throws IOException {
 		for (String module : List.of("cops-n-crooks", "gangland-gadget")) {
-			assertEquals("3.1", hostApi(module), module);
+			assertEquals("3.2", hostApi(module), module);
 		}
 		for (String module : List.of("gangland-civilians", "gangland-turf", "gangland-gang", "gangland-gang-fights",
 		                             "gangland-mail", "gangland-healthbars", "gangland-lootchest",

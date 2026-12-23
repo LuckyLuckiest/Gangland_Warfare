@@ -9,6 +9,7 @@ import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -30,7 +31,9 @@ import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -45,6 +48,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -169,6 +173,43 @@ class CarServiceNpcMountTest {
 		verify(scheduler, times(1)).runTaskTimer(any(Plugin.class), any(Runnable.class), eq(1L), eq(1L));
 		interceptor.verify(() -> PlayerInputInterceptor.getChannel(any()), never());
 		verify(repository, never()).loadAll();
+	}
+
+	@Test
+	@DisplayName("mountNpc_modelToldOnceSeated: the model boards after the driver, and not at all for a body that was not seated")
+	void mountNpc_modelToldOnceSeated() {
+		List<UUID> told = new ArrayList<>();
+		carService.setDrivenChange(id -> {
+			assertNotNull(vehicleRegistry.getByEntity(id));
+			verify(vehicleEntity).mount((Entity) body);
+			told.add(id);
+		});
+
+		when(body.getVehicle()).thenReturn(null);
+		assertFalse(carService.mountNpc(body, carId));
+		assertEquals(List.of(), told);
+
+		clearInvocations(vehicleEntity);
+		when(body.getVehicle()).thenReturn(cart);
+		assertTrue(carService.mountNpc(body, carId));
+		assertEquals(List.of(carId), told);
+	}
+
+	@Test
+	@DisplayName("mountCar_modelToldOnceSeated: a player is seated first, then the model boards")
+	void mountCar_modelToldOnceSeated() {
+		Player player = mock(Player.class);
+		when(player.getUniqueId()).thenReturn(bodyUuid);
+		when(player.getLocation()).thenReturn(new Location(null, 1, 64, 1, 45f, 0f));
+		List<UUID> told = new ArrayList<>();
+		carService.setDrivenChange(id -> {
+			verify(vehicleEntity).mount(player);
+			told.add(id);
+		});
+
+		assertTrue(carService.mountCar(player, carId));
+
+		assertEquals(List.of(carId), told);
 	}
 
 	@Test

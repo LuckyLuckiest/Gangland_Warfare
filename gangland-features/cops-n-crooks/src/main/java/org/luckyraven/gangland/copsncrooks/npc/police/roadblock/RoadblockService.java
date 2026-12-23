@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.LongSupplier;
@@ -81,6 +82,7 @@ public class RoadblockService implements BeanLifecycle {
 	private final Set<String>      unknownMaterials = new HashSet<>();
 	private       BukkitTask       task;
 	private       Predicate<UUID>  ceaseFire = id -> false;
+	private       BiConsumer<Player, Location> onBarrier = (suspect, spot) -> { };
 
 	/**
 	 * @param plugin      for the sweep task
@@ -223,6 +225,7 @@ public class RoadblockService implements BeanLifecycle {
 		int staffed = staff(id, level, at.headingX(), at.headingZ(), world, cells, centre, set, s.staffCops());
 		log.debug("ROADBLOCK place {} at={},{},{} width={} staff={} distance={}", player.getName(), mid.x(), mid.y(),
 		          mid.z(), cells.size(), staffed, usedDistance);
+		onBarrier.accept(player, centre);
 		return Decision.BARRIER;
 	}
 
@@ -319,6 +322,11 @@ public class RoadblockService implements BeanLifecycle {
 			despawn(set, "chase_end");
 			return true;
 		});
+	}
+
+	/** Told of every barrier placed: the suspect and the middle of its line (0.24.0). A spike strip is not announced. */
+	public void setOnBarrier(BiConsumer<Player, Location> onBarrier) {
+		this.onBarrier = onBarrier;
 	}
 
 	/** Wired from the cop group: a suspect whose staff are on cease-fire is not ticked as a live target. */

@@ -9,6 +9,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -61,6 +62,8 @@ public class MinecartVehicle implements VehicleEntity {
 		// We manage speed entirely via setVelocity each tick.
 		minecart.setMaxSpeed(10.0);
 		minecart.setSlowWhenEmpty(false);
+		// Spigot 1.16.5 builds a minecart from x, y, z only and drops the location's yaw.
+		setFacing(location.getYaw());
 	}
 
 	@Override
@@ -146,7 +149,9 @@ public class MinecartVehicle implements VehicleEntity {
 
 	@Override
 	public void wobble(JavaPlugin plugin) {
-		if (minecart == null || minecart.isDead() || !minecart.isEmpty()) return;
+		if (minecart == null || minecart.isDead()) return;
+		// the parts of the car's model may still ride the cart; only somebody in the seat stops the wobble
+		if (minecart.getPassengers().stream().anyMatch(LivingEntity.class::isInstance)) return;
 
 		Minecart cart  = minecart;
 		Location start = cart.getLocation().clone();

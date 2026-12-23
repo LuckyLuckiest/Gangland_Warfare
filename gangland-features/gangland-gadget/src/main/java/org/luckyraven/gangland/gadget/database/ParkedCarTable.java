@@ -1,10 +1,12 @@
 package org.luckyraven.gangland.gadget.database;
 
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.keystone.persistence.database.component.Attribute;
 import org.luckyraven.keystone.persistence.database.component.Table;
 
 import java.sql.Types;
+import java.util.List;
 import java.util.Map;
 
 public class ParkedCarTable extends Table<ParkedCar> {
@@ -25,6 +27,9 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		Attribute<String>  placerUuid  = new Attribute<>("placer_uuid", false, String.class);
 		Attribute<String>  exhaustSide = new Attribute<>("exhaust_side", false, String.class);
 		Attribute<Double>  tyreMultiplier = new Attribute<>("tyre_multiplier", false, Double.class);
+		Attribute<String>  hiddenParts    = new Attribute<>("hidden_parts", false, 1024, String.class);
+		Attribute<String>  paint          = new Attribute<>("paint", false, 1024, String.class);
+		Attribute<String>  colorName      = new Attribute<>("color_name", false, String.class);
 
 		x.setDefaultValue(0D);
 		y.setDefaultValue(0D);
@@ -38,6 +43,11 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		// nullable AND defaulted so ALTER ... ADD COLUMN works on deployed databases; NULL/absent loads as fresh tyres
 		tyreMultiplier.setDefaultValue(1.0);
 		tyreMultiplier.setCanBeNull(true);
+		// nullable for the same reason: NULL is no hidden part
+		hiddenParts.setCanBeNull(true);
+		// NULL is the factory paint
+		paint.setCanBeNull(true);
+		colorName.setCanBeNull(true);
 
 		this.addAttribute(id);
 		this.addAttribute(carId);
@@ -52,15 +62,23 @@ public class ParkedCarTable extends Table<ParkedCar> {
 		this.addAttribute(placerUuid);
 		this.addAttribute(exhaustSide);
 		this.addAttribute(tyreMultiplier);
+		this.addAttribute(hiddenParts);
+		this.addAttribute(paint);
+		this.addAttribute(colorName);
 	}
 
 	@Override
 	public Object[] getData(ParkedCar data) {
+		// runs on the async write: the snapshot, never the live set the main thread changes
+		List<String> hidden = data.getHiddenPartsSnapshot();
+		CarPaint     paint  = data.getPaint();
 		return new Object[]{data.getDbId(), data.getCarId(), data.getWorld(), data.getX(), data.getY(), data.getZ(),
 		                    (double) data.getYaw(), data.getFuel(), data.getMaxFuel(), data.getDurability(),
 		                    data.getPlacerUUID() != null ? data.getPlacerUUID().toString() : null,
 		                    data.getExhaustSide() != null ? data.getExhaustSide().name() : null,
-		                    data.getTyreMultiplier()};
+		                    data.getTyreMultiplier(),
+		                    hidden.isEmpty() ? null : String.join(",", hidden),
+		                    paint.isNone() ? null : paint.slots(), paint.colorName()};
 	}
 
 	@Override

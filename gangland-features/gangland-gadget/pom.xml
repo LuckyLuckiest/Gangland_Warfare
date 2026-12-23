@@ -40,9 +40,24 @@
             <groupId>org.luckyraven</groupId>
             <artifactId>keystone-inventory</artifactId>
         </dependency>
+        <!-- The garage mechanic. Both provided; Citizens is optional at runtime: no Plugins entry in module.yml. -->
+        <dependency>
+            <groupId>org.luckyraven</groupId>
+            <artifactId>keystone-npc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.citizensnpcs</groupId>
+            <artifactId>citizens-main</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.luckyraven</groupId>
             <artifactId>keystone-sign</artifactId>
+            <version>${keystone.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.luckyraven</groupId>
+            <artifactId>keystone-model</artifactId>
             <version>${keystone.version}</version>
             <scope>provided</scope>
         </dependency>

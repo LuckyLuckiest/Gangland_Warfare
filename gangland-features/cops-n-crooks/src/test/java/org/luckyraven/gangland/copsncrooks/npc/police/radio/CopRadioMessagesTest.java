@@ -193,6 +193,9 @@ class CopRadioMessagesTest {
 			Map.entry("Dispatch_En_Route", java.util.Set.of("count", "station", "eta")),
 			Map.entry("Wipe_Refill", java.util.Set.of("eta")),
 			Map.entry("Negotiate", java.util.Set.of("seconds")),
+			Map.entry("Chopper_Up", java.util.Set.of("callsign")), Map.entry("Chopper_Spotted", java.util.Set.of("callsign")),
+			Map.entry("Chopper_Lost", java.util.Set.of("callsign")), Map.entry("Chopper_Down", java.util.Set.of("callsign")),
+			Map.entry("Vehicle_Pursuit", java.util.Set.of("vehicle")), Map.entry("Pull_Over_Fled", java.util.Set.of("vehicle")),
 
 			Map.entry("Suspect_Description", java.util.Set.of("suspect")));
 
@@ -321,6 +324,17 @@ class CopRadioMessagesTest {
 		assertFalse(shipped("copsncrooks/cop_radio_messages_es.yml").contains("bajen la guardia"));
 	}
 
+	@Test
+	@DisplayName("R2: Suspect_Bailed never says that he runs: he may have got out to give himself up")
+	void suspectBailed_doesNotSayHeRuns() throws IOException {
+		for (String line : concat(build("Lines: {}\n").lines("Suspect_Bailed"),
+		                          build(shipped("copsncrooks/cop_radio_messages.yml")).lines("Suspect_Bailed"))) {
+			assertFalse(line.toLowerCase().contains("run"), line);
+		}
+		String spanish = shipped("copsncrooks/cop_radio_messages_es.yml");
+		assertFalse(spanish.contains("corriendo"), "the Spanish file");
+	}
+
 	private static List<String> concat(List<String> a, List<String> b) {
 		List<String> all = new java.util.ArrayList<>(a);
 		all.addAll(b);
@@ -381,6 +395,35 @@ class CopRadioMessagesTest {
 		}
 	}
 
+	/** 0.24.0: the eight lines of a chase with a car and of an arrest, by the first wording of the design. */
+	private static final Map<String, String> LINES_0_24 = Map.of(
+			"Vehicle_Pursuit", "In pursuit of a %vehicle%, heading %direction%.",
+			"Suspect_Bailed", "He's out of the car, on foot!",
+			"Roadblock_Set", "Roadblock is up near %place%.",
+			"Spikes_Hit", "Spikes got him, his tyres are gone!",
+			"Pull_Over_Fled", "He ran the stop, %vehicle%, heading %direction%.",
+			"Out_Of_Car", "Out of the car, hands where I can see them!",
+			"Cuffing", "Cuffing him, cover me.",
+			"In_Custody", "Suspect in custody.");
+
+	@Test
+	@DisplayName("0.24.0: the eight car and arrest lines have two or three wordings each in the code, the English and the Spanish file; a kept file hears the code default")
+	void carAndArrestLines_inCodeAndBothFiles() throws IOException {
+		CopRadioMessages kept    = build("Lines:\n   Contact:\n      - \"Contact!\"\n");
+		CopRadioMessages english = build(shipped("copsncrooks/cop_radio_messages.yml"));
+		CopRadioMessages spanish = build(shipped("copsncrooks/cop_radio_messages_es.yml"));
+
+		for (Map.Entry<String, String> entry : LINES_0_24.entrySet()) {
+			String       key  = entry.getKey();
+			List<String> code = kept.lines(key);
+			assertTrue(code.size() == 2 || code.size() == 3, key + ": " + code);
+			assertEquals(entry.getValue(), code.get(0));
+			assertEquals(code, english.lines(key), "bundled English " + key);
+			assertEquals(code.size(), spanish.lines(key).size(), "bundled Spanish " + key);
+			assertNotEquals(code, spanish.lines(key), "Spanish is translated, not copied: " + key);
+		}
+	}
+
 	private static java.util.Set<String> placeholders(List<String> pool) {
 		java.util.Set<String> found = new java.util.TreeSet<>();
 		java.util.regex.Matcher m = java.util.regex.Pattern.compile("%[a-z_]+%").matcher(String.join("\n", pool));
@@ -397,10 +440,10 @@ class CopRadioMessagesTest {
 			Map.entry("K9_Back", List.of("Dog's back with me.")),
 			Map.entry("K9_Overdue", List.of("My dog's not answering! Fan out, find him!")),
 			Map.entry("K9_Down", List.of("They got the dog! K9 down!")),
-			Map.entry("Chopper_Up", List.of("Air One on station over %place%.")),
-			Map.entry("Chopper_Spotted", List.of("Air One: spotlight on the suspect near %place%!")),
-			Map.entry("Chopper_Lost", List.of("Air One: lost him under cover.")),
-			Map.entry("Chopper_Down", List.of("Air One is going down! Air One is down!")));
+			Map.entry("Chopper_Up", List.of("%callsign% on station over %place%.")),
+			Map.entry("Chopper_Spotted", List.of("%callsign%: spotlight on the suspect near %place%!")),
+			Map.entry("Chopper_Lost", List.of("%callsign%: lost him under cover.")),
+			Map.entry("Chopper_Down", List.of("%callsign% is going down! %callsign% is down!")));
 
 	@Test
 	@DisplayName("0.23.0 lane seam: with no yaml keys at all (and with an older file) each K9 and chopper kind is spoken from DEFAULT_LINES")
@@ -434,6 +477,19 @@ class CopRadioMessagesTest {
 		assertTrue(spanish.lines("K9_Found").stream().allMatch(l -> l.contains("%distance%") && l.contains("%direction%")));
 		assertTrue(spanish.lines("Chopper_Up").stream().allMatch(l -> l.contains("%place%")));
 		assertTrue(spanish.lines("Chopper_Spotted").stream().allMatch(l -> l.contains("%place%")));
+	}
+
+	@Test
+	@DisplayName("0.24.0: no helicopter line names a fixed helicopter: %callsign% in the code, English and Spanish")
+	void chopperLines_useTheCallsign() throws IOException {
+		for (CopRadioMessages source : List.of(build("Lines: {}\n"), build(shipped("copsncrooks/cop_radio_messages.yml")),
+		                                       build(shipped("copsncrooks/cop_radio_messages_es.yml")))) {
+			for (String key : List.of("Chopper_Up", "Chopper_Spotted", "Chopper_Lost", "Chopper_Down")) {
+				assertFalse(source.lines(key).isEmpty(), key);
+				assertTrue(source.lines(key).stream().allMatch(l -> l.contains("%callsign%") && !l.contains("Air One")),
+				           key + ": " + source.lines(key));
+			}
+		}
 	}
 
 	@Test

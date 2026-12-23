@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 0.21.5 disguise wave: the suspect-description parts have a path, a fallback with their slot and the shipped text. */
+/** 0.21.5 disguise wave, 0.24.0 vehicles: the suspect-description parts have a path, a fallback with their slot and the shipped text. */
 @DisplayName("WantedMessages - 0.21.5 suspect description keys")
 class WantedMessagesDisguiseKeysTest {
 
@@ -27,10 +27,15 @@ class WantedMessagesDisguiseKeysTest {
 			WantedMessages.Key.SUSPECT_MASKED, List.of("%head%"),
 			WantedMessages.Key.SUSPECT_WEARING, List.of("%items%"),
 			WantedMessages.Key.SUSPECT_PLAIN, List.of(),
+			WantedMessages.Key.SUSPECT_IN_NAMED_CAR, List.of("%color%", "%car%"),
+			WantedMessages.Key.SUSPECT_ON_HORSE, List.of(),
+			WantedMessages.Key.SUSPECT_IN_VEHICLE, List.of(),
+			WantedMessages.Key.SUSPECT_NAMED_CAR, List.of("%color%", "%car%"),
+			WantedMessages.Key.SUSPECT_VEHICLE, List.of(),
 			WantedMessages.Key.SUSPECT_ARMED, List.of("%weapon%"));
 
 	@Test
-	@DisplayName("the four new Suspect keys have their path, a fallback with their slot, and the shipped file text")
+	@DisplayName("the new Suspect keys have their path, a fallback with their slot, and the shipped file text")
 	void suspectKeysMatchTheShippedFile() throws IOException {
 		YamlConfiguration yaml = shipped();
 
@@ -80,7 +85,12 @@ class WantedMessagesDisguiseKeysTest {
 		                                        WantedMessages.Key.DISGUISE_UNRECOGNISED,
 		                                        WantedMessages.Key.DISGUISE_OUTFIT, WantedMessages.Key.DISGUISE_LOST,
 		                                        WantedMessages.Key.SUSPECT_UNKNOWN,
-		                                        WantedMessages.Key.SUSPECT_ON_FOOT, WantedMessages.Key.SUSPECT_IN_CAR);
+		                                        WantedMessages.Key.SUSPECT_ON_FOOT, WantedMessages.Key.SUSPECT_IN_CAR,
+		                                        WantedMessages.Key.SUSPECT_IN_NAMED_CAR,
+		                                        WantedMessages.Key.SUSPECT_ON_HORSE,
+		                                        WantedMessages.Key.SUSPECT_IN_VEHICLE,
+		                                        WantedMessages.Key.SUSPECT_NAMED_CAR,
+		                                        WantedMessages.Key.SUSPECT_VEHICLE);
 
 		for (WantedMessages.Key key : keys) {
 			assertTrue(spanish.isString(key.path), key.path + " is missing from wanted_messages_es.yml");

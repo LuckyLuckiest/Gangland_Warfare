@@ -16,12 +16,17 @@ import org.luckyraven.keystone.util.ActionBarManager;
 import org.luckyraven.keystone.util.ChatUtil;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarKey;
+import org.luckyraven.gangland.gadget.car.CarPaint;
+import org.luckyraven.gangland.gadget.car.CarTyres;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 import org.luckyraven.gangland.item.fuel.FuelService;
 import org.luckyraven.gangland.item.fuel.FuelKey;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.luckyraven.gangland.gadget.car.ExhaustSide.random;
@@ -78,6 +83,16 @@ public class VehicleSession {
 	 */
 	@Setter
 	private       boolean             flat;
+	/**
+	 * The names of the model groups hidden on this car while it is flat (a shot tyre) and the entries of its damaged tyres
+	 * ({@link CarTyres}); the live set, insertion order.
+	 */
+	private final Set<String>         hiddenParts = new LinkedHashSet<>();
+	/**
+	 * The car's own paint over its type's, handed on when the car is parked.
+	 */
+	@Setter
+	private       CarPaint            paint = CarPaint.NONE;
 	/**
 	 * NPC steering path, replaced whole by {@link #setSteerPath(List)}. Empty for a player session.
 	 */
@@ -174,6 +189,12 @@ public class VehicleSession {
 	/**
 	 * Sets the speed multiplier. NaN resets to 1.0; any other value is clamped to 0..2.
 	 */
+	/** Replaces the hidden parts with a copy of {@code parts}. */
+	public void setHiddenParts(Collection<String> parts) {
+		hiddenParts.clear();
+		hiddenParts.addAll(parts);
+	}
+
 	public void setSpeedMultiplier(double multiplier) {
 		if (Double.isNaN(multiplier)) {
 			speedMultiplier = 1.0;
@@ -228,10 +249,11 @@ public class VehicleSession {
 	}
 
 	/**
-	 * Builds the car item with updated durability and fuel NBT values to return to the player.
+	 * Builds the car item with updated durability, fuel and tyre NBT values to return to the player.
 	 */
 	public ItemStack buildReturnItem() {
-		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID));
+		ItemStack   item    = car.buildItem(Bukkit.getPlayer(driverUUID), paint,
+		                                        CarTyres.of(flat ? speedMultiplier : 1.0, hiddenParts));
 		ItemBuilder builder = new ItemBuilder(item);
 
 		builder.addTag(CarKey.CAR_DURABILITY.getKey(), currentDurability);

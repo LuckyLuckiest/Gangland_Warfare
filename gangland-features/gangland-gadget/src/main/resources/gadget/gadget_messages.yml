@@ -15,4 +15,54 @@ Hotwire_Cancel: "&cYou gave up hotwiring."
 Hotwire_No_Lockpick: "&cYou need your lockpick for that."
 
 # Car spike strips
-Car_Tyres_Shredded: "&cYour tyres are shredded! &7Pick the car up to fit new ones."
+Car_Tyres_Shredded: "&cYour tyres are shredded! &7Only a garage fits new ones."
+
+# 0.24.0: the car you drive was destroyed; "" turns the line off
+Car_Wrecked: "&cYour car is wrecked."
+
+# 0.24.0: the lore line of a car item whose car has a flat tyre; "" turns it off
+Car_Flat_Tyre_Line: "&cFlat tyre"
+
+# 0.24.0: a car's color. Car_Color_Line is the last lore line of a car item; "" turns it off
+Car_Color_Line: "&7Color: &f%color%"
+Car_Color_Unknown: "&cThere is no car color '%color%'."
+Car_Color_Not_Paintable: "&cThe car '%name%' cannot be painted."
+
+# 0.24.0: a car-sell sign takes whole cars only
+Car_Sell_Worn: "&cThat car is damaged. A garage has to fix it before you can sell it."
+
+# 0.24.0: garages
+Garage_Park_Inside: "&cPark your car inside the garage first."
+Garage_Not_Inside: "&cStand inside a garage first."
+Garage_Car_Gone: "&cThat car is no longer parked in this garage."
+Garage_Work_Failed: "&cThe mechanic could not do that. You do not pay for it."
+# The menu of a garage: its titles, its entries and their lore lines
+Garage_Menu_Pick_Car: "&8Pick a car"
+Garage_Menu_Services: "&8Garage: %car%"
+Garage_Menu_Pick_Part: "&8Pick a part to paint"
+Garage_Menu_Pick_Color: "&8Pick a color"
+Garage_Menu_Repaint: "&eRepaint"
+Garage_Menu_Repair: "&eRepair"
+Garage_Menu_Tyres: "&eNew tyres"
+Garage_Menu_Price: "&7Price: &f%price%"
+Garage_Menu_Price_From: "&7Price: from &f%price%"
+Garage_Menu_Durability: "&7Durability: &f%durability% of %max%"
+Garage_Menu_Missing_Tyres: "&7Tyres to replace: &f%amount%"
+Garage_Menu_Nothing_To_Do: "&8Nothing to do"
+
+# 0.24.0: /glw garage, for admins
+Garage_Corner_Set: "&aGarage corner %corner% set at &f%x%, %y%, %z%&a."
+Garage_Corners_Missing: "&cSet both corners first: /glw garage pos1 and /glw garage pos2."
+Garage_Corners_Two_Worlds: "&cThe two corners are in different worlds."
+Garage_Name_Taken: "&cThere is already a garage named '%name%'."
+Garage_Created: "&aGarage '%name%' created. &7Stand inside and use /glw garage mechanic %name%."
+Garage_Unknown: "&cThere is no garage named '%name%'."
+Garage_Removed: "&aGarage '%name%' removed."
+Garage_Mechanic_Outside: "&cStand inside the garage '%name%' to place its mechanic."
+Garage_Mechanic_Placed: "&aThe mechanic of '%name%' stands here now."
+Garage_Mechanic_No_Citizens: "&eThe spot in '%name%' is saved, but Citizens is not installed, so no mechanic appears."
+Garage_List_Empty: "&7There are no garages."
+Garage_List_Entry: "&b%name% &7in %world% at %x%, %y%, %z%"
+Garage_List_No_Mechanic: " &c(no mechanic)"
+Garage_Teleported: "&aTeleported to the garage '%name%'."
+Garage_World_Missing: "&cThe world '%world%' of the garage '%name%' is not loaded."

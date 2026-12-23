@@ -87,6 +87,9 @@ Immutable `@Builder` value object holding a car type's configuration. Built by `
 | `customModelData` | int      | Custom model data for resource packs                |
 | `lore`            | List     | Item lore lines                                     |
 | `permission`      | String   | Required permission node (nullable)                 |
+| `model`           | String   | Model id from `models.yml` (nullable = plain minecart) |
+| `paint`           | Map      | Material by paint slot of the model; empty = the model's own |
+| `colorName`       | String   | Word for the car's color, such as `red` (nullable)  |
 | `maxSpeed`        | double   | Maximum forward speed (blocks/tick; x 20 = blocks per second) |
 | `acceleration`    | double   | Speed gain per tick when W is held                  |
 | `deceleration`    | double   | Speed loss per tick when coasting                   |
@@ -111,9 +114,64 @@ public enum CarKey {
 	CAR_OWNER("car_owner"),
 	CAR_DURABILITY("car_durability"),
 	CAR_MAX_DURABILITY("car_max_durability"),
-	CAR_EXHAUST_SIDE("car_exhaust_side");
+	CAR_EXHAUST_SIDE("car_exhaust_side"),
+	CAR_PAINT("car_paint"),            // only on a car with its own paint
+	CAR_COLOR_NAME("car_color_name"),
+	CAR_TYRE_MULTIPLIER("car_tyre_multiplier"), // only on a car with a burst tyre, as text
+	CAR_HIDDEN_PARTS("car_hidden_parts");
 }
 ```
+
+### CarPaint (a color per car, 0.24.0)
+
+`CarPaint(String slots, String colorName)` is one car's own paint over its type's `Paint` and `Color_Name`: the stored text
+(`Body=BLUE_CONCRETE,Doors=WHITE_CONCRETE`) and the word for the color. It is immutable and `CarPaint.NONE` is the factory
+paint, so every place that carries a car's state copies the reference: `ParkedCar`, `ParkedVehicle`, `VehicleSession`
+(`getPaint`/`setPaint`), `Car.buildItem(player, paint)` and `CarPaint.of(item)`. Unlike the hidden parts it does not depend on
+flat tyres. `with(slot, material, name)` paints one slot over; the color name is the one of `Body` when that slot is painted,
+else of the first painted slot. An entry whose material does not exist stays in the text and is skipped when the car is
+drawn. `Car.colorNameOf(paint)` is the car's own name, else the type's.
+
+- `CarModels.paintSlots(car)` lists the slots of a type's model; empty = it cannot be painted.
+- `CarModels.repaint(cart, slot, material, colorName)` paints a parked or driven car: the drawn model at once, the car's state,
+  and its row. False when the cart is no car or its model lacks the slot.
+- `CarService.setPaint(cart, paint)` changes the state and saves the row, and draws nothing.
+- `GadgetPhysicsConfig.getGaragePalette()` is `Garage.Palette` as `PaletteColor(id, name, material, price)` by id.
+
+### CarTyres (a flat tyre on the car item, 0.24.0)
+
+`CarTyres(double multiplier, String hidden)` is the tyre state a car takes along on its item. `CarTyres.WHOLE` writes no tag.
+The hidden-parts text also holds the damaged tyres, as `Front_Tyre_Left:1` (tyre, colon, shots taken). A car with only
+damaged tyres has that tag and no multiplier tag.
+`pickupCar`, `VehicleSession.buildReturnItem` and `CarItemRefresher` pass it to `Car.buildItem(player, paint, tyres)`;
+`CarInteractListener` reads it with `CarTyres.of(item)` for `placeCar`. The hidden parts are sorted, so the same tyres make the
+same item. Of a parked car the record's tyre state is right (a shot writes only there); the `ParkedVehicle`'s own is for a
+transient car.
+
+### Garages (0.24.0)
+
+Package `gadget.car.garage`; the table is `garage`.
+
+- `Garage(id, name, world, box, mechanic)` is a record and never changes in place, because its row is written off the main
+  thread. `garage.contains(location)` answers for a car's minecart and for a player.
+- `GarageRegistry` holds them and saves every change at once: `create`, `placeMechanic`, `remove`, `get(name)` (any case),
+  `get(id)`, `at(location)` (the garage a location is in, or null) and `all()`. `create` adds the headroom: one block below
+  the lower corner, four above the higher one.
+- `GarageMechanics` keeps one NPC per garage with a spot, from 40 ticks after a start or a reload to the next reload or the
+  shutdown. `MechanicNpc` is the only class of the two that names a Citizens type; Citizens is optional (`provided` scope, no
+  `Plugins` entry), and `GadgetCitizensSafetyTest` checks that no scanned class needs it.
+- The NPC carries `GanglandNpcMetadata.MECHANIC_ID` (gangland-api) with the garage's id. The two unprotect listeners of
+  cops-n-crooks leave an NPC with that key protected, as they do a trader and a banker.
+- `MechanicListener` turns a right click into `GarageMenu.open(player, garage)`. It also makes each body invulnerable, because
+  Citizens gives the mechanic a new one whenever his chunk is loaded.
+- `GarageCommand` is `/glw garage`. Each sub-command needs `gangland.command.garage` and `gangland.command.garage.<sub>`.
+  `open` needs only its own node, and none without Citizens: `runExecute` handles it before the check of the root node.
+- `GarageMenu` builds each screen as a new `ChestMenu` on the shared `InventoryService`: the car picker, the services, the
+  part picker, the palette. A click never trusts what the screen shows. `usable` looks again whether the garage still exists and the car is parked, in
+  the garage, not transient and open to the player by `CarAccessPolicy.canUse`; the price is worked out again, null when there
+  is nothing to do, and a price above the shown one only redraws the menu; then the money is taken, then the work is
+  done. Work that returns false or throws is paid back. The
+  second of two fast clicks finds nothing to do and costs nothing.
 
 ### CarManager
 
@@ -134,6 +192,8 @@ Simple `Map<String, Car>` registry. Subclassed by `CarAddon` which loads from YA
 
 Extends `CarManager`. Reads `cars.yml` via `FileManager` and constructs `Car` objects.
 
+The shipped car types and their models are listed in [models.md](../features/models.md#the-car-types).
+
 **YAML structure:**
 
 ```yaml
@@ -141,6 +201,10 @@ sports_car:
    Material: "MINECART"
    Display_Name: "&6Sports Car"
    Custom_Model_Data: 100
+   Model: sports_car          # optional id from models.yml, drawn on the minecart (1.19.4+)
+   Paint:                     # optional: paint slot of the model -> material
+      Body: BLACK_CONCRETE
+   Color_Name: black          # optional word for the color
    Permission: "gangland.car.sports"
    Drop_On_Death: false
    Droppable: true
@@ -152,6 +216,7 @@ sports_car:
       Deceleration: 0.02      # blocks/tick^2
       Turn_Speed: 4.0          # degrees/tick
       Max_Health: 100.0
+      Flat_Tyre_Speed: 0.5    # speed multiplier after a tyre of the model is shot (0.05 to 0.95)
    Fuel:
       Enabled: true
       Fuel_Key: "gasoline"
@@ -181,10 +246,10 @@ Item in inventory ──> placeCar() ──> Parked in world ──> mountCar() 
 
 | Method         | Signature                                                                              | Description                                                                                                                                                                                                                                                                         |
 |----------------|----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **placeCar**   | `(Player, String carId, Location, int fuel, int maxFuel, int durability, ExhaustSide)` | Spawns a Minecart entity at the location. Writes PDC tags. Creates a `ParkedVehicle` in memory and a `ParkedCar` DB record. Returns `true` on success.                                                                                                                              |
+| **placeCar**   | `(Player, String carId, Location, int fuel, int maxFuel, int durability, ExhaustSide, CarPaint, CarTyres)` | Spawns a Minecart entity at the location. Writes PDC tags. Creates a `ParkedVehicle` in memory and a `ParkedCar` DB record. Returns `true` on success.                                                                                                                              |
 | **mountCar**   | `(Player, UUID entityUUID)`                                                            | Moves vehicle from parked to active. Creates a `VehicleSession`, registers in `VehicleRegistry`, injects `VehicleInputInterceptor` into the player's Netty pipeline, and starts `VehicleMovementTask`. Handles entity re-spawn if the Minecart died between reload and interaction. |
 | **parkCar**    | `(UUID entityUUID)`                                                                    | Ends an active session. Cancels the movement task, removes the Netty handler, saves fuel/durability to PDC and DB, and returns the vehicle to the parked registry.                                                                                                                  |
-| **pickupCar**  | `(Player, UUID entityUUID)`                                                            | Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, exhaust side) to the player's inventory. Deletes the DB record.                                                                                                                      |
+| **pickupCar**  | `(Player, UUID entityUUID)`                                                            | Removes a parked vehicle from the world and returns the car item (with saved fuel, durability, exhaust side, paint and tyre state) to the player's inventory. Deletes the DB record.                                                                                                                      |
 | **destroyCar** | `(UUID entityUUID, boolean returnItem)`                                                | Destroys an active or parked vehicle. Optionally returns the item to the driver. Handles cleanup of task, Netty handler, registry, entity, and DB record.                                                                                                                           |
 | **destroyAll** | `()`                                                                                   | Shutdown hook. Converts all active sessions to parked entries (preserving location and stats for the next server start), then despawns all entities.                                                                                                                                |
 
@@ -201,6 +266,10 @@ Item in inventory ──> placeCar() ──> Parked in world ──> mountCar() 
 |--------------------------------|-----------------------------------------------------------------------------|
 | **refuelParkedCar(UUID, int)** | Adds fuel to a parked vehicle, capped at max. Updates memory and DB.        |
 | **damageParkedCar(UUID, int)** | Applies damage to a parked vehicle. Destroys it if durability reaches zero. |
+| **missingDurability(UUID)**    | Points a parked car lacks to its type's maximum; 0 = none or not parked.    |
+| **repair(UUID)**               | Maximum durability for a parked car; saves the row. False = nothing to do.  |
+| **missingTyres(UUID)**         | Tyres a garage has to replace on a parked car: the burst and the damaged ones, or all of the drawn model after a spike strip (4 with no drawn model). |
+| **fitTyres(UUID)**             | New tyres for a parked car; saves the row. The only way a flat or damaged tyre gets whole. False = nothing to do. |
 
 #### PDC (PersistentDataContainer) Keys
 
@@ -215,6 +284,7 @@ Stored on the Minecart entity for crash recovery:
 | `car_placer`       | STRING  | UUID of the player who placed it |
 | `car_exhaust_side` | STRING  | LEFT, RIGHT, or BOTH             |
 | `car_db_id`        | STRING  | Stable DB primary key            |
+| `car_flat`         | DOUBLE  | Speed multiplier of a flat car   |
 
 ### VehicleEntity (interface)
 
@@ -484,6 +554,7 @@ live entity references.
 | `durability`  | int         | Current durability (mutable) |
 | `placerUUID`  | UUID        | Who placed it (nullable)     |
 | `exhaustSide` | ExhaustSide | LEFT/RIGHT/BOTH (nullable)   |
+| `paint`       | CarPaint    | Own paint, never null (mutable) |
 
 ### ExhaustSide
 
@@ -542,11 +613,11 @@ Police cars (NPC-driven cars) slow down for sharp bends. `Npc_Corner_Speed` (def
 | `CarEnterEvent`        | A player mounts a gadget car                                               | No          |
 | `CarExitEvent`         | A player dismounts voluntarily (`CarDismountListener`, parked=true only)   | No          |
 | `CarMoveEvent`         | The car moves; throttled to one event every `Car_Events.Move_Interval_Ticks` (minimum 1) | No |
-| `CarDamageEvent`       | Melee punch or environmental damage (`CarDamageListener`); damager may be null | Yes     |
+| `CarDamageEvent`       | Punch, melee swing or environmental damage (`CarDamageListener`, `CarWeaponDamageListener`); damager may be null | Yes     |
 | `CarTheftAttemptEvent` | A hotwire starts (owner may be null); cancel = no hotwire                  | Yes         |
 
 `CarMoveEvent` speed is the applied speed (current speed x multiplier) in blocks/s, counted over moving ticks only.
-Quit, force-park and destroy paths fire no `CarExitEvent`. Weapon and explosion damage (`CarDamageMath`) fires no `CarDamageEvent`.
+Quit, force-park and destroy paths fire no `CarExitEvent`. Bullets and weapon explosions (`CarDamageMath`) fire no `CarDamageEvent`; a melee weapon's swing does, once per car.
 
 **Speed multiplier.** `VehicleSession.setSpeedMultiplier(double)` scales the speed `VehicleMovementTask` applies.
 Values are clamped to 0..2; NaN resets to 1.0; the default is 1.0.
@@ -573,8 +644,18 @@ right-clicks it within `Hotwire.Max_Distance` blocks (`CarEntityInteractListener
 | `Hotwire.Max_Distance`           | `3.0`     |
 | `Hotwire.Consume_Lockpick`       | `true`    |
 | `Hotwire.Lockpick_Item`          | `lockpick` |
+| `Garage.Palette` (0.24.0)        | the sixteen concrete colors |
+| `Garage.Mechanic_Name` (0.24.0)  | `Mechanic` |
+| `Garage.Repaint.Price` (0.24.0)  | `500` (a car type's `Repaint` wins over it, and a palette color's own `Price` over both) |
+| `Garage.Repair.Price_Per_Point` (0.24.0) | `2` |
+| `Garage.Tyres.Price` (0.24.0)    | `150` |
+| `Garage.Repaint.Enable`, `Garage.Repair.Enable`, `Garage.Tyres.Enable` (0.24.0) | `true` |
+| `Garage.Cars.<id>.Repaint`, `.Repair_Per_Point`, `.Tyre` (0.24.0) | unset = the shared price (the shipped file sets `sports_car`, `sports_car_black` and `sedan`) |
 
 Messages (`gadget/gadget_messages.yml`): `Hotwire_Progress`, `Hotwire_Done`, `Hotwire_Cancel`, `Hotwire_No_Lockpick`.
+
+**Wrecked car (0.24.0).** `CarService.destroyCar` ends every drive whose car has no durability left. A player who drove it gets
+`Car_Wrecked` in chat, and the debug line is `CAR_EVENT wrecked <player> car=<type>`. An NPC driver gets neither.
 
 Migration notes: the keys are optional and have no legacy fallback; existing configs keep working without edits.
 
@@ -592,6 +673,8 @@ this one. The gadget module offers it through the `npcCars` bean in `GadgetModul
   coasts through sharp turns, and brakes when the path is empty or `forward` is false. It never reverses. A bend sharper
   than `Gadgets.Car.Npc_Corner_Angle` (45) slows the car to `Gadgets.Car.Npc_Corner_Speed` (0.3) until it is through; both
   are in `gadget/gadget_settings.yml` and affect NPC drives only.
+- **Facts (api 3.2, 0.24.0).** `factsOf(entity)` answers what any gadget car is, driven or parked, a player's or an NPC's:
+  `CarFacts` with the type id, the name without color codes and the car's own color name, else the `Color_Name`. Empty for anything else.
 - **Ending a drive.** `park` ejects the driver and leaves the car parked. `VehicleEntity.release` hands the car back to
   vanilla drag, so a parked car does not keep the driven speed.
 
@@ -933,7 +1016,7 @@ jetpack_mk1:
 
 ---
 
-## Listeners (11 total)
+## Listeners (12 total)
 
 ### Car Listeners
 
@@ -943,6 +1026,7 @@ jetpack_mk1:
 | **CarEntityInteractListener** | `PlayerInteractEntityEvent`                                                                | Right-click parked entity to mount (or refuel with fuel can). Shift+right-click reserved.                                                                           |
 | **CarDamageListener**         | `VehicleDamageEvent`, `ProjectileHitEvent`, `EntityDamageEvent`, `WeaponEntityDamageEvent` | Routes all damage sources to car durability. Melee uses weapon damage if held. Shift+left-click picks up parked car. Explosions check for throwable grenade damage. |
 | **CarDismountListener**       | `EntityDismountEvent`                                                                      | Parks the car on dismount. Cancels accidental ejects (non-shift, non-death). Teleports player to safe exit location.                                                |
+| **MechanicListener** | `NPCRightClickEvent`, `NPCSpawnEvent` (only with Citizens) | Opens the garage of the clicked mechanic. Makes his body invulnerable and weightless each time he spawns. |
 
 ### Jetpack Listeners
 

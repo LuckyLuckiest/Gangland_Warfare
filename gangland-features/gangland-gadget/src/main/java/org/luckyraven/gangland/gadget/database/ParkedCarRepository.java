@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.gadget.database;
 
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.gangland.gadget.car.CarPaint;
 import org.luckyraven.gangland.gadget.car.ExhaustSide;
 import org.luckyraven.gangland.gadget.car.ParkedCar;
 import org.luckyraven.keystone.persistence.database.DatabaseHandler;
@@ -51,6 +52,12 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 			Object placerRaw      = result[v++];
 			Object exhaustSideRaw = result[v++];
 			Object tyreRaw        = result.length > v ? result[v] : null;
+			v++;
+			Object hiddenRaw      = result.length > v ? result[v] : null;
+			v++;
+			Object paintRaw       = result.length > v ? result[v] : null;
+			v++;
+			Object colorNameRaw   = result.length > v ? result[v] : null;
 
 			UUID placerUUID = null;
 			if (placerRaw != null) {
@@ -67,13 +74,21 @@ public class ParkedCarRepository extends AbstractRepository<ParkedCar> {
 				exhaustSide = ExhaustSide.fromString(exhaustSideRaw.toString());
 			}
 
-			// a pre-0.22 (12-column) row, a NULL or a non-positive value all mean fresh tyres
-			double tyreMultiplier = tyreRaw instanceof Number number && number.doubleValue() > 0
+			// a pre-0.22 (12-column) row, a NULL or a negative value all mean fresh tyres; 0 is a car a strip stopped
+			double tyreMultiplier = tyreRaw instanceof Number number && number.doubleValue() >= 0
 			                        ? number.doubleValue() : 1.0;
 
 			ParkedCar car = new ParkedCar(dbId, carId, world, x, y, z, yaw, fuel, maxFuel, durability, placerUUID,
 			                              exhaustSide);
 			car.setTyreMultiplier(tyreMultiplier);
+			// a row from before hidden_parts, a NULL and an empty string all mean no hidden part
+			if (hiddenRaw != null) {
+				for (String name : hiddenRaw.toString().split(",")) {
+					if (!name.isEmpty()) car.getHiddenParts().add(name);
+				}
+			}
+			car.setPaint(CarPaint.of(paintRaw == null ? null : paintRaw.toString(),
+			                         colorNameRaw == null ? null : colorNameRaw.toString()));
 			cars.add(car);
 		}
 

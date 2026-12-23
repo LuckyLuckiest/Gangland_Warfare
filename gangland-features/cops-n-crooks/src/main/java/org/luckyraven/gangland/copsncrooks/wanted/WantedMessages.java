@@ -70,6 +70,7 @@ public class WantedMessages extends LocalizedModuleYaml {
 		SURRENDER_TOO_HOT("Surrender.Too_Hot", "&cAt this heat they are not taking you alive."),
 		BUSTED_TITLE("Busted.Title", "&c&lBUSTED"),
 		BUSTED_SUBTITLE("Busted.Subtitle", "&7A cop got the cuffs on you"),
+		TAKEN_OUT_OF_CAR("Arrest.Taken_Out_Of_Car", "&cYou are pulled out of your car."),
 		LOCKPICK_SNAPPED("Lockpick.Snapped", "&7Your lockpick snapped."),
 		CREW_HEAT_SHARED("Crew_Heat.Shared", "&c%player%'s %crime% is on you too."),
 		RESCUE_PROGRESS("Rescue.Progress", "&eFreeing %player%... &f%seconds%s"),
@@ -124,6 +125,13 @@ public class WantedMessages extends LocalizedModuleYaml {
 		SUSPECT_UNKNOWN("Suspect.Unknown", "unknown suspect"),
 		SUSPECT_ON_FOOT("Suspect.On_Foot", "on foot"),
 		SUSPECT_IN_CAR("Suspect.In_Car", "in a car"),
+		// 0.24.0: a car of the gadget module by color and name, a horse, and anything else that carries him
+		SUSPECT_IN_NAMED_CAR("Suspect.In_Named_Car", "in a %color% %car%"),
+		SUSPECT_ON_HORSE("Suspect.On_Horse", "on a horse"),
+		SUSPECT_IN_VEHICLE("Suspect.In_Vehicle", "in a vehicle"),
+		// 0.24.0: the same as a noun, %vehicle% of the radio lines
+		SUSPECT_NAMED_CAR("Suspect.Named_Car", "%color% %car%"),
+		SUSPECT_VEHICLE("Suspect.Vehicle", "vehicle"),
 		// 0.21.5: the description is built from these parts (they replace Bare, Mask and Format)
 		SUSPECT_MASKED("Suspect.Masked", "masked in a %head%"),
 		SUSPECT_WEARING("Suspect.Wearing", "wearing %items%"),
@@ -135,7 +143,7 @@ public class WantedMessages extends LocalizedModuleYaml {
 		DISGUISE_OUTFIT("Disguise.Outfit", "&9In the police outfit, the cops take you for one of their own."),
 		// 0.21.6: said once when no cop has seen you for the memory; %changes% is the count at your stars
 		DISGUISE_LOST("Disguise.Lost",
-		              "&eThe cops lost you. They want: &7%suspect%&e. %changes% of head, chest, legs, boots, on foot / in a car must differ."),
+		              "&eThe cops lost you. They want: &7%suspect%&e. %changes% of head, chest, legs, boots, vehicle must differ."),
 		// 0.20.0 hot-cash bag and fence
 		BAG_HUD("Bag.Hud", "&6Bag: &a%money_symbol%%amount%"),
 		BAG_FULL("Bag.Full", "&cYour bag is full."),

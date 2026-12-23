@@ -146,6 +146,7 @@ public class KernelConfig {
 
 		fm.addFile(new FileHandler(gangland, "unique_items", "items", ".yml"), true);
 		fm.addFile(new FileHandler(gangland, "money", "items", ".yml"), true);
+		fm.addFile(new FileHandler(gangland, "models", ".yml"), true);
 
 		return fm;
 	}

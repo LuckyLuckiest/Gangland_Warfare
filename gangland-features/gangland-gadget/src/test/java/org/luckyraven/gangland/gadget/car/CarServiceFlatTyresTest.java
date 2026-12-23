@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,7 +51,7 @@ import static org.mockito.Mockito.when;
  * P-SPIKE-2: a flat tyre survives park / remount / server restart (PDC {@code car_flat} on the entity plus the
  * {@code tyreMultiplier} on the {@link ParkedCar} row) and is repaired only by picking the car up and placing it again.
  */
-@DisplayName("CarService - flat tyres persist until pickup")
+@DisplayName("CarService - flat tyres persist")
 class CarServiceFlatTyresTest {
 
 	private static final UUID OWNER = UUID.randomUUID();
@@ -193,9 +194,8 @@ class CarServiceFlatTyresTest {
 	}
 
 	@Test
-	@DisplayName("pickupRepairs: pickup clears car_flat and hands back an item (a placed car starts fresh)")
-	void pickupRepairs() {
-		pdcStore.put(flatKey, 0.5);
+	@DisplayName("pickupHandsBackAnItem: pickup removes the cart and hands back an item (its tyres: CarServiceTyresTest)")
+	void pickupHandsBackAnItem() {
 		carService.getParkedVehicles().put(entityUuid, new ParkedVehicle(vehicleEntity, car(), OWNER, 0, 0, 100, null));
 
 		Player          player    = mock(Player.class);
@@ -206,7 +206,7 @@ class CarServiceFlatTyresTest {
 
 		carService.pickupCar(player, entityUuid);
 
-		assertFalse(pdcStore.containsKey(flatKey));
+		verify(vehicleEntity).despawn();
 		verify(inventory).addItem(any(ItemStack.class));
 	}
 
@@ -279,6 +279,41 @@ class CarServiceFlatTyresTest {
 
 		assertEquals(1, carService.getParkedVehicles().size(), "the reload must have reached the record");
 		assertEquals(0.5, (Double) pdcStore.get(flatKey), 1e-9);
+	}
+
+	@Test
+	@DisplayName("reloadFacesTheRecordYaw: a reclaimed cart is turned to the row's yaw; a new cart is spawned with it")
+	void reloadFacesTheRecordYaw() {
+		bukkit = BukkitStatics.install();
+		World world = mock(World.class);
+		Chunk chunk = mock(Chunk.class);
+		when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+		bukkit.statics().when(() -> Bukkit.getWorld("world")).thenReturn(world);
+
+		NamespacedKey dbIdKey  = new NamespacedKey(carServiceMockPlugin(), "car_db_id");
+		Minecart      survivor = mock(Minecart.class);
+		when(survivor.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(survivor.getPersistentDataContainer()).thenReturn(FakePdc.create(pdcStore));
+		pdcStore.put(dbIdKey, "db-1");
+		when(chunk.getEntities()).thenReturn(new Entity[] {survivor});
+
+		Map<NamespacedKey, Object> freshPdc = new HashMap<>();
+		Minecart fresh = mock(Minecart.class);
+		when(fresh.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(fresh.getPersistentDataContainer()).thenReturn(FakePdc.create(freshPdc));
+		ArgumentCaptor<Location> spawnedAt = ArgumentCaptor.forClass(Location.class);
+		when(world.spawn(spawnedAt.capture(), eq(Minecart.class))).thenReturn(fresh);
+
+		when(carManager.getCar("car")).thenReturn(car());
+		when(repository.loadAll()).thenReturn(List.of(
+				new ParkedCar("db-1", "car", "world", 1, 64, 2, 135f, 10, 100, 450, OWNER, ExhaustSide.LEFT),
+				new ParkedCar("db-2", "car", "world", 5, 64, 2, -40f, 10, 100, 450, OWNER, ExhaustSide.LEFT)));
+
+		carService.reloadParkedVehicles();
+
+		assertEquals(2, carService.getParkedVehicles().size(), "the reload must have reached both rows");
+		verify(survivor).setRotation(135f, 0f);
+		assertEquals(-40f, spawnedAt.getValue().getYaw(), 1e-6);
 	}
 
 	/** Stubs everything mountCar touches: boss bar, scheduler (the real movement task is created) and the driver. */
@@ -372,7 +407,25 @@ class CarServiceFlatTyresTest {
 	}
 
 	@Test
-	@DisplayName("zeroMultiplierIsRestored: a stored 0.0 (Spike.Speed_Multiplier 0) is flat and stays 0 after remount")
+	@DisplayName("tyreShotOnParkedCarSavesRow: markFlat alone saves the parked row with the tyre and the hidden part, "
+	             + "so a crash keeps them")
+	void tyreShotOnParkedCarSavesRow() {
+		session(1.0, false);
+		carService.parkCar(entityUuid);
+		when(bukkitEntity.getUniqueId()).thenReturn(entityUuid);
+		org.mockito.Mockito.clearInvocations(repository);
+		// CarModels.puncture stores the shot part on the record, then CarRayTargets.flatten calls markFlat
+		carService.getParkedCarRecords().get(entityUuid).getHiddenParts().add("Tyre_FL");
+
+		carService.markFlat(bukkitEntity, 0.5);
+
+		ParkedCar saved = savedRecord();
+		assertEquals(0.5, saved.getTyreMultiplier(), 1e-9);
+		assertTrue(saved.getHiddenParts().contains("Tyre_FL"));
+	}
+
+	@Test
+	@DisplayName("zeroMultiplierIsRestored:a stored 0.0 (Spike.Speed_Multiplier 0) is flat and stays 0 after remount")
 	void zeroMultiplierIsRestored() {
 		pdcStore.put(flatKey, 0.0);
 		VehicleSession fresh = session(1.0, false);

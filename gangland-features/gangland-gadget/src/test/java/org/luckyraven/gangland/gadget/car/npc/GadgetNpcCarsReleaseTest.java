@@ -13,6 +13,7 @@ import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Minecart;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -240,5 +241,22 @@ class GadgetNpcCarsReleaseTest {
 		order.verify(cart).remove();
 		assertNull(carService.sessionOf(cartUuid), "the session is gone");
 		assertFalse(carService.isTransient(cartUuid), "the transient mark is cleared");
+	}
+
+	@Test
+	@DisplayName("remove_playerInside_factsOfTells: refused while a player sits in the car and factsOf still answers; empty once he is out and the car is removed")
+	void remove_playerInside_factsOfTells() {
+		npcCars.park(cart);
+		Player thief = mock(Player.class);
+		when(thief.isValid()).thenReturn(true);
+		when(cart.getPassengers()).thenReturn(List.of(thief));
+
+		npcCars.remove(cart);
+		assertTrue(npcCars.factsOf(cart).isPresent(), "refused: the car still stands");
+
+		when(cart.getPassengers()).thenReturn(List.of());
+		npcCars.remove(cart);
+		assertTrue(npcCars.factsOf(cart).isEmpty(), "gone");
+		verify(cart).remove();
 	}
 }

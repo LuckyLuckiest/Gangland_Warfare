@@ -23,6 +23,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.ToDoubleBiFunction;
 
 /**
  * Lockpick hotwire of a car the player may not use (P-CRIME-1). A single repeating task ticks every active hotwire
@@ -44,6 +45,8 @@ public class HotwireService {
 	private final Map<UUID, Session>              byThief = new HashMap<>();
 	private final Map<UUID, UUID>                 carsBusy = new HashMap<>(); // carEntityId -> thief
 	private       BukkitTask                      task;
+	/** Blocks from a thief to a car in his world: to its cart, until {@link #setDistance} says where its body is. */
+	private ToDoubleBiFunction<Location, Entity>  distance = (from, car) -> from.distance(car.getLocation());
 
 	public HotwireService(JavaPlugin plugin, CarAccessPolicy policy, CrimeService crimes, GadgetPhysicsConfig config,
 	                      HotwireMessages messages, Function<ItemStack, String> itemKeyReader) {
@@ -54,6 +57,11 @@ public class HotwireService {
 		this.messages      = messages;
 		this.itemKeyReader = itemKeyReader;
 		this.stolenBy      = new NamespacedKey(plugin, "stolen_by");
+	}
+
+	/** How far a thief stands from a car; {@code CarModels} measures to its drawn body. */
+	public void setDistance(ToDoubleBiFunction<Location, Entity> distance) {
+		this.distance = distance;
 	}
 
 	/**
@@ -94,7 +102,8 @@ public class HotwireService {
 			return false;
 		}
 
-		byThief.put(thief.getUniqueId(), new Session(thief, car, carType, config.getHotwireSeconds() * 2));
+		byThief.put(thief.getUniqueId(), new Session(thief, car, carType, config.getHotwireSeconds() * 2,
+		                                             distance.applyAsDouble(thief.getLocation(), car)));
 		carsBusy.put(car.getUniqueId(), thief.getUniqueId());
 		ensureTask();
 		log.debug("HOTWIRE {} car={} result={}", thief.getName(), carType, "start");
@@ -138,7 +147,7 @@ public class HotwireService {
 			s.log("cancel");
 			return true;
 		}
-		if (!s.car.isValid() || s.car.isDead() || !inRange(thief, s.car)) {
+		if (!s.car.isValid() || s.car.isDead() || !inRange(s)) {
 			ActionBarManager.send(thief, messages.cancel());
 			s.log("cancel");
 			return true;
@@ -171,10 +180,11 @@ public class HotwireService {
 		s.log("done");
 	}
 
-	private boolean inRange(Player thief, Entity car) {
-		Location a = thief.getLocation();
-		Location b = car.getLocation();
-		return a.getWorld() == b.getWorld() && a.distance(b) <= config.getHotwireMaxDistance();
+	/** Within {@code Hotwire.Max_Distance} of the car's body, or no further from it than the click that started this. */
+	private boolean inRange(Session s) {
+		Location at = s.thief.getLocation();
+		return at.getWorld() == s.car.getLocation().getWorld() &&
+		       distance.applyAsDouble(at, s.car) <= Math.max(config.getHotwireMaxDistance(), s.startDistance);
 	}
 
 	private int findLockpick(Player thief) {
@@ -205,13 +215,15 @@ public class HotwireService {
 		final Player thief;
 		final Entity car;
 		final String carType;
+		final double startDistance;
 		int          remaining;
 
-		Session(Player thief, Entity car, String carType, int remaining) {
-			this.thief     = thief;
-			this.car       = car;
-			this.carType   = carType;
-			this.remaining = remaining;
+		Session(Player thief, Entity car, String carType, int remaining, double startDistance) {
+			this.thief         = thief;
+			this.car           = car;
+			this.carType       = carType;
+			this.remaining     = remaining;
+			this.startDistance = startDistance;
 		}
 
 		void log(String result) {
