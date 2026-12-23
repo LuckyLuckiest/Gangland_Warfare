@@ -72,6 +72,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 - **A shot-off tyre no longer stops bullets.** A hidden tyre, or every tyre of a car a spike strip flattened, lets a bullet through to the part behind it or out of the car. The saved tyre state is unchanged.
 - **A parked car's cart that survives a crash faces its saved direction again** when the server starts; before, it kept its own facing, which could differ from the model's.
 - **A freshly placed or restored car's minecart faces the way it was placed.** A new cart was spawned from its x, y and z only, so it faced yaw 0, and a parked car brought back after a restart could face the wrong way.
+- **A deleted waypoint stays deleted** (T-1288). `/glw waypoint delete` during an autosave could bring the waypoint back after a restart, or leave another one in the table twice. The delete and the renumbering now run in order with the saves. A player who had the waypoint selected no longer keeps it.
 
 ## Known issues
 - **Models are not solid.** Players walk through them.

@@ -77,6 +77,7 @@ Read [URL='https://github.com/LuckyLuckiest/Gangland_Warfare/blob/master/documen
 [*][B]A shot-off tyre no longer stops bullets.[/B] A hidden tyre, or every tyre of a car a spike strip flattened, lets a bullet through to the part behind it or out of the car. The saved tyre state is unchanged.
 [*][B]A parked car's cart that survives a crash faces its saved direction again[/B] when the server starts; before, it kept its own facing, which could differ from the model's.
 [*][B]A freshly placed or restored car's minecart faces the way it was placed.[/B] A new cart was spawned from its x, y and z only, so it faced yaw 0, and a parked car brought back after a restart could face the wrong way.
+[*][B]A deleted waypoint stays deleted[/B] (T-1288). [ICODE]/glw waypoint delete[/ICODE] during an autosave could bring the waypoint back after a restart, or leave another one in the table twice. The delete and the renumbering now run in order with the saves. A player who had the waypoint selected no longer keeps it.
 [/LIST]
 ━━━━━━━━━━━━━━━━━━━━━━━━
 [SIZE=6][B]Known issues[/B][/SIZE]
