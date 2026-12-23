@@ -6,19 +6,27 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.luckyraven.bartizan.api.event.WeaponShootEvent;
+import org.luckyraven.bartizan.api.weapon.GunWeapon;
+import org.luckyraven.bartizan.api.weapon.MeleeWeapon;
 import org.luckyraven.gangland.gadget.car.Car;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.vehicle.ParkedVehicle;
 import org.luckyraven.gangland.gadget.car.vehicle.VehicleRegistry;
 import org.luckyraven.gangland.gadget.car.vehicle.entity.VehicleEntity;
 
+import org.luckyraven.keystone.testkit.BukkitStatics;
+
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -79,13 +87,46 @@ class CarWeaponDamageApplyShotTest {
 	}
 
 	@Test
-	@DisplayName("a shooter mid right-click into a car does nothing")
-	void pendingRightClick_nothing() {
+	@DisplayName("a right click on a car he may not enter fires the gun, and that shot counts like any other")
+	void rightClickOnAStrangersCar_damages() {
 		state.markPendingRightClickInteract(shooter.getUniqueId());
 
 		listener.applyShot(cartId, shooter, null, 6.2);
 
-		verify(cars, never()).damageParkedCar(any(), anyInt());
+		verify(cars).damageParkedCar(cartId, 7);
+	}
+
+	@Test
+	@DisplayName("the click that got somebody in fires nothing: his weapon is refused for as long as one click can fire it")
+	void enteringShot_cancelled() {
+		state.markEntering(shooter.getUniqueId());
+		WeaponShootEvent shot = new WeaponShootEvent(mock(GunWeapon.class), shooter);
+		listener.onWeaponShoot(shot);
+		assertTrue(shot.isCancelled());
+		assertFalse(state.hasShot(shooter.getUniqueId()));
+
+		try (BukkitStatics ignored = BukkitStatics.install()) {
+			state.removeEntering(shooter.getUniqueId());
+			WeaponShootEvent next = new WeaponShootEvent(mock(GunWeapon.class), shooter);
+			listener.onWeaponShoot(next);
+			assertFalse(next.isCancelled());
+			assertTrue(state.hasShot(shooter.getUniqueId()));
+		}
+	}
+
+	@Test
+	@DisplayName("one melee swing is five rays: a car they all meet is struck once, every pellet of a gun counts")
+	void meleeSwing_strikesOnce() {
+		try (BukkitStatics ignored = BukkitStatics.install()) {
+			MeleeWeapon bat = mock(MeleeWeapon.class);
+			for (int ray = 0; ray < 5; ray++) listener.applyShot(cartId, shooter, bat, 6);
+			verify(cars, times(1)).damageParkedCar(cartId, 6);
+
+			GunWeapon gun = mock(GunWeapon.class);
+			listener.applyShot(cartId, shooter, gun, 2);
+			listener.applyShot(cartId, shooter, gun, 2);
+			verify(cars, times(2)).damageParkedCar(cartId, 2);
+		}
 	}
 
 	@Test

@@ -94,7 +94,13 @@ public class GadgetNpcCars implements NpcCars {
 
 	@Override
 	public Optional<CarFacts> factsOf(Entity entity) {
-		UUID           id      = entity.getUniqueId();
+		// a click box over the body stands for the car, as it does for the gadget module's own listeners
+		Entity cart = carService.carOf(entity);
+		if (cart == null) {
+			return Optional.empty();
+		}
+
+		UUID           id      = cart.getUniqueId();
 		VehicleSession session = carService.sessionOf(id);
 		ParkedVehicle  parked  = session == null ? carService.getParkedVehicle(id) : null;
 		if (session == null && parked == null) {

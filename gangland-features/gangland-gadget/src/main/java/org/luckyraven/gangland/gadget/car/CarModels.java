@@ -7,6 +7,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
@@ -103,6 +104,7 @@ public final class CarModels implements BeanLifecycle {
 			return model == null ? Set.of() : tyres(model);
 		});
 		cars.setDrivenChange(this::drivenChange);
+		cars.setModelCar(this::modelCar);
 	}
 
 	/** Starts the tick; once per enable. */
@@ -218,16 +220,29 @@ public final class CarModels implements BeanLifecycle {
 	}
 
 	/**
-	 * The model of a driven car rides the cart, so a client draws the two at one place however it smooths the cart; the
-	 * model of a standing car stands at its pose. A ride may be refused, and the model then goes by its pose alone: it is
-	 * asked for again only when {@code ask}.
+	 * The model of a driven car rides the cart, so a client draws the two at one place however it smooths the cart, and has
+	 * no click boxes, which would take the driver's own clicks. The model of a standing car stands at its pose and can be
+	 * clicked. A ride may be refused, and the model then goes by its pose alone; so may the boxes, for example while a chunk
+	 * under one is not loaded, and a new drawing has none. Either is asked for again only when {@code ask}.
 	 */
 	private void follow(UUID cart, Entity entity, ModelInstance model, boolean ask) {
 		if (cars.getVehicleRegistry().getByEntity(cart) == null) {
 			model.leave();
-		} else if (ask) {
-			model.ride(entity);
+			if (ask) model.clickable(true);
+		} else {
+			model.clickable(false);
+			if (ask) model.ride(entity);
 		}
+	}
+
+	/** The cart of the car this entity is drawn for, null for the model of anything else. */
+	private @Nullable Entity modelCar(Entity entity) {
+		ModelInstance model = models.instanceOf(entity).orElse(null);
+		if (model == null) return null;
+		for (Map.Entry<UUID, ModelInstance> entry : drawn.entrySet()) {
+			if (entry.getValue() == model) return cartOf(entry.getKey());
+		}
+		return null;
 	}
 
 	/**
@@ -458,6 +473,25 @@ public final class CarModels implements BeanLifecycle {
 			if (crossed != null) return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Blocks from {@code from} to the car, in the same world: to its cart, or to the click box over its body that is nearer. A
+	 * click on the bumper comes from much further away than the cart is wide.
+	 */
+	public double distance(Location from, Entity cart) {
+		double        nearest = from.distance(cart.getLocation());
+		ModelInstance model   = drawn.get(cart.getUniqueId());
+		if (model == null) return nearest;
+		// a display has no size, so only the click boxes and hitboxes bring the car nearer
+		for (Entity part : model.entities()) {
+			BoundingBox box = part.getBoundingBox();
+			double      x   = Math.max(0, Math.max(box.getMinX() - from.getX(), from.getX() - box.getMaxX()));
+			double      y   = Math.max(0, Math.max(box.getMinY() - from.getY(), from.getY() - box.getMaxY()));
+			double      z   = Math.max(0, Math.max(box.getMinZ() - from.getZ(), from.getZ() - box.getMaxZ()));
+			nearest = Math.min(nearest, Math.sqrt(x * x + y * y + z * z));
+		}
+		return nearest;
 	}
 
 	/** The name contains {@code Tyre} and the cart's model has that group. */

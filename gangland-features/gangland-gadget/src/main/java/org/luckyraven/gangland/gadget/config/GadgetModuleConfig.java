@@ -214,9 +214,12 @@ public class GadgetModuleConfig {
 
 	@Bean
 	public HotwireService hotwireService(CarAccessPolicy carAccessPolicy, CrimeService crimeService,
-	                                     GadgetPhysicsConfig gadgetPhysicsConfig, HotwireMessages hotwireMessages) {
-		return new HotwireService(plugin, carAccessPolicy, crimeService, gadgetPhysicsConfig, hotwireMessages,
-		                          UniqueItemUtil::getUniqueItemKey);
+	                                     GadgetPhysicsConfig gadgetPhysicsConfig, HotwireMessages hotwireMessages,
+	                                     CarModels carModels) {
+		HotwireService hotwire = new HotwireService(plugin, carAccessPolicy, crimeService, gadgetPhysicsConfig,
+		                                            hotwireMessages, UniqueItemUtil::getUniqueItemKey);
+		hotwire.setDistance(carModels::distance);
+		return hotwire;
 	}
 
 	@Bean

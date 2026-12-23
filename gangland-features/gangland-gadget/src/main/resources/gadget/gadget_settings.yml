@@ -48,7 +48,7 @@ Hotwire:
    Enable: true
    # Seconds the hotwire takes before the engine starts.
    Seconds: 6
-   # Maximum distance (blocks) from the car to start hotwiring.
+   # How far (blocks) the thief may stand from the car's body while hotwiring. Further away it stops.
    Max_Distance: 3.0
    # Consume the lockpick when the hotwire succeeds.
    Consume_Lockpick: true

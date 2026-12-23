@@ -106,6 +106,9 @@ public class CarService implements BeanLifecycle {
 	/** Told the cart's UUID when a car started or stopped being driven, or went ({@code CarModels} sets it). */
 	private Consumer<UUID> drivenChange = cart -> { };
 
+	/** The cart of the car an entity of a drawn model belongs to, null for none ({@code CarModels} sets it). */
+	private Function<Entity, Entity> modelCar = entity -> null;
+
 	/** What a driver is told when his car is destroyed; the module configuration sets it. */
 	private Supplier<String> wreckedLine = () -> "";
 
@@ -1029,6 +1032,23 @@ public class CarService implements BeanLifecycle {
 	 */
 	public void setDrivenChange(Consumer<UUID> drivenChange) {
 		this.drivenChange = drivenChange;
+	}
+
+	/** Set by {@code CarModels}: the cart of the car whose model has this entity, null for none. */
+	public void setModelCar(Function<Entity, Entity> modelCar) {
+		this.modelCar = modelCar;
+	}
+
+	/**
+	 * The one answer to "which car was clicked or hit": the entity itself when it is a parked or driven cart, the cart when
+	 * it is a click box over a car's model, else null.
+	 *
+	 * @since 0.24.0
+	 */
+	@Nullable
+	public Entity carOf(Entity entity) {
+		UUID id = entity.getUniqueId();
+		return isParkedVehicle(id) || vehicleRegistry.getByEntity(id) != null ? entity : modelCar.apply(entity);
 	}
 
 	/** Set by {@code CarModels}: the tyre groups of the model it drew for a car, empty for none. */

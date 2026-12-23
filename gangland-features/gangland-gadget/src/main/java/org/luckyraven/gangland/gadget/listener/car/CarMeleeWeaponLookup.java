@@ -13,8 +13,8 @@ import org.luckyraven.bartizan.api.weapon.WeaponCatalog;
 /**
  * Static-only Bartizan melee-weapon lookup (B5, WS7 G5): no {@code @Bean}, no field, no constructor parameter, not
  * in any {@code @AutowireTarget}. This class — and its Bartizan-typed method signatures — is only linked when a
- * static call inside it actually executes; the only call sites are {@code CarDamageListener.onVehicleDamage},
- * each behind an explicit {@code Settings.isBartizanAvailable()} check, so a Bartizan-less server never loads this
+ * static call inside it actually executes; the only call sites are {@code CarDamageListener} and
+ * {@code CarEntityInteractListener}, each behind an explicit {@code Settings.isBartizanAvailable()} check, so a Bartizan-less server never loads this
  * class at all.
  */
 public final class CarMeleeWeaponLookup {

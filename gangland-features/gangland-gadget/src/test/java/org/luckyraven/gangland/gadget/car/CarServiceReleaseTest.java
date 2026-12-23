@@ -33,6 +33,7 @@ import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
@@ -214,6 +215,26 @@ class CarServiceReleaseTest {
 		} catch (RuntimeException | LinkageError ignored) {
 			// the cart is despawned before the item is built
 		}
+	}
+
+	@Test
+	@DisplayName("carOf: a parked or driven cart is its own car, anything else is asked of the models")
+	void carOf() {
+		Active driven = active(true);
+		Active parked = active(true);
+		carService.parkCar(parked.entityUuid);
+		when(driven.live.getUniqueId()).thenReturn(driven.entityUuid);
+		when(parked.live.getUniqueId()).thenReturn(parked.entityUuid);
+		Entity box   = mock(Entity.class);
+		Entity other = mock(Entity.class);
+		when(box.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+		carService.setModelCar(entity -> entity == box ? parked.live : null);
+
+		assertSame(driven.live, carService.carOf(driven.live));
+		assertSame(parked.live, carService.carOf(parked.live));
+		assertSame(parked.live, carService.carOf(box));
+		assertNull(carService.carOf(other));
 	}
 
 	@Test

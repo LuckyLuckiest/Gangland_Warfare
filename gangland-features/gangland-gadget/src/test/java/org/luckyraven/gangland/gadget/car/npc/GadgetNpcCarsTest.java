@@ -52,6 +52,7 @@ class GadgetNpcCarsTest {
 	@BeforeEach
 	void setUp() {
 		carService = mock(CarService.class);
+		when(carService.carOf(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		npcCars    = new GadgetNpcCars(carService);
 		car        = mock(Entity.class);
 		carId      = UUID.randomUUID();
@@ -269,6 +270,22 @@ class GadgetNpcCarsTest {
 		npcCars.park(car);
 
 		verify(carService, never()).parkCar(any());
+	}
+
+	// ---- factsOf a click box ----
+
+	@Test
+	@DisplayName("factsOf: a click box over a parked car answers for that car, so a click on it is a click on a car everywhere")
+	void factsOf_clickBox() {
+		Entity box = mock(Entity.class);
+		when(box.getUniqueId()).thenReturn(UUID.randomUUID());
+		when(carService.carOf(box)).thenReturn(car);
+		ParkedVehicle parked = mock(ParkedVehicle.class);
+		when(parked.getCar()).thenReturn(Car.builder().carId("sedan").displayName("Sedan").build());
+		when(parked.getPaint()).thenReturn(CarPaint.NONE);
+		when(carService.getParkedVehicle(carId)).thenReturn(parked);
+
+		assertEquals("sedan", npcCars.factsOf(box).orElseThrow().typeId());
 	}
 
 	// ---- remove ----

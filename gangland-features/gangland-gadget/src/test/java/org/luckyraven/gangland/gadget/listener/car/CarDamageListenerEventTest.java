@@ -76,6 +76,7 @@ class CarDamageListenerEventTest {
 		when(parked.getPlacerUUID()).thenReturn(placer);
 
 		carService = mock(CarService.class);
+		when(carService.carOf(any())).thenAnswer(invocation -> invocation.getArgument(0));
 		when(carService.getVehicleRegistry()).thenReturn(new VehicleRegistry());
 		when(carService.getParkedVehicle(carUuid)).thenReturn(parked);
 		when(carService.getPlugin()).thenReturn(mock(JavaPlugin.class));

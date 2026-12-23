@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
@@ -31,7 +32,8 @@ import java.util.UUID;
  *   <li>{@link VehicleDamageEvent} — player left-click. Bukkit fires this instead of
  *       {@code EntityDamageEvent} for vehicle entities. Uses melee weapon damage if held (via
  *       {@link CarMeleeWeaponLookup}, only when Bartizan is available); falls back to the raw punch value. Shift +
- *       left-click picks up a parked car.</li>
+ *       left-click picks up a parked car. A left click on a click box over the car's drawn body arrives as an
+ *       {@link EntityDamageByEntityEvent} on that box and takes the same path.</li>
  *   <li>{@link EntityDamageEvent} at {@code NORMAL} — explosions, fire, and other non-projectile
  *       sources. Projectile cause is skipped here to avoid double-counting with the raytracer hook.</li>
  * </ul>
@@ -63,9 +65,7 @@ public class CarDamageListener implements Listener {
 	@EventHandler(priority = EventPriority.LOWEST)
 	public void onCarRightClick(PlayerInteractEntityEvent event) {
 		if (event.getHand() != EquipmentSlot.HAND) return;
-		UUID entityUUID = event.getRightClicked().getUniqueId();
-		if (!carService.isParkedVehicle(entityUUID) && carService.getVehicleRegistry().getByEntity(entityUUID) == null)
-			return;
+		if (carService.carOf(event.getRightClicked()) == null) return;
 		UUID playerUUID = event.getPlayer().getUniqueId();
 		carDamageState.markPendingRightClickInteract(playerUUID);
 		// Clean up after 1 tick in case VehicleDamageEvent never fires for this interact
@@ -110,6 +110,13 @@ public class CarDamageListener implements Listener {
 			return;
 		}
 
+		leftClick(player, event.getVehicle(), session, parked, event.getDamage());
+	}
+
+	/** A player's left click on a car: on its cart, or on a click box over its body. */
+	private void leftClick(Player player, Entity car, VehicleSession session, ParkedVehicle parked, double rawDamage) {
+		UUID entityUUID = car.getUniqueId();
+
 		// Shift + left-click on a parked car → pick it up.
 		// Guard: if VehicleDamageEvent was caused by a right-click interact (Paper quirk where cancelling
 		// PlayerInteractEntityEvent falls back to an attack packet), suppress the pickup entirely.
@@ -128,10 +135,18 @@ public class CarDamageListener implements Listener {
 			return;
 		}
 
-		int fallback = Math.max(1, (int) Math.ceil(event.getDamage()));
+		// one click, one strike: the rays of its swing may have met the car already, or still will
+		if (holdingWeapon) {
+			UUID playerUUID = player.getUniqueId();
+			if (!carDamageState.markStruck(playerUUID, entityUUID)) return;
+			Bukkit.getScheduler()
+			      .runTaskLater(carService.getPlugin(), () -> carDamageState.removeStruck(playerUUID, entityUUID), 1L);
+		}
+
+		int fallback = Math.max(1, (int) Math.ceil(rawDamage));
 		int damage   = Settings.isBartizanAvailable() ? CarMeleeWeaponLookup.resolveMeleeDamage(player, fallback) :
 				fallback;
-		if (fireCarDamage(event.getVehicle(), player, damage)) return;
+		if (fireCarDamage(car, player, damage)) return;
 		CarDamageMath.applyDamage(entityUUID, session, parked, damage, carService);
 	}
 
@@ -165,6 +180,37 @@ public class CarDamageListener implements Listener {
 		int damage = Math.max(1, (int) Math.ceil(event.getDamage()));
 		if (fireCarDamage(entity, null, damage)) return;
 		CarDamageMath.applyDamage(entityUUID, session, parked, damage, carService);
+	}
+
+	/**
+	 * A left click on a click box over a parked car's body is a left click on the car. The box itself never takes damage, and
+	 * anything but a player's click on it is dropped: a blast reaches the car through its cart.
+	 *
+	 * <p>Not {@code ignoreCancelled}: with a weapon in hand Bartizan has already cancelled this event ({@code LOWEST}) and
+	 * swung or fired. A shot that was fired is the click's damage, and so is a swing that struck the car; one that did not
+	 * (the gun is empty or fires on the other button, the swing was too early or too short) counts as on the cart.
+	 */
+	@EventHandler(priority = EventPriority.NORMAL)
+	public void onClickBoxDamage(EntityDamageEvent event) {
+		Entity box = event.getEntity();
+		Entity car = carService.carOf(box);
+		if (car == null || car.getUniqueId().equals(box.getUniqueId())) return;
+
+		boolean refused = event.isCancelled();
+		event.setCancelled(true);
+		if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK ||
+		    !(event instanceof EntityDamageByEntityEvent hit) || !(hit.getDamager() instanceof Player player)) {
+			return;
+		}
+		boolean armed = Settings.isBartizanAvailable() && CarMeleeWeaponLookup.isHoldingWeapon(player);
+		if (armed ? carDamageState.hasShot(player.getUniqueId()) : refused) return;
+
+		UUID           entityUUID = car.getUniqueId();
+		VehicleSession session    = carService.getVehicleRegistry().getByEntity(entityUUID);
+		ParkedVehicle  parked     = carService.getParkedVehicle(entityUUID);
+		if (session == null && parked == null) return;
+
+		leftClick(player, car, session, parked, event.getDamage());
 	}
 
 	/**

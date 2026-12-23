@@ -53,6 +53,8 @@ import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -61,6 +63,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -552,6 +555,100 @@ class CarModelsTest {
 
 		ticks(1);
 		verify(model, times(2)).leave();
+	}
+
+	@Test
+	@DisplayName("clickBoxes_parkedOnly: a parked car can be clicked, a driven one cannot from the moment it is, a parked again one at once")
+	void clickBoxes_parkedOnly() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = parkedCar(id, 10, "sports_car");
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+		verify(model).clickable(true);
+		verify(model, never()).clickable(false);
+
+		clearInvocations(model);
+		parked.remove(id);
+		drive(cart, 45f, 0.4);
+		drivenChange(id);
+		verify(model).clickable(false);
+		ticks(40);
+		verify(model, never()).clickable(true);
+
+		park(id, cart);
+		drivenChange(id);
+		verify(model).clickable(true);
+	}
+
+	@Test
+	@DisplayName("clickBoxes_triedAgainEachSecond: refused boxes (a chunk not loaded) are asked for on the slow tick only")
+	void clickBoxes_triedAgainEachSecond() {
+		parkedCar(UUID.randomUUID(), 10, "sports_car");
+		ticks(20);
+		ModelInstance model = spawned.get(0);
+		verify(model, times(1)).clickable(true);
+
+		ticks(19);
+		verify(model, times(1)).clickable(true);
+		ticks(1);
+		verify(model, times(2)).clickable(true);
+	}
+
+	@Test
+	@DisplayName("clickBoxes_backAfterARedraw: paint keeps the drawing and its boxes; a reload draws a new one, which gets its own")
+	void clickBoxes_backAfterARedraw() {
+		UUID id = UUID.randomUUID();
+		parkedCar(id, 10, "sports_car");
+		when(models.paintSlots("sports_car")).thenReturn(Set.of("Body"));
+		ticks(20);
+		ModelInstance first = spawned.get(0);
+
+		assertTrue(carModels.repaint(id, "Body", Material.BLUE_CONCRETE, "Blue"));
+		ticks(1);
+		verify(first, never()).remove();
+		verify(first, never()).clickable(false);
+
+		when(first.current()).thenReturn(false);
+		ticks(20);
+		assertEquals(2, spawned.size());
+		verify(spawned.get(1)).clickable(true);
+	}
+
+	@Test
+	@DisplayName("modelCar: an entity of a drawn car's model answers its cart; one of any other model, or of none, answers nothing")
+	@SuppressWarnings("unchecked")
+	void modelCar() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = parkedCar(id, 10, "sports_car");
+		ticks(20);
+		Entity box   = mock(Entity.class);
+		Entity shelf = mock(Entity.class);
+		when(models.instanceOf(box)).thenReturn(Optional.of(spawned.get(0)));
+		when(models.instanceOf(shelf)).thenReturn(Optional.of(mock(ModelInstance.class)));
+		ArgumentCaptor<Function<Entity, Entity>> lookup = ArgumentCaptor.forClass(Function.class);
+		verify(cars).setModelCar(lookup.capture());
+
+		assertSame(cart, lookup.getValue().apply(box));
+		assertNull(lookup.getValue().apply(shelf));
+		assertNull(lookup.getValue().apply(mock(Entity.class)));
+	}
+
+	@Test
+	@DisplayName("distance_toTheBody: measured to the nearest click box, to the cart when that is nearer or nothing is drawn")
+	void distance_toTheBody() {
+		UUID     id   = UUID.randomUUID();
+		Minecart cart = parkedCar(id, 10, "sports_car");
+		Location at   = new Location(world, 4, 64, 0);
+		assertEquals(6, carModels.distance(at, cart), 1e-9);
+
+		ticks(20);
+		Entity box = mock(Entity.class);
+		when(box.getBoundingBox()).thenReturn(new BoundingBox(6.5, 64, -1.2, 9, 65.5, 1.2));
+		when(spawned.get(0).entities()).thenReturn(List.of(box));
+
+		assertEquals(2.5, carModels.distance(at, cart), 1e-9);
+		assertEquals(0, carModels.distance(new Location(world, 7, 64.5, 0), cart), 1e-9);
+		assertEquals(1, carModels.distance(new Location(world, 11, 64, 0), cart), 1e-9);
 	}
 
 	@Test

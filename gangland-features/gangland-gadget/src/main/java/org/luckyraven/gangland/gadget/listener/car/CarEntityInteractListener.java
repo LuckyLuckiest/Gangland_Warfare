@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.gadget.listener.car;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -13,6 +14,7 @@ import org.luckyraven.keystone.bean.autowire.AutowireTarget;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
 import org.luckyraven.keystone.util.ActionBarManager;
 import org.luckyraven.gangland.gadget.car.Car;
+import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.gadget.car.CarService;
 import org.luckyraven.gangland.gadget.car.access.CarAccessPolicy;
 import org.luckyraven.gangland.gadget.car.message.CarMessageContract;
@@ -24,35 +26,49 @@ import org.luckyraven.gangland.item.fuel.FuelBar;
 import java.util.UUID;
 
 /**
- * Handles interaction with a placed (parked) car entity. Plain right-click mounts the player. Shift + right-click is
+ * Handles interaction with a placed (parked) car entity, by its cart or by a click box over its drawn body. It runs before
+ * Bartizan (NORMAL), which would take the click for the weapon in hand. Plain right-click mounts the player. Shift + right-click is
  * intentionally ignored — pickup is handled by shift + left-click via {@link CarDamageListener}.
  */
 @ListenerHandler
-@AutowireTarget({CarService.class, CarMessageContract.class, CarAccessPolicy.class, HotwireService.class})
+@AutowireTarget({CarService.class, CarMessageContract.class, CarAccessPolicy.class, HotwireService.class,
+                 CarDamageState.class})
 public class CarEntityInteractListener implements Listener {
+
+	/** How long one click may still fire a weapon: a held button repeats every 4 ticks, and 2 more for a late packet. */
+	private static final long ENTER_CLICK_TICKS = 6L;
 
 	private final CarService         carService;
 	private final CarMessageContract messages;
 	private final CarAccessPolicy    accessPolicy;
 	private final HotwireService     hotwire;
+	private final CarDamageState     carDamageState;
 
 	public CarEntityInteractListener(CarService carService, CarMessageContract messages,
-	                                 CarAccessPolicy accessPolicy, HotwireService hotwire) {
-		this.hotwire      = hotwire;
-		this.carService   = carService;
-		this.messages     = messages;
-		this.accessPolicy = accessPolicy;
+	                                 CarAccessPolicy accessPolicy, HotwireService hotwire,
+	                                 CarDamageState carDamageState) {
+		this.hotwire        = hotwire;
+		this.carService     = carService;
+		this.messages       = messages;
+		this.accessPolicy   = accessPolicy;
+		this.carDamageState = carDamageState;
 	}
 
-	@EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
 	public void onInteractEntity(PlayerInteractEntityEvent event) {
 		if (event.getHand() != EquipmentSlot.HAND) return;
 
-		Player player     = event.getPlayer();
-		Entity clicked    = event.getRightClicked();
-		UUID   entityUUID = clicked.getUniqueId();
+		Player player = event.getPlayer();
+		Entity cart   = carService.carOf(event.getRightClicked());
+		if (cart == null) return;
 
+		UUID entityUUID = cart.getUniqueId();
 		if (!carService.isParkedVehicle(entityUUID)) return;
+
+		if (Settings.isBartizanAvailable() && CarMeleeWeaponLookup.isHoldingWeapon(player)) {
+			enterArmed(event, player, entityUUID);
+			return;
+		}
 
 		event.setCancelled(true);
 
@@ -65,7 +81,7 @@ public class CarEntityInteractListener implements Listener {
 			ItemStack held = player.getInventory().getItemInMainHand();
 			if (accessPolicy.canHotwire(player, target.getPlacerUUID()) && hotwire.isEnabled()
 			    && hotwire.isLockpick(held)) {
-				hotwire.start(player, clicked, target.getPlacerUUID(), target.getCar().getCarId());
+				hotwire.start(player, cart, target.getPlacerUUID(), target.getCar().getCarId());
 				return;
 			}
 			player.sendMessage(messages.noPermission());
@@ -124,5 +140,26 @@ public class CarEntityInteractListener implements Listener {
 			return;
 		}
 		carService.mountCar(player, entityUUID);
+	}
+
+	/**
+	 * A right click with a weapon in hand: he gets in when he may, else the click is left alone, without a word, and the gun
+	 * fires.
+	 */
+	private void enterArmed(PlayerInteractEntityEvent event, Player player, UUID entityUUID) {
+		UUID playerUUID = player.getUniqueId();
+		if (player.isSneaking() || carService.getVehicleRegistry().isPlayerDriving(playerUUID) ||
+		    !accessPolicy.canMount(player, carService.getParkedVehicle(entityUUID).getPlacerUUID(), entityUUID)) {
+			return;
+		}
+
+		event.setCancelled(true);
+		if (!carService.mountCar(player, entityUUID)) return;
+
+		// Bartizan leaves a used click on a click box alone, but not one on the cart, and a button held a moment too long
+		// is repeated as a click in the air
+		carDamageState.markEntering(playerUUID);
+		Bukkit.getScheduler()
+		      .runTaskLater(carService.getPlugin(), () -> carDamageState.removeEntering(playerUUID), ENTER_CLICK_TICKS);
 	}
 }
