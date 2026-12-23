@@ -663,7 +663,7 @@ public class PoliceCarUnits {
 			c.since = now;
 			return;
 		}
-		boolean expired = now - c.since >= provider.get().getPoliceCarSettings().freeCarSeconds() * 1000L;
+		boolean expired = !c.due && now - c.since >= provider.get().getPoliceCarSettings().freeCarSeconds() * 1000L;
 		if (!c.due && valid && !expired && (c.taken || !chaseOver(c.targetId, c.group))) {
 			return;
 		}
