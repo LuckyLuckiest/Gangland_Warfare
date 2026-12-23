@@ -101,11 +101,6 @@ abstract class AbstractCarTradeSign extends BaseTradeSign implements BulkSignHan
 			return List.of(AspectResult.failure("Sign not fully initialized - please contact an admin."));
 		}
 
-		// a confirmed sneak click comes here unchecked, and the money moves before the car does
-		if (!handler.canHandle(player, sign)) {
-			return List.of(AspectResult.failure(handler.failureReason(player, sign)));
-		}
-
 		return handler.handle(player, sign);
 	}
 

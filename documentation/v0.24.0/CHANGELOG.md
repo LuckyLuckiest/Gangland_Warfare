@@ -44,7 +44,7 @@ database change and the jars to replace. Upgrade from 0.23.2. The feature guide 
 
 ## Changed
 - **Car-sell signs take whole cars only.** A car with a flat tyre or missing durability is refused with `Car_Sell_Worn` (`gadget/gadget_messages.yml`), on a click and on a sneak click.
-- **Car signs check a confirmed sneak click first.** The money used to move before the car: a `car-sell` sign paid a player who had no such car, and a `car-buy` sign charged a player with a full inventory.
+- **Trade signs check a confirmed sneak click first** (fixed in Keystone 1.17.2 and 1.18.0, KS-SG-10). The money used to move before the item, on `[SELL]`, `[BUY]`, `car-sell` and `car-buy` signs: selling paid a player who had nothing to sell, as often as he liked, and buying charged a player with a full inventory.
 - **Resource pack status.** A pack that fails to reload, has an invalid URL or is discarded counts as not loaded for the models. A failed second download no longer keeps the pack look.
 - **`Cops.Chopper.Gun_Range` comment** in `copsncrooks/cops.yml` says it applies only without Bartizan 0.6.3.
 - **The helicopter's radio lines name the helicopter.** The four `Chopper_*` lines say `%callsign%`, the `Callsign` of its type, in place of the fixed "Air One". A server that keeps its own `cop_radio_messages.yml` goes on saying "Air One" for both until those lines are edited. See [migration-0.24.0.md](../migration-0.24.0.md).

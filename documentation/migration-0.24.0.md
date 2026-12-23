@@ -258,8 +258,10 @@ All changes add to the schema and are made when the server starts. Nothing is dr
   cheap way round the garage. A car with a flat tyre or a missing point of durability is refused (`Car_Sell_Worn`), and
   beside one the whole car is taken. An ordinary `[SELL]` sign with `car:<type>` on it does not look at the state: replace
   it with a `car-sell` sign.
-- **A `car-sell` or `car-buy` sign checks a confirmed sneak click like a click.** Before, the money moved first: selling paid
-  a player who had no such car, and buying with a full inventory charged him for nothing.
+- **Every trade sign checks a confirmed sneak click like a click**, the ordinary `[SELL]` and `[BUY]` signs too. Before, the
+  money moved first: selling paid a player who had nothing to sell, and buying with a full inventory charged him for
+  nothing. The check is in Keystone 1.18.0. A server that stays on an older Gangland with Keystone 1.17 gets it from
+  Keystone 1.17.2.
 - **A strip with `Speed_Multiplier: 0`** (`copsncrooks/roadblocks.yml`) stops a car, and it now stays stopped over a restart.
   Before, a restart gave such a car whole tyres. A garage gets it going again.
 
