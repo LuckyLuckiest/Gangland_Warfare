@@ -15,7 +15,6 @@ import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.data.teleportation.Waypoint;
 import org.luckyraven.gangland.data.teleportation.WaypointManager;
-import org.luckyraven.gangland.database.GanglandDatabase;
 import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.keystone.datastructure.Tree;
@@ -137,7 +136,7 @@ class WaypointNameCompletionTest {
 		tree.add(parent.getNode());
 
 		return optionalOf(new WaypointDeleteCommand(plugin, tree, parent, userManager, manager,
-		                                            mock(GanglandDatabase.class), mock(PermissionManager.class)));
+		                                            mock(PermissionManager.class)));
 	}
 
 	@SuppressWarnings("unchecked")
