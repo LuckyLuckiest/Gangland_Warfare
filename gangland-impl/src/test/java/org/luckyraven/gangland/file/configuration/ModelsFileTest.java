@@ -110,7 +110,7 @@ class ModelsFileTest {
 	@DisplayName("reload reads the file from disk again, then returns the faults of the load")
 	void reload_readsTheFileAgainAndReturnsFaults() throws IOException {
 		settings.when(Settings::isResourcePackEnabled).thenReturn(false);
-		List<Fault> faults = List.of(mock(Fault.class));
+		List<Fault> faults = List.of(Fault.userError("models.test", "a broken model").build());
 		when(models.load(handler, false)).thenReturn(faults);
 
 		assertSame(faults, file.reload());

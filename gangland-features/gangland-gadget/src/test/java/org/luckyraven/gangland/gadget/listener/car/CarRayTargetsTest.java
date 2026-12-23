@@ -304,18 +304,20 @@ class CarRayTargetsTest {
 	}
 
 	@Test
-	@DisplayName("gunOnTyre_samePellets: another pellet of the same blast on that tyre does nothing at all")
+	@DisplayName("gunOnTyre_samePellets: another pellet of the same shot does not count on that tyre, it damages the car")
 	void gunOnTyre_samePellets() {
 		VehicleSession session = driven(1.0);
 		when(settings.getCarTyreShotGapTicks()).thenReturn(6);
 		when(models.sameShot(cartId, "Front_Tyre_Left", 6)).thenReturn(true);
 
-		targets.onTargetHit(hit(WeaponType.GUN, "Front_Tyre_Left"));
+		WeaponRayTargetHitEvent event = hit(WeaponType.GUN, "Front_Tyre_Left");
+		targets.onTargetHit(event);
 
 		verify(models, never()).wearTyre(any(), anyString(), anyInt());
 		verify(models, never()).puncture(any(), anyString());
 		verify(session, never()).setFlat(anyBoolean());
-		verifyNoInteractions(damagedSound, burstSound, damage);
+		verifyNoInteractions(damagedSound, burstSound);
+		verify(damage).applyShot(cartId, shooter, event.getWeapon(), event.getDamage());
 	}
 
 	@Test

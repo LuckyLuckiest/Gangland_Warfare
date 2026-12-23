@@ -334,15 +334,15 @@ class GadgetSettingsTest {
 		SoundEffect  damaged  = settings.getCarTyreDamagedSound();
 		SoundEffect  burst    = settings.getCarTyreBurstSound();
 		assertEquals(2, shots);
-		assertEquals(6, module.getInt("Gadgets.Car.Tyres.Shot_Gap_Ticks"));
-		assertEquals(6, settings.getCarTyreShotGapTicks());
+		assertEquals(4, module.getInt("Gadgets.Car.Tyres.Shot_Gap_Ticks"));
+		assertEquals(4, settings.getCarTyreShotGapTicks());
 		assertEquals("ENTITY_ZOMBIE_ATTACK_IRON_DOOR", damaged.sound());
 		assertEquals("ENTITY_FIREWORK_ROCKET_LARGE_BLAST", burst.sound());
 
 		module.set("Gadgets.Car.Tyres", null);
 		warnings.addAll(initialize());
 		assertEquals(shots, settings.getCarTyreShotsToBurst());
-		assertEquals(6, settings.getCarTyreShotGapTicks());
+		assertEquals(4, settings.getCarTyreShotGapTicks());
 		assertEquals(damaged, settings.getCarTyreDamagedSound());
 		assertEquals(burst, settings.getCarTyreBurstSound());
 		assertEquals(List.of(), warnings);
