@@ -13,6 +13,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.RecordingTextPrompts;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.file.configuration.Messages;
@@ -60,6 +62,7 @@ class GangChatListenerTest {
 	private Gang                   vipers;
 	private Gang                   rats;
 	private GangChatListener       listener;
+	private RecordingTextPrompts   prompts;
 	private List<Player>           online;
 
 	private Player rex;
@@ -97,7 +100,8 @@ class GangChatListenerTest {
 		gangManager = mock(GangManager.class);
 		vipers      = gang(1, "Vipers");
 		rats        = gang(2, "Rats");
-		listener    = new GangChatListener(plugin, channel, userManager, messages, gangManager);
+		prompts     = new RecordingTextPrompts();
+		listener    = new GangChatListener(plugin, channel, userManager, messages, gangManager, prompts);
 
 		rex  = player("Rex", 1);
 		mate = player("Mate", 1);
@@ -109,6 +113,19 @@ class GangChatListenerTest {
 	void tearDown() {
 		bukkit.close();
 		settings.close();
+	}
+
+	@Test
+	@DisplayName("a toggled member answering a chat prompt is left to the prompt: not cancelled, not rerouted")
+	void chatPrompt_isNotGangChat() {
+		channel.toggle(rex.getUniqueId());
+		prompts.chatMode(true).prompt(rex).onSubmit((player, text) -> PromptResponse.close()).open();
+		AsyncPlayerChatEvent event = chat(rex, "hi");
+
+		listener.onChat(event);
+
+		assertFalse(event.isCancelled());
+		verifyNoInteractions(scheduler);
 	}
 
 	@Test

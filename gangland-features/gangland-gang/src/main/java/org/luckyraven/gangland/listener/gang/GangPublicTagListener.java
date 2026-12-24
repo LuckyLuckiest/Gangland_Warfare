@@ -18,6 +18,7 @@ import org.luckyraven.gangland.gang.level.GangLimits;
 import org.luckyraven.gangland.util.GanglandChatUtil;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 
 import java.util.Map;
 import java.util.UUID;
@@ -37,16 +38,18 @@ public class GangPublicTagListener implements Listener {
 	private final GangManager         gangManager;
 	private final GangLimits          limits;
 	private final ChatSettings        settings;
+	private final TextPrompts         prompts;
 	// Coloured tags per online player, written on the main thread only; the async chat thread reads just this map.
 	private final Map<UUID, String>   tags = new ConcurrentHashMap<>();
 
 	public GangPublicTagListener(JavaPlugin plugin, @Qualifier("online") UserManager<Player> userManager,
 	                             GangManager gangManager, GangLimits limits,
-	                             ChatSettings settings) {
+	                             ChatSettings settings, TextPrompts prompts) {
 		this.userManager = userManager;
 		this.gangManager = gangManager;
 		this.limits      = limits;
 		this.settings    = settings;
+		this.prompts     = prompts;
 		// ponytail: the async chat thread sees a tag up to 1 s stale; event-driven invalidation if that ever matters
 		Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 20L, 20L);
 	}
@@ -75,6 +78,9 @@ public class GangPublicTagListener implements Listener {
 
 	@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
 	public void onChat(AsyncPlayerChatEvent event) {
+		// the line answers a chat prompt, it is not chat
+		if (prompts.isPrompting(event.getPlayer())) return;
+
 		if (!settings.publicTagEnabled() || !event.getFormat().contains(TOKEN)) {
 			return;
 		}

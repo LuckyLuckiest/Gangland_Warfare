@@ -5,6 +5,7 @@ import lombok.Getter;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.bean.BeanLifecycle;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.timer.CountdownTimer;
 import org.luckyraven.gangland.lootchest.database.LootChestRepository;
 import org.luckyraven.keystone.exception.PluginException;
@@ -28,18 +29,22 @@ public class LootChestManager extends LootChestService implements BeanLifecycle 
 	@Getter
 	private final InventoryService inventoryService;
 
+	@Getter
+	private final TextPrompts textPrompts;
+
 	private CountdownTimer pendingStartupTimer;
 
 	public LootChestManager(JavaPlugin gangland, String prefix, HologramService hologramService,
 	                        RepositoryRegistry repositoryRegistry,
 	                        ItemParser itemParser,
 	                        LootChestMessagesProvider messagesProvider,
-	                        InventoryService inventoryService) {
+	                        InventoryService inventoryService, TextPrompts prompts) {
 		super(gangland, hologramService, prefix, itemParser, messagesProvider);
 
 		this.gangland           = gangland;
 		this.repositoryRegistry = repositoryRegistry;
 		this.inventoryService   = inventoryService;
+		this.textPrompts        = prompts;
 	}
 
 	public void initialize(LootChestRepository repository, boolean reload) {

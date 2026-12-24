@@ -12,6 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.RecordingTextPrompts;
 import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.file.configuration.Messages;
@@ -46,6 +48,7 @@ class GangPublicTagListenerTest {
 	private MockedStatic<Settings> settings;
 	private ChatSettings           chatSettings;
 	private GangPublicTagListener  listener;
+	private RecordingTextPrompts prompts;
 	private Player                 rex;
 	private Player                 loner;
 	private UserManager<Player>    userManager;
@@ -95,8 +98,9 @@ class GangPublicTagListenerTest {
 		when(userManager.getUser(loner)).thenReturn(none);
 
 		chatSettings = new ChatSettings();
+		prompts      = new RecordingTextPrompts();
 		listener     = new GangPublicTagListener(mock(JavaPlugin.class), userManager, gangManager, limits,
-		                                         chatSettings);
+		                                         chatSettings, prompts);
 		java.util.UUID rexId = java.util.UUID.randomUUID();
 		when(rex.getUniqueId()).thenReturn(rexId);
 		when(loner.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
@@ -107,6 +111,20 @@ class GangPublicTagListenerTest {
 	void tearDown() {
 		bukkit.close();
 		settings.close();
+	}
+
+	@Test
+	@DisplayName("a line that answers a chat prompt keeps its format: the {glw_gang} token is not filled")
+	void chatPrompt_keepsTheFormat() {
+		chatSettings.set(false, true, "");
+		listener.refresh();
+		prompts.chatMode(true).prompt(rex).onSubmit((player, text) -> PromptResponse.close()).open();
+		AsyncPlayerChatEvent event = chat(rex);
+
+		listener.onChat(event);
+
+		assertFalse(event.isCancelled());
+		assertEquals(FORMAT, event.getFormat());
 	}
 
 	@Test

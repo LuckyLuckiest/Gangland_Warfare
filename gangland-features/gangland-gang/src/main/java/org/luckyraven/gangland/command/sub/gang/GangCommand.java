@@ -39,6 +39,7 @@ import org.luckyraven.gangland.core.user.User;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.gang.permission.GangPermissions;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
 import java.math.BigDecimal;
@@ -81,6 +82,7 @@ public final class GangCommand extends Command {
 	private final GangLevelTable         levelTable;
 	private final GangSafehouseService   safehouseService;
 	private final FriendlyFirePolicy     friendlyFire;
+	private final TextPrompts            prompts;
 
 	private final JavaPlugin gangland;
 
@@ -106,7 +108,8 @@ public final class GangCommand extends Command {
 	                   GangLimits limits,
 	                   GangLevelTable levelTable,
 	                   GangSafehouseService safehouseService,
-	                   FriendlyFirePolicy friendlyFire
+	                   FriendlyFirePolicy friendlyFire,
+		                   TextPrompts prompts
 	) {
 		// not a players-only command: runExecute refuses the console centrally, except for list and info (T-227)
 		super(gangland, "gang", false);
@@ -134,6 +137,7 @@ public final class GangCommand extends Command {
 		this.levelTable         = levelTable;
 		this.safehouseService   = safehouseService;
 		this.friendlyFire       = friendlyFire;
+		this.prompts            = prompts;
 		this.contributions      = CommandContributions.from(container);
 		statsService.useContributions(() -> GangStatContributions.from(container));
 
@@ -255,7 +259,7 @@ public final class GangCommand extends Command {
 		Argument name = new GangRenameCommand(getPlugin(), getArgumentTree(), getArgument(), userManager,
 		                                      memberManager, gangManager, gangRules::getNamePattern, gangMessages);
 		Argument description = new GangDescriptionCommand(getPlugin(), getArgumentTree(), getArgument(), userManager,
-		                                                  memberManager, gangManager);
+		                                                  memberManager, gangManager, prompts);
 		Argument ally = new GangAllyCommand(getPlugin(), getArgumentTree(), getArgument(), userManager, memberManager,
 		                                    gangManager, contributions, friendlyFire);
 		Argument display = new GangDisplayCommand(getPlugin(), getArgumentTree(), getArgument(), userManager,

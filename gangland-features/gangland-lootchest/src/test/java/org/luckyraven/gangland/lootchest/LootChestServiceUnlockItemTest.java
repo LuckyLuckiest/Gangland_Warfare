@@ -25,6 +25,7 @@ import org.luckyraven.gangland.lootchest.support.TestItemParsers;
 import org.luckyraven.keystone.hologram.Hologram;
 import org.luckyraven.keystone.hologram.HologramService;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemBuilder;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 import org.mockito.ArgumentCaptor;
@@ -88,7 +89,7 @@ class LootChestServiceUnlockItemTest {
 		holograms = mock(HologramService.class);
 		when(holograms.createHologram(any(Location.class), any(String[].class))).thenReturn(mock(Hologram.class));
 		service = new LootChestManager(mock(JavaPlugin.class), PREFIX, holograms, mock(RepositoryRegistry.class),
-		                               TestItemParsers.materialOnly(), null, mock(InventoryService.class));
+		                               TestItemParsers.materialOnly(), null, mock(InventoryService.class), mock(TextPrompts.class));
 		// The session-start handler plays the opening sound from the config.
 		service.setConfig(LootChestConfig.builder().tiers(Map.of()).lootTables(Map.of())
 		                                 .openingSound("BLOCK_CHEST_OPEN").closingSound("BLOCK_CHEST_CLOSE").build());
