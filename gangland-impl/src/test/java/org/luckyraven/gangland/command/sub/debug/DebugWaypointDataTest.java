@@ -27,6 +27,7 @@ import org.luckyraven.keystone.command.argument.Argument;
 import org.luckyraven.keystone.datastructure.JsonFormatter;
 import org.luckyraven.keystone.datastructure.Tree;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.permission.PermissionManager;
 
 import java.nio.file.Path;
@@ -75,7 +76,8 @@ class DebugWaypointDataTest {
 		                                        mock(PermissionManager.class), mock(GanglandPlaceholder.class),
 		                                        mock(CommandManager.class),
 		                                        mock(org.luckyraven.gangland.menu.villager.VillagerInventoryRegistry.class),
-		                                        mock(DependencyContainer.class), mock(InventoryService.class));
+		                                        mock(DependencyContainer.class), mock(InventoryService.class),
+		                                        mock(TextPrompts.class));
 		command.initializeArguments();
 
 		waypointData = command.getArgument().getNode().getChildren().stream()

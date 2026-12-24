@@ -2,7 +2,6 @@ package org.luckyraven.gangland.command.sub.debug;
 
 import com.cryptomorin.xseries.XMaterial;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
@@ -43,6 +42,8 @@ import org.luckyraven.gangland.menu.villager.VillagerTrade;
 import org.luckyraven.keystone.inventory.InventoryService;
 import org.luckyraven.keystone.inventory.Menu;
 import org.luckyraven.keystone.inventory.flow.MenuFlow;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 
 import java.util.*;
 
@@ -60,6 +61,7 @@ public final class DebugCommand extends Command {
 	private final VillagerInventoryRegistry villagerRegistry;
 	private final CommandContributions      contributions;
 	private final InventoryService          inventoryService;
+	private final TextPrompts               prompts;
 
 	private final Gangland gangland;
 
@@ -71,7 +73,8 @@ public final class DebugCommand extends Command {
 	                    CommandManager commandManager,
 	                    VillagerInventoryRegistry villagerRegistry,
 	                    DependencyContainer container,
-	                    InventoryService inventoryService) {
+	                    InventoryService inventoryService,
+	                    TextPrompts prompts) {
 		super(gangland, "debug", false);
 
 		this.gangland = gangland;
@@ -84,6 +87,7 @@ public final class DebugCommand extends Command {
 		this.villagerRegistry  = villagerRegistry;
 		this.contributions     = CommandContributions.from(container);
 		this.inventoryService  = inventoryService;
+		this.prompts           = prompts;
 	}
 
 	@Override
@@ -104,7 +108,7 @@ public final class DebugCommand extends Command {
 		// multi inventory
 		Argument multiInv = getMultiInv();
 
-		// anvil gui
+		// text prompt
 		Argument anvil = getAnvil();
 
 		// villager merchant gui
@@ -236,14 +240,10 @@ public final class DebugCommand extends Command {
 				// left gangland-impl (WS5 G2, debug-only convenience, not worth a new cross-module seam).
 				String text = "";
 
-				new AnvilGUI.Builder().onClick((slot, stateSnapshot) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) {
-						return Collections.emptyList();
-					}
-
-					stateSnapshot.getPlayer().sendMessage(stateSnapshot.getText());
-					return List.of(AnvilGUI.ResponseAction.close());
-				}).text(text).title("Enter your answer.").plugin(getPlugin()).open(player);
+				prompts.prompt(player).title("Enter your answer.").initialText(text).onSubmit((who, answer) -> {
+					who.sendMessage(answer);
+					return PromptResponse.close();
+				}).open();
 			} else {
 				sender.sendMessage("How will you view the anvil inventory?");
 			}

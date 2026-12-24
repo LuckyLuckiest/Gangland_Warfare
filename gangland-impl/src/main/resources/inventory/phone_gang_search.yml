@@ -37,7 +37,7 @@ Static_Items:
       Name: "&e&lSearch by Name"
       Lore:
          - "&7Filter the list by gang name."
-         - "&8Click to open an anvil."
+         - "&8Asks you to type it."
       OnClick:
          Inventory:
             Type: anvil
@@ -50,7 +50,7 @@ Static_Items:
       Name: "&e&lSearch by Description"
       Lore:
          - "&7Filter by text inside the description."
-         - "&8Click to open an anvil."
+         - "&8Asks you to type it."
       OnClick:
          Inventory:
             Type: anvil

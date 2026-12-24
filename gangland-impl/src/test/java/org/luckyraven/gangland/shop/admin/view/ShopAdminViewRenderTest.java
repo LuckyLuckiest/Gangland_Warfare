@@ -17,6 +17,7 @@ import org.luckyraven.keystone.inventory.component.Component;
 import org.luckyraven.keystone.inventory.component.ItemComponent;
 import org.luckyraven.keystone.inventory.component.SlotView;
 import org.luckyraven.keystone.inventory.flow.MenuFlow;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemRefresherRegistry;
 import org.luckyraven.keystone.shop.BarterCategory;
 import org.luckyraven.keystone.shop.EntryKind;
@@ -97,7 +98,7 @@ class ShopAdminViewRenderTest {
 		when(uiSettings.getInventoryFillName()).thenReturn(" ");
 
 		view = new ShopAdminView(mock(JavaPlugin.class), mock(ItemRefresherRegistry.class), messages, uiSettings,
-		                         displayResolver);
+		                         displayResolver, mock(TextPrompts.class));
 
 		viewer  = mock(Player.class);
 		flow    = mock(MenuFlow.class);

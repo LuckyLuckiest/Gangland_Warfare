@@ -2,7 +2,6 @@ package org.luckyraven.gangland.shop.admin.view;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.RequiredArgsConstructor;
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -16,6 +15,8 @@ import org.luckyraven.keystone.inventory.component.BorderComponent;
 import org.luckyraven.keystone.inventory.component.ItemComponent;
 import org.luckyraven.keystone.inventory.flow.MenuFlow;
 import org.luckyraven.keystone.inventory.flow.Panel;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemBuilder;
 import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.util.ChatUtil;
@@ -81,6 +82,7 @@ public final class ShopAdminView implements Panel<ShopAdminFlowSession> {
 	private final ShopMessageContract   messages;
 	private final ShopUiSettings        uiSettings;
 	private final ShopDisplayResolver   displayResolver;
+	private final TextPrompts           prompts;
 
 	private final Map<Player, MenuFlow<ShopAdminFlowSession>> active = new WeakHashMap<>();
 
@@ -407,74 +409,66 @@ public final class ShopAdminView implements Panel<ShopAdminFlowSession> {
 
 	private void openAddSellCategoryAnvil(MenuFlow<ShopAdminFlowSession> flow, ShopAdminFlowSession session) {
 		flow.suspend();
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("New category id")
-				.itemLeft(material(XMaterial.PAPER, Material.PAPER))
-				.text("category_id")
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-					Player admin = flow.viewer();
+		prompts.prompt(flow.viewer())
+		       .title("New category id")
+		       .icon(new ItemStack(Material.PAPER))
+		       .initialText("category_id")
+		       .onSubmit((admin, text) -> {
+			       String raw = text.trim();
+			       if (raw.isEmpty()) {
+				       admin.sendMessage(ChatUtil.color("&cCategory id cannot be empty."));
+				       return PromptResponse.keepOpen();
+			       }
 
-					String raw = state.getText() == null ? "" : state.getText().trim();
-					if (raw.isEmpty()) {
-						admin.sendMessage(ChatUtil.color("&cCategory id cannot be empty."));
-						return Collections.emptyList();
-					}
+			       String id = raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+			       if (session.original.getSellCategoryById(id) != null || hasSellCategory(session, id)) {
+				       admin.sendMessage(ChatUtil.color("&cCategory '" + id + "' already exists."));
+				       return PromptResponse.keepOpen();
+			       }
 
-					String id = raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
-					if (session.original.getSellCategoryById(id) != null || hasSellCategory(session, id)) {
-						admin.sendMessage(ChatUtil.color("&cCategory '" + id + "' already exists."));
-						return Collections.emptyList();
-					}
+			       session.sellCategories.add(SellCategory.empty(id));
+			       session.currentPage = (session.sellCategories.size() - 1) / ENTRIES_PER_PAGE;
+			       admin.sendMessage(messages.shopAdminCategoryCreated(id));
 
-					session.sellCategories.add(SellCategory.empty(id));
-					session.currentPage = (session.sellCategories.size() - 1) / ENTRIES_PER_PAGE;
-					admin.sendMessage(messages.shopAdminCategoryCreated(id));
-
-					return List.of(AnvilGUI.ResponseAction.close());
-				})
-				.onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-					flow.resume();
-					flow.switchTo(ShopAdminFlowSession.PANEL_ADMIN);
-				}))
-				.open(flow.viewer());
+			       return PromptResponse.close();
+		       })
+		       .onClose(who -> {
+			       flow.resume();
+			       flow.switchTo(ShopAdminFlowSession.PANEL_ADMIN);
+		       })
+		       .open();
 	}
 
 	private void openAddBarterCategoryAnvil(MenuFlow<ShopAdminFlowSession> flow, ShopAdminFlowSession session) {
 		flow.suspend();
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("New barter category id")
-				.itemLeft(material(XMaterial.PAPER, Material.PAPER))
-				.text("category_id")
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-					Player admin = flow.viewer();
+		prompts.prompt(flow.viewer())
+		       .title("New barter category id")
+		       .icon(new ItemStack(Material.PAPER))
+		       .initialText("category_id")
+		       .onSubmit((admin, text) -> {
+			       String raw = text.trim();
+			       if (raw.isEmpty()) {
+				       admin.sendMessage(ChatUtil.color("&cCategory id cannot be empty."));
+				       return PromptResponse.keepOpen();
+			       }
 
-					String raw = state.getText() == null ? "" : state.getText().trim();
-					if (raw.isEmpty()) {
-						admin.sendMessage(ChatUtil.color("&cCategory id cannot be empty."));
-						return Collections.emptyList();
-					}
+			       String id = raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+			       if (session.original.getBarterCategoryById(id) != null || hasBarterCategory(session, id)) {
+				       admin.sendMessage(ChatUtil.color("&cBarter category '" + id + "' already exists."));
+				       return PromptResponse.keepOpen();
+			       }
 
-					String id = raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
-					if (session.original.getBarterCategoryById(id) != null || hasBarterCategory(session, id)) {
-						admin.sendMessage(ChatUtil.color("&cBarter category '" + id + "' already exists."));
-						return Collections.emptyList();
-					}
+			       session.barterCategories.add(BarterCategory.empty(id));
+			       session.currentPage = (session.barterCategories.size() - 1) / ENTRIES_PER_PAGE;
+			       admin.sendMessage(messages.shopAdminCategoryCreated(id));
 
-					session.barterCategories.add(BarterCategory.empty(id));
-					session.currentPage = (session.barterCategories.size() - 1) / ENTRIES_PER_PAGE;
-					admin.sendMessage(messages.shopAdminCategoryCreated(id));
-
-					return List.of(AnvilGUI.ResponseAction.close());
-				})
-				.onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-					flow.resume();
-					flow.switchTo(ShopAdminFlowSession.PANEL_ADMIN);
-				}))
-				.open(flow.viewer());
+			       return PromptResponse.close();
+		       })
+		       .onClose(who -> {
+			       flow.resume();
+			       flow.switchTo(ShopAdminFlowSession.PANEL_ADMIN);
+		       })
+		       .open();
 	}
 
 	private boolean hasSellCategory(ShopAdminFlowSession session, String id) {

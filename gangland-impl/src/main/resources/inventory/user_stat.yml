@@ -28,7 +28,7 @@ Static_Items:
       Name: "&e&lSearch by Name"
       Lore:
          - "&7Filter the list by player name."
-         - "&8Click to open an anvil."
+         - "&8Asks you to type it."
       OnClick:
          Inventory:
             Type: anvil

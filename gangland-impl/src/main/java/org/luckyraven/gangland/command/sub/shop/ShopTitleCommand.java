@@ -1,6 +1,5 @@
 package org.luckyraven.gangland.command.sub.shop;
 
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -11,14 +10,14 @@ import org.luckyraven.keystone.command.argument.SubArgument;
 import org.luckyraven.keystone.command.argument.types.OptionalArgument;
 import org.luckyraven.keystone.util.TriConsumer;
 import org.luckyraven.keystone.datastructure.Tree;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.keystone.shop.ShopDefinition;
 import org.luckyraven.keystone.shop.ShopRegistry;
 import org.luckyraven.gangland.util.GanglandChatUtil;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 
 class ShopTitleCommand extends SubArgument {
@@ -26,13 +25,16 @@ class ShopTitleCommand extends SubArgument {
 	private final JavaPlugin       gangland;
 	private final Tree<Argument> tree;
 	private final ShopRegistry   shopRegistry;
+	private final TextPrompts    prompts;
 
-	protected ShopTitleCommand(JavaPlugin gangland, Tree<Argument> tree, Argument parent, ShopRegistry shopRegistry) {
+	protected ShopTitleCommand(JavaPlugin gangland, Tree<Argument> tree, Argument parent, ShopRegistry shopRegistry,
+	                           TextPrompts prompts) {
 		super(gangland, "title", tree, parent);
 
 		this.gangland     = gangland;
 		this.tree         = tree;
 		this.shopRegistry = shopRegistry;
+		this.prompts      = prompts;
 
 		registerArguments();
 	}
@@ -64,27 +66,23 @@ class ShopTitleCommand extends SubArgument {
 	}
 
 	private void openTitleAnvil(Player admin, ShopDefinition def) {
-		new AnvilGUI.Builder()
-				.plugin(gangland)
-				.title("Shop Title")
-				.itemLeft(new ItemStack(Material.NAME_TAG))
-				.text(def.getTitle())
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
+		prompts.prompt(admin)
+		       .title("Shop Title")
+		       .icon(new ItemStack(Material.NAME_TAG))
+		       .initialText(def.getTitle())
+		       .onSubmit((who, text) -> {
+			       if (text.isBlank()) {
+				       admin.sendMessage(Messages.SHOP_TITLE_EMPTY.toString());
+				       return PromptResponse.keepOpen();
+			       }
 
-					String text = state.getText() == null ? "" : state.getText();
-					if (text.isBlank()) {
-						admin.sendMessage(Messages.SHOP_TITLE_EMPTY.toString());
-						return Collections.emptyList();
-					}
-
-					shopRegistry.save(def.withTitle(text));
-					admin.sendMessage(Messages.SHOP_TITLE_SET.toString()
-					                                         .replace("%shop%", def.getKey())
-					                                         .replace("%title%", text));
-					return List.of(AnvilGUI.ResponseAction.close());
-				})
-				.open(admin);
+			       shopRegistry.save(def.withTitle(text));
+			       admin.sendMessage(Messages.SHOP_TITLE_SET.toString()
+			                                                .replace("%shop%", def.getKey())
+			                                                .replace("%title%", text));
+			       return PromptResponse.close();
+		       })
+		       .open();
 	}
 
 }
