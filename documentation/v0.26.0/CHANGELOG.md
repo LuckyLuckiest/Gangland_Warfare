@@ -32,9 +32,9 @@ description, the loot chest wand's display name and respawn time, and `/glw debu
 the menu's command is `/glw bounty set %player% %gangland_anvil_output%`.
 
 As with every new version, the menus in `inventory/` are written fresh and your old file stays as `<name>-old.yml`.
-**Do not put an old bounty menu back as it is.** It expects the player to send back the name pre-filled in the window.
-In chat nothing is pre-filled, so an answer of `500` runs `/glw bounty set 500` with no name. Add `%player%` to the
-command as above.
+An old bounty menu that you put back still works in an anvil. In chat nothing is pre-filled, so there its players have to
+type the name and the amount; an amount alone runs the command with no name. Add `%player%` to the command as above to
+ask for the amount only.
 
 ## Checks
 
