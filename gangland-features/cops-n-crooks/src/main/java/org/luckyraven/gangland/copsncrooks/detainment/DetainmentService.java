@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -132,6 +133,14 @@ public class DetainmentService {
 	public void setCars(Supplier<Optional<NpcCars>> cars, Supplier<String> takenOutLine) {
 		this.cars         = cars;
 		this.takenOutLine = takenOutLine;
+	}
+
+	/** 0.26.0: ends the text question that waits for a player; installed by CopsNCrooksModuleConfig. Default nothing. */
+	private Consumer<Player> endQuestion = player -> {};
+
+	/** @since 0.26.0 */
+	public void setEndQuestion(Consumer<Player> endQuestion) {
+		this.endQuestion = endQuestion;
 	}
 
 	/** 0.24.0: whether a cop is putting the cuffs on this player right now; installed by CopsNCrooksModuleConfig. */
@@ -332,7 +341,11 @@ public class DetainmentService {
 	}
 
 	private void applyVisuals(Player player, boolean forceInventoryClose) {
-		if (forceInventoryClose) player.closeInventory();
+		if (forceInventoryClose) {
+			player.closeInventory();
+			// a question in chat has no window: he could still answer it in handcuffs
+			endQuestion.accept(player);
+		}
 
 		if (getState(player) != DetainmentState.HANDCUFFED && !blindInJail.getAsBoolean()) {
 			clearVisuals(player);

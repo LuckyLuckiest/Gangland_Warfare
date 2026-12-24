@@ -29,6 +29,7 @@ Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in m
 [SIZE=6][B]Checks[/B][/SIZE]
 [LIST]
 [*]Handcuffs, jail, the capture window and a gang fight refuse the command of a menu prompt as they refuse a typed one.
+[*]Handcuffs and jail end the question that waits for the player, also one in chat.
 [*]A placeholder typed in an answer is not resolved. An answer may be 255 characters at most.
 [*]The trader's quantity and multiplier prompts end the trade if the player died, changed world or moved more than eight blocks away, or the trader is gone.
 [*]The gang description checks gang and permission again at the answer; the shop title is set on the shop as it is then.

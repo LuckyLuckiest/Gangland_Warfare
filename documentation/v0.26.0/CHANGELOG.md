@@ -41,6 +41,8 @@ ask for the amount only.
 
 - The command a menu prompt runs is first offered to `PlayerCommandPreprocessEvent`, so handcuffs, jail, the capture
   window and a gang fight refuse it as they refuse a typed one.
+- Handcuffs and jail end the question that waits for the player, also one in chat, so it cannot be answered while
+  restrained.
 - A placeholder that the player types in an answer is not resolved.
 - An answer may be 255 characters at most.
 - The trader's quantity and multiplier prompts end the trade if the player died, changed world or is more than eight
