@@ -329,6 +329,11 @@ class ShopAdminFlowPromptTest {
 			public boolean isPrompting(Player player) {
 				return prompts.isPrompting(player);
 			}
+
+			@Override
+			public void cancel(Player player) {
+				prompts.cancel(player);
+			}
 		};
 	}
 
