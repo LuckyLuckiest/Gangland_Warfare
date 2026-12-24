@@ -47,6 +47,10 @@ The Keystone guide (`docs/phase-h23-item-tags.md`, "Upgrade guide") is the check
 - **Back up** every world folder, Gangland's database (`.db` with its `-wal`/`-shm`, or a MySQL dump), Oriel's
   database, `Citizens/saves.yml`, any inventory-sync database or other MySQL store servers share, and the plugin and
   module jars.
+- **Your settings are set aside, as with every new version.** On the first start `settings.yml`, the language files in
+  `message/` if you have them, and the menus in `inventory/` are written fresh from the jar. Your old file stays beside each one as
+  `<name>-old.yml` (or `-old (1).yml` when that name is taken). Copy your own values back into the new file; do not put
+  the old file back as a whole.
 - **On a network,** upgrade every server that shares a database or synchronised inventories in the same window. A
   server still on the old jars sees new items as plain items.
 - **Outside tools that match root NBT** (DeluxeMenus `nbt_*` filters, `/clear` predicates, datapacks) do not see
