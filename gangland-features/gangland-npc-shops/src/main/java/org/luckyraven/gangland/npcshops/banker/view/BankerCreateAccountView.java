@@ -2,7 +2,8 @@ package org.luckyraven.gangland.npcshops.banker.view;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.RequiredArgsConstructor;
-import net.wesjd.anvilgui.AnvilGUI;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -21,12 +22,9 @@ import org.luckyraven.keystone.item.ItemBuilder;
 import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.util.NumberUtil;
 
-import java.util.Collections;
-import java.util.List;
-
 /**
- * "Open account" panel — shown when the menu detects no account on file. Clicking CONFIRM suspends the flow and pops an
- * AnvilGUI for the account name; the anvil's {@code onClose} resumes the flow and returns to the menu regardless of
+ * "Open account" panel — shown when the menu detects no account on file. Clicking CONFIRM suspends the flow and opens a
+ * text prompt for the account name; the prompt's {@code onClose} resumes the flow and returns to the menu regardless of
  * success/failure, matching the legacy view's behaviour.
  */
 @RequiredArgsConstructor
@@ -48,6 +46,7 @@ public final class BankerCreateAccountView implements Panel<BankerFlowSession> {
 	private final BankerSettings        settings;
 	private final BankerEconomyContract economy;
 	private final BankerMessageContract messages;
+	private final TextPrompts           prompts;
 
 	@Override
 	public int rows(BankerFlowSession session) {
@@ -90,7 +89,7 @@ public final class BankerCreateAccountView implements Panel<BankerFlowSession> {
 
 		ItemBuilder confirm = new ItemBuilder(material(XMaterial.LIME_WOOL, Material.GREEN_WOOL));
 		confirm.setDisplayName("&a&lOPEN ACCOUNT")
-		       .setLore("&7Click to choose a name and confirm.", "&7An anvil will open next.");
+		       .setLore("&7Click to choose a name and confirm.", "&7You will be asked to type it next.");
 		builder.slot(SLOT_CONFIRM, ItemComponent.of(confirm).onAnyClick(ctx -> {
 			if (!info.canAfford()) {
 				ctx.player().sendMessage(messages.createCannotAfford(info.fee()));
@@ -109,46 +108,43 @@ public final class BankerCreateAccountView implements Panel<BankerFlowSession> {
 	}
 
 	/**
-	 * Suspends the flow, opens the anvil for the account name. On anvil-close (either successful create or user
-	 * escape), resumes the flow and switches back to the menu — matches the legacy view's behaviour of always returning
-	 * to the menu after the anvil closes.
+	 * Suspends the flow and asks for the account name. When the prompt ends (either successful create or cancel),
+	 * resumes the flow and switches back to the menu — matches the legacy view's behaviour of always returning
+	 * to the menu after the prompt.
 	 */
 	private void openNameAnvil(MenuFlow<BankerFlowSession> flow, Player viewer) {
 		flow.suspend();
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("Account Name")
-				.itemLeft(new ItemStack(Material.NAME_TAG))
-				.text("")
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
+		prompts.prompt(viewer)
+		       .title("Account Name")
+		       .icon(new ItemStack(Material.NAME_TAG))
+		       .initialText("")
+		       .onSubmit((player, typed) -> {
+			       String text = typed.trim();
+			       if (text.isBlank()) {
+				       viewer.sendMessage(messages.createNameEmpty());
+				       return PromptResponse.keepOpen();
+			       }
 
-					String text = state.getText() == null ? "" : state.getText().trim();
-					if (text.isBlank()) {
-						viewer.sendMessage(messages.createNameEmpty());
-						return Collections.emptyList();
-					}
+			       BankerEconomyContract.Result result = economy.tryCreateAccount(viewer, text);
+			       String msg = switch (result) {
+				       case SUCCESS -> {
+					       playSoundNextTick(viewer, SOUND_CONFIRM);
+					       yield messages.createSuccess(text);
+				       }
+				       case ALREADY_HAS_ACCOUNT -> messages.createAlreadyHasAccount();
+				       case CANNOT_AFFORD_CREATION -> messages.createCannotAfford(economy.creationInfo(viewer).fee());
+				       case NAME_EMPTY -> messages.createNameEmpty();
+				       default -> null;
+			       };
+			       if (msg != null) viewer.sendMessage(msg);
 
-					BankerEconomyContract.Result result = economy.tryCreateAccount(viewer, text);
-					String msg = switch (result) {
-						case SUCCESS -> {
-							playSoundNextTick(viewer, SOUND_CONFIRM);
-							yield messages.createSuccess(text);
-						}
-						case ALREADY_HAS_ACCOUNT -> messages.createAlreadyHasAccount();
-						case CANNOT_AFFORD_CREATION -> messages.createCannotAfford(economy.creationInfo(viewer).fee());
-						case NAME_EMPTY -> messages.createNameEmpty();
-						default -> null;
-					};
-					if (msg != null) viewer.sendMessage(msg);
-
-					return List.of(AnvilGUI.ResponseAction.close());
-				})
-				.onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-					flow.resume();
-					flow.switchTo(BankerFlowSession.PANEL_MENU);
-				}))
-				.open(viewer);
+			       return PromptResponse.close();
+		       })
+		       .onClose(player -> {
+			       flow.resume();
+			       flow.switchTo(BankerFlowSession.PANEL_MENU);
+		       })
+		       .open();
 	}
 
 	private ItemStack material(XMaterial preferred, Material fallback) {

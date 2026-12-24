@@ -2,7 +2,8 @@ package org.luckyraven.gangland.npcshops.banker.view;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.RequiredArgsConstructor;
-import net.wesjd.anvilgui.AnvilGUI;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -15,13 +16,10 @@ import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.inventory.flow.MenuFlow;
 import org.luckyraven.keystone.inventory.flow.Panel;
 
-import java.util.Collections;
-import java.util.List;
-
 /**
- * Anvil prompt for renaming the bank account. Not a {@link Panel} itself — it has no inventory of its own; the whole
- * interaction is one AnvilGUI popup. Invoked from {@link BankerMenuView}'s RENAME click with the active flow so it
- * can be suspended for the anvil detour and resumed (returning to the menu panel) on anvil close.
+ * Text prompt for renaming the bank account. Not a {@link Panel} itself — it has no inventory of its own; the whole
+ * interaction is one text prompt. Invoked from {@link BankerMenuView}'s RENAME click with the active flow so it
+ * can be suspended for the prompt and resumed (returning to the menu panel) when the prompt ends.
  */
 @RequiredArgsConstructor
 public final class BankerRenameAccountView {
@@ -34,6 +32,7 @@ public final class BankerRenameAccountView {
 	private final JavaPlugin            plugin;
 	private final BankerEconomyContract economy;
 	private final BankerMessageContract messages;
+	private final TextPrompts           prompts;
 
 	public void open(MenuFlow<BankerFlowSession> flow, Player viewer) {
 		RenameInfo info = economy.renameInfo(viewer);
@@ -49,48 +48,45 @@ public final class BankerRenameAccountView {
 		}
 
 		flow.suspend();
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("Rename (Fee: $" + info.fee().toPlainString() + ")")
-				.itemLeft(material(XMaterial.NAME_TAG, Material.NAME_TAG))
-				.text(info.currentName() == null ? "" : info.currentName())
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
+		prompts.prompt(viewer)
+		       .title("Rename (Fee: $" + info.fee().toPlainString() + ")")
+		       .icon(material(XMaterial.NAME_TAG, Material.NAME_TAG))
+		       .initialText(info.currentName() == null ? "" : info.currentName())
+		       .onSubmit((player, typed) -> {
+			       String text = typed.trim();
 
-					String text = state.getText() == null ? "" : state.getText().trim();
+			       BankerEconomyContract.Result result = economy.tryRenameAccount(viewer, text);
+			       String msg = switch (result) {
+				       case SUCCESS -> {
+					       playSoundNextTick(viewer, SOUND_CONFIRM);
+					       yield messages.renameSuccess(info.currentName(), text);
+				       }
+				       case NAME_EMPTY -> messages.renameNameEmpty();
+				       case NAME_UNCHANGED -> messages.renameNameUnchanged();
+				       case NO_ACCOUNT -> messages.noAccount();
+				       case CANNOT_AFFORD_RENAME -> messages.renameCannotAfford(info.fee());
+				       default -> null;
+			       };
+			       if (msg != null) viewer.sendMessage(msg);
+			       if (result != BankerEconomyContract.Result.SUCCESS
+			           && result != BankerEconomyContract.Result.NAME_EMPTY
+			           && result != BankerEconomyContract.Result.NAME_UNCHANGED) {
+				       playSoundNextTick(viewer, SOUND_DENY);
+			       }
 
-					BankerEconomyContract.Result result = economy.tryRenameAccount(viewer, text);
-					String msg = switch (result) {
-						case SUCCESS -> {
-							playSoundNextTick(viewer, SOUND_CONFIRM);
-							yield messages.renameSuccess(info.currentName(), text);
-						}
-						case NAME_EMPTY -> messages.renameNameEmpty();
-						case NAME_UNCHANGED -> messages.renameNameUnchanged();
-						case NO_ACCOUNT -> messages.noAccount();
-						case CANNOT_AFFORD_RENAME -> messages.renameCannotAfford(info.fee());
-						default -> null;
-					};
-					if (msg != null) viewer.sendMessage(msg);
-					if (result != BankerEconomyContract.Result.SUCCESS
-					    && result != BankerEconomyContract.Result.NAME_EMPTY
-					    && result != BankerEconomyContract.Result.NAME_UNCHANGED) {
-						playSoundNextTick(viewer, SOUND_DENY);
-					}
+			       // Stay open on NAME_EMPTY / NAME_UNCHANGED so the player can correct the entry without re-opening.
+			       if (result == BankerEconomyContract.Result.NAME_EMPTY
+			           || result == BankerEconomyContract.Result.NAME_UNCHANGED) {
+				       return PromptResponse.keepOpen();
+			       }
 
-					// Stay open on NAME_EMPTY / NAME_UNCHANGED so the player can correct the entry without re-opening.
-					if (result == BankerEconomyContract.Result.NAME_EMPTY
-					    || result == BankerEconomyContract.Result.NAME_UNCHANGED) {
-						return Collections.emptyList();
-					}
-
-					return List.of(AnvilGUI.ResponseAction.close());
-				})
-				.onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-					flow.resume();
-					flow.switchTo(BankerFlowSession.PANEL_MENU);
-				}))
-				.open(viewer);
+			       return PromptResponse.close();
+		       })
+		       .onClose(player -> {
+			       flow.resume();
+			       flow.switchTo(BankerFlowSession.PANEL_MENU);
+		       })
+		       .open();
 	}
 
 	private ItemStack material(XMaterial preferred, Material fallback) {

@@ -29,7 +29,7 @@ import java.util.List;
 
 /**
  * The banker flow's root panel — the rich account menu. Every action button now pivots to another panel via
- * {@link MenuFlow#switchTo(String)} (amount / upgrade / claim / create) or kicks off an anvil prompt that returns to
+ * {@link MenuFlow#switchTo(String)} (amount / upgrade / claim / create) or kicks off a text prompt that returns to
  * this panel on close (rename). No more legacy {@code player.closeInventory() + subview.open(...)} hops.
  */
 @RequiredArgsConstructor
@@ -170,10 +170,10 @@ public final class BankerMenuView implements Panel<BankerFlowSession> {
 		rename.setDisplayName("&e&lRENAME ACCOUNT")
 		      .setLore("&7Change your account display name.",
 		               "&7Rename fee: &c$" + amount(settings.getRenameFee()),
-		               "&8Opens an anvil GUI.");
+		               "&8Asks you to type it.");
 		builder.slot(SLOT_RENAME, ItemComponent.of(rename).onAnyClick(ctx -> {
-			// Rename is an anvil-only prompt (not a panel). It suspends the flow internally, opens the anvil, and on
-			// anvil-close switches back to PANEL_MENU — no switchTo here.
+			// Rename is a text prompt only (not a panel). It suspends the flow internally, asks, and when the prompt
+			// ends switches back to PANEL_MENU — no switchTo here.
 			if (renameView != null) renameView.open(flow, ctx.player());
 			Bukkit.getScheduler().runTask(plugin, () -> SOUND_PICK.playSound(ctx.player()));
 		}));

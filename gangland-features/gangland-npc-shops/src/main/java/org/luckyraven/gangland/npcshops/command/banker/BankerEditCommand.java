@@ -3,6 +3,7 @@ package org.luckyraven.gangland.npcshops.command.banker;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.command.argument.Argument;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.command.argument.SubArgument;
 import org.luckyraven.gangland.npcshops.banker.BankerManager;
 import org.luckyraven.keystone.util.TriConsumer;
@@ -15,13 +16,16 @@ class BankerEditCommand extends SubArgument {
 	private final JavaPlugin       plugin;
 	private final Tree<Argument> tree;
 	private final BankerManager  bankerManager;
+	private final TextPrompts    prompts;
 
-	protected BankerEditCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent, BankerManager bankerManager) {
+	protected BankerEditCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent, BankerManager bankerManager,
+	                            TextPrompts prompts) {
 		super(plugin, "edit", tree, parent);
 
 		this.plugin      = plugin;
 		this.tree          = tree;
 		this.bankerManager = bankerManager;
+		this.prompts       = prompts;
 
 		initializeArgument();
 	}
@@ -33,7 +37,7 @@ class BankerEditCommand extends SubArgument {
 	}
 
 	private void initializeArgument() {
-		this.addSubArgument(new BankerEditNameCommand(plugin, tree, this, bankerManager));
+		this.addSubArgument(new BankerEditNameCommand(plugin, tree, this, bankerManager, prompts));
 	}
 
 }

@@ -2,7 +2,8 @@ package org.luckyraven.gangland.npcshops.banker.view;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.RequiredArgsConstructor;
-import net.wesjd.anvilgui.AnvilGUI;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -23,14 +24,12 @@ import org.luckyraven.keystone.util.NumberUtil;
 import org.luckyraven.keystone.economy.Currency;
 
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Amount-picker panel shared between deposit and withdraw flows. Stages a {@link BigDecimal} on the flow session and
- * clamps against the remaining daily quota + source balance (cash for deposit, bank for withdraw). The anvil "custom
- * amount" detour uses {@link MenuFlow#suspend()} before opening the anvil and {@link MenuFlow#resume()} +
- * {@link MenuFlow#switchTo(String)} from the anvil's onClose callback — the staged amount (stored on
+ * clamps against the remaining daily quota + source balance (cash for deposit, bank for withdraw). The "custom
+ * amount" text prompt uses {@link MenuFlow#suspend()} before it opens and {@link MenuFlow#resume()} +
+ * {@link MenuFlow#switchTo(String)} from the prompt's onClose callback — the staged amount (stored on
  * {@link BankerFlowSession}) survives the detour.
  */
 @RequiredArgsConstructor
@@ -71,6 +70,7 @@ public final class BankerAmountView implements Panel<BankerFlowSession> {
 	private final JavaPlugin            plugin;
 	private final BankerEconomyContract economy;
 	private final BankerMessageContract messages;
+	private final TextPrompts           prompts;
 
 	private static SoundEffect vanilla(String name, float pitch) {
 		return new SoundEffect(SoundEffect.SoundType.VANILLA, name, 0.6f, pitch);
@@ -341,38 +341,34 @@ public final class BankerAmountView implements Panel<BankerFlowSession> {
 	                             BigDecimal max) {
 		flow.suspend();
 
-		AnvilGUI.Builder builder = new AnvilGUI.Builder();
-		builder.plugin(plugin)
+		prompts.prompt(viewer)
 		       .title("Set Amount")
-		       .itemLeft(material(XMaterial.PAPER, Material.PAPER))
-		       .text(session.amountStaged == null ? "0" : session.amountStaged.toPlainString())
-		       .onClick((slot, state) -> {
-				   if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-
-				   String raw = state.getText() == null ? "" : state.getText().trim();
-				   try {
-					   BigDecimal value = Currency.parse(raw);
-					   if (value.signum() < 0) {
-						   viewer.sendMessage(ChatUtil.color("&cAmount must be non-negative."));
-						   return Collections.emptyList();
-					   }
-					   BigDecimal clamped = value.min(max);
-					   session.amountStaged = Currency.of(clamped);
-					   if (value.compareTo(max) > 0) {
-						   viewer.sendMessage(ChatUtil.color(
-								   "&eAmount capped at &f$" + format(max) + "&e."));
-					   }
-					   return List.of(AnvilGUI.ResponseAction.close());
-				   } catch (NumberFormatException e) {
-					   viewer.sendMessage(ChatUtil.color("&cInvalid number: " + raw));
-					   return Collections.emptyList();
-				   }
-			   })
-		       .onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-				   flow.resume();
-				   flow.switchTo(BankerFlowSession.PANEL_AMOUNT);
-			   }))
-		       .open(viewer);
+		       .icon(material(XMaterial.PAPER, Material.PAPER))
+		       .initialText(session.amountStaged == null ? "0" : session.amountStaged.toPlainString())
+		       .onSubmit((player, text) -> {
+			       String raw = text.trim();
+			       try {
+				       BigDecimal value = Currency.parse(raw);
+				       if (value.signum() < 0) {
+					       viewer.sendMessage(ChatUtil.color("&cAmount must be non-negative."));
+					       return PromptResponse.keepOpen();
+				       }
+				       BigDecimal clamped = value.min(max);
+				       session.amountStaged = Currency.of(clamped);
+				       if (value.compareTo(max) > 0) {
+					       viewer.sendMessage(ChatUtil.color("&eAmount capped at &f$" + format(max) + "&e."));
+				       }
+				       return PromptResponse.close();
+			       } catch (NumberFormatException e) {
+				       viewer.sendMessage(ChatUtil.color("&cInvalid number: " + raw));
+				       return PromptResponse.keepOpen();
+			       }
+		       })
+		       .onClose(player -> {
+			       flow.resume();
+			       flow.switchTo(BankerFlowSession.PANEL_AMOUNT);
+		       })
+		       .open();
 	}
 
 	private ItemStack material(XMaterial preferred, Material fallback) {

@@ -21,6 +21,7 @@ import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.economy.bank.Bank;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.keystone.persistence.FileManager;
 import org.luckyraven.keystone.persistence.repository.IRepository;
@@ -84,8 +85,9 @@ public class BankerModuleConfig {
 	// ── Views (assembled in dependency order; cross-references wired via setters) ──
 
 	@Bean
-	public BankerAmountView bankerAmountView(BankerEconomyContract economy, BankerMessageContract messages) {
-		return new BankerAmountView(plugin, economy, messages);
+	public BankerAmountView bankerAmountView(BankerEconomyContract economy, BankerMessageContract messages,
+	                                         TextPrompts prompts) {
+		return new BankerAmountView(plugin, economy, messages, prompts);
 	}
 
 	@Bean
@@ -98,14 +100,16 @@ public class BankerModuleConfig {
 	@Bean
 	public BankerCreateAccountView bankerCreateAccountView(BankerSettings settings,
 	                                                       BankerEconomyContract economy,
-	                                                       BankerMessageContract messages) {
-		return new BankerCreateAccountView(plugin, settings, economy, messages);
+	                                                       BankerMessageContract messages,
+	                                                       TextPrompts prompts) {
+		return new BankerCreateAccountView(plugin, settings, economy, messages, prompts);
 	}
 
 	@Bean
 	public BankerRenameAccountView bankerRenameAccountView(BankerEconomyContract economy,
-	                                                       BankerMessageContract messages) {
-		return new BankerRenameAccountView(plugin, economy, messages);
+	                                                       BankerMessageContract messages,
+	                                                       TextPrompts prompts) {
+		return new BankerRenameAccountView(plugin, economy, messages, prompts);
 	}
 
 	@Bean

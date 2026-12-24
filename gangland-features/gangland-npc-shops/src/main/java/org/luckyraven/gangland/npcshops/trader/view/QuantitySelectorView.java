@@ -2,7 +2,8 @@ package org.luckyraven.gangland.npcshops.trader.view;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.RequiredArgsConstructor;
-import net.wesjd.anvilgui.AnvilGUI;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -21,13 +22,11 @@ import org.luckyraven.keystone.util.NumberUtil;
 import org.luckyraven.keystone.shop.ShopItemEntry;
 
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Quantity-picker panel — decides how many copies of the currently selected {@link ShopItemEntry} to buy. Reads the
  * selected entry + unit price from {@link TraderFlowSession}; stages the copy count and step multiplier on the session
- * so the anvil detour (custom amount / multiplier) survives {@link MenuFlow#suspend} / resume.
+ * so the text prompt (custom amount / multiplier) survives {@link MenuFlow#suspend} / resume.
  *
  * <p>Formerly in shop-api; moved into cops-n-crooks alongside the other trader panels so it can be a direct
  * {@code Panel<TraderFlowSession>} without cross-module generic variance.
@@ -58,7 +57,8 @@ public final class QuantitySelectorView implements Panel<TraderFlowSession> {
 	private static final SoundEffect SOUND_CONFIRM    = vanilla("ENTITY_PLAYER_LEVELUP", 1.0f);
 	private static final SoundEffect SOUND_CANCEL     = vanilla("ENTITY_VILLAGER_NO", 1.0f);
 
-	private final JavaPlugin plugin;
+	private final JavaPlugin  plugin;
+	private final TextPrompts prompts;
 
 	private static SoundEffect vanilla(String name, float pitch) {
 		return new SoundEffect(SoundEffect.SoundType.VANILLA, name, 0.6f, pitch);
@@ -262,69 +262,65 @@ public final class QuantitySelectorView implements Panel<TraderFlowSession> {
 
 	private void openQuantityAnvil(MenuFlow<TraderFlowSession> flow, Player viewer, TraderFlowSession session) {
 		flow.suspend();
-		new AnvilGUI.Builder().plugin(plugin)
-		                      .title("Set Quantity")
-		                      .itemLeft(material(XMaterial.PAPER, Material.PAPER))
-		                      .text(String.valueOf(session.quantityStaged))
-		                      .onClick((slot, state) -> {
-								  if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-								  String raw = state.getText() == null ? "" : state.getText().trim();
-								  try {
-									  int value = Integer.parseInt(raw);
-									  if (value < 1) {
-										  viewer.sendMessage(ChatUtil.color("&cCopies must be at least 1."));
-										  return Collections.emptyList();
-									  }
-									  int clamped = Math.min(value, MAX_COPIES);
-									  if (value > MAX_COPIES) {
-										  viewer.sendMessage(
-												  ChatUtil.color("&eCopies capped at &f" + MAX_COPIES + "&e."));
-									  }
-									  session.quantityStaged = clamped;
-									  return List.of(AnvilGUI.ResponseAction.close());
-								  } catch (NumberFormatException e) {
-									  viewer.sendMessage(ChatUtil.color("&cInvalid integer: " + raw));
-									  return Collections.emptyList();
-								  }
-							  })
-		                      .onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-								  flow.resume();
-								  flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
-							  }))
-		                      .open(viewer);
+		prompts.prompt(viewer)
+		       .title("Set Quantity")
+		       .icon(material(XMaterial.PAPER, Material.PAPER))
+		       .initialText(String.valueOf(session.quantityStaged))
+		       .onSubmit((player, text) -> {
+			       String raw = text.trim();
+			       try {
+				       int value = Integer.parseInt(raw);
+				       if (value < 1) {
+					       viewer.sendMessage(ChatUtil.color("&cCopies must be at least 1."));
+					       return PromptResponse.keepOpen();
+				       }
+				       int clamped = Math.min(value, MAX_COPIES);
+				       if (value > MAX_COPIES) {
+					       viewer.sendMessage(ChatUtil.color("&eCopies capped at &f" + MAX_COPIES + "&e."));
+				       }
+				       session.quantityStaged = clamped;
+				       return PromptResponse.close();
+			       } catch (NumberFormatException e) {
+				       viewer.sendMessage(ChatUtil.color("&cInvalid integer: " + raw));
+				       return PromptResponse.keepOpen();
+			       }
+		       })
+		       .onClose(player -> {
+			       flow.resume();
+			       flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
+		       })
+		       .open();
 	}
 
 	private void openModeAnvil(MenuFlow<TraderFlowSession> flow, Player viewer, TraderFlowSession session) {
 		flow.suspend();
-		new AnvilGUI.Builder().plugin(plugin)
-		                      .title("Set Multiplier")
-		                      .itemLeft(material(XMaterial.PAPER, Material.PAPER))
-		                      .text(String.valueOf(session.quantityMode))
-		                      .onClick((slot, state) -> {
-								  if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-								  String raw = state.getText() == null ? "" : state.getText().trim();
-								  try {
-									  int value = Integer.parseInt(raw);
-									  if (value < 1) {
-										  viewer.sendMessage(ChatUtil.color("&cMultiplier must be at least 1."));
-										  return Collections.emptyList();
-									  }
-									  session.quantityMode = Math.min(value, MAX_MODE_CYCLE);
-									  if (value > MAX_MODE_CYCLE) {
-										  viewer.sendMessage(
-												  ChatUtil.color("&eMultiplier capped at &f" + MAX_MODE_CYCLE + "&e."));
-									  }
-									  return List.of(AnvilGUI.ResponseAction.close());
-								  } catch (NumberFormatException e) {
-									  viewer.sendMessage(ChatUtil.color("&cInvalid integer: " + raw));
-									  return Collections.emptyList();
-								  }
-							  })
-		                      .onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-								  flow.resume();
-								  flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
-							  }))
-		                      .open(viewer);
+		prompts.prompt(viewer)
+		       .title("Set Multiplier")
+		       .icon(material(XMaterial.PAPER, Material.PAPER))
+		       .initialText(String.valueOf(session.quantityMode))
+		       .onSubmit((player, text) -> {
+			       String raw = text.trim();
+			       try {
+				       int value = Integer.parseInt(raw);
+				       if (value < 1) {
+					       viewer.sendMessage(ChatUtil.color("&cMultiplier must be at least 1."));
+					       return PromptResponse.keepOpen();
+				       }
+				       session.quantityMode = Math.min(value, MAX_MODE_CYCLE);
+				       if (value > MAX_MODE_CYCLE) {
+					       viewer.sendMessage(ChatUtil.color("&eMultiplier capped at &f" + MAX_MODE_CYCLE + "&e."));
+				       }
+				       return PromptResponse.close();
+			       } catch (NumberFormatException e) {
+				       viewer.sendMessage(ChatUtil.color("&cInvalid integer: " + raw));
+				       return PromptResponse.keepOpen();
+			       }
+		       })
+		       .onClose(player -> {
+			       flow.resume();
+			       flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
+		       })
+		       .open();
 	}
 
 	private ItemStack material(XMaterial preferred, Material fallback) {

@@ -17,6 +17,7 @@ import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.gangland.npcshops.integration.GanglandTraderEconomy;
 import org.luckyraven.gangland.npcshops.integration.GanglandTraderMessages;
 import org.luckyraven.gangland.npcshops.integration.TraderSettingsImpl;
@@ -126,8 +127,8 @@ public class TraderModuleConfig {
 	}
 
 	@Bean
-	public QuantitySelectorView quantitySelectorView() {
-		return new QuantitySelectorView(plugin);
+	public QuantitySelectorView quantitySelectorView(TextPrompts prompts) {
+		return new QuantitySelectorView(plugin, prompts);
 	}
 
 	@Bean

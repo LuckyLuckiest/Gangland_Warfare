@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.npcshops.command.banker;
 
-import net.wesjd.anvilgui.AnvilGUI;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -14,21 +15,20 @@ import org.luckyraven.keystone.util.TriConsumer;
 import org.luckyraven.keystone.datastructure.Tree;
 import org.luckyraven.gangland.file.configuration.Messages;
 
-import java.util.Collections;
-import java.util.List;
-
 class BankerEditNameCommand extends SubArgument {
 
 	private static final double TARGET_RANGE = 5D;
 
 	private final JavaPlugin      plugin;
 	private final BankerManager bankerManager;
+	private final TextPrompts   prompts;
 
 	protected BankerEditNameCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent,
-	                                BankerManager bankerManager) {
+	                                BankerManager bankerManager, TextPrompts prompts) {
 		super(plugin, "name", tree, parent);
 		this.plugin      = plugin;
 		this.bankerManager = bankerManager;
+		this.prompts      = prompts;
 	}
 
 	@Override
@@ -50,26 +50,22 @@ class BankerEditNameCommand extends SubArgument {
 	private void openNameAnvil(Player admin, BankerNpc banker) {
 		String current = banker.getData().getDisplayName();
 
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("Banker Name")
-				.itemLeft(new ItemStack(Material.NAME_TAG))
-				.text(current == null ? "" : current)
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
+		prompts.prompt(admin)
+		       .title("Banker Name")
+		       .icon(new ItemStack(Material.NAME_TAG))
+		       .initialText(current == null ? "" : current)
+		       .onSubmit((player, text) -> {
+			       if (text.isBlank()) {
+				       admin.sendMessage(Messages.BANKER_NAME_EMPTY.toString());
+				       return PromptResponse.keepOpen();
+			       }
 
-					String text = state.getText() == null ? "" : state.getText();
-					if (text.isBlank()) {
-						admin.sendMessage(Messages.BANKER_NAME_EMPTY.toString());
-						return Collections.emptyList();
-					}
-
-					if (bankerManager.rename(banker.getData().getId(), text)) {
-						admin.sendMessage(Messages.BANKER_RENAMED.toString().replace("%name%", text));
-					}
-					return List.of(AnvilGUI.ResponseAction.close());
-				})
-				.open(admin);
+			       if (bankerManager.rename(banker.getData().getId(), text)) {
+				       admin.sendMessage(Messages.BANKER_RENAMED.toString().replace("%name%", text));
+			       }
+			       return PromptResponse.close();
+		       })
+		       .open();
 	}
 
 }
