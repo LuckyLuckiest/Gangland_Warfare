@@ -397,7 +397,7 @@ Money_Drop:
 # browser, e.g. the trader NPC). Trader/Banker NPC-specific knobs moved to module-owned YAML in WS4 G1a
 # (npc/trader_settings.yml, npc/banker_settings.yml, shipped inside modules/gangland-npc-shops-<rev>.jar).
 Shop:
-   # Upper cap on the multiplier used by the shop price-editor's +/- buttons (via the custom-mode anvil).
+   # Upper cap on the multiplier used by the shop price-editor's +/- buttons (via its typed custom value).
    Max_Mode_Multiplier: 1000000
 
 # The Turf: block (income, wand, outline, capture, sounds, contribution) moved to the turf module's own
