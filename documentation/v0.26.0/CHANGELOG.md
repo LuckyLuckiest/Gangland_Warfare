@@ -6,7 +6,7 @@ Text prompts from Keystone. Needs Keystone 2.1.0 or newer.
 are refused. Upgrading from 0.24.x or older: follow [migration-0.25.0.md](../migration-0.25.0.md) first, with Keystone
 2.1.0 in place of 2.0.0.
 
-Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in mode `auto` and in mode `chat`: 96 checks,
+Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in mode `auto` and in mode `chat`: 115 checks,
 none failed. Not checked: MySQL.
 
 ## Asking a player for text

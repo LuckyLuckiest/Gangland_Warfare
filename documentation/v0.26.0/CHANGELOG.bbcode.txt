@@ -2,7 +2,7 @@
 
 [B]Replace Keystone, Gangland Warfare and every module jar in the same restart.[/B] Module jars built for 0.25.0 are refused. Upgrading from 0.24.x or older: follow the 0.25.0 migration guide first, with Keystone 2.1.0 in place of 2.0.0.
 
-Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in mode [ICODE]auto[/ICODE] and in mode [ICODE]chat[/ICODE]: 96 checks, none failed. Not checked: MySQL.
+Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in mode [ICODE]auto[/ICODE] and in mode [ICODE]chat[/ICODE]: 115 checks, none failed. Not checked: MySQL.
 
 [SIZE=6][B]Requires[/B][/SIZE]
 [LIST]
