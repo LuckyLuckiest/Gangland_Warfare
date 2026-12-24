@@ -19,14 +19,12 @@ class TraderEditNameCommand extends SubArgument {
 
 	private static final double TARGET_RANGE = 5D;
 
-	private final JavaPlugin      plugin;
 	private final TraderManager traderManager;
 	private final TextPrompts   prompts;
 
 	protected TraderEditNameCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent,
 	                                TraderManager traderManager, TextPrompts prompts) {
 		super(plugin, "name", tree, parent);
-		this.plugin      = plugin;
 		this.traderManager = traderManager;
 		this.prompts      = prompts;
 	}

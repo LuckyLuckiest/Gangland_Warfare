@@ -19,14 +19,12 @@ class BankerEditNameCommand extends SubArgument {
 
 	private static final double TARGET_RANGE = 5D;
 
-	private final JavaPlugin      plugin;
 	private final BankerManager bankerManager;
 	private final TextPrompts   prompts;
 
 	protected BankerEditNameCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent,
 	                                BankerManager bankerManager, TextPrompts prompts) {
 		super(plugin, "name", tree, parent);
-		this.plugin      = plugin;
 		this.bankerManager = bankerManager;
 		this.prompts      = prompts;
 	}
