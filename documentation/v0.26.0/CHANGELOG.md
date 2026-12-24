@@ -55,5 +55,6 @@ ask for the amount only.
 ## For module authors
 
 gangland-api 5.0 (major bump): all ten module jars declare `Host_Api: 5.0`, and a 4.x module jar is refused. Inject the
-`TextPrompts` bean; the host no longer provides the AnvilGUI classes. See
+`TextPrompts` bean; the host no longer provides the AnvilGUI classes. Compile against XSeries 14.1.0, the version that
+Keystone ships since 2.0.3. See
 [gangland-api.md](../gangland-api.md), section Api 5.0.

@@ -40,4 +40,5 @@ Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in m
 [SIZE=6][B]For module authors[/B][/SIZE]
 [LIST]
 [*]Inject the [B]TextPrompts[/B] bean. The host no longer provides the AnvilGUI classes, so a 4.x module jar is refused.
+[*]Compile against XSeries 14.1.0, the version that Keystone ships since 2.0.3.
 [/LIST]

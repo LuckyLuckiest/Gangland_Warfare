@@ -68,7 +68,7 @@
         <!-- Shared infrastructure (Keystone.jar provides it at runtime — provided scope, never shaded) -->
         <keystone.version>2.1.0</keystone.version>
         <bartizan.version>0.7.0</bartizan.version>
-        <xseries.version>13.6.0</xseries.version>
+        <xseries.version>14.1.0</xseries.version>
         <viaversion.version>5.8.1</viaversion.version>
         <placeholderapi.version>2.12.2</placeholderapi.version>
         <vault.version>1.7.1</vault.version>
