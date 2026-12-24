@@ -20,6 +20,9 @@ steps are in Keystone's `docs/phase-h23-item-tags.md`; read its upgrade guide be
 - Items players already own keep working: Keystone 2 still reads the old NBTAPI root tags, so every lookup by tag
   (money, loot keys, cars, jetpacks, grapples, wands, trade signs, shops) finds old and new items alike. A tag that
   Gangland writes again (fuel level, wand settings) moves to the PDC key by key.
+- A car item keeps its paint, its burst and damaged tyres and its durability (`car_paint`, `car_color_name`,
+  `car_tyre_multiplier`, `car_hidden_parts`, `car_durability`), also out of a chest, an ender chest or a seized inventory.
+  A damaged car stays damaged: the upgrade is no free repair.
 - New and re-tagged items store their tags in the PDC.
 - Loot chest wands are now tagged through `ItemBuilder.addTag`, like every other Gangland item.
 
