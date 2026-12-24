@@ -14,10 +14,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.support.FakeMessageProvider;
 import org.luckyraven.gangland.support.SettingsFixture;
+import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.inventory.prompt.PromptResponse;
 import org.luckyraven.keystone.inventory.prompt.TextPromptListener;
 import org.luckyraven.keystone.inventory.prompt.TextPromptMode;
 import org.luckyraven.keystone.inventory.prompt.TextPromptService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.testkit.BukkitStatics;
 import org.mockito.ArgumentCaptor;
 
@@ -29,6 +31,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -108,6 +111,15 @@ class GameplayConfigPromptServiceTest {
 
 		assertEquals(List.of("x".repeat(255)), answers);
 		assertFalse(prompts.isPrompting(player));
+	}
+
+	@Test
+	@DisplayName("the container hands this service to a bean that asks for TextPrompts")
+	void isInjectedAsTextPrompts() {
+		DependencyContainer container = new DependencyContainer();
+		container.registerInstance("textPromptService", TextPromptService.class, prompts);
+
+		assertSame(prompts, container.getInstance(TextPrompts.class));
 	}
 
 	@Test
