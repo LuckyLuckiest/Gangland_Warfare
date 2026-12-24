@@ -70,12 +70,6 @@
             <artifactId>keystone-inventory</artifactId>
         </dependency>
 
-        <!-- GangDescriptionCommand's anvil text-prompt (version comes from the root dependencyManagement,
-             matching gangland-impl's and npc-shops' own entries). -->
-        <dependency>
-            <groupId>net.wesjd</groupId>
-            <artifactId>anvilgui</artifactId>
-        </dependency>
 
         <!-- The host API — the only Gangland-local artifact this module compiles against (WS5 G1 boundary
              rule: never gangland-impl, never gangland-domain — the api re-exports gangland-core at compile

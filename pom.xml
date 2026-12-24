@@ -69,7 +69,6 @@
         <keystone.version>2.1.0</keystone.version>
         <bartizan.version>0.7.0</bartizan.version>
         <xseries.version>13.6.0</xseries.version>
-        <anvilgui.version>1.10.11-SNAPSHOT</anvilgui.version>
         <viaversion.version>5.8.1</viaversion.version>
         <placeholderapi.version>2.12.2</placeholderapi.version>
         <vault.version>1.7.1</vault.version>
@@ -141,12 +140,6 @@
         <repository>
             <id>viaversion-repo</id>
             <url>https://repo.viaversion.com</url>
-        </repository>
-
-        <!-- anvilgui snapshots -->
-        <repository>
-            <id>mvn-wesjd-net</id>
-            <url>https://mvn.wesjd.net/</url>
         </repository>
 
         <!-- dynmap-api (W3-W) -->
@@ -390,11 +383,6 @@
                 <groupId>com.github.cryptomorin</groupId>
                 <artifactId>XSeries</artifactId>
                 <version>${xseries.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>net.wesjd</groupId>
-                <artifactId>anvilgui</artifactId>
-                <version>${anvilgui.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.bstats</groupId>

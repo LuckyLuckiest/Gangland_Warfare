@@ -31,14 +31,6 @@
                     <!-- HikariCP, XSeries and exp4j are no longer shaded (Keystone migration): Keystone.jar ships
                          them unrelocated on its classpath, so Gangland's classes resolve them from there at
                          runtime. Only Gangland-exclusive libraries remain in this jar. -->
-                    <!-- AnvilGUI is NOT relocated (T-12, 2026-09-08): runtime modules ship as plain jars loaded by
-                         Keystone's parent-first ModuleClassLoader and are compiled against net.wesjd.anvilgui's
-                         original package name. Relocating it here only in the core jar broke every module that
-                         uses AnvilGUI views (cops-n-crooks banker/trader) with a boot-time
-                         NoClassDefFoundError: net/wesjd/anvilgui/AnvilGUI$StateSnapshot, because a module jar can
-                         resolve AnvilGUI only by its original name from the core jar's classpath. It still ships
-                         inside the core jar (see the artifactSet include and the shade filter below) - just
-                         unrelocated. -->
                     <relocations>
                         <relocation>
                             <pattern>org.bstats</pattern>
@@ -51,8 +43,6 @@
                             <artifact>*:*</artifact>
                             <excludeDefaults>false</excludeDefaults>
                             <includes>
-                                <!-- AnvilGUI -->
-                                <include>net/wesjd/anvilgui/version/</include>
                                 <!-- Project classes are discovered reflectively (beans, listeners,
                                      repositories) so minimizeJar must keep them all -->
                                 <include>org/luckyraven/</include>
@@ -67,7 +57,6 @@
                             <!-- keystone-* modules share this groupId but are provided scope, so the shade
                                  plugin never includes them — the runtime copies come from Keystone.jar. -->
                             <include>org.luckyraven:*</include>
-                            <include>net.wesjd:anvilgui</include>
                             <include>org.bstats:*</include>
                         </includes>
                         <excludes>

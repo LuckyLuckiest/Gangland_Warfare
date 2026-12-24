@@ -116,13 +116,6 @@
 
         <!-- Compile level dependencies (start) -->
 
-        <!-- AnvilGUI -->
-        <dependency>
-            <groupId>net.wesjd</groupId>
-            <artifactId>anvilgui</artifactId>
-            <scope>compile</scope>
-        </dependency>
-
         <!-- bStats -->
         <dependency>
             <groupId>org.bstats</groupId>

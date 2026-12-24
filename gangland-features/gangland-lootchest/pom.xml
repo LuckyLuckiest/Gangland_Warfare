@@ -74,13 +74,6 @@
             <groupId>com.github.cryptomorin</groupId>
             <artifactId>XSeries</artifactId>
         </dependency>
-        <!-- LootChestWand's anvil rename prompt used net.wesjd:anvilgui directly but only ever picked it up
-             transitively through inventory-api's own compile-scope dependency on it (same finding as npc-shops'
-             CUT-gate pom note) — now that inventory-api is deleted, this module needs its own direct declaration. -->
-        <dependency>
-            <groupId>net.wesjd</groupId>
-            <artifactId>anvilgui</artifactId>
-        </dependency>
 
         <!-- The host API — the only host artifact a runtime module compiles against, so the compiler enforces the
              contract. Provided: at runtime this module is loaded from plugins/Gangland_Warfare/modules/ by

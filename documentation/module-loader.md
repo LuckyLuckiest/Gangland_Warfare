@@ -62,8 +62,8 @@ declares `Plugins: [Bartizan]`; the other five load on a Bartizan-less server (`
 
 ## How the core loads modules
 
-`GanglandContext` owns one `ModuleLoader` (`<dataFolder>/modules`, `Host_Api` = `GanglandApi.VERSION`, `2.3` since
-0.16.0):
+`GanglandContext` owns one `ModuleLoader` (`<dataFolder>/modules`, `Host_Api` = `GanglandApi.VERSION`, `5.0` since
+0.26.0):
 
 1. `bootstrap()` calls `moduleLoader.load()` **before** the configuration scan: descriptors are read, `Host_Api`
    and `Depends` checked, every accepted jar added to one parent-first classloader, each `Main` instantiated and
@@ -193,6 +193,7 @@ module.
 - Within a major `Host_Api` line, `gangland-api` only **adds**: no public member is removed, renamed, or has its
   signature changed. Anything else is a major bump, which invalidates every module jar on the server.
 - The `3.0` line is a major bump: a `3.0` host refuses a `2.x` module with `module.host.incompatible`, so rebuild the module against `3.0` (`Host_Api: 3.0`).
+- `4.0` (0.25.0) and `5.0` (0.26.0) are major bumps too: a 0.26.0 host loads only modules built for `5.x`.
 - New module-specific messages and config knobs go in the **module's own YAML**, not in `Messages`/`Settings`.
   Those two live in the api for what already exists — they are not the place to grow a module's vocabulary.
 - A module imports Keystone directly; it does not need the host to re-export it.
