@@ -33545,7 +33545,7 @@
 "num": 1291,
 "tier": "P2",
 "title": "A [SELL] sign pays the full price for a damaged car",
-"fix": "Fixed on branch 0.24.1 (not merged). [SELL] and [ITEM-SELL] signs with car:<type> compared only the car type. They now ask the modules' SignSaleCheck beans (gangland-api 3.3); the gadget module answers with CarSaleCheck, which car-sell signs use too. The player reads Car_Sell_Worn and keeps the car. In-game check still to do.",
+"fix": "Fixed in 0.24.1 (branch 0.24.1, 285264151). [SELL] and [ITEM-SELL] signs with car:<type> compared only the car type. They now ask the modules' SignSaleCheck beans (gangland-api 3.3); the gadget module answers with CarSaleCheck, which car-sell signs use too. The player reads Car_Sell_Worn and keeps the car. In game on 2026-12-24, judged: a car with one hit tyre, a flat tyre or body damage paid 900 on 0.24.0 (6 of 6 sales) and was refused on 0.24.1 (6 of 6), money and car unchanged; whole cars and diamonds still sell; with a flat and a whole car the whole one goes. The server also starts without the gadget module, and a 0.24.0 core refuses the 0.24.1 gadget jar. Not checked in game: Spigot, amount above 1, a car type removed from the config. A server that replaces only the core jar keeps the old behaviour.",
 "tests": "TradeSignSneakClickTest, SignManagerContributionTest, CarTradeSignCharacterisationTest#saleCheck (red first)",
 "location": "gangland-api BaseTradeSign.java, SignSaleCheck.java; gangland-impl SellSign.java, SignContributions.java; gangland-gadget CarSaleCheck.java",
 "observation": "Seen in game by the 0.24.0 sign tests on 2026-12-23: a flat sports car sold for the full 900. Owner approved the change on 2026-12-24.",

@@ -99,6 +99,15 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
 
 `GanglandApi.VERSION` is `"4.0"`. A major bump with no type change: item tags moved from the NBTAPI plugin to the item's persistent data container (Keystone 2.0.0). A module jar built for 3.x still expects NBTAPI, so a 4.0 host refuses it with `module.host.incompatible`. All ten shipped modules declare `Host_Api: 4.0`. Replace every jar in `plugins/Gangland_Warfare/modules/` together with the core jar.
 
+## Api 3.3 (0.24.1)
+
+`GanglandApi.VERSION` is `"3.3"`. Additive only: nothing in 3.2 changed.
+
+- `sign.extension.SignSaleCheck`: `refusal(ItemStack)` returns what the player is told when the core's `sell` and `item-sell` signs must not buy that stack, or `null`. Register it as a bean; the first check that objects wins.
+- `BaseTradeSign.takeItem(...)` builds the item half of a sell sign with such a check, for a module's own sell sign.
+
+The gadget module uses both and declares `Host_Api: 3.3`. Every other module keeps its `Host_Api`.
+
 ## Api 3.2 (0.24.0)
 
 `GanglandApi.VERSION` is `"3.2"`. Additive only: nothing in 3.1 changed. The host now provides a `ModelService` bean (Keystone 1.18.0 `keystone-model`, built in `ModelConfig`), and the gadget and cops-n-crooks modules inject it, so they declare `Host_Api: 3.2`. A 3.2 module is refused by a 0.23.x host (api 3.1) with `module.host.incompatible` instead of failing the whole boot on a missing bean. The other modules keep `Host_Api: 3.0` and load on a 3.2 host.

@@ -1,7 +1,7 @@
 # Migration to 0.25.0 "Item tags without NBTAPI"
 [← Back to Documentation Index](./README.md)
 
-Upgrade from 0.24.0. Gangland Warfare no longer needs the NBTAPI plugin. Custom item tags now live in the item's own
+Upgrade from 0.24.1. Gangland Warfare no longer needs the NBTAPI plugin. Custom item tags now live in the item's own
 persistent data container, written by Keystone 2.0.0. The full design, the storage format and the server upgrade
 steps are in Keystone's `docs/phase-h23-item-tags.md`; read its upgrade guide before you touch a live server.
 

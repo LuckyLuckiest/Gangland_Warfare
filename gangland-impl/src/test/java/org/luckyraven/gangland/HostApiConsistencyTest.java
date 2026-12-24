@@ -28,10 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("module.yml Host_Api - every module on the 4.0 line, a stale 3.x jar is refused")
 class HostApiConsistencyTest {
 
-	/**
-	 * Module ids that read host members added in the current VERSION (0.24.0: gadget and cops-n-crooks inject the
-	 * ModelService bean, api 3.2).
-	 */
+	/** All ten shipped modules: since 0.25.0 (api 4.0) each declares the current line. */
 	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget", "npcshops", "lootchest", "civilians", "turf",
 	                                             "gang", "fights", "mail", "healthbars");
 
@@ -94,6 +91,7 @@ class HostApiConsistencyTest {
 		PluginVersion host = PluginVersion.parse(GanglandApi.VERSION);
 
 		assertEquals("4.0", GanglandApi.VERSION, "the host line");
+		assertFalse(module("3.3").isCompatibleWith(host), "a 3.3 module must not load on the 4.0 host");
 		assertFalse(module("3.1").isCompatibleWith(host), "a 3.1 module must not load on the 4.0 host");
 		assertFalse(module("3.0").isCompatibleWith(host), "a 3.0 module must not load on the 4.0 host");
 		assertFalse(module("2.7").isCompatibleWith(host), "a 2.7 module must not load on the 4.0 host");

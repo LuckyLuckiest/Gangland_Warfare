@@ -46,6 +46,8 @@ public interface GanglandApi {
 	 * <p>3.2 (0.24.0) adds the host's {@code ModelService} bean (keystone-model), which the gadget and cops-n-crooks
 	 * modules inject, {@code NpcCars.factsOf} with {@code vehicle.CarFacts}, and
 	 * {@code npc.GanglandNpcMetadata} (documentation/gangland-api.md section Api 3.2).
+	 * <p>3.3 (0.24.1) adds {@code sign.extension.SignSaleCheck}: a module can refuse an item at the core's sell signs
+	 * (documentation/gangland-api.md section Api 3.3).
 	 */
 	String VERSION = "4.0";
 

@@ -119,7 +119,8 @@ public class SignManager extends SignService {
 		// sell (vanilla materials + unique items)
 		String   sellKey  = signPrefix + "sell";
 		SignType sellType = new SignType(sellKey, "SELL");
-		Sign     sell     = new SellSign(userManager, uniqueItemAddon, serializers, itemParser, sellType);
+		Sign     sell     = new SellSign(userManager, uniqueItemAddon, serializers, itemParser, sellType,
+		                                 contributions);
 
 		formatRegistry.register(sell.createFormat());
 
@@ -139,7 +140,8 @@ public class SignManager extends SignService {
 
 		String   itemSellKey  = signPrefix + "item-sell";
 		SignType itemSellType = new SignType(itemSellKey, "ITEM-SELL");
-		Sign     itemSell     = new SellSign(userManager, uniqueItemAddon, serializers, itemParser, itemSellType);
+		Sign     itemSell     = new SellSign(userManager, uniqueItemAddon, serializers, itemParser, itemSellType,
+		                                 contributions);
 
 		formatRegistry.register(itemSell.createFormat());
 
