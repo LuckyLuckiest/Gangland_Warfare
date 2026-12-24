@@ -567,6 +567,15 @@ public enum Messages {
 	ARGUMENT_CONFIRM_REQUIRED("Errors.Argument.Confirm_Required", Type.ERROR),
 	ARGUMENT_CONFIRM_HINT("Information.Argument.Confirm_Hint", Type.INFORMATION),
 
+	// information - text prompt
+	PROMPT_CURRENT("Information.Prompt.Current", Type.INFORMATION),
+	PROMPT_INSTRUCTION("Information.Prompt.Instruction", Type.INFORMATION),
+	/** The bare word a player types, so it carries no prefix. */
+	PROMPT_CANCEL_WORD("Information.Prompt.Cancel_Word", Type.OTHER),
+	PROMPT_CANCELLED("Information.Prompt.Cancelled", Type.INFORMATION),
+	PROMPT_TIMED_OUT("Information.Prompt.Timed_Out", Type.INFORMATION),
+	PROMPT_TOO_LONG("Information.Prompt.Too_Long", Type.INFORMATION),
+
 	// commands - permissions inspector
 	PERMISSION_OVERVIEW_HEADER("Commands.Permissions.Overview_Header", Type.COMMAND),
 	PERMISSION_OVERVIEW_CATEGORY("Commands.Permissions.Overview_Category", Type.COMMAND),

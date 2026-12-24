@@ -245,4 +245,25 @@ class MessagesTest {
 		assertEquals("Errors.Bounty.No_Bounty_Self", Messages.NO_BOUNTY_SELF.getPath());
 		assertEquals("Errors.Bounty.Pay_No_Money", Messages.BOUNTY_PAY_NO_MONEY.getPath());
 	}
+
+	@Test
+	@DisplayName("0.26.0: the text prompt constants resolve in both bundled languages")
+	void textPromptConstants_resolveInEnAndEs() throws java.io.IOException {
+		List<Messages> added = List.of(Messages.PROMPT_CURRENT, Messages.PROMPT_INSTRUCTION,
+				Messages.PROMPT_CANCEL_WORD, Messages.PROMPT_CANCELLED, Messages.PROMPT_TIMED_OUT,
+				Messages.PROMPT_TOO_LONG);
+
+		for (String file : List.of("/message/message_en.yml", "/message/message_es.yml")) {
+			YamlConfiguration yaml;
+			try (java.io.Reader reader = new java.io.InputStreamReader(MessagesTest.class.getResourceAsStream(file),
+					java.nio.charset.StandardCharsets.UTF_8)) {
+				yaml = YamlConfiguration.loadConfiguration(reader);
+			}
+			for (Messages message : added) {
+				assertTrue(yaml.isString(message.getPath()), file + " lacks " + message.getPath());
+			}
+		}
+		assertEquals("Information.Prompt.Current", Messages.PROMPT_CURRENT.getPath());
+		assertEquals("Information.Prompt.Cancel_Word", Messages.PROMPT_CANCEL_WORD.getPath());
+	}
 }

@@ -23,12 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every shipped module.yml declares a Host_Api the host satisfies (same major, minor at most the host's), and the
- * modules declare exactly the current line; 0.25.0 (api 4.0) puts all ten there, and a 3.x module is refused.
+ * modules declare exactly the current line; 0.26.0 (api 5.0) puts all ten there, and a 4.x module is refused.
  */
-@DisplayName("module.yml Host_Api - every module on the 4.0 line, a stale 3.x jar is refused")
+@DisplayName("module.yml Host_Api - every module on the 5.0 line, a stale 4.x jar is refused")
 class HostApiConsistencyTest {
 
-	/** All ten shipped modules: since 0.25.0 (api 4.0) each declares the current line. */
+	/** All ten shipped modules: since 0.26.0 (api 5.0) each declares the current line. */
 	static final Set<String> ON_CURRENT = Set.of("copsncrooks", "gadget", "npcshops", "lootchest", "civilians", "turf",
 	                                             "gang", "fights", "mail", "healthbars");
 
@@ -68,16 +68,16 @@ class HostApiConsistencyTest {
 	}
 
 	@Test
-	@DisplayName("every module declares the current api line, 4.0")
+	@DisplayName("every module declares the current api line, 5.0")
 	void everyModule_declaresTheCurrentLine() throws IOException {
 		Set<String> seen = new java.util.HashSet<>();
 		for (Map<String, Object> descriptor : descriptors()) {
 			String id = String.valueOf(descriptor.get("Id"));
 			seen.add(id);
-			assertEquals("4.0", String.valueOf(descriptor.get("Host_Api")), id + " Host_Api");
+			assertEquals("5.0", String.valueOf(descriptor.get("Host_Api")), id + " Host_Api");
 		}
 		assertEquals(ON_CURRENT, seen, "every module ships a module.yml");
-		assertEquals(4, parse(GanglandApi.VERSION)[0], "GanglandApi major");
+		assertEquals(5, parse(GanglandApi.VERSION)[0], "GanglandApi major");
 	}
 
 	private static ModuleDescriptor module(String hostApi) {
@@ -86,16 +86,17 @@ class HostApiConsistencyTest {
 	}
 
 	@Test
-	@DisplayName("a stale 3.x module is refused by the host (module.host.incompatible, different major)")
-	void staleThreeXModuleIsRefused() {
+	@DisplayName("a stale 4.x module is refused by the host (module.host.incompatible, different major)")
+	void staleFourXModuleIsRefused() {
 		PluginVersion host = PluginVersion.parse(GanglandApi.VERSION);
 
-		assertEquals("4.0", GanglandApi.VERSION, "the host line");
-		assertFalse(module("3.3").isCompatibleWith(host), "a 3.3 module must not load on the 4.0 host");
-		assertFalse(module("3.1").isCompatibleWith(host), "a 3.1 module must not load on the 4.0 host");
-		assertFalse(module("3.0").isCompatibleWith(host), "a 3.0 module must not load on the 4.0 host");
-		assertFalse(module("2.7").isCompatibleWith(host), "a 2.7 module must not load on the 4.0 host");
-		assertFalse(module("4.1").isCompatibleWith(host), "a 4.1 module needs a newer host");
-		assertTrue(module("4.0").isCompatibleWith(host), "a 4.0 module loads");
+		assertEquals("5.0", GanglandApi.VERSION, "the host line");
+		assertFalse(module("4.0").isCompatibleWith(host), "a 4.0 module must not load on the 5.0 host");
+		assertFalse(module("3.3").isCompatibleWith(host), "a 3.3 module must not load on the 5.0 host");
+		assertFalse(module("3.1").isCompatibleWith(host), "a 3.1 module must not load on the 5.0 host");
+		assertFalse(module("3.0").isCompatibleWith(host), "a 3.0 module must not load on the 5.0 host");
+		assertFalse(module("2.7").isCompatibleWith(host), "a 2.7 module must not load on the 5.0 host");
+		assertFalse(module("5.1").isCompatibleWith(host), "a 5.1 module needs a newer host");
+		assertTrue(module("5.0").isCompatibleWith(host), "a 5.0 module loads");
 	}
 }

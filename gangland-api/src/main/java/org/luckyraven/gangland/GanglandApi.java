@@ -48,8 +48,14 @@ public interface GanglandApi {
 	 * {@code npc.GanglandNpcMetadata} (documentation/gangland-api.md section Api 3.2).
 	 * <p>3.3 (0.24.1) adds {@code sign.extension.SignSaleCheck}: a module can refuse an item at the core's sell signs
 	 * (documentation/gangland-api.md section Api 3.3).
+	 * <p>4.0 (0.25.0) is a <b>major bump</b> with no type change: item tags are Keystone 2.0.0's native ones instead of
+	 * NBTAPI's, so a module built for 3.x is refused (documentation/gangland-api.md section Api 4.0).
+	 * <p>5.0 (0.26.0) is a <b>major bump</b>: the host asks a player for text through Keystone 2.1.0's
+	 * {@code TextPrompts} bean, which modules inject, and no longer carries the AnvilGUI classes. A module built for 4.x
+	 * would fail at its first prompt, so it is refused. It also adds {@code Settings.getTextPromptMode} and the
+	 * {@code Messages.PROMPT_*} constants.
 	 */
-	String VERSION = "4.0";
+	String VERSION = "5.0";
 
 	/**
 	 * The permission namespace and long command alias ({@code /gangland}).

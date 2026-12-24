@@ -418,6 +418,31 @@ class SettingsTest {
 	}
 
 	@Test
+	@DisplayName("0.26.0 Text_Prompt.Mode: a missing key reads auto")
+	void textPromptModeDefaultsToAuto() throws IOException {
+		SettingsFixture.write(tempDir, "Money_Symbol: '$'\n");
+
+		SettingsFixture.initialize(tempDir);
+
+		assertEquals("auto", Settings.getTextPromptMode());
+	}
+
+	@Test
+	@DisplayName("0.26.0 Text_Prompt.Mode: a written value is read, and the bundled settings.yml ships auto")
+	void textPromptModeReadsTheKey() throws IOException {
+		SettingsFixture.write(tempDir, "Money_Symbol: '$'\nText_Prompt:\n  Mode: chat\n");
+		SettingsFixture.initialize(tempDir);
+		assertEquals("chat", Settings.getTextPromptMode());
+
+		org.bukkit.configuration.file.YamlConfiguration bundled;
+		try (java.io.Reader reader = new java.io.InputStreamReader(SettingsTest.class.getResourceAsStream("/settings.yml"),
+				java.nio.charset.StandardCharsets.UTF_8)) {
+			bundled = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(reader);
+		}
+		assertEquals("auto", bundled.getString("Text_Prompt.Mode"));
+	}
+
+	@Test
 	@DisplayName("0.22.0 Bounty.Poster.Minimum: a missing key reads 1000")
 	void posterMinimum_missingReadsDefault() throws IOException {
 		SettingsFixture.write(tempDir, "Money_Symbol: '$'\n");

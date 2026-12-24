@@ -24,10 +24,10 @@ Information:
       OnClick:
          Inventory:
             Type: anvil
-            Title: "Place Bounty"
-            Text: "%player% "
+            Title: "Bounty on %player%"
+            Text: "Amount"
             Success:
-               Command: "/glw bounty set %gangland_anvil_output%"
+               Command: "/glw bounty set %player% %gangland_anvil_output%"
 
 Static_Items:
    49:

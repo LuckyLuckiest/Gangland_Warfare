@@ -18,14 +18,20 @@ import org.luckyraven.gangland.data.placeholder.PlaceholderService;
 import org.luckyraven.gangland.file.configuration.inventory.InventoryDefinitionStore;
 import org.luckyraven.gangland.file.configuration.inventory.InventoryLoader;
 import org.luckyraven.gangland.file.configuration.inventory.InventoryRuntimeContext;
+import org.luckyraven.gangland.file.configuration.Messages;
 import org.luckyraven.gangland.file.configuration.Settings;
 import org.luckyraven.gangland.core.user.UserManager;
+import org.luckyraven.gangland.menu.InventoryBuilder;
 import org.luckyraven.gangland.menu.condition.BooleanExpressionEvaluator;
 import org.luckyraven.gangland.menu.filter.*;
 import org.luckyraven.gangland.menu.multi.ItemSourceEntry;
 import org.luckyraven.gangland.menu.multi.ItemSourceProvider;
 import org.luckyraven.keystone.cooldown.InMemoryCooldownService;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPromptMessages;
+import org.luckyraven.keystone.inventory.prompt.TextPromptMode;
+import org.luckyraven.keystone.inventory.prompt.TextPromptService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemConverterRegistry;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
@@ -112,6 +118,28 @@ public class GameplayConfig {
 		service.registerListeners(gangland);
 		log.info("keystone-inventory service registered");
 		return service;
+	}
+
+	/**
+	 * Asks a player for a line of text, in an anvil window or in chat ({@code Text_Prompt.Mode}). Host and module beans
+	 * inject it as {@link TextPrompts}; the menus' {@code Type: anvil} clicks reach it through the launcher set here.
+	 */
+	@Bean
+	public TextPromptService textPromptService() {
+		TextPromptService service = new TextPromptService(gangland, promptMessages(),
+		                                                  () -> TextPromptMode.parse(Settings.getTextPromptMode()));
+		InventoryBuilder.setAnvilLauncher(InventoryBuilder.promptLauncher(service));
+		return service;
+	}
+
+	static TextPromptMessages promptMessages() {
+		return TextPromptMessages.defaults()
+				.withCurrent(value -> Messages.PROMPT_CURRENT.toString().replace("%value%", value))
+				.withInstruction(word -> Messages.PROMPT_INSTRUCTION.toString().replace("%word%", word))
+				.withCancelWord(Messages.PROMPT_CANCEL_WORD::toString)
+				.withCancelled(Messages.PROMPT_CANCELLED::toString)
+				.withTimedOut(Messages.PROMPT_TIMED_OUT::toString)
+				.withTooLong(max -> Messages.PROMPT_TOO_LONG.toString().replace("%max%", String.valueOf(max)));
 	}
 
 	/**
