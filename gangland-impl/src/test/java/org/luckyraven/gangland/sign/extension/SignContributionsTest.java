@@ -39,7 +39,7 @@ class SignContributionsTest {
 		SignTypeContribution first  = signPrefix -> List.of(firstSign);
 		SignTypeContribution second = signPrefix -> List.of(secondSign);
 
-		SignContributions contributions = new SignContributions(List.of(first, second), List.of());
+		SignContributions contributions = new SignContributions(List.of(first, second), List.of(), List.of());
 
 		assertEquals(List.of(firstSign, secondSign), contributions.createSigns("glw-"));
 	}
@@ -52,7 +52,7 @@ class SignContributionsTest {
 			throw new AssertionError("second provider must never be consulted once the first claims the name");
 		};
 
-		SignContributions contributions = new SignContributions(List.of(), List.of(first, second));
+		SignContributions contributions = new SignContributions(List.of(), List.of(first, second), List.of());
 
 		assertTrue(contributions.openView(mock(Player.class), "anything"));
 	}
@@ -62,7 +62,7 @@ class SignContributionsTest {
 	void openView_noProviderClaims_returnsFalse() {
 		SignViewProvider first = (player, content) -> false;
 
-		SignContributions contributions = new SignContributions(List.of(), List.of(first));
+		SignContributions contributions = new SignContributions(List.of(), List.of(first), List.of());
 
 		assertFalse(contributions.openView(mock(Player.class), "anything"));
 	}

@@ -5,7 +5,7 @@ import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
 import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.keystone.sign.aspect.AspectResult;
-import org.luckyraven.gangland.sign.aspect.ItemTransferAspect;
+import org.luckyraven.gangland.sign.extension.SignContributions;
 import org.luckyraven.gangland.sign.aspect.MoneyAspect;
 import org.luckyraven.keystone.sign.aspect.SignAspect;
 import org.luckyraven.keystone.sign.bulk.BulkActionPreview;
@@ -33,6 +33,7 @@ public class SellSign extends BaseTradeSign implements BulkSignHandler {
 	private final ItemSerializerRegistry serializers;
 	private final ItemParser             itemParser;
 	private final SignType               signType;
+	private final SignContributions      contributions;
 
 	/**
 	 * Cached after {@link #createDefinition()} is called; used by {@link #executeBulkAction}.
@@ -40,12 +41,14 @@ public class SellSign extends BaseTradeSign implements BulkSignHandler {
 	private SignHandler handler;
 
 	public SellSign(@Qualifier("online") UserManager<Player> userManager, UniqueItemAddon uniqueItemAddon,
-	                ItemSerializerRegistry serializers, ItemParser itemParser, SignType signType) {
+	                ItemSerializerRegistry serializers, ItemParser itemParser, SignType signType,
+	                SignContributions contributions) {
 		this.userManager     = userManager;
 		this.uniqueItemAddon = uniqueItemAddon;
 		this.serializers     = serializers;
 		this.itemParser      = itemParser;
 		this.signType        = signType;
+		this.contributions   = contributions;
 	}
 
 	@Override
@@ -53,10 +56,9 @@ public class SellSign extends BaseTradeSign implements BulkSignHandler {
 		SignValidator validator = new ItemSignValidator(signType, uniqueItemAddon, itemParser);
 		SignParser    parser    = new TradeSignParser(signType);
 
-		SignAspect itemAspect = new ItemTransferAspect(
-				sign -> getDefinedItem(sign.getContent(), uniqueItemAddon, itemParser),
-				ItemTransferAspect.TransferType.TAKE,
-				(player, a, b) -> sameTradeDefinition(serializers, a, b));
+		SignAspect itemAspect = takeItem(sign -> getDefinedItem(sign.getContent(), uniqueItemAddon, itemParser),
+		                                 (player, a, b) -> sameTradeDefinition(serializers, a, b),
+		                                 contributions::saleRefusal);
 
 		SignAspect moneyAspect = new MoneyAspect(userManager, MoneyAspect.TransactionType.DEPOSIT);
 

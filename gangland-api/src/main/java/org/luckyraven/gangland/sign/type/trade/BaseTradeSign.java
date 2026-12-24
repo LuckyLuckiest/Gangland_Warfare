@@ -1,13 +1,20 @@
 package org.luckyraven.gangland.sign.type.trade;
 
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.luckyraven.gangland.item.ItemKind;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
 import org.luckyraven.gangland.item.unique.UniqueItem;
+import org.luckyraven.gangland.sign.aspect.ItemTransferAspect;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
 import org.luckyraven.keystone.item.spi.ItemDefinitions;
+import org.luckyraven.keystone.sign.model.ParsedSign;
 import org.luckyraven.keystone.sign.type.Sign;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.function.Function;
 
 public abstract class BaseTradeSign implements Sign {
 
@@ -24,6 +31,31 @@ public abstract class BaseTradeSign implements Sign {
 		if (uniqueItem != null) return uniqueItem.buildItem();
 
 		return itemParser.parse(content);
+	}
+
+	/**
+	 * The item half of a sell sign. A stack {@code refusal} has a reason against is left with the player: it counts as
+	 * not held, and when the trade fails over it the reason is what the player is told.
+	 */
+	protected static ItemTransferAspect takeItem(ItemTransferAspect.ItemProvider provider,
+	                                             ItemTransferAspect.ItemSimilarityChecker sameItem,
+	                                             Function<ItemStack, String> refusal) {
+		return new ItemTransferAspect(provider, ItemTransferAspect.TransferType.TAKE,
+		                              (player, held, traded) -> sameItem.isSimilar(player, held, traded) &&
+		                                                        refusal.apply(held) == null) {
+			@Override
+			public String failureReason(Player player, ParsedSign sign) {
+				ItemStack traded = provider.getItem(sign);
+				if (traded == null) return super.failureReason(player, sign);
+
+				return Arrays.stream(player.getInventory().getStorageContents())
+				             .filter(held -> held != null && sameItem.isSimilar(player, held, traded))
+				             .map(refusal)
+				             .filter(Objects::nonNull)
+				             .findFirst()
+				             .orElseGet(() -> super.failureReason(player, sign));
+			}
+		};
 	}
 
 	/**

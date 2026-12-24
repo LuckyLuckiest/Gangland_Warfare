@@ -1,0 +1,19 @@
+[SIZE=7][B]0.24.1 Changelog - Damaged cars at sell signs[/B][/SIZE]
+
+Upgrade from 0.24.0. Replace the core jar and every module jar together; no config or database change.
+
+[SIZE=6][B]Requires[/B][/SIZE]
+[LIST]
+[*][B]Keystone 1.18.0[/B] and [B]Bartizan 0.6.3[/B], unchanged from 0.24.0.
+[*][B]gangland-api 3.3[/B]. The gadget module declares [ICODE]Host_Api: 3.3[/ICODE] and does not load on a 0.24.0 core.
+[/LIST]
+
+[SIZE=6][B]Changed[/B][/SIZE]
+[LIST]
+[*][B][ICODE][SELL][/ICODE] signs take whole cars only[/B] (T-1291). A [ICODE][SELL][/ICODE] or [ICODE][ITEM-SELL][/ICODE] sign with [ICODE]car:<type>[/ICODE] paid the full price for a car with a flat or damaged tyre or missing durability. It now refuses the car as a car-sell sign does, with the same message, [ICODE]Car_Sell_Worn[/ICODE] in [ICODE]gadget/gadget_messages.yml[/ICODE]. The car stays with the player, and a whole car of the same type beside it is still sold.
+[/LIST]
+
+[SIZE=6][B]For module authors[/B][/SIZE]
+[LIST]
+[*][B]SignSaleCheck[/B]: a module registers this as a bean to refuse an item at the core's sell signs and to say why.
+[/LIST]

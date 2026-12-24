@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.core.user.UserManager;
 import org.luckyraven.gangland.item.configuration.UniqueItemAddon;
+import org.luckyraven.gangland.sign.extension.SignContributions;
 import org.luckyraven.keystone.sign.SignType;
 import org.luckyraven.keystone.sign.model.SignFormat;
 import org.luckyraven.keystone.sign.model.SignLineFormat;
@@ -39,7 +40,7 @@ class TradeSignCreateFormatTest {
 	@SuppressWarnings("unchecked")
 	private static SellSign sell() {
 		return new SellSign(mock(UserManager.class), mock(UniqueItemAddon.class), mock(ItemSerializerRegistry.class),
-		                    mock(ItemParser.class), TYPE);
+		                    mock(ItemParser.class), TYPE, SignContributions.none());
 	}
 
 	private static void assertFormat(SignFormat format) {
