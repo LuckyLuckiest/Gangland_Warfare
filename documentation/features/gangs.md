@@ -299,7 +299,7 @@ Minimum rank: `Friendly_Fire` owner for `/glw gang pvp` and `/glw gang ally pvp`
 /glw gang rename <name>          Renames the gang. Uses the Name_Pattern rule.
 /glw gang display <name>         Sets a custom display name shown in chat and (via Plaque) scoreboards
 /glw gang display remove         Removes the custom display name, reverting to the plain name
-/glw gang desc                   Opens an anvil GUI to write a gang description
+/glw gang desc                   Asks you to type a gang description
 /glw gang color                  Opens a GUI to pick from 16 gang colors used in displays
 ```
 

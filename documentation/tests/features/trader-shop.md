@@ -36,7 +36,7 @@ propose-price); trader mood is positive-only (`project_trader_no_anger_loop`). P
     - [ ] Left-click an entry → price editor.
     - [ ] Right-click an entry → entry removed.
 - [ ] `/glw shop list` → shows `weapons_basic` with entry counts.
-- [ ] `/glw shop title weapons_basic` → anvil GUI renames the shop; colour codes render.
+- [ ] `/glw shop title weapons_basic` → asks for the title (anvil window, or chat) and renames the shop; colour codes render.
 
 ---
 
@@ -48,7 +48,7 @@ propose-price); trader mood is positive-only (`project_trader_no_anger_loop`). P
   `feedback_citizens_should_save_flag`).
 - [ ] Crosshair the trader. `/glw trader edit shop weapons_elite` → now bound to a different shop.
 - [ ] `/glw trader edit trait grumpy` → trait swapped.
-- [ ] `/glw trader edit name` → anvil GUI renames.
+- [ ] `/glw trader edit name` → asks for the name (anvil window, or chat) and renames.
 - [ ] `/glw trader remove` → trader despawned (5-block crosshair range).
 
 ---

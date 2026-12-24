@@ -73,7 +73,7 @@ All admin commands target the trader in your crosshair (within 5 blocks) unless 
 | `/glw trader create <shopKey> <traitId> [displayName]` | Spawns a trader at your location.                      |
 | `/glw trader edit shop <shopKey>`                      | Retargets the trader to a different shop definition.   |
 | `/glw trader edit trait <traitId>`                     | Changes the trader's personality.                      |
-| `/glw trader edit name`                                | Opens an anvil to rename the trader (supports spaces). |
+| `/glw trader edit name`                                | Asks for the new trader name (supports spaces).        |
 | `/glw trader remove`                                   | Removes the trader in your crosshair.                  |
 | `/glw shop remove`                                     | Removes the shop definition backing the trader.        |
 

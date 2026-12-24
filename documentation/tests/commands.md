@@ -64,7 +64,7 @@ input must be chained `OptionalArgument` nodes with tab-completion — verify ta
 | `/glw gang promote <player>` / `demote`   | Rank shifts up/down.                   | Yes |
 | `/glw gang name <name>`                   | Renames gang.                          | Yes |
 | `/glw gang display <name>` / `remove`     | Sets/clears chat display name.         | Yes |
-| `/glw gang desc`                          | Opens anvil/description editor.        | Yes |
+| `/glw gang desc`                          | Asks for the description.              | Yes |
 | `/glw gang color`                         | Colour picker opens.                   | Yes |
 | `/glw gang deposit <amount>` / `withdraw` | Gang bank transfer.                    | Yes |
 | `/glw gang balance`                       | Shows gang balance.                    | Yes |
@@ -205,11 +205,11 @@ input must be chained `OptionalArgument` nodes with tab-completion — verify ta
 | `/glw shop create <key>`                        | New shop YAML created.                                                          | —   |
 | `/glw shop edit <key>`                          | Admin GUI opens; drag-in, L-click price, R-click remove all work.               | —   |
 | `/glw shop list`                                | Lists shops with buy/sell counts.                                               | —   |
-| `/glw shop title <key>`                         | Anvil GUI renames the shop's inventory title.                                   | —   |
+| `/glw shop title <key>`                         | Asks for the shop's new inventory title.                                         | —   |
 | `/glw trader create <shopKey> <traitId> [name]` | NPC spawns, stationary, bound to shop. `NPC.Metadata.SHOULD_SAVE` is **false**. | Yes |
 | `/glw trader edit shop <shopKey>`               | Retargets crosshair trader.                                                     | Yes |
 | `/glw trader edit trait <traitId>`              | Trait swap applies.                                                             | Yes |
-| `/glw trader edit name`                         | Anvil GUI renames trader.                                                       | Yes |
+| `/glw trader edit name`                         | Asks for the trader's new name.                                                  | Yes |
 | `/glw trader remove`                            | Removes crosshair trader within 5 blocks.                                       | Yes |
 
 - [ ] All rows pass. Full flow (buy / barter / tip / mood) in [features/trader-shop.md](./features/trader-shop.md).
