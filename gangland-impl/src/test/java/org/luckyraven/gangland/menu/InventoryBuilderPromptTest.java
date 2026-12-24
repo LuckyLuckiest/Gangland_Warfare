@@ -8,11 +8,13 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -53,6 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -65,9 +68,10 @@ class InventoryBuilderPromptTest {
 	private static final AnvilAction BAIL = new AnvilAction("Bail a friend", "Name",
 	                                                        "/glw bail %gangland_anvil_output%");
 
-	private final RecordingTextPrompts prompts = new RecordingTextPrompts();
-	private final JavaPlugin           plugin  = mock(JavaPlugin.class);
-	private final Player               player  = mock(Player.class);
+	private final RecordingTextPrompts prompts       = new RecordingTextPrompts();
+	private final JavaPlugin           plugin        = mock(JavaPlugin.class);
+	private final Player               player        = mock(Player.class);
+	private final PluginManager        pluginManager = mock(PluginManager.class);
 
 	@BeforeAll
 	static void bootstrapBukkitRegistry() {
@@ -83,6 +87,9 @@ class InventoryBuilderPromptTest {
 	@BeforeEach
 	void setUp() {
 		NbtBridge.install(mock(ItemNbtAccessor.class));
+		Server server = Bukkit.getServer();
+		when(server.getPluginManager()).thenReturn(pluginManager);
+		when(player.getServer()).thenReturn(server);
 		when(player.getUniqueId()).thenReturn(UUID.randomUUID());
 		InventoryBuilder.setAnvilLauncher(InventoryBuilder.promptLauncher(prompts));
 	}
@@ -115,6 +122,50 @@ class InventoryBuilderPromptTest {
 
 		verify(player).performCommand("glw bail Steve");
 		assertFalse(response.keepsOpen(), "the prompt closes");
+	}
+
+	/** The gate of a listener on typed commands: it sees the line and may refuse or rewrite it. */
+	private void onCommand(java.util.function.Consumer<PlayerCommandPreprocessEvent> gate) {
+		doAnswer(call -> {
+			gate.accept(call.getArgument(0));
+			return null;
+		}).when(pluginManager).callEvent(any(PlayerCommandPreprocessEvent.class));
+	}
+
+	@Test
+	@DisplayName("GL-R-01: a listener that refuses the typed command (handcuffs, jail, fight) refuses the answer too")
+	void refusedCommandDoesNotRun() {
+		onCommand(event -> event.setCancelled(event.getMessage().equals("/glw bail Steve")));
+		InventoryBuilder.openAnvil(plugin, null, player, BAIL);
+
+		PromptResponse response = prompts.submit(player, "Steve");
+
+		verify(player, never()).performCommand(anyString());
+		assertFalse(response.keepsOpen(), "the prompt closes");
+	}
+
+	@Test
+	@DisplayName("GL-R-01: the command runs as a listener rewrote it")
+	void rewrittenCommandRuns() {
+		onCommand(event -> event.setMessage("/gangland bail Steve"));
+		InventoryBuilder.openAnvil(plugin, null, player, BAIL);
+
+		prompts.submit(player, "Steve");
+
+		verify(player).performCommand("gangland bail Steve");
+	}
+
+	@Test
+	@DisplayName("GL-R-07: the command's own placeholders are converted, a typed one stays text")
+	void typedPlaceholderIsNotConverted() {
+		// like GanglandPlaceholder, which takes its prefix off a token it does not know
+		Placeholder placeholder = (who, text) -> text.replace("%who%", "friend").replace("%gangland_", "%");
+		InventoryBuilder.openAnvil(plugin, placeholder, player,
+		                           new AnvilAction("Mail", "", "/glw mail %who% %gangland_anvil_output%"));
+
+		prompts.submit(player, "%who%");
+
+		verify(player).performCommand("glw mail friend %who%");
 	}
 
 	@Test

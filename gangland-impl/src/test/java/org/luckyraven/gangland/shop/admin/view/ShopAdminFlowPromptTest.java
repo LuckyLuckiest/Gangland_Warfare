@@ -152,7 +152,9 @@ class ShopAdminFlowPromptTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"abc, &cInvalid number: abc", "-1, &cPrice cannot be negative."})
+	// GL-R-06: an exponent the price panel could not write out; kept small enough to render if it is accepted
+	@CsvSource({"abc, &cInvalid number: abc", "'', '&cInvalid number: '", "-1, &cPrice cannot be negative.",
+	            "1e1000, &cInvalid number: 1e1000", "1e-1000, &cInvalid number: 1e-1000"})
 	@DisplayName("price: a wrong answer is refused in chat, and the prompt stays open")
 	void price_refused(String typed, String message) {
 		askPrice(SLOT_PRICE);

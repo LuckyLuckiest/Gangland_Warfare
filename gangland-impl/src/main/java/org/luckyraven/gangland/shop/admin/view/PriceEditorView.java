@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.keystone.economy.Currency;
 import org.luckyraven.keystone.inventory.chest.ChestMenuBuilder;
 import org.luckyraven.keystone.inventory.component.FillComponent;
 import org.luckyraven.keystone.inventory.component.ItemComponent;
@@ -244,6 +245,7 @@ public final class PriceEditorView implements Panel<ShopAdminFlowSession> {
 			       String raw = text.trim();
 			       try {
 				       BigDecimal value = new BigDecimal(raw);
+				       Currency.parse(raw); // throws on an exponent too big for the server to write the price out
 				       if (value.signum() < 0) {
 					       viewer.sendMessage(ChatUtil.color("&cPrice cannot be negative."));
 					       return PromptResponse.keepOpen();

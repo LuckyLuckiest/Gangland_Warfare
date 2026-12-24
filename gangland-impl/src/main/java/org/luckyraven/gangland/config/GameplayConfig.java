@@ -3,6 +3,7 @@ package org.luckyraven.gangland.config;
 import lombok.CustomLog;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.Gangland;
 import org.luckyraven.gangland.bootstrap.GanglandContext;
 import org.luckyraven.keystone.bean.Bean;
@@ -28,6 +29,8 @@ import org.luckyraven.gangland.menu.multi.ItemSourceEntry;
 import org.luckyraven.gangland.menu.multi.ItemSourceProvider;
 import org.luckyraven.keystone.cooldown.InMemoryCooldownService;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompt;
 import org.luckyraven.keystone.inventory.prompt.TextPromptMessages;
 import org.luckyraven.keystone.inventory.prompt.TextPromptMode;
 import org.luckyraven.keystone.inventory.prompt.TextPromptService;
@@ -59,6 +62,7 @@ import org.luckyraven.keystone.sign.service.SignInteraction;
 import org.luckyraven.keystone.sign.service.SignInteractionService;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * CONFIG-phase wiring for the gameplay-side managers: signs, items, inventory, money. The hologram + loot chest
@@ -87,6 +91,9 @@ public class GameplayConfig {
 
 	private static final String SIGN_CREATE = "gangland.sign.create";
 	private static final String SIGN_BREAK  = "gangland.sign.break";
+
+	/** A name or a description is a VARCHAR(255) on MySQL, and a chat line can hold 256 characters. */
+	private static final int MAX_ANSWER = 255;
 
 	private final Gangland        gangland;
 	private final GanglandContext context;
@@ -126,10 +133,33 @@ public class GameplayConfig {
 	 */
 	@Bean
 	public TextPromptService textPromptService() {
-		TextPromptService service = new TextPromptService(gangland, promptMessages(),
-		                                                  () -> TextPromptMode.parse(Settings.getTextPromptMode()));
+		TextPromptService service = promptService(gangland, () -> TextPromptMode.parse(Settings.getTextPromptMode()));
 		InventoryBuilder.setAnvilLauncher(InventoryBuilder.promptLauncher(service));
 		return service;
+	}
+
+	/**
+	 * Refuses an answer of more than {@link #MAX_ANSWER} characters, whichever prompt asked. This is not
+	 * {@link TextPrompt#maxLength(int)}: a limit above what an anvil holds would send every prompt to chat.
+	 */
+	static TextPromptService promptService(JavaPlugin plugin, Supplier<TextPromptMode> mode) {
+		TextPromptMessages messages = promptMessages();
+		return new TextPromptService(plugin, messages, mode) {
+			@Override
+			public TextPrompt prompt(Player player) {
+				return new TextPrompt(player, asked -> super.prompt(player)
+						.title(asked.title())
+						.initialText(asked.initialText())
+						.icon(asked.icon())
+						.maxLength(asked.maxLength())
+						.timeoutSeconds(asked.timeoutSeconds())
+						.onSubmit((who, text) -> text.length() > MAX_ANSWER
+						                         ? PromptResponse.keepOpen(messages.tooLong(MAX_ANSWER))
+						                         : asked.onSubmit().apply(who, text))
+						.onClose(asked.onClose())
+						.open());
+			}
+		};
 	}
 
 	static TextPromptMessages promptMessages() {

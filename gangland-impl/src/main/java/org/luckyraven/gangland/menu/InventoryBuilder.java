@@ -2,10 +2,12 @@ package org.luckyraven.gangland.menu;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -59,6 +61,9 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	private static final String HEAD_TAG  = "head";
 	private static final String DATA_TAG  = "data";
 
+	/** Stands for the typed text while the command's placeholders are converted; a private-use character. */
+	private static final String ANSWER_MARK = "\uE000";
+
 	/** Asks the player for the text of a {@code Type: anvil} click. */
 	@FunctionalInterface
 	public interface AnvilLauncher {
@@ -80,16 +85,27 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 				.initialText(convert(placeholder, player, action.text()))
 				.onSubmit((who, output) -> {
 					if (action.successCommand() != null) {
-						String command = action.successCommand().replace("%gangland_anvil_output%", output);
-						command = convert(placeholder, player, command);
+						// the typed text goes in last, so a placeholder the player types stays text; the converter would
+						// rename the token, so a character no command holds keeps its place
+						String command = action.successCommand().replace("%gangland_anvil_output%", ANSWER_MARK);
+						command = convert(placeholder, player, command).replace(ANSWER_MARK, output);
 
-						if (command.startsWith("/")) command = command.substring(1);
-						who.performCommand(command);
+						runAsTyped(who, command.startsWith("/") ? command : "/" + command);
 					}
 
 					return PromptResponse.close();
 				})
 				.open();
+	}
+
+	/**
+	 * {@code performCommand} fires no event. A chat prompt leaves the player free, so he may be in handcuffs or in jail
+	 * by the time he answers: every listener that refuses a typed command must see this one too.
+	 */
+	private static void runAsTyped(Player player, String command) {
+		PlayerCommandPreprocessEvent event = new PlayerCommandPreprocessEvent(player, command);
+		Bukkit.getPluginManager().callEvent(event);
+		if (!event.isCancelled()) player.performCommand(event.getMessage().substring(1));
 	}
 
 	/** Asks for the text of {@code action}; a {@code null} placeholder means no placeholder conversion. */

@@ -1,6 +1,7 @@
 package org.luckyraven.gangland.npcshops.trader.view;
 
 import org.bukkit.Material;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.luckyraven.gangland.npcshops.testsupport.PromptRig;
 import org.luckyraven.gangland.npcshops.trader.TraderNpc;
 import org.luckyraven.gangland.npcshops.trader.trait.TraderTraitDefinition;
+import org.luckyraven.keystone.inventory.chest.ChestMenu;
+import org.luckyraven.keystone.inventory.flow.MenuFlow;
 import org.luckyraven.keystone.inventory.prompt.PromptResponse;
 import org.luckyraven.keystone.inventory.prompt.TextPrompt;
 import org.luckyraven.keystone.shop.ShopDefinition;
@@ -23,6 +26,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,13 +38,17 @@ class QuantitySelectorViewPromptTest {
 	private static final int SLOT_QTY  = 31;
 	private static final int SLOT_MODE = 40;
 
+	private final TraderNpc trader = mock(TraderNpc.class);
+
 	private PromptRig<TraderFlowSession> rig;
 	private TraderFlowSession            session;
+	private MenuFlow<TraderFlowSession>  flow;
 
 	@BeforeEach
 	void setUp() {
 		rig     = new PromptRig<>();
-		session = new TraderFlowSession(mock(TraderNpc.class), mock(ShopDefinition.class),
+		when(trader.isInReachOf(rig.viewer)).thenReturn(true);
+		session = new TraderFlowSession(trader, mock(ShopDefinition.class),
 		                                mock(TraderTraitDefinition.class));
 
 		ItemStack item = mock(ItemStack.class);
@@ -55,9 +64,9 @@ class QuantitySelectorViewPromptTest {
 		session.quantityStaged = 4;
 		session.quantityMode   = 3;
 
-		rig.open(session, Map.of(TraderFlowSession.PANEL_QUANTITY,
-		                         new QuantitySelectorView(rig.plugin, rig.oncePerTick())),
-		         TraderFlowSession.PANEL_QUANTITY);
+		flow = rig.open(session, Map.of(TraderFlowSession.PANEL_QUANTITY,
+		                                new QuantitySelectorView(rig.plugin, rig.oncePerTick())),
+		                TraderFlowSession.PANEL_QUANTITY);
 	}
 
 	@AfterEach
@@ -128,6 +137,24 @@ class QuantitySelectorViewPromptTest {
 		assertEquals(4, session.quantityStaged);
 		assertEquals(3, session.quantityMode);
 		rig.assertPanelIsBack(TraderFlowSession.PANEL_QUANTITY);
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {SLOT_QTY, SLOT_MODE})
+	@DisplayName("GL-R-02: a player who left the trader while the question was open gets no panel; the flow is over")
+	void walkedAway(int slot) {
+		ask(slot);
+		ChestMenu before = flow.currentMenu();
+		when(trader.isInReachOf(rig.viewer)).thenReturn(false);
+
+		rig.prompts.submit(rig.viewer, "3");
+
+		verify(rig.viewer).openInventory(any(Inventory.class));
+		assertSame(before, flow.currentMenu(), "no new panel");
+		assertFalse(flow.suppressClose(), "nothing waits any more");
+		flow.openAt(TraderFlowSession.PANEL_QUANTITY);
+		assertSame(before, flow.currentMenu(), "the flow has ended");
+		verify(rig.viewer).sendMessage(ChatUtil.color("&cYou are too far away from the trader."));
 	}
 
 	@ParameterizedTest

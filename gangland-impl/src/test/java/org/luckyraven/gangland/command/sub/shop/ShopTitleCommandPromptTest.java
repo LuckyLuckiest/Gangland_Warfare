@@ -101,6 +101,31 @@ class ShopTitleCommandPromptTest {
 	}
 
 	@Test
+	@DisplayName("GL-R-05: only the title changes on a shop that was edited while the question was open")
+	void answerKeepsAnEditMadeMeanwhile() {
+		when(registry.get("tools")).thenReturn(ShopDefinition.empty("tools", "Old title", 27));
+
+		prompts.submit(admin, "New title");
+
+		ArgumentCaptor<ShopDefinition> saved = ArgumentCaptor.forClass(ShopDefinition.class);
+		verify(registry).save(saved.capture());
+		assertEquals("New title", saved.getValue().getTitle());
+		assertEquals(27, saved.getValue().getSize());
+	}
+
+	@Test
+	@DisplayName("GL-R-05: a shop removed while the question was open is not written back")
+	void removedShopIsNotSaved() {
+		when(registry.get("tools")).thenReturn(null);
+
+		PromptResponse response = prompts.submit(admin, "New title");
+
+		assertFalse(response.keepsOpen());
+		verify(registry, never()).save(any());
+		verify(admin).sendMessage(Messages.SHOP_NOT_DEFINED.toString().replace("%shop%", "tools"));
+	}
+
+	@Test
 	@DisplayName("a blank answer is refused in chat, and the prompt stays open")
 	void blankAnswerIsRefused() {
 		PromptResponse response = prompts.submit(admin, "  ");

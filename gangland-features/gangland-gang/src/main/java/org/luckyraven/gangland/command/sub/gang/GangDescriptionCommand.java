@@ -44,19 +44,7 @@ class GangDescriptionCommand extends SubArgument {
 			Player       player = (Player) sender;
 			User<Player> user   = userManager.getUser(player);
 
-			if (user == null) return;
-
-			if (!user.hasGang()) {
-				sender.sendMessage(Messages.MUST_CREATE_GANG.toString());
-				return;
-			}
-
-			// GR-03: any member could rewrite the gang description.
-			if (!GangPermissions.allows(memberManager.getMember(player.getUniqueId()), player,
-			                            GangPermissions.DESCRIPTION)) {
-				user.sendMessage(GangPermissions.refusal(GangPermissions.DESCRIPTION));
-				return;
-			}
+			if (user == null || !mayDescribe(player, user)) return;
 
 			Gang gang = gangManager.getGang(user.getGangId());
 
@@ -68,10 +56,28 @@ class GangDescriptionCommand extends SubArgument {
 		};
 	}
 
+	/** Asked again at the answer: he may have left the gang or lost the rank while the question was open. */
+	private boolean mayDescribe(Player player, User<Player> user) {
+		if (!user.hasGang()) {
+			player.sendMessage(Messages.MUST_CREATE_GANG.toString());
+			return false;
+		}
+
+		// GR-03: any member could rewrite the gang description.
+		if (!GangPermissions.allows(memberManager.getMember(player.getUniqueId()), player,
+		                            GangPermissions.DESCRIPTION)) {
+			user.sendMessage(GangPermissions.refusal(GangPermissions.DESCRIPTION));
+			return false;
+		}
+
+		return true;
+	}
+
 	private PromptResponse changeDescription(Player player, String output) {
 		User<Player> user = userManager.getUser(player);
 
 		if (user == null) return PromptResponse.keepOpen();
+		if (!mayDescribe(player, user)) return PromptResponse.close();
 
 		Gang   gang = gangManager.getGang(user.getGangId());
 		String old  = gang.getDescription();

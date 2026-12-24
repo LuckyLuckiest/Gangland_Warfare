@@ -285,10 +285,7 @@ public final class QuantitySelectorView implements Panel<TraderFlowSession> {
 				       return PromptResponse.keepOpen();
 			       }
 		       })
-		       .onClose(player -> {
-			       flow.resume();
-			       flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
-		       })
+		       .onClose(player -> backToPanel(flow, viewer, session))
 		       .open();
 	}
 
@@ -316,11 +313,20 @@ public final class QuantitySelectorView implements Panel<TraderFlowSession> {
 				       return PromptResponse.keepOpen();
 			       }
 		       })
-		       .onClose(player -> {
-			       flow.resume();
-			       flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
-		       })
+		       .onClose(player -> backToPanel(flow, viewer, session))
 		       .open();
+	}
+
+	/** A question in chat leaves the player free to walk away; then the trade is over. */
+	private void backToPanel(MenuFlow<TraderFlowSession> flow, Player viewer, TraderFlowSession session) {
+		flow.resume();
+		if (session.trader.isInReachOf(viewer)) {
+			flow.switchTo(TraderFlowSession.PANEL_QUANTITY);
+			return;
+		}
+
+		viewer.sendMessage(ChatUtil.color("&cYou are too far away from the trader."));
+		flow.end();
 	}
 
 	private ItemStack material(XMaterial preferred, Material fallback) {

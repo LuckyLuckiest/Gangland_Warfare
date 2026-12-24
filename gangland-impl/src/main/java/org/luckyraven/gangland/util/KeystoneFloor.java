@@ -44,11 +44,14 @@ public final class KeystoneFloor {
 		}
 	}
 
-	/** The one line the upgrade guide quotes when {@link #belowRequiredMajor} refuses, or {@code null} to enable. */
-	public static @Nullable String refusal(String ownVersion, @Nullable String installed) {
+	/**
+	 * The one line the upgrade guide quotes when {@link #belowRequiredMajor} refuses, or {@code null} to enable. It names
+	 * {@code floor}, the version the check after this one asks for; {@code null} is a jar whose floor cannot be read.
+	 */
+	public static @Nullable String refusal(String ownVersion, @Nullable String installed, @Nullable String floor) {
 		if (!belowRequiredMajor(installed)) return null;
-		return "Gangland " + ownVersion + " needs Keystone 2.0.0 or newer, found " + (installed == null ? "none" : installed)
-		       + ". It stays disabled.";
+		return "Gangland " + ownVersion + " needs Keystone " + (floor == null ? REQUIRED_MAJOR + ".0.0" : floor)
+		       + " or newer, found " + (installed == null ? "none" : installed) + ". It stays disabled.";
 	}
 
 	/**

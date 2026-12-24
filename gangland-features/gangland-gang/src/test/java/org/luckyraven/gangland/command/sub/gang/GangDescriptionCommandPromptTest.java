@@ -40,6 +40,7 @@ class GangDescriptionCommandPromptTest {
 	private MockedStatic<GangPermissions> permissions;
 	private UserManager<Player>           userManager;
 	private Player                        player;
+	private User<Player>                  user;
 	private Gang                          gang;
 	private RecordingTextPrompts          prompts;
 
@@ -71,7 +72,7 @@ class GangDescriptionCommandPromptTest {
 
 		player = mock(Player.class);
 		when(player.getUniqueId()).thenReturn(UUID.randomUUID());
-		User<Player> user = mock(User.class);
+		user = mock(User.class);
 		when(user.hasGang()).thenReturn(true);
 		when(user.getGangId()).thenReturn(1);
 		userManager = mock(UserManager.class);
@@ -129,6 +130,30 @@ class GangDescriptionCommandPromptTest {
 
 		assertTrue(prompts.submit(player, "new words").keepsOpen());
 		verify(gang, never()).setDescription(any());
+	}
+
+	@Test
+	@DisplayName("GL-R-04: a player who lost the permission while the question was open changes nothing")
+	void permissionLost() {
+		permissions.when(() -> GangPermissions.allows(any(), any(), any())).thenReturn(false);
+		permissions.when(() -> GangPermissions.refusal(GangPermissions.DESCRIPTION)).thenReturn("refused");
+
+		assertFalse(prompts.submit(player, "new words").keepsOpen());
+
+		verify(gang, never()).setDescription(any());
+		verify(user).sendMessage("refused");
+	}
+
+	@Test
+	@DisplayName("GL-R-04: a player who left his gang while the question was open is told so and changes nothing")
+	void gangLeft() {
+		when(user.hasGang()).thenReturn(false);
+		when(user.getGangId()).thenReturn(-1);
+
+		assertFalse(prompts.submit(player, "new words").keepsOpen());
+
+		verify(gang, never()).setDescription(any());
+		verify(player).sendMessage(Messages.MUST_CREATE_GANG.toString());
 	}
 
 	@Test

@@ -4,6 +4,7 @@ import net.citizensnpcs.api.npc.NPC;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -68,6 +69,34 @@ class TraderNpcTest {
 		when(entity.getLocation()).thenReturn(new Location(world, 1, 64, 0));
 		trader.resetPosition();
 		verify(entity).teleport(spawn);
+	}
+
+	@Test
+	@DisplayName("GL-R-02: isInReachOf needs both alive, in one world and at most eight blocks apart")
+	void isInReachOf() {
+		Entity entity = mock(Entity.class);
+		Player player = mock(Player.class);
+		when(npc.isSpawned()).thenReturn(true);
+		when(npc.getEntity()).thenReturn(entity);
+		when(entity.getLocation()).thenReturn(spawn);
+
+		when(player.getLocation()).thenReturn(new Location(world, 8, 64, 0));
+		assertTrue(trader.isInReachOf(player));
+
+		when(player.getLocation()).thenReturn(new Location(world, 8.1, 64, 0));
+		assertFalse(trader.isInReachOf(player));
+
+		when(player.getLocation()).thenReturn(new Location(mock(World.class), 0, 64, 0));
+		assertFalse(trader.isInReachOf(player), "another world");
+
+		when(player.getLocation()).thenReturn(spawn);
+		when(player.isDead()).thenReturn(true);
+		assertFalse(trader.isInReachOf(player), "a dead player");
+
+		when(player.isDead()).thenReturn(false);
+		assertTrue(trader.isInReachOf(player));
+		when(npc.isSpawned()).thenReturn(false);
+		assertFalse(trader.isInReachOf(player), "the trader is gone");
 	}
 
 	@Test

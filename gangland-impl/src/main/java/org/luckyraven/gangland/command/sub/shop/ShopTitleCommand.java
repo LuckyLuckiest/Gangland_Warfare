@@ -76,7 +76,14 @@ class ShopTitleCommand extends SubArgument {
 				       return PromptResponse.keepOpen();
 			       }
 
-			       shopRegistry.save(def.withTitle(text));
+			       // saved whole, so from the shop as it is now: it may have been edited since the question
+			       ShopDefinition now = shopRegistry.get(def.getKey());
+			       if (now == null) {
+				       admin.sendMessage(Messages.SHOP_NOT_DEFINED.toString().replace("%shop%", def.getKey()));
+				       return PromptResponse.close();
+			       }
+
+			       shopRegistry.save(now.withTitle(text));
 			       admin.sendMessage(Messages.SHOP_TITLE_SET.toString()
 			                                                .replace("%shop%", def.getKey())
 			                                                .replace("%title%", text));

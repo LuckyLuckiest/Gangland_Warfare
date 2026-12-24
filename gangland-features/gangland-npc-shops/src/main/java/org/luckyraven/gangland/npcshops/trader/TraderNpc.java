@@ -10,12 +10,18 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.luckyraven.gangland.npcshops.ShopNpcs;
 import org.luckyraven.gangland.npcshops.trader.trait.TraderTraitProfile;
+
+import java.util.Objects;
 
 public final class TraderNpc {
 
 	public static final String METADATA_TRADER_ID = "gangland.trader.id";
+
+	/** In blocks; the distance at which the game closes a chest the player walked away from. */
+	private static final double REACH = 8D;
 
 	@Getter
 	private final TraderData data;
@@ -66,6 +72,15 @@ public final class TraderNpc {
 
 	public boolean isAlive() {
 		return ShopNpcs.isAlive(npc);
+	}
+
+	/** Whether this player can still trade here: both are alive, and he has not walked away. */
+	public boolean isInReachOf(Player player) {
+		if (player.isDead() || !isAlive()) return false;
+
+		Location here  = npc.getEntity().getLocation();
+		Location there = player.getLocation();
+		return Objects.equals(here.getWorld(), there.getWorld()) && here.distanceSquared(there) <= REACH * REACH;
 	}
 
 	public void destroy() {
