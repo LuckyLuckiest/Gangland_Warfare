@@ -119,6 +119,7 @@ Players don't just fight — they:[/SIZE]
 [*][SIZE=4]0.23.1 "Police cars": a cop chases you in his own car from wanted level 2, gets out to walk when you stop, and the car goes when the chase ends[/SIZE]
 [*][SIZE=4]0.23.2 "Nothing lost, every arrest counts": no-cell arrests are a fine and a release, items are never lost or duplicated, quickstart jail setup, and the cuffed countdown with Paperwork in hand[/SIZE]
 [*][SIZE=4]0.24.0 "Models": a drawn police helicopter and sports car with shootable tyres, and [ICODE]models.yml[/ICODE] to change them[/SIZE]
+[*][SIZE=4]0.25.0 "Item tags without NBTAPI": one plugin less to install; the items your players own keep working[/SIZE]
 [/LIST]
 
 [B][SIZE=4]6.  Civilians[/SIZE][/B]
@@ -290,8 +291,8 @@ Players don't just fight — they:[/SIZE]
 [*][SIZE=4][B]Minecraft version:[/B] 1.20+ (tested; earlier versions are partially implemented)[/SIZE]
 [*][SIZE=4][B]Java:[/B] 21 or newer[/SIZE]
 [*][SIZE=4][B]Server platform:[/B] Spigot (Paper-only APIs are not used)[/SIZE]
-[*][SIZE=4][B]Required:[/B] [URL='https://www.spigotmc.org/resources/nbt-api.7939/'][B]NBTAPI[/B][/URL], [URL='https://www.spigotmc.org/resources/citizens.13811/'][B]Citizens[/B][/URL][/SIZE]
-[*][SIZE=4][B]Optional:[/B] [URL='https://www.spigotmc.org/resources/placeholderapi.6245/'][B]PlaceholderAPI[/B][/URL], [URL='https://www.spigotmc.org/resources/vault.34315/'][B]Vault[/B][/URL], ViaVersion [/SIZE][SIZE=3](not required to make the plugin work)[/SIZE]
+[*][SIZE=4][B]Required:[/B] [B]Keystone 2.0.0+[/B] (NBTAPI is no longer needed). [B]Upgrading:[/B] back up first, then replace Keystone, Bartizan, Gangland Warfare and every module jar in the same restart[/SIZE]
+[*][SIZE=4][B]Optional:[/B] [URL='https://www.spigotmc.org/resources/citizens.13811/'][B]Citizens[/B][/URL], Bartizan, [URL='https://www.spigotmc.org/resources/placeholderapi.6245/'][B]PlaceholderAPI[/B][/URL], [URL='https://www.spigotmc.org/resources/vault.34315/'][B]Vault[/B][/URL], ViaVersion [/SIZE][SIZE=3](not required to make the plugin work)[/SIZE]
 [/LIST]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

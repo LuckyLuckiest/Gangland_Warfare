@@ -334,7 +334,7 @@ chest YAML) ship inside that module's own jar now, at the same path as its data 
 
 | File                     | Description                                                                                                                      |
 |----------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `plugin.yml`             | Spigot plugin metadata. Required dependencies: `NBTAPI`, `Citizens`. Soft dependencies: `PlaceholderAPI`, `Vault`, `ViaVersion`. |
+| `plugin.yml`             | Spigot plugin metadata. Required dependency: `Keystone`. Soft dependencies: `PlaceholderAPI`, `Vault`, `ViaVersion`, `Citizens`, `Bartizan`, `dynmap`. |
 | `settings.yml`           | Main runtime configuration (database type, auto-save interval, economy settings, world settings).                                |
 | `commands.json`          | Command metadata (descriptions, usage, permissions) for the help system.                                                         |
 | `unique_items.yml`       | Unique item definitions (phone, tools, etc.) with slot, permission, and behavior.                                                |

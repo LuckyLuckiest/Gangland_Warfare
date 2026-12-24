@@ -25,6 +25,32 @@ public final class KeystoneFloor {
 	private KeystoneFloor() {
 	}
 
+	/** The Keystone major this build needs: 2 stores item tags natively, 1.x needs the NBTAPI plugin. */
+	public static final int REQUIRED_MAJOR = 2;
+
+	/**
+	 * Whether {@code installed} has a major version - the number before the first {@code .} - below
+	 * {@link #REQUIRED_MAJOR}, or no such number (absent, blank or unreadable), exactly as Bartizan decides it. Reads the
+	 * version string only, so it is safe on a Keystone 1.x that lacks the item-tag classes.
+	 */
+	public static boolean belowRequiredMajor(@Nullable String installed) {
+		String major = installed == null ? "" : installed.trim().split("\\.", 2)[0];
+		if (major.isEmpty() || !major.chars().allMatch(Character::isDigit)) return true;
+
+		try {
+			return Integer.parseInt(major) < REQUIRED_MAJOR;
+		} catch (NumberFormatException tooLarge) {
+			return false; // more digits than an int holds: far above the required major
+		}
+	}
+
+	/** The one line the upgrade guide quotes when {@link #belowRequiredMajor} refuses, or {@code null} to enable. */
+	public static @Nullable String refusal(String ownVersion, @Nullable String installed) {
+		if (!belowRequiredMajor(installed)) return null;
+		return "Gangland " + ownVersion + " needs Keystone 2.0.0 or newer, found " + (installed == null ? "none" : installed)
+		       + ". It stays disabled.";
+	}
+
 	/**
 	 * Whether {@code installed} is at or above {@code floor}. An absent, blank or unrecognisable installed version
 	 * passes with a warning: {@link PluginVersion#parse} turns junk into 0.0.0, which would refuse a dev build wrongly.

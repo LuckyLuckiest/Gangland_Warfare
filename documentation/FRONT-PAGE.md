@@ -154,6 +154,7 @@ bail all land in this release.
 - 0.23.1 "Police cars": a cop chases you in his own car from wanted level 2, gets out to walk when you stop, and the car goes when the chase ends
 - 0.23.2 "Nothing lost, every arrest counts": no-cell arrests are a fine and a release, items are never lost or duplicated, quickstart jail setup, and the cuffed countdown with Paperwork in hand
 - 0.24.0 "Models": a drawn police helicopter and sports car with shootable tyres, and `models.yml` to change them
+- 0.25.0 "Item tags without NBTAPI": one plugin less to install; the items your players own keep working
 
 ---
 
@@ -369,8 +370,11 @@ The following systems are actively in development:
 | Minecraft version | 1.20+ (tested; earlier versions are partially implemented) |
 | Java              | Java 17 or newer                                           |
 | Server platform   | **Spigot** (Paper-only APIs are not used)                  |
-| Required plugins  | NBTAPI, Citizens                                           |
-| Optional plugins  | PlaceholderAPI, Vault, ViaVersion                          |
+| Required plugins  | Keystone 2.0.0+                                            |
+| Optional plugins  | Citizens, Bartizan, PlaceholderAPI, Vault, ViaVersion      |
+
+**Upgrading an existing server?** Back up first, then replace Keystone, Bartizan, Gangland Warfare and every module jar
+in the same restart. See [the migration guide](./migration-0.25.0.md).
 
 ---
 

@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.detainment.intake;
 
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -203,7 +204,7 @@ class JailIntakeSeizeTest {
 	// ------------------------------------------------------------------ the service result
 
 	private GanglandSeizedInventoryService service(IRepository<SeizedInventory> repository) {
-		return new GanglandSeizedInventoryService(repository);
+		return new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 	}
 
 	@SuppressWarnings("unchecked")

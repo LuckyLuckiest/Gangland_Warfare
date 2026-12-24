@@ -124,12 +124,6 @@
             </exclusions>
         </dependency>
 
-        <!-- NBTAPI -->
-        <dependency>
-            <groupId>de.tr7zw</groupId>
-            <artifactId>item-nbt-api-plugin</artifactId>
-        </dependency>
-
         <!-- The host API — the only host artifact a runtime module compiles against, so the compiler enforces
              the contract. Provided: at runtime this module is loaded from plugins/Gangland_Warfare/modules/ by
              Keystone's ModuleLoader, whose parent is the host plugin's classloader, so every api class resolves

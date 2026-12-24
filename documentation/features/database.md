@@ -188,7 +188,7 @@ Inventory:
 ## First-Time Setup Checklist
 
 1. Install the plugin JAR into your `plugins/` folder.
-2. Install **Citizens** and **NBTAPI** — both are required. The plugin will not load without them.
+2. Install **Keystone** 2.0.0 or newer — it is required. The plugin will not load without it. Citizens is optional (NPCs).
 3. Start the server once to generate all default config files.
 4. Edit `settings.yml` to set your database type, auto-save interval, and economy values.
 5. Edit `cops.yml` to configure cop tiers and AI behavior (or leave defaults).

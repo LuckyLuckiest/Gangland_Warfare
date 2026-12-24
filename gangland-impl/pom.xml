@@ -141,12 +141,6 @@
 
         <!-- Required plugins dependencies (start) -->
 
-        <!-- NBTAPI -->
-        <dependency>
-            <groupId>de.tr7zw</groupId>
-            <artifactId>item-nbt-api-plugin</artifactId>
-        </dependency>
-
         <!-- Required plugins dependencies (end) -->
 
         <!-- Soft plugins dependencies (start) -->

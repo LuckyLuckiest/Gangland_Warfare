@@ -95,6 +95,10 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 4.0 (0.25.0)
+
+`GanglandApi.VERSION` is `"4.0"`. A major bump with no type change: item tags moved from the NBTAPI plugin to the item's persistent data container (Keystone 2.0.0). A module jar built for 3.x still expects NBTAPI, so a 4.0 host refuses it with `module.host.incompatible`. All ten shipped modules declare `Host_Api: 4.0`. Replace every jar in `plugins/Gangland_Warfare/modules/` together with the core jar.
+
 ## Api 3.3 (0.24.1)
 
 `GanglandApi.VERSION` is `"3.3"`. Additive only: nothing in 3.2 changed.

@@ -53,7 +53,7 @@
     </modules>
 
     <properties>
-        <revision>0.24.1</revision>
+        <revision>0.25.0</revision>
         <!-- Matches Keystone's release (17): the shaded jar must load on every JVM Keystone
              loads on, or the MC 1.16+ support floor is silently broken. release (not
              source/target) also validates against the Java 17 API, so building on a newer
@@ -66,9 +66,8 @@
 
         <!-- Dependencies/Libraries versions -->
         <!-- Shared infrastructure (Keystone.jar provides it at runtime — provided scope, never shaded) -->
-        <keystone.version>1.18.0</keystone.version>
-        <bartizan.version>0.6.3</bartizan.version>
-        <nbt.version>2.15.7</nbt.version>
+        <keystone.version>2.0.0</keystone.version>
+        <bartizan.version>0.7.0</bartizan.version>
         <xseries.version>13.6.0</xseries.version>
         <anvilgui.version>1.10.11-SNAPSHOT</anvilgui.version>
         <viaversion.version>5.8.1</viaversion.version>
@@ -120,7 +119,7 @@
             <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
         </repository>
 
-        <!-- item-nbt-api-plugin -->
+        <!-- codemc (NBTAPI's repository until 0.25.0; kept in case another artifact resolves here) -->
         <repository>
             <id>codemc-repo</id>
             <url>https://repo.codemc.io/repository/maven-public/</url>
@@ -358,12 +357,6 @@
             </dependency>
 
             <!-- Required plugins -->
-            <dependency>
-                <groupId>de.tr7zw</groupId>
-                <artifactId>item-nbt-api-plugin</artifactId>
-                <version>${nbt.version}</version>
-                <scope>provided</scope>
-            </dependency>
             <dependency>
                 <groupId>net.citizensnpcs</groupId>
                 <artifactId>citizens-main</artifactId>

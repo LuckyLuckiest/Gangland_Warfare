@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
  * build bakes into the jar must refuse every older Keystone at the existing {@link KeystoneFloor} check instead of
  * letting a {@code NoClassDefFoundError} through. Reads the real filtered resource, not a fixture.
  */
-@DisplayName("Keystone floor - 1.17.0 or newer (keystone-sign), P14")
+@DisplayName("Keystone floor - 2.0.0 or newer (native item tags, keystone-sign)")
 class KeystoneSignFloorTest {
 
 	private static String bakedFloor() {
@@ -33,13 +33,14 @@ class KeystoneSignFloorTest {
 	}
 
 	@Test
-	@DisplayName("Keystone 1.17.x and older are refused, 1.18.0 (keystone-model, 0.24.0) passes")
+	@DisplayName("Keystone 1.x is refused, 2.0.0 passes")
 	void olderKeystoneIsRefused() {
 		String floor = bakedFloor();
 
 		assertFalse(KeystoneFloor.satisfied("1.16.0", floor), "1.16.0 has no keystone-sign");
 		assertFalse(KeystoneFloor.satisfied("1.15.5", floor), "1.15.5 has no keystone-sign");
-		assertFalse(KeystoneFloor.satisfied("1.17.0", floor), "1.17.0 has no keystone-model");
-		assertTrue(KeystoneFloor.satisfied("1.18.0", floor), "1.18.0 ships keystone-model");
+		assertFalse(KeystoneFloor.satisfied("1.17.0", floor), "1.17.0 still needs NBTAPI");
+		assertFalse(KeystoneFloor.satisfied("1.18.0", floor), "1.18.0 has the models but still needs NBTAPI");
+		assertTrue(KeystoneFloor.satisfied("2.0.0", floor), "2.0.0 stores tags natively");
 	}
 }

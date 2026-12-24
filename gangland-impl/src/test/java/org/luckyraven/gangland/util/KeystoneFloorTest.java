@@ -71,4 +71,28 @@ class KeystoneFloorTest {
 
 		assertNull(KeystoneFloor.floor(plugin));
 	}
+
+	@Test
+	void keystone1xIsBelowTheRequiredMajor() {
+		assertTrue(KeystoneFloor.belowRequiredMajor("1.17.0"));
+		assertTrue(KeystoneFloor.belowRequiredMajor("1.99.9-SNAPSHOT"));
+		assertTrue(KeystoneFloor.belowRequiredMajor("0.9"));
+	}
+
+	@Test
+	void keystone2AndLaterAreNotRefused() {
+		assertFalse(KeystoneFloor.belowRequiredMajor("2.0.0"));
+		assertFalse(KeystoneFloor.belowRequiredMajor("2.0.0-SNAPSHOT"));
+		assertFalse(KeystoneFloor.belowRequiredMajor("3.1.0"));
+	}
+
+	@Test
+	void unreadableVersionIsRefusedByTheMajorGate() {
+		// T-19: an unreadable version is refused, exactly as Bartizan refuses it
+		assertTrue(KeystoneFloor.belowRequiredMajor(null));
+		assertTrue(KeystoneFloor.belowRequiredMajor("dev"));
+		assertTrue(KeystoneFloor.belowRequiredMajor(""));
+		assertTrue(KeystoneFloor.belowRequiredMajor("v1.17.1"));
+		assertTrue(KeystoneFloor.belowRequiredMajor("v2.0.0"));
+	}
 }

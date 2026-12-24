@@ -95,11 +95,6 @@
             <artifactId>XSeries</artifactId>
         </dependency>
 
-        <!-- NBTAPI -->
-        <dependency>
-            <groupId>de.tr7zw</groupId>
-            <artifactId>item-nbt-api-plugin</artifactId>
-        </dependency>
     </dependencies>
 
 </project>

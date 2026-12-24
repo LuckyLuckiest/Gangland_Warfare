@@ -49,7 +49,7 @@ public interface GanglandApi {
 	 * <p>3.3 (0.24.1) adds {@code sign.extension.SignSaleCheck}: a module can refuse an item at the core's sell signs
 	 * (documentation/gangland-api.md section Api 3.3).
 	 */
-	String VERSION = "3.3";
+	String VERSION = "4.0";
 
 	/**
 	 * The permission namespace and long command alias ({@code /gangland}).

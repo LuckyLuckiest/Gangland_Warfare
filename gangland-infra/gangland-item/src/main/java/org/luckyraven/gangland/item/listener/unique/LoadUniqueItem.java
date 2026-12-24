@@ -37,8 +37,13 @@ public class LoadUniqueItem implements Listener {
 		Player player = event.getPlayer();
 
 		// PlayerItemInitEvent is fired async (bridged from the async UserDataInitEvent), so inventory
-		// modifications must be hopped back to the main thread.
-		Runnable grantJoinItems = () -> giveItems(player, UniqueItem::isAddOnJoin);
+		// modifications must be hopped back to the main thread. Old (NBTAPI root) unique items are converted
+		// first, so they merge with new copies again (phase H23); giveItems recognises both either way.
+		Runnable grantJoinItems = () -> {
+			UniqueItem.convertAll(uniqueItemAddon, player.getInventory());
+			UniqueItem.convertAll(uniqueItemAddon, player.getEnderChest());
+			giveItems(player, UniqueItem::isAddOnJoin);
+		};
 
 		if (event.isAsynchronous()) {
 			Bukkit.getScheduler().runTask(plugin, grantJoinItems);

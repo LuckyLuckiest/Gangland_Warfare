@@ -11,7 +11,8 @@ import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
-import org.luckyraven.gangland.item.unique.UniqueItemUtil;
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
+import org.luckyraven.gangland.item.unique.UniqueItem;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 
@@ -29,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class GanglandSeizedInventoryService implements SeizedInventoryService {
 
 	private final IRepository<SeizedInventory> repository;
+	private final UniqueItemRegistry           uniqueItems;
 	private final Map<UUID, SeizedInventory>   cache = new ConcurrentHashMap<>();
 	// Removed rows: Keystone does not order delete(x) after an in-flight async upsert of x, so the row can come back.
 	// Each is deleted again on the next sweep (T-1283).
@@ -37,8 +39,9 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	private final Set<UUID>                    deferred   = ConcurrentHashMap.newKeySet();
 	private final Map<UUID, List<ItemStack>>   stashed    = new ConcurrentHashMap<>();
 
-	public GanglandSeizedInventoryService(IRepository<SeizedInventory> repository) {
-		this.repository = repository;
+	public GanglandSeizedInventoryService(IRepository<SeizedInventory> repository, UniqueItemRegistry uniqueItems) {
+		this.repository  = repository;
+		this.uniqueItems = uniqueItems;
 		for (SeizedInventory seized : repository.loadAll()) {
 			cache.put(seized.getPlayerId(), seized);
 		}
@@ -122,11 +125,24 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 		inventory.setItemInOffHand(snapshot.offhand());
 	}
 
-	private static boolean holdsSimilar(PlayerInventory inventory, ItemStack stack) {
+	/**
+	 * Whether the restored inventory already holds the registered unique item {@code stack} is. Identity, not
+	 * {@code isSimilar}: since Keystone 2.0.0 an old (NBTAPI root) and a new copy of one item are not similar, and the
+	 * conversion may move nothing (phase H23, T-24). A stack that is no registered unique item is never a duplicate, and
+	 * neither is an {@code Allow_Duplicates} item (a second gasoline can or loot key is the player's to keep).
+	 */
+	private boolean holdsSameUniqueItem(PlayerInventory inventory, ItemStack stack) {
+		UniqueItem item = UniqueItem.identify(uniqueItems, stack);
+		if (item == null || item.isAllowDuplicates()) return false;
+
 		for (ItemStack held : inventory.getContents()) {
-			if (held != null && held.isSimilar(stack)) return true;
+			if (item.matches(held)) return true;
 		}
 		return false;
+	}
+
+	private void convert(ItemStack[] stacks) {
+		for (ItemStack stack : stacks) UniqueItem.convert(uniqueItems, stack);
 	}
 
 	@Override
@@ -190,13 +206,18 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 			if (stack != null && stack.getType() != Material.AIR) kept.add(stack);
 		}
 
+		// Convert before the stacks go in, so the result does not rely on getContents() writing through.
+		convert(snapshot.main());
+		convert(snapshot.armour());
+		UniqueItem.convert(uniqueItems, snapshot.offhand());
 		applyInventory(player, snapshot);
 
 		int keptCount    = 0;
 		int droppedCount = 0;
 		for (ItemStack stack : kept) {
-			if (UniqueItemUtil.isUniqueItem(stack) && holdsSimilar(inventory, stack)) continue;
+			if (holdsSameUniqueItem(inventory, stack)) continue;
 
+			UniqueItem.convert(uniqueItems, stack);
 			keptCount++;
 			for (ItemStack rest : inventory.addItem(stack.clone()).values()) {
 				if (deferred.contains(player.getUniqueId())) {

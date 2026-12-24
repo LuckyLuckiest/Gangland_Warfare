@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.copsncrooks.integration.detainment;
 
+import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -60,7 +61,7 @@ class GanglandSeizedInventoryServiceTest {
 		SeizedInventory seized = new SeizedInventory(PLAYER_ID, "@@ not a serialized inventory @@", 1L);
 		when(repository.loadAll()).thenReturn(List.of(seized));
 
-		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository);
+		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 
 		assertFalse(service.restore(player), "a failed decode must report failure");
 		assertTrue(service.has(PLAYER_ID), "the seizure must survive a failed restore");
@@ -73,7 +74,7 @@ class GanglandSeizedInventoryServiceTest {
 		when(repository.loadAll()).thenReturn(
 				List.of(new SeizedInventory(PLAYER_ID, "@@ not a serialized inventory @@", 1L)));
 
-		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository);
+		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 		service.restore(player);
 
 		verify(repository, never()).delete(any());
@@ -85,7 +86,7 @@ class GanglandSeizedInventoryServiceTest {
 		when(repository.loadAll()).thenReturn(
 				List.of(new SeizedInventory(PLAYER_ID, "@@ not a serialized inventory @@", 1L)));
 
-		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository);
+		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 		service.restore(player);
 
 		verify(inventory, never()).setContents(any());
@@ -100,7 +101,7 @@ class GanglandSeizedInventoryServiceTest {
 		when(inventory.getArmorContents()).thenReturn(new ItemStack[]{null});
 		when(inventory.getItemInOffHand()).thenReturn(null);
 
-		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository);
+		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 		service.snapshot(player);
 
 		assertNotNull(service.peek(PLAYER_ID), "snapshot must cache the serialized blob");
@@ -116,7 +117,7 @@ class GanglandSeizedInventoryServiceTest {
 	void restore_nothingSeized_returnsFalse() {
 		when(repository.loadAll()).thenReturn(List.of());
 
-		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository);
+		GanglandSeizedInventoryService service = new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
 
 		assertFalse(service.restore(player));
 		verify(repository, never()).delete(any());

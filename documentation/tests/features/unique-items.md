@@ -68,7 +68,8 @@ use an `ItemRefresher` registered in `GameplayConfig` per `feedback_item_refresh
 
 - `GanglandUniqueItemInteractionService` — interaction dispatch.
 - `ItemRefresher` — shop/trader/loot-chest delivery paths.
-- NBT-API integration — required dep; handle gracefully if NBTAPI is missing.
+- Item tags — stored natively by Keystone 2.0.0; old NBTAPI-tagged unique items are recognised and converted on join
+  and on a seized-inventory restore (0.25.0).
 
 ---
 

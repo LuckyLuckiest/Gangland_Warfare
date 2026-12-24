@@ -86,7 +86,7 @@ gangland_warfare/
 | Database Pool    | HikariCP                    | 7.0.2   |
 | Database Engines | MySQL, SQLite               | --      |
 | NPC Framework    | Citizens                    | 2.0.42  |
-| NBT Library      | NBTAPI                      | 2.15.6  |
+| Item tags        | Keystone (native PDC)       | 2.0.0   |
 | Material Compat  | XSeries                     | 13.6.0  |
 | Math Expressions | exp4j                       | 0.4.8   |
 | Annotations      | Lombok                      | 1.18.44 |

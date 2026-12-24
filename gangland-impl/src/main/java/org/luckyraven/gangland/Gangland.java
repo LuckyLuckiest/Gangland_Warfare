@@ -102,6 +102,12 @@ public final class Gangland extends JavaPlugin {
 		String floor = KeystoneFloor.floor(this);
 		Plugin keystone = getServer().getPluginManager().getPlugin("Keystone");
 		String installed = keystone == null ? null : keystone.getDescription().getVersion();
+		String refusal = KeystoneFloor.refusal(getDescription().getVersion(), installed);
+		if (refusal != null) {
+			log.error(refusal);
+			getServer().getPluginManager().disablePlugin(this);
+			return;
+		}
 		if (floor != null && !KeystoneFloor.satisfied(installed, floor)) {
 			log.error("Gangland {} needs Keystone {} or newer; found {}", getDescription().getVersion(), floor,
 			          installed);
@@ -161,9 +167,6 @@ public final class Gangland extends JavaPlugin {
 	 */
 	private void dependencyHandler() {
 		// required dependencies
-		Dependency nbtApi = new Dependency("NBTAPI", Dependency.Type.REQUIRED);
-		nbtApi.validate(null);
-
 		// Citizens is a soft dependency (0.9.0, T-M2): NPC-owning modules degrade with a readable fault
 		// (NpcSupport.FAULT_CITIZENS_MISSING) instead of the whole plugin refusing to enable.
 		Dependency citizens = new Dependency("Citizens", Dependency.Type.SOFT);

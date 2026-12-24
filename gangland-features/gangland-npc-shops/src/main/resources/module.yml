@@ -3,5 +3,5 @@ Id: npcshops
 Name: Gangland NPC Shops
 Version: ${project.version}
 Main: org.luckyraven.gangland.npcshops.NpcShopsModule
-Host_Api: 3.0
+Host_Api: 4.0
 Artifact: org.luckyraven:gangland-npc-shops
