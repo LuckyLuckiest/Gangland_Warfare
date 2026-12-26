@@ -33556,5 +33556,26 @@
 "recheck": true,
 "case": "https://claude.ai/code/artifact/a3c799ae-5752-467c-b9b2-26e7e29e7882#sec-observations-potential-issues",
 "source": "test suite (2026-09-04)"
+},
+{
+"id": "T-1292",
+"code": "T",
+"sys": "civilians-traders-shops",
+"sysName": "Civilians, Traders & Shops",
+"sysOrder": "09",
+"num": 1292,
+"tier": "P3",
+"title": "A player arrested while a banker's question waits can still open or rename their bank account",
+"fix": "Fixed in 0.26.0 (branch text-prompt, not merged or pushed), f92dd2f4e and b9639241f, with Keystone 2.1.0 (branch phase-h24-text-prompt, 09608da). DetainmentService.applyVisuals closes the player's window on handcuffing or jailing; it now also ends the waiting text question through TextPrompts.cancel(player), wired in CopsNCrooksModuleConfig. One place covers every question, not only the banker's. The text prompt session reports it reproduced on a live server before the fix and gone after it (11 bot checks, 0 failed); that run was not checked from here.",
+"tests": "DetainmentServiceQuestionTest (handcuffs, jail), DetainmentCarsWiringTest",
+"location": "gangland-features/gangland-npc-shops banker/view/BankerRenameAccountView.java:51, BankerCreateAccountView.java:117",
+"observation": "Reported by the text prompt session on 2026-12-24 (its id GL-R-01-flow), found in review, not reproduced live at first. Read in code the same day at 0ee6ac193: the rename question calls economy.tryRenameAccount in its answer handler, with no arrest check there.",
+"impact": null,
+"risk": "n/a",
+"confidence": "High",
+"unverified": false,
+"recheck": true,
+"case": "https://claude.ai/code/artifact/dad8da79-b977-4cdc-9712-e080406cb0b5#sec-observations-potential-issues",
+"source": "test suite (2026-09-04)"
 }
 ]
