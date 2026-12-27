@@ -150,10 +150,12 @@ newer: guns, phones and other items made before Gangland 0.25.0 keep their tags,
 head its owner and a spawner its mob. Checked with items saved on 1.16.5, 1.18.2 and 1.20.4 and given back on Spigot
 1.20.6, 1.21.1, 1.21.11 and 26.3 and on Paper 1.21.11 and 26.2.
 
-Two things are still lost: the custom name of a spawn egg on Spigot 1.21.11 and newer, and the colour of leather armour
-that was saved on 1.18.2 or older and is given back on Paper 1.21.11 or newer. A stack that cannot be upgraded stops the whole
-return: the items stay saved, the player is told so, and the next join tries again. Going back to an older Minecraft
-version, or from Paper 1.21.11 or newer to Spigot, is not possible: that server cannot read the items, and they stay saved too.
+Two things are still lost, as before: what a spawn egg carries for its mob, such as a custom name, on Spigot 1.21.11 and
+newer, and the colour of leather armour that was saved on 1.18.2 or older and is given back on Paper 1.21.11 or newer.
+
+A stack that cannot be upgraded stops the whole return: the items stay saved, the player is told so, and the next join
+tries again. Going back to an older Minecraft version, or from Paper 1.21.11 or newer to Spigot, is not possible: that
+server cannot read the items, and they stay saved too.
 
 ---
 
