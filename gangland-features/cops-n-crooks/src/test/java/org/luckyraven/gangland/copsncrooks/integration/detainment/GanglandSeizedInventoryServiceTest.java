@@ -1,16 +1,26 @@
 package org.luckyraven.gangland.copsncrooks.integration.detainment;
 
 import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
+import org.bukkit.Bukkit;
+import org.bukkit.UnsafeValues;
+import org.bukkit.configuration.serialization.ConfigurationSerializable;
+import org.bukkit.configuration.serialization.ConfigurationSerialization;
+import org.bukkit.configuration.serialization.SerializableAs;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.io.BukkitObjectOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.keystone.persistence.repository.IRepository;
+import org.mockito.MockedStatic;
+import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 
+import java.io.ByteArrayOutputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -110,6 +121,54 @@ class GanglandSeizedInventoryServiceTest {
 		assertFalse(service.has(PLAYER_ID), "a successful restore clears the cache");
 		verify(repository, times(1)).delete(any());
 		verify(player).updateInventory();
+	}
+
+	/** Stands for the server's own stack: a gun saved on 1.20.4, its NBTAPI tags in the raw root. */
+	@SerializableAs("org.bukkit.inventory.ItemStack")
+	public static final class OldGun extends ItemStack {
+		@SuppressWarnings("unused")
+		public OldGun(Map<String, Object> saved) {
+		}
+
+		@Override
+		public Map<String, Object> serialize() {
+			return Map.of("v", 3700, "type", "WOODEN_SHOVEL", "meta", new Meta(Map.of("internal", "T0xE"))); // not NBT, so the upgrade fails
+		}
+	}
+
+	@SerializableAs("ItemMeta")
+	public record Meta(Map<String, Object> serialize) implements ConfigurationSerializable {
+	}
+
+	@Test
+	@DisplayName("a gun from an older server version that cannot be upgraded stays seized instead of coming back plain")
+	void restore_oldGunThatCannotBeUpgraded_keepsTheSeizure() throws Exception {
+		ConfigurationSerialization.registerClass(OldGun.class, "org.bukkit.inventory.ItemStack");
+		ConfigurationSerialization.registerClass(Meta.class, "ItemMeta");
+		UnsafeValues unsafe = mock(UnsafeValues.class);
+		when(unsafe.getDataVersion()).thenReturn(4671);
+		try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+			bukkit.when(Bukkit::getUnsafe).thenReturn(unsafe);
+			ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+			try (BukkitObjectOutputStream out = new BukkitObjectOutputStream(bytes)) {
+				out.writeInt(1);
+				out.writeObject(new OldGun(Map.of()));
+				out.writeInt(0);
+				out.writeObject(null);
+			}
+			when(repository.loadAll()).thenReturn(
+					List.of(new SeizedInventory(PLAYER_ID, Base64Coder.encodeLines(bytes.toByteArray()), 1L)));
+
+			GanglandSeizedInventoryService service =
+					new GanglandSeizedInventoryService(repository, mock(UniqueItemRegistry.class));
+
+			assertFalse(service.restore(player));
+			assertTrue(service.has(PLAYER_ID));
+			verify(repository, never()).delete(any());
+		} finally {
+			ConfigurationSerialization.unregisterClass("ItemMeta");
+			ConfigurationSerialization.registerClass(ItemStack.class);
+		}
 	}
 
 	@Test

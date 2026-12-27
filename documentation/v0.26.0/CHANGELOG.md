@@ -1,10 +1,10 @@
 # Gangland Warfare 0.26.0
 
-Text prompts from Keystone. Needs Keystone 2.1.0 or newer.
+Text prompts from Keystone. Needs Keystone 2.2.0 or newer.
 
 **Upgrading: replace Keystone, Gangland Warfare and every module jar in the same restart.** Module jars built for 0.25.0
 are refused. Upgrading from 0.24.x or older: follow [migration-0.25.0.md](../migration-0.25.0.md) first, with Keystone
-2.1.0 in place of 2.0.0.
+2.2.0 in place of 2.0.0.
 
 Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in mode `auto` and in mode `chat`: 124 checks,
 none failed. Not checked: MySQL.

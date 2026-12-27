@@ -371,7 +371,7 @@ The following systems are actively in development:
 | Minecraft version | 1.20+ (tested; earlier versions are partially implemented) |
 | Java              | Java 17 or newer                                           |
 | Server platform   | **Spigot** (Paper-only APIs are not used)                  |
-| Required plugins  | Keystone 2.1.0+                                            |
+| Required plugins  | Keystone 2.2.0+                                            |
 | Optional plugins  | Citizens, Bartizan, PlaceholderAPI, Vault, ViaVersion      |
 
 **Upgrading an existing server?** Back up first, then replace Keystone, Bartizan, Gangland Warfare and every module jar
