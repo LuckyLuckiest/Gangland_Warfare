@@ -73,7 +73,7 @@ Slots:
             Name: "&e&lOpen Account"
             Lore:
                - "&7Register a bank account."
-               - "&7Opens an anvil to choose a name."
+               - "&7Asks you to type a name."
             OnClick:
                Inventory:
                   Type: anvil

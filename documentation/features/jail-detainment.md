@@ -295,4 +295,4 @@ Config: `copsncrooks/jail.yml`; messages `jail_messages.yml` + `_es`. Player det
 - `/glw bail <player>` (tab-completes jailed players): the payer pays the target's exact bail price from the wallet; the
   target is released with `BAIL`. Money goes to the city.
 - `Cooldown_Seconds` 300 per payer; `Target_Cap` 2 friend bails per `Target_Cap_Hours` 24 per target (memory).
-- The phone's Bail a Friend button (slot 29 of `phone.yml`) opens an anvil that runs `/glw bail <name>`.
+- The phone's Bail a Friend button (slot 29 of `phone.yml`) asks for a name and runs `/glw bail <name>`.

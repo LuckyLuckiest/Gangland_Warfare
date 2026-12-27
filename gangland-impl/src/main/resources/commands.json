@@ -449,7 +449,7 @@
 	},
 	"shop_title": {
 		"usage": "/glw shop title <key>",
-		"description": "Opens an anvil GUI to edit the shop's inventory display name; supports &-color codes and spaces."
+		"description": "Asks you to type the shop's inventory display name; supports &-color codes and spaces."
 	},
 	"permissions": {
 		"usage": "/glw permissions",

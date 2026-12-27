@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.gangland.command.Command;
 import org.luckyraven.gangland.command.data.InformationManager;
 import org.luckyraven.gangland.core.support.FakeIdentitySettingsContract;
@@ -141,7 +142,7 @@ class GangConsoleVerbsTest {
 		                                      mock(GangMembershipService.class), mock(GangDisbandService.class),
 		                                      mock(GangLeadership.class), new CombatTag(), new GangStatsService(),
 		                                      new GangLimits(), new GangLevelTable(), mock(GangSafehouseService.class),
-		                                      mock(FriendlyFirePolicy.class));
+		                                      mock(FriendlyFirePolicy.class), mock(TextPrompts.class));
 		command.initializeArguments();
 		return command;
 	}

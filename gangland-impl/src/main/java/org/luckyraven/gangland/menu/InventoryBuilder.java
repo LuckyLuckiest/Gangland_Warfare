@@ -2,11 +2,12 @@ package org.luckyraven.gangland.menu;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.CustomLog;
-import net.wesjd.anvilgui.AnvilGUI;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -22,6 +23,8 @@ import org.luckyraven.keystone.inventory.component.ItemComponent;
 import org.luckyraven.keystone.inventory.component.LineComponent;
 import org.luckyraven.keystone.inventory.page.PageConfig;
 import org.luckyraven.keystone.inventory.page.PagedRegion;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.inventory.registry.MenuOpener;
 import org.luckyraven.keystone.item.ItemBuilder;
 import org.luckyraven.keystone.sound.SoundEffect;
@@ -36,7 +39,6 @@ import org.luckyraven.gangland.menu.part.ButtonTags;
 import org.luckyraven.gangland.menu.part.ConditionalSlotResult;
 import org.luckyraven.gangland.menu.part.Slot;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -59,21 +61,54 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 	private static final String HEAD_TAG  = "head";
 	private static final String DATA_TAG  = "data";
 
-	/** Opens an anvil for a click; swapped in tests because {@code AnvilGUI} needs a live server. */
+	/** Stands for the typed text while the command's placeholders are converted; a private-use character. */
+	private static final String ANSWER_MARK = "\uE000";
+
+	/** Asks the player for the text of a {@code Type: anvil} click. */
 	@FunctionalInterface
 	public interface AnvilLauncher {
 
 		void open(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player, ConditionalSlotData.AnvilAction action);
 	}
 
-	/** {@code null} = the real AnvilGUI path. */
+	/** Static because the FILE-phase click handlers exist before the prompt service; {@code null} = none installed. */
 	private static volatile AnvilLauncher anvilLauncher;
 
 	public static void setAnvilLauncher(@Nullable AnvilLauncher launcher) {
 		anvilLauncher = launcher;
 	}
 
-	/** Opens the anvil for {@code action}; a {@code null} placeholder means no placeholder conversion. */
+	/** The launcher that asks through {@code prompts} and runs the action's command with the answer. */
+	public static AnvilLauncher promptLauncher(TextPrompts prompts) {
+		return (plugin, placeholder, player, action) -> prompts.prompt(player)
+				.title(convert(placeholder, player, action.title()))
+				.initialText(convert(placeholder, player, action.text()))
+				.onSubmit((who, output) -> {
+					if (action.successCommand() != null) {
+						// the typed text goes in last, so a placeholder the player types stays text; the converter would
+						// rename the token, so a character no command holds keeps its place
+						String command = action.successCommand().replace("%gangland_anvil_output%", ANSWER_MARK);
+						command = convert(placeholder, player, command).replace(ANSWER_MARK, output);
+
+						runAsTyped(who, command.startsWith("/") ? command : "/" + command);
+					}
+
+					return PromptResponse.close();
+				})
+				.open();
+	}
+
+	/**
+	 * {@code performCommand} fires no event. A chat prompt leaves the player free, so he may be in handcuffs or in jail
+	 * by the time he answers: every listener that refuses a typed command must see this one too.
+	 */
+	private static void runAsTyped(Player player, String command) {
+		PlayerCommandPreprocessEvent event = new PlayerCommandPreprocessEvent(player, command);
+		Bukkit.getPluginManager().callEvent(event);
+		if (!event.isCancelled()) player.performCommand(event.getMessage().substring(1));
+	}
+
+	/** Asks for the text of {@code action}; a {@code null} placeholder means no placeholder conversion. */
 	public static void openAnvil(JavaPlugin plugin, @Nullable Placeholder placeholder, Player player,
 	                             ConditionalSlotData.AnvilAction action) {
 		launch(plugin, placeholder, player, action);
@@ -365,11 +400,12 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 			String cleaned     = substituted.startsWith("/") ? substituted.substring(1) : substituted;
 			onClick = ctx -> ctx.player().performCommand(cleaned);
 		} else if (inventoryData.getItemTemplateAnvil() != null) {
-			// successCommand keeps %gangland_anvil_output% untouched: it is filled when the anvil is confirmed.
+			// the row's tokens are filled here, before the clicking player's; %gangland_anvil_output% stays until the
+			// answer is in
 			var anvil = inventoryData.getItemTemplateAnvil();
 			var rowAnvil = new ConditionalSlotData.AnvilAction(substituteEntry(anvil.title(), entry),
 			                                                   substituteEntry(anvil.text(), entry),
-			                                                   anvil.successCommand());
+			                                                   substituteEntry(anvil.successCommand(), entry));
 			onClick = ctx -> launch(plugin, placeholder, ctx.player(), rowAnvil);
 		}
 
@@ -443,33 +479,8 @@ public record InventoryBuilder(InventoryData inventoryData, String permission) {
 		if (launcher != null) {
 			launcher.open(plugin, placeholder, player, action);
 		} else {
-			openAnvilInventory(plugin, placeholder, player, action);
+			log.warn("No text prompt service is installed; '{}' cannot ask for its text", action.title());
 		}
-	}
-
-	private static void openAnvilInventory(JavaPlugin plugin, Placeholder placeholder, Player player,
-	                                ConditionalSlotData.AnvilAction anvilAction) {
-		String title          = convert(placeholder, player, anvilAction.title());
-		String text           = convert(placeholder, player, anvilAction.text());
-		String successCommand = anvilAction.successCommand();
-
-		new AnvilGUI.Builder().onClick((slot, stateSnapshot) -> {
-			if (slot != AnvilGUI.Slot.OUTPUT) {
-				return Collections.emptyList();
-			}
-
-			String output = stateSnapshot.getText();
-
-			if (successCommand != null) {
-				String command = successCommand.replace("%gangland_anvil_output%", output);
-				command = convert(placeholder, player, command);
-
-				if (command.startsWith("/")) command = command.substring(1);
-				stateSnapshot.getPlayer().performCommand(command);
-			}
-
-			return List.of(AnvilGUI.ResponseAction.close());
-		}).text(text).title(title).plugin(plugin).open(player);
 	}
 
 	private static ItemStack resolveItemStack(ItemBuilder item, Placeholder placeholder, Player player) {

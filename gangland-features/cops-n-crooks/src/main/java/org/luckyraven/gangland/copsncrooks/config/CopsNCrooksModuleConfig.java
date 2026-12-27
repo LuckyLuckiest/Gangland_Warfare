@@ -13,6 +13,7 @@ import org.luckyraven.gangland.GanglandApi;
 import org.luckyraven.gangland.data.region.PlaceNames;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.gangland.copsncrooks.combo.KillCombo;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainedPlayer;
 import org.luckyraven.gangland.copsncrooks.detainment.DetainmentRegistry;
@@ -176,7 +177,7 @@ public class CopsNCrooksModuleConfig {
 	@Bean
 	public DetainmentService detainmentService(DetainmentRegistry detainmentRegistry, JailService jailService,
 	                                           DetainmentMessageContract detainmentMessages,
-	                                           PermissionManager permissionManager) {
+	                                           PermissionManager permissionManager, TextPrompts prompts) {
 		DetainmentService service = new DetainmentService(plugin, detainmentRegistry, jailService,
 		                                                  jailService.getJailRegistry(), detainmentMessages,
 		                                                  GanglandApi.FULL_PREFIX);
@@ -185,6 +186,7 @@ public class CopsNCrooksModuleConfig {
 		                () -> container.getInstance(WantedMessages.class)
 		                               .format(WantedMessages.Key.TAKEN_OUT_OF_CAR, Map.of()));
 		service.setBeingCuffed(playerId -> container.getInstance(CuffLockRegistry.class).getOwner(playerId) != null);
+		service.setEndQuestion(prompts::cancel);
 		// Register the bypass permission so permission plugins (LuckPerms, etc.) can see it.
 		permissionManager.addPermission(service.getCommandBypassPermission());
 		return service;

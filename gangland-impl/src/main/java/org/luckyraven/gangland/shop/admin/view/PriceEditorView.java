@@ -2,17 +2,19 @@ package org.luckyraven.gangland.shop.admin.view;
 
 import com.cryptomorin.xseries.XMaterial;
 import lombok.RequiredArgsConstructor;
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.luckyraven.keystone.economy.Currency;
 import org.luckyraven.keystone.inventory.chest.ChestMenuBuilder;
 import org.luckyraven.keystone.inventory.component.FillComponent;
 import org.luckyraven.keystone.inventory.component.ItemComponent;
 import org.luckyraven.keystone.inventory.flow.MenuFlow;
 import org.luckyraven.keystone.inventory.flow.Panel;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemBuilder;
 import org.luckyraven.keystone.sound.SoundEffect;
 import org.luckyraven.keystone.util.ChatUtil;
@@ -20,15 +22,13 @@ import org.luckyraven.keystone.util.NumberUtil;
 import org.luckyraven.gangland.shop.config.ShopUiSettings;
 
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Price-edit panel in the shop-admin flow. Reads the edit context ({@code priceEditItem}, {@code priceEditOriginal},
  * {@code priceEditStaged}, {@code priceEditCommit}, …) from the shared {@link ShopAdminFlowSession}; on SAVE it calls
  * {@code priceEditCommit.accept(staged)} and returns to the caller via {@link MenuFlow#back()}. Custom price /
- * multiplier entry uses AnvilGUI with the standard {@code flow.suspend() → anvil → flow.resume() + switchTo} detour
- * (matches {@code QuantitySelectorView}'s pattern in npc-shops).
+ * multiplier entry uses a text prompt with the standard {@code flow.suspend() → prompt → flow.resume() + switchTo}
+ * detour (matches {@code QuantitySelectorView}'s pattern in npc-shops).
  *
  * <p>WS4 G1b: rebuilt onto {@code keystone-inventory} — no item-holding slot here (this panel only ever shows a
  * read-only preview of the item already selected on a prior panel; nothing is ever placed into it).
@@ -60,6 +60,7 @@ public final class PriceEditorView implements Panel<ShopAdminFlowSession> {
 
 	private final JavaPlugin     plugin;
 	private final ShopUiSettings settings;
+	private final TextPrompts    prompts;
 
 	private static SoundEffect vanilla(String name, float pitch) {
 		return new SoundEffect(SoundEffect.SoundType.VANILLA, name, 0.6f, pitch);
@@ -236,68 +237,65 @@ public final class PriceEditorView implements Panel<ShopAdminFlowSession> {
 
 	private void openPriceAnvil(MenuFlow<ShopAdminFlowSession> flow, Player viewer, ShopAdminFlowSession session) {
 		flow.suspend();
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("Set Price")
-				.itemLeft(material(XMaterial.PAPER, Material.PAPER))
-				.text(session.priceEditStaged.toPlainString())
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-					String raw = state.getText() == null ? "" : state.getText().trim();
-					try {
-						BigDecimal value = new BigDecimal(raw);
-						if (value.signum() < 0) {
-							viewer.sendMessage(ChatUtil.color("&cPrice cannot be negative."));
-							return Collections.emptyList();
-						}
-						session.priceEditStaged = value;
-						return List.of(AnvilGUI.ResponseAction.close());
-					} catch (NumberFormatException e) {
-						viewer.sendMessage(ChatUtil.color("&cInvalid number: " + raw));
-						return Collections.emptyList();
-					}
-				})
-				.onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-					flow.resume();
-					flow.switchTo(ShopAdminFlowSession.PANEL_PRICE_EDITOR);
-				}))
-				.open(viewer);
+		prompts.prompt(viewer)
+		       .title("Set Price")
+		       .icon(new ItemStack(Material.PAPER))
+		       .initialText(session.priceEditStaged.toPlainString())
+		       .onSubmit((who, text) -> {
+			       String raw = text.trim();
+			       try {
+				       BigDecimal value = new BigDecimal(raw);
+				       Currency.parse(raw); // throws on an exponent too big for the server to write the price out
+				       if (value.signum() < 0) {
+					       viewer.sendMessage(ChatUtil.color("&cPrice cannot be negative."));
+					       return PromptResponse.keepOpen();
+				       }
+				       session.priceEditStaged = value;
+				       return PromptResponse.close();
+			       } catch (NumberFormatException e) {
+				       viewer.sendMessage(ChatUtil.color("&cInvalid number: " + raw));
+				       return PromptResponse.keepOpen();
+			       }
+		       })
+		       .onClose(who -> {
+			       flow.resume();
+			       flow.switchTo(ShopAdminFlowSession.PANEL_PRICE_EDITOR);
+		       })
+		       .open();
 	}
 
 	private void openModeAnvil(MenuFlow<ShopAdminFlowSession> flow, Player viewer, ShopAdminFlowSession session) {
 		int cap = Math.max(1, settings.getMaxModeMultiplier());
 
 		flow.suspend();
-		new AnvilGUI.Builder()
-				.plugin(plugin)
-				.title("Set Multiplier")
-				.itemLeft(material(XMaterial.PAPER, Material.PAPER))
-				.text(String.valueOf(session.priceEditMode))
-				.onClick((slot, state) -> {
-					if (slot != AnvilGUI.Slot.OUTPUT) return Collections.emptyList();
-					String raw = state.getText() == null ? "" : state.getText().trim();
-					try {
-						int value = Integer.parseInt(raw);
-						if (value < 1) {
-							viewer.sendMessage(ChatUtil.color("&cMultiplier must be at least 1."));
-							return Collections.emptyList();
-						}
-						session.priceEditMode = Math.min(value, cap);
-						if (value > cap) {
-							viewer.sendMessage(ChatUtil.color(
-									"&eMultiplier capped at &f" + cap + " &e(settings Shop.Max_Mode_Multiplier)."));
-						}
-						return List.of(AnvilGUI.ResponseAction.close());
-					} catch (NumberFormatException e) {
-						viewer.sendMessage(ChatUtil.color("&cInvalid integer: " + raw));
-						return Collections.emptyList();
-					}
-				})
-				.onClose(state -> Bukkit.getScheduler().runTask(plugin, () -> {
-					flow.resume();
-					flow.switchTo(ShopAdminFlowSession.PANEL_PRICE_EDITOR);
-				}))
-				.open(viewer);
+		prompts.prompt(viewer)
+		       .title("Set Multiplier")
+		       .icon(new ItemStack(Material.PAPER))
+		       .initialText(String.valueOf(session.priceEditMode))
+		       .onSubmit((who, text) -> {
+			       String raw = text.trim();
+			       try {
+				       int value = Integer.parseInt(raw);
+				       if (value < 1) {
+					       viewer.sendMessage(ChatUtil.color("&cMultiplier must be at least 1."));
+					       return PromptResponse.keepOpen();
+				       }
+				       session.priceEditMode = Math.min(value, cap);
+				       if (value > cap) {
+					       viewer.sendMessage(ChatUtil.color(
+							       "&eMultiplier capped at &f" + cap + " &e(settings Shop.Max_Mode_Multiplier)."));
+				       }
+				       return PromptResponse.close();
+			       } catch (NumberFormatException e) {
+				       viewer.sendMessage(ChatUtil.color("&cInvalid integer: " + raw));
+				       return PromptResponse.keepOpen();
+			       }
+		       })
+		       .onClose(who -> {
+			       flow.resume();
+			       flow.switchTo(ShopAdminFlowSession.PANEL_PRICE_EDITOR);
+		       })
+		       .open();
 	}
 
 	/**

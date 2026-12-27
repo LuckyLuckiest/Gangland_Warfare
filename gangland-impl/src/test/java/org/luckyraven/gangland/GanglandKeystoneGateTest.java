@@ -82,11 +82,13 @@ class GanglandKeystoneGateTest {
 	@Test
 	@DisplayName("the refusal is the one line the upgrade guide quotes")
 	void refusalLine() {
-		assertEquals("Gangland 0.25.0 needs Keystone 2.0.0 or newer, found 1.17.1. It stays disabled.",
-		             KeystoneFloor.refusal("0.25.0", "1.17.1"));
-		assertEquals("Gangland 0.25.0 needs Keystone 2.0.0 or newer, found none. It stays disabled.",
-		             KeystoneFloor.refusal("0.25.0", null));
-		assertNull(KeystoneFloor.refusal("0.25.0", "2.0.0"));
+		assertEquals("Gangland 0.26.0 needs Keystone 2.1.0 or newer, found 1.17.1. It stays disabled.",
+		             KeystoneFloor.refusal("0.26.0", "1.17.1", "2.1.0"));
+		assertEquals("Gangland 0.26.0 needs Keystone 2.1.0 or newer, found none. It stays disabled.",
+		             KeystoneFloor.refusal("0.26.0", null, "2.1.0"));
+		assertEquals("Gangland 0.26.0 needs Keystone 2.0.0 or newer, found 1.17.1. It stays disabled.",
+		             KeystoneFloor.refusal("0.26.0", "1.17.1", null), "a jar whose floor cannot be read");
+		assertNull(KeystoneFloor.refusal("0.26.0", "2.0.0", "2.1.0"), "the floor check that follows refuses it");
 	}
 
 	@Test

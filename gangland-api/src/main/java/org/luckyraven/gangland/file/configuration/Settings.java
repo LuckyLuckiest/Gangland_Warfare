@@ -51,6 +51,8 @@ public class Settings implements FileInitializer {
 	// inventory configuration
 	private static @Getter String inventoryFillItem, inventoryFillName, inventoryLineItem, inventoryLineName, nextPage,
 			previousPage, homePage;
+	// text prompt
+	private static @Getter String textPromptMode;
 	// economy
 	private static @Getter String moneySymbol, balanceFormat;
 	private static @Getter boolean    balanceFormatEnabled;
@@ -581,6 +583,9 @@ public class Settings implements FileInitializer {
 		                   "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjg0ZjU5NzEzMWJiZTI1ZGMwNThhZjg4OGNiMjk4MzFmNzk1OTliYzY3Yzk1YzgwMjkyNWNlNGFmYmEzMzJmYyJ9fX0=");
 		homePage     = str(multiInventory, "Home_Page",
 		                   "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjg0ZjU5NzEzMWJiZTI1ZGMwNThhZjg4OGNiMjk4MzFmNzk1OTliYzY3Yzk1YzgwMjkyNWNlNGFmYmEzMzJmYyJ9fX0=");
+
+		// text prompt
+		textPromptMode = str(section(root, "Text_Prompt", report), "Mode", "auto");
 
 		// economy
 		moneySymbol = str(root, "Money_Symbol", "$").substring(0, 1);

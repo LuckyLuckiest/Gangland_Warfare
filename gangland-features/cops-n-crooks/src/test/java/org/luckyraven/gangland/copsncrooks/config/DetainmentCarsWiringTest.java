@@ -17,6 +17,7 @@ import org.luckyraven.gangland.copsncrooks.wanted.WantedMessages;
 import org.luckyraven.gangland.vehicle.CarFacts;
 import org.luckyraven.gangland.vehicle.NpcCars;
 import org.luckyraven.keystone.bean.autowire.DependencyContainer;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.permission.PermissionManager;
 
 import java.util.Map;
@@ -40,7 +41,7 @@ class DetainmentCarsWiringTest {
 		DetainmentRegistry  registry  = new DetainmentRegistry(new FakeRepository<>(), new JailRegistry());
 		DetainmentService   service   = new CopsNCrooksModuleConfig(mock(JavaPlugin.class), container)
 				.detainmentService(registry, mock(JailService.class), mock(DetainmentMessageContract.class),
-				                   mock(PermissionManager.class));
+				                   mock(PermissionManager.class), mock(TextPrompts.class));
 
 		NpcCars        cars     = mock(NpcCars.class);
 		WantedMessages messages = mock(WantedMessages.class);

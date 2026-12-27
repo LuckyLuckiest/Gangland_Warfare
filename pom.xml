@@ -53,7 +53,7 @@
     </modules>
 
     <properties>
-        <revision>0.25.0</revision>
+        <revision>0.26.0</revision>
         <!-- Matches Keystone's release (17): the shaded jar must load on every JVM Keystone
              loads on, or the MC 1.16+ support floor is silently broken. release (not
              source/target) also validates against the Java 17 API, so building on a newer
@@ -66,10 +66,9 @@
 
         <!-- Dependencies/Libraries versions -->
         <!-- Shared infrastructure (Keystone.jar provides it at runtime — provided scope, never shaded) -->
-        <keystone.version>2.0.0</keystone.version>
+        <keystone.version>2.1.0</keystone.version>
         <bartizan.version>0.7.0</bartizan.version>
-        <xseries.version>13.6.0</xseries.version>
-        <anvilgui.version>1.10.11-SNAPSHOT</anvilgui.version>
+        <xseries.version>14.1.0</xseries.version>
         <viaversion.version>5.8.1</viaversion.version>
         <placeholderapi.version>2.12.2</placeholderapi.version>
         <vault.version>1.7.1</vault.version>
@@ -141,12 +140,6 @@
         <repository>
             <id>viaversion-repo</id>
             <url>https://repo.viaversion.com</url>
-        </repository>
-
-        <!-- anvilgui snapshots -->
-        <repository>
-            <id>mvn-wesjd-net</id>
-            <url>https://mvn.wesjd.net/</url>
         </repository>
 
         <!-- dynmap-api (W3-W) -->
@@ -390,11 +383,6 @@
                 <groupId>com.github.cryptomorin</groupId>
                 <artifactId>XSeries</artifactId>
                 <version>${xseries.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>net.wesjd</groupId>
-                <artifactId>anvilgui</artifactId>
-                <version>${anvilgui.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.bstats</groupId>

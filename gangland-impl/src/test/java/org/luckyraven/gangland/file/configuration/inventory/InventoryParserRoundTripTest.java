@@ -795,10 +795,10 @@ class InventoryParserRoundTripTest {
 			var data = definitionStore.getInventory(page).inventoryData();
 			assertTrue(data.isMultiInventory(), page + " is a multi-inventory");
 			assertEquals(page.equals("phone_bounty_list") ? "bounties" : "wanted", data.getItemSource());
-			assertNotNull(data.getItemTemplateAnvil(), page + " rows open the pre-filled anvil");
-			assertTrue(data.getItemTemplateAnvil().text().startsWith("%player%"), page + " anvil text pre-fills the name");
-			assertTrue(data.getItemTemplateAnvil().successCommand().contains("/glw bounty set"),
-			           page + " anvil finishes with /glw bounty set");
+			assertNotNull(data.getItemTemplateAnvil(), page + " rows open the anvil");
+			assertEquals("Amount", data.getItemTemplateAnvil().text(), page + " anvil asks for the amount only");
+			assertEquals("/glw bounty set %player% %gangland_anvil_output%",
+			             data.getItemTemplateAnvil().successCommand(), page + " command names the row's player");
 		}
 	}
 
@@ -818,8 +818,8 @@ class InventoryParserRoundTripTest {
 			           page + " names the player");
 			String field = page.equals("phone_bounty_list") ? "%posted%" : "%stars%";
 			assertTrue(text.contains(field), page + " row Name/Lore must show " + field + ": " + text);
-			assertEquals("%player% ", yaml.getString(base + "OnClick.Inventory.Text"),
-			             page + " anvil text is the name plus one trailing space");
+			assertEquals("Bounty on %player%", yaml.getString(base + "OnClick.Inventory.Title"),
+			             page + " anvil title names the row's player");
 		}
 	}
 

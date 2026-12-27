@@ -85,7 +85,7 @@ parent POM or pass `-DautoPublish=true`.
 
 ## Notes and caveats
 
-- **SNAPSHOT dependencies**: `spigot-api`, `anvilgui`, and `citizens-main` are SNAPSHOT versions.
+- **SNAPSHOT dependencies**: `spigot-api` and `citizens-main` are SNAPSHOT versions.
   Central accepts this (only the project's own version is validated), and the parent POM's
   `<repositories>` are published with it so consumers can resolve them — but pinning released
   versions where possible is cleaner.

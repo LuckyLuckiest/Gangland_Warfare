@@ -13,7 +13,7 @@ import java.math.BigDecimal;
  * NPC present — display strings fall back to "Online Banking").
  *
  * <p>Sub-panels stash their own state here instead of per-view {@code WeakHashMap}s — e.g. the amount panel's staged
- * amount / mode / step index survive anvil detours because the session is owned by the flow, not by any single
+ * amount / mode / step index survive text prompts because the session is owned by the flow, not by any single
  * inventory handle.
  */
 public final class BankerFlowSession implements FlowState {
@@ -28,7 +28,7 @@ public final class BankerFlowSession implements FlowState {
 	public final BankerNpc banker;
 
 	// Amount-panel state (deposit/withdraw). Populated by BankerMenuView before switchTo; the amount panel reads
-	// + mutates them during render + adjust clicks + anvil callbacks.
+	// + mutates them during render + adjust clicks + prompt callbacks.
 	@Nullable
 	public BankerAmountView.Mode amountMode;
 	@Nullable

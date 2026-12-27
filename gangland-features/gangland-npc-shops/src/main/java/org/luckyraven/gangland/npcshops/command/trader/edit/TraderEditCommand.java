@@ -3,6 +3,7 @@ package org.luckyraven.gangland.npcshops.command.trader.edit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.keystone.command.argument.Argument;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.command.argument.SubArgument;
 import org.luckyraven.gangland.npcshops.trader.TraderManager;
 import org.luckyraven.gangland.npcshops.trader.trait.TraderTraitRegistry;
@@ -19,10 +20,11 @@ public class TraderEditCommand extends SubArgument {
 	private final TraderManager       traderManager;
 	private final ShopRegistry        shopRegistry;
 	private final TraderTraitRegistry traitRegistry;
+	private final TextPrompts         prompts;
 
 	public TraderEditCommand(JavaPlugin plugin, Tree<Argument> tree, Argument parent,
 	                         TraderManager traderManager, ShopRegistry shopRegistry,
-	                         TraderTraitRegistry traitRegistry) {
+	                         TraderTraitRegistry traitRegistry, TextPrompts prompts) {
 		super(plugin, "edit", tree, parent);
 
 		this.plugin      = plugin;
@@ -30,6 +32,7 @@ public class TraderEditCommand extends SubArgument {
 		this.traderManager = traderManager;
 		this.shopRegistry  = shopRegistry;
 		this.traitRegistry = traitRegistry;
+		this.prompts       = prompts;
 
 		initializeArgument();
 	}
@@ -43,7 +46,7 @@ public class TraderEditCommand extends SubArgument {
 	private void initializeArgument() {
 		this.addSubArgument(new TraderEditShopCommand(plugin, tree, this, traderManager, shopRegistry));
 		this.addSubArgument(new TraderEditTraitCommand(plugin, tree, this, traderManager, traitRegistry));
-		this.addSubArgument(new TraderEditNameCommand(plugin, tree, this, traderManager));
+		this.addSubArgument(new TraderEditNameCommand(plugin, tree, this, traderManager, prompts));
 	}
 
 }

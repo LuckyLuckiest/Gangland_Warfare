@@ -66,7 +66,7 @@ upper tiers locked behind collectible keys. Rewards include money, XP, weapons, 
 
 | Dependency                                                                | Type         | Notes                                                                |
 |---------------------------------------------------------------------------|--------------|-----------------------------------------------------------------------|
-| Keystone                                                                  | **Required** | 2.0.0 or newer. DI/bean container, persistence, command framework, custom item data. Plugin will not load without it. |
+| Keystone                                                                  | **Required** | 2.1.0 or newer. DI/bean container, persistence, command framework, custom item data. Plugin will not load without it. |
 | [Citizens](https://www.spigotmc.org/resources/citizens.13811/)            | Optional     | Powers cop and civilian NPCs (2.0.41+ for route planning). Without it, NPC spawning is skipped with a logged fault — the server still boots. |
 | Bartizan                                                                  | Optional     | The companion weapons plugin (weapons, ammo, wearables, projectiles). Without it, the civilians, cops-n-crooks and gadget modules are skipped entirely and turf with them and weapon-related item vocabularies do not resolve. |
 | [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) | Optional     | Placeholders in messages; also what the standalone Plaque plugin uses to render scoreboards. |
@@ -77,9 +77,11 @@ upper tiers locked behind collectible keys. Rewards include money, XP, weapons, 
 
 ## Installation
 
-1. Install **Keystone** 2.0.0 or newer — it is required. **Upgrading an existing server?** Back up first, then
+1. Install **Keystone** 2.1.0 or newer — it is required. **Upgrading an existing server?** Back up first, then
    replace Keystone, Bartizan, Gangland Warfare and every module jar in the same restart. NBTAPI is no longer needed (0.25.0, see
    [the migration guide](documentation/migration-0.25.0.md)).
+   From 0.25.0 to 0.26.0, replace Keystone, Gangland Warfare and every module jar (see
+   [the 0.26.0 changelog](documentation/v0.26.0/CHANGELOG.md)).
 2. Download the latest release JAR from the [Releases](../../releases) page.
 3. Place the JAR in your server's `plugins/` folder, and drop the runtime module jars you want into
    `plugins/Gangland_Warfare/modules/`.

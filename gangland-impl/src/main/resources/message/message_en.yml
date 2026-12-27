@@ -623,6 +623,14 @@ Information:
       Registered_Only: "Balance are for registered users"
    Argument:
       Confirm_Hint: "To confirm the command re-type it again."
+   # What a player reads when a line of text is asked for in chat. Cancel_Word is the word that ends the question.
+   Prompt:
+      Current: "&7Current: &f%value%"
+      Instruction: "&7Type your answer in chat, or &f%word% &7to cancel."
+      Cancel_Word: "cancel"
+      Cancelled: "&7Cancelled."
+      Timed_Out: "&cNo answer in time."
+      Too_Long: "&cToo long: %max% characters at most."
 
 Kits:
    Received: "You have received &b%kit% &7kit."

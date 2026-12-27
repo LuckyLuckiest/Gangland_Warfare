@@ -1,5 +1,6 @@
 package org.luckyraven.gangland.command.sub.gang;
 
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.gangland.gang.GangWorldPolicy;
 import org.luckyraven.gangland.gang.membership.GangMembershipService;
 import org.luckyraven.gangland.gang.membership.GangDisbandService;
@@ -162,7 +163,7 @@ class GangCommandTest {
 		                       new GangChatToggles(), new GangWorldPolicy(mock(GangRules.class)), mock(GangMembershipService.class),
 		                       mock(GangDisbandService.class), mock(GangLeadership.class), new CombatTag(),
 		                       new GangStatsService(), new GangLimits(), new GangLevelTable(),
-		                       mock(GangSafehouseService.class), mock(FriendlyFirePolicy.class));
+		                       mock(GangSafehouseService.class), mock(FriendlyFirePolicy.class), mock(TextPrompts.class));
 	}
 
 	private static boolean hasClick(BaseComponent[] components, ClickEvent.Action action, String value) {

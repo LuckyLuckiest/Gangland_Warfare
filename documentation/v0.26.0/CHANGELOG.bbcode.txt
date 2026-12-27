@@ -1,0 +1,44 @@
+[SIZE=7][B]0.26.0 Changelog - Text prompts from Keystone[/B][/SIZE]
+
+[B]Replace Keystone, Gangland Warfare and every module jar in the same restart.[/B] Module jars built for 0.25.0 are refused. Upgrading from 0.24.x or older: follow the 0.25.0 migration guide first, with Keystone 2.1.0 in place of 2.0.0.
+
+Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in mode [ICODE]auto[/ICODE] and in mode [ICODE]chat[/ICODE]: 124 checks, none failed. Not checked: MySQL.
+
+[SIZE=6][B]Requires[/B][/SIZE]
+[LIST]
+[*][B]Keystone 2.1.0[/B] or newer. [B]Bartizan 0.7.0[/B], unchanged.
+[*][B]gangland-api 5.0[/B]. All ten module jars declare [ICODE]Host_Api: 5.0[/ICODE].
+[/LIST]
+
+[SIZE=6][B]Asking a player for text[/B][/SIZE]
+[LIST]
+[*]Menu buttons of [ICODE]Type: anvil[/ICODE], the banker and trader prompts, both "edit name" commands, [ICODE]/glw shop title[/ICODE], the price editor, the shop admin's new-category prompts, the gang description, the loot chest wand and [ICODE]/glw debug anvil[/ICODE] ask through Keystone instead of AnvilGUI.
+[*]New [ICODE]settings.yml[/ICODE] key [ICODE]Text_Prompt.Mode[/ICODE]: [ICODE]auto[/ICODE] (default: an anvil window where the server has one, chat otherwise), [ICODE]anvil[/ICODE] or [ICODE]chat[/ICODE]. Where no anvil window can be opened, the question is asked in chat.
+[*]In chat the player types the answer or the cancel word. The line is not shown to others and does not go to gang chat. A question waits 60 seconds.
+[*]The window or question appears one tick after the click. A player has one prompt at a time; the newest wins.
+[*]Six new messages under [ICODE]Information.Prompt[/ICODE] in both language files: Current, Instruction, Cancel_Word, Cancelled, Timed_Out, Too_Long.
+[*]AnvilGUI is no longer part of the Gangland jar or any module jar.
+[/LIST]
+
+[SIZE=6][B]Bounty menus[/B][/SIZE]
+[LIST]
+[*][ICODE]phone_bounty_list[/ICODE] and [ICODE]phone_wanted_list[/ICODE] ask for the amount only; their command is [ICODE]/glw bounty set %player% %gangland_anvil_output%[/ICODE].
+[*]Menus are written fresh on this version and your old file stays as [ICODE]<name>-old.yml[/ICODE]. An old bounty menu that you put back still works in an anvil; in chat its players have to type the name and the amount. Add [ICODE]%player%[/ICODE] to the command to ask for the amount only.
+[/LIST]
+
+[SIZE=6][B]Checks[/B][/SIZE]
+[LIST]
+[*]Handcuffs, jail, the capture window and a gang fight refuse the command of a menu prompt as they refuse a typed one.
+[*]Handcuffs and jail end the question that waits for the player, also one in chat.
+[*]A placeholder typed in an answer is not resolved. An answer may be 255 characters at most.
+[*]The trader's quantity and multiplier prompts end the trade if the player died, changed world or moved more than eight blocks away, or the trader is gone.
+[*]The gang description checks gang and permission again at the answer; the shop title is set on the shop as it is then.
+[*]The shop price prompt refuses an exponent beyond 100.
+[*]The line that refuses an old Keystone names the version this build needs.
+[/LIST]
+
+[SIZE=6][B]For module authors[/B][/SIZE]
+[LIST]
+[*]Inject the [B]TextPrompts[/B] bean. The host no longer provides the AnvilGUI classes, so a 4.x module jar is refused.
+[*]Compile against XSeries 14.1.0, the version that Keystone ships since 2.0.3.
+[/LIST]

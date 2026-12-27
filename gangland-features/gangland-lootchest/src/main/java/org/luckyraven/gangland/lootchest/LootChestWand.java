@@ -1,13 +1,13 @@
 package org.luckyraven.gangland.lootchest;
 
 import com.cryptomorin.xseries.XMaterial;
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.luckyraven.gangland.GanglandApi;
+import org.luckyraven.keystone.inventory.prompt.PromptResponse;
 import org.luckyraven.keystone.inventory.chest.ChestMenu;
 import org.luckyraven.keystone.inventory.chest.ChestMenuBuilder;
 import org.luckyraven.keystone.inventory.click.ClickContext;
@@ -105,7 +105,7 @@ public class LootChestWand {
 	 * Opens the wand config menu. {@code fillMaterial}/{@code fillName} replace the old {@code Fill} record (deleted
 	 * with {@code gangland-ui/inventory-api}). LS-30: the wand being configured is identified once here, by the
 	 * hotbar slot it occupied at the moment this menu opened ({@code wandSlot}), and threaded through every nested
-	 * screen/anvil prompt below — every read/write re-fetches {@code player.getInventory().getItem(wandSlot)}
+	 * screen and text prompt below — every read/write re-fetches {@code player.getInventory().getItem(wandSlot)}
 	 * rather than {@code getItemInMainHand()}, so switching the held hotbar slot mid-configuration can no longer
 	 * misdirect an edit onto whatever the player happens to be holding when they finally click "save".
 	 */
@@ -325,39 +325,35 @@ public class LootChestWand {
 		builder.build().open(player);
 	}
 
-	private void openAnvilInput(Player player, String title, String defaultText, String nbtKey, String fillMaterial,
-	                            String fillName, int wandSlot) {
-		new AnvilGUI.Builder().onClick((slot, stateSnapshot) -> {
-			if (slot != AnvilGUI.Slot.OUTPUT) {
-				return Collections.emptyList();
-			}
+	void openAnvilInput(Player player, String title, String defaultText, String nbtKey, String fillMaterial,
+	                    String fillName, int wandSlot) {
+		lootChestManager.getTextPrompts()
+		                .prompt(player)
+		                .title(ChatUtil.color(title))
+		                .initialText(ChatUtil.color(defaultText))
+		                .onSubmit((submitter, input) -> {
+			                if (nbtKey.equals(RESPAWN_TIME.toString())) {
+				                try {
+					                long respawnTime = Long.parseLong(input);
+					                setWandNBT(submitter, wandSlot, nbtKey, respawnTime);
+					                submitter.sendMessage(ChatUtil.color(
+							                "&aRespawn time set to: &e" + respawnTime + " seconds"));
+				                } catch (NumberFormatException e) {
+					                submitter.sendMessage(
+							                ChatUtil.color("&cInvalid number! Please enter a valid number."));
+				                }
+			                } else {
+				                setWandNBT(submitter, wandSlot, nbtKey, input);
+				                submitter.sendMessage(ChatUtil.color("&a" + title + " set to: &e" + input));
+			                }
 
-			String input = stateSnapshot.getText();
-
-			if (nbtKey.equals(RESPAWN_TIME.toString())) {
-				try {
-					long respawnTime = Long.parseLong(input);
-					setWandNBT(stateSnapshot.getPlayer(), wandSlot, nbtKey, respawnTime);
-					stateSnapshot.getPlayer()
-					             .sendMessage(
-									 ChatUtil.color(
-											 "&aRespawn time set to: &e" + respawnTime + " seconds"));
-				} catch (NumberFormatException e) {
-					stateSnapshot.getPlayer()
-					             .sendMessage(ChatUtil.color("&cInvalid number! Please enter a valid number."));
-				}
-			} else {
-				setWandNBT(stateSnapshot.getPlayer(), wandSlot, nbtKey, input);
-				stateSnapshot.getPlayer().sendMessage(ChatUtil.color("&a" + title + " set to: &e" + input));
-			}
-
-			return List.of(AnvilGUI.ResponseAction.close(), AnvilGUI.ResponseAction.run(() -> {
-				// Delay to ensure inventory closes properly
-				gangland.getServer().getScheduler().runTaskLater(gangland, () -> {
-					openConfigInventory(stateSnapshot.getPlayer(), fillMaterial, fillName);
-				}, 1L);
-			}));
-		}).text(ChatUtil.color(defaultText)).title(ChatUtil.color(title)).plugin(gangland).open(player);
+			                // Delay to ensure inventory closes properly
+			                gangland.getServer().getScheduler().runTaskLater(gangland, () -> {
+				                openConfigInventory(submitter, fillMaterial, fillName);
+			                }, 1L);
+			                return PromptResponse.close();
+		                })
+		                .open();
 	}
 
 	private void handleInvSizeChange(Player player, boolean increase, String fillMaterial, String fillName,

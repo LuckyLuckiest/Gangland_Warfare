@@ -164,6 +164,14 @@ Inventory:
       Home_Page: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjg0ZjU5NzEzMWJiZTI1ZGMwNThhZjg4OGNiMjk4MzFmNzk1OTliYzY3Yzk1YzgwMjkyNWNlNGFmYmEzMzJmYyJ9fX0="
 
 # +-------------+ #
+# | Text Prompt | #
+# +-------------+ #
+Text_Prompt:
+   # How a player is asked for a line of text: auto (an anvil window where the server has one, chat otherwise),
+   # anvil, or chat.
+   Mode: auto
+
+# +-------------+ #
 # | User Config | #
 # +-------------+ #
 User:
@@ -389,7 +397,7 @@ Money_Drop:
 # browser, e.g. the trader NPC). Trader/Banker NPC-specific knobs moved to module-owned YAML in WS4 G1a
 # (npc/trader_settings.yml, npc/banker_settings.yml, shipped inside modules/gangland-npc-shops-<rev>.jar).
 Shop:
-   # Upper cap on the multiplier used by the shop price-editor's +/- buttons (via the custom-mode anvil).
+   # Upper cap on the multiplier used by the shop price-editor's +/- buttons (via its typed custom value).
    Max_Mode_Multiplier: 1000000
 
 # The Turf: block (income, wand, outline, capture, sounds, contribution) moved to the turf module's own

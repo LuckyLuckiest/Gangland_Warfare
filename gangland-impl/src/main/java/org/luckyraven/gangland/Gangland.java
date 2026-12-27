@@ -102,7 +102,7 @@ public final class Gangland extends JavaPlugin {
 		String floor = KeystoneFloor.floor(this);
 		Plugin keystone = getServer().getPluginManager().getPlugin("Keystone");
 		String installed = keystone == null ? null : keystone.getDescription().getVersion();
-		String refusal = KeystoneFloor.refusal(getDescription().getVersion(), installed);
+		String refusal = KeystoneFloor.refusal(getDescription().getVersion(), installed, floor);
 		if (refusal != null) {
 			log.error(refusal);
 			getServer().getPluginManager().disablePlugin(this);

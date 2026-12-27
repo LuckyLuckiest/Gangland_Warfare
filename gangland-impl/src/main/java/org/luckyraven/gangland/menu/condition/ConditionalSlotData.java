@@ -101,7 +101,7 @@ public class ConditionalSlotData {
 	public record AnvilAction(String title, String text, String successCommand) implements ClickAction {
 		@Override
 		public void execute(ClickContext ctx, MenuOpener opener) {
-			// Will be handled by InventoryBuilder with AnvilGUI
+			// Will be handled by InventoryBuilder with a text prompt
 		}
 	}
 }

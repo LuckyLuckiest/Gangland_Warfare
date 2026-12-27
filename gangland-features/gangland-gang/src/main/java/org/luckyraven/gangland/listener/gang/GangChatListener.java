@@ -17,6 +17,7 @@ import org.luckyraven.gangland.gang.chat.GangChatToggles;
 import org.luckyraven.gangland.gang.file.GangMessages;
 import org.luckyraven.keystone.bean.Qualifier;
 import org.luckyraven.keystone.bean.listener.ListenerHandler;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 
 /**
  * Routes a toggled player's public chat to his gang or to gang plus allies. The chat event is async, so it reads only
@@ -31,20 +32,25 @@ public class GangChatListener implements Listener {
 	private final UserManager<Player> userManager;
 	private final GangMessages        messages;
 	private final GangManager         gangManager;
+	private final TextPrompts         prompts;
 
 	public GangChatListener(JavaPlugin plugin, GangChatToggles channel,
 	                        @Qualifier("online") UserManager<Player> userManager, GangMessages messages,
-	                        GangManager gangManager) {
+	                        GangManager gangManager, TextPrompts prompts) {
 		this.plugin      = plugin;
 		this.channel     = channel;
 		this.userManager = userManager;
 		this.messages    = messages;
 		this.gangManager = gangManager;
+		this.prompts     = prompts;
 	}
 
 	@EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
 	public void onChat(AsyncPlayerChatEvent event) {
 		Player player = event.getPlayer();
+		// the line answers a chat prompt, it is not chat
+		if (prompts.isPrompting(player)) return;
+
 		GangChatChannel mode = channel.channelOf(player.getUniqueId());
 		if (mode == GangChatChannel.PUBLIC) {
 			return;

@@ -95,6 +95,16 @@ module/core package and is reachable transitively (`gangland-core`'s general-pur
   civilians' 1 event and gangland-item's `PlayerItemInitEvent` all stay module/infra-owned — no named consumer
   outside their own module, so none were promoted (WS3's explicit decline for the loot-chest 9 still stands).
 
+## Api 5.0 (0.26.0)
+
+`GanglandApi.VERSION` is `"5.0"`. A major bump: the host no longer carries the AnvilGUI classes, so a module built for 4.x would fail at its first prompt and is refused with `module.host.incompatible`. All ten shipped modules declare `Host_Api: 5.0`. Replace every jar in `plugins/Gangland_Warfare/modules/` together with the core jar, and Keystone with 2.1.0 or newer.
+
+| Addition | Where | Kind |
+|---|---|---|
+| `TextPrompts` bean | `org.luckyraven.keystone.inventory.prompt` (Keystone 2.1.0), provided by gangland-impl `GameplayConfig` | Container bean: asks a player for one line, in an anvil window or in chat. Refuses an answer of more than 255 characters. Inject it as a `@Bean` parameter. |
+| `Settings.getTextPromptMode()` | `file.configuration` | `Text_Prompt.Mode` of `settings.yml`. |
+| `Messages.PROMPT_*` | `file.configuration` | The six `Information.Prompt` messages. |
+
 ## Api 4.0 (0.25.0)
 
 `GanglandApi.VERSION` is `"4.0"`. A major bump with no type change: item tags moved from the NBTAPI plugin to the item's persistent data container (Keystone 2.0.0). A module jar built for 3.x still expects NBTAPI, so a 4.0 host refuses it with `module.host.incompatible`. All ten shipped modules declare `Host_Api: 4.0`. Replace every jar in `plugins/Gangland_Warfare/modules/` together with the core jar.

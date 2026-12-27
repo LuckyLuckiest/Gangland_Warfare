@@ -11,6 +11,7 @@ import org.luckyraven.gangland.lootchest.support.TestItemParsers;
 import org.luckyraven.keystone.hologram.Hologram;
 import org.luckyraven.keystone.hologram.HologramService;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.persistence.repository.RepositoryRegistry;
 
 import java.util.List;
@@ -34,7 +35,7 @@ class LootChestServiceTest {
 		when(holograms.createHologram(any(Location.class), any(String[].class))).thenReturn(mock(Hologram.class));
 		LootChestManager service = new LootChestManager(mock(JavaPlugin.class), "", holograms,
 		                                                mock(RepositoryRegistry.class), null, null,
-		                                                mock(InventoryService.class));
+		                                                mock(InventoryService.class), mock(TextPrompts.class));
 
 		LootChestData chest = LootChestData.builder()
 		                                   .id(UUID.randomUUID())
@@ -56,7 +57,7 @@ class LootChestServiceTest {
 	void findUnresolvedItems_namesOnlyTheBadEntry() {
 		LootChestManager service = new LootChestManager(mock(JavaPlugin.class), "", mock(HologramService.class),
 		                                                mock(RepositoryRegistry.class), TestItemParsers.materialOnly(),
-		                                                null, mock(InventoryService.class));
+		                                                null, mock(InventoryService.class), mock(TextPrompts.class));
 		service.registerLootTable(new LootTable("common", "Common", List.of(entry("stone", "STONE"),
 		                                                                    entry("typo", "bogus:thing")),
 		                                        1, 1, List.of(), Map.of()));

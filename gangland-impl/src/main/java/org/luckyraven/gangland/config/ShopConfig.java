@@ -9,6 +9,7 @@ import org.luckyraven.gangland.shop.ShopAdminOpenerImpl;
 import org.luckyraven.gangland.shop.admin.view.*;
 import org.luckyraven.gangland.shop.config.ShopUiSettings;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemConverterRegistry;
 import org.luckyraven.keystone.item.ItemRefresherRegistry;
 import org.luckyraven.keystone.item.ItemSerializerRegistry;
@@ -118,8 +119,8 @@ public class ShopConfig {
 	// ── Admin views ──────────────────────────────────────────────────────
 
 	@Bean
-	public PriceEditorView priceEditorView() {
-		return new PriceEditorView(gangland, shopUiSettings);
+	public PriceEditorView priceEditorView(TextPrompts prompts) {
+		return new PriceEditorView(gangland, shopUiSettings, prompts);
 	}
 
 	@Bean
@@ -137,8 +138,9 @@ public class ShopConfig {
 	@Bean
 	public ShopAdminView shopAdminView(ItemRefresherRegistry refresherRegistry,
 	                                   ShopMessageContract shopMessages,
-	                                   ShopDisplayResolver displayResolver) {
-		return new ShopAdminView(gangland, refresherRegistry, shopMessages, shopUiSettings, displayResolver);
+	                                   ShopDisplayResolver displayResolver,
+	                                   TextPrompts prompts) {
+		return new ShopAdminView(gangland, refresherRegistry, shopMessages, shopUiSettings, displayResolver, prompts);
 	}
 
 	@Bean

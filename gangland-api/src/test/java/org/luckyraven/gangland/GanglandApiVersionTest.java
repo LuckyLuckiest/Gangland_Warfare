@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GanglandApiVersionTest {
 
 	@Test
-	@DisplayName("GanglandApi.VERSION is 4.0 (0.25.0: item tags leave NBTAPI, a major bump)")
-	void versionIs40() {
-		assertEquals("4.0", GanglandApi.VERSION);
+	@DisplayName("GanglandApi.VERSION is 5.0 (0.26.0: AnvilGUI leaves the host jar, a major bump)")
+	void versionIs50() {
+		assertEquals("5.0", GanglandApi.VERSION);
 	}
 
 	private static String hostApi(String module) throws IOException {
@@ -26,12 +26,12 @@ class GanglandApiVersionTest {
 	}
 
 	@Test
-	@DisplayName("all ten modules declare 4.0, so a stale 3.x jar is refused")
+	@DisplayName("all ten modules declare 5.0, so a stale 4.x jar is refused")
 	void moduleHostApiLines() throws IOException {
 		for (String module : List.of("cops-n-crooks", "gangland-gadget", "gangland-civilians", "gangland-turf",
 		                             "gangland-gang", "gangland-gang-fights", "gangland-mail", "gangland-healthbars",
 		                             "gangland-lootchest", "gangland-npc-shops")) {
-			assertEquals("4.0", hostApi(module), module);
+			assertEquals("5.0", hostApi(module), module);
 		}
 	}
 }

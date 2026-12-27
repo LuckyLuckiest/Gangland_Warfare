@@ -484,6 +484,14 @@ Information:
       Registered_Only: "El saldo es solo para usuarios registrados"
    Argument:
       Confirm_Hint: "Para confirmar el comando, vuelve a escribirlo."
+   # Lo que lee un jugador cuando se le pide una línea de texto en el chat. Cancel_Word es la palabra que termina la pregunta.
+   Prompt:
+      Current: "&7Actual: &f%value%"
+      Instruction: "&7Escribe tu respuesta en el chat, o &f%word% &7para cancelar."
+      Cancel_Word: "cancelar"
+      Cancelled: "&7Cancelado."
+      Timed_Out: "&cNo hubo respuesta a tiempo."
+      Too_Long: "&cDemasiado largo: %max% caracteres como máximo."
 
 Kits:
    Received: "Has recibido el kit &b%kit%&7."

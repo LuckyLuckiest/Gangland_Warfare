@@ -21,7 +21,7 @@
 	},
 	"trader_edit_name": {
 		"usage": "/glw trader edit name",
-		"description": "Opens an anvil GUI to rename the trader in your crosshair; supports spaces."
+		"description": "Asks you to type a new name for the trader in your crosshair; supports spaces."
 	},
 	"trader_remove": {
 		"usage": "/glw trader remove",
@@ -41,7 +41,7 @@
 	},
 	"banker_edit_name": {
 		"usage": "/glw banker edit name",
-		"description": "Opens an anvil GUI to rename the banker in your crosshair; supports spaces."
+		"description": "Asks you to type a new name for the banker in your crosshair; supports spaces."
 	},
 	"banker_remove": {
 		"usage": "/glw banker remove",

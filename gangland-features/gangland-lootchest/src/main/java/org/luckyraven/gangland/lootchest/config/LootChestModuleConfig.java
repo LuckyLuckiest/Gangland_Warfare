@@ -12,6 +12,7 @@ import org.luckyraven.keystone.bean.Bean;
 import org.luckyraven.keystone.bean.Configuration;
 import org.luckyraven.keystone.hologram.HologramService;
 import org.luckyraven.keystone.inventory.InventoryService;
+import org.luckyraven.keystone.inventory.prompt.TextPrompts;
 import org.luckyraven.keystone.item.ItemParser;
 import org.luckyraven.keystone.permission.PermissionManager;
 import org.luckyraven.keystone.persistence.FileManager;
@@ -76,9 +77,10 @@ public class LootChestModuleConfig {
 	@Bean
 	public LootChestManager lootChestManager(HologramService hologramService, RepositoryRegistry repositoryRegistry,
 	                                         ItemParser itemParser, InventoryService inventoryService,
-	                                         LootChestMessagesProvider messagesProvider) {
+	                                         LootChestMessagesProvider messagesProvider,
+	                                         TextPrompts prompts) {
 		return new LootChestManager(plugin, GanglandApi.FULL_PREFIX, hologramService, repositoryRegistry, itemParser,
-		                            messagesProvider, inventoryService);
+		                            messagesProvider, inventoryService, prompts);
 	}
 
 	@Bean
