@@ -12,6 +12,7 @@ import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
 import org.luckyraven.gangland.item.contract.UniqueItemRegistry;
 import org.luckyraven.gangland.item.unique.UniqueItem;
+import org.luckyraven.keystone.item.SavedItemInput;
 import org.luckyraven.keystone.persistence.repository.IRepository;
 import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 
@@ -102,7 +103,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	private static Snapshot deserialize(String serialized) throws Exception {
 		byte[] bytes = Base64Coder.decodeLines(serialized);
 		try (ByteArrayInputStream in = new ByteArrayInputStream(bytes);
-		     SavedStackInput reader = new SavedStackInput(in)) {
+		     SavedItemInput reader = new SavedItemInput(in)) {
 			int         mainSize = reader.readInt();
 			ItemStack[] main     = new ItemStack[mainSize];
 			for (int i = 0; i < mainSize; i++) main[i] = (ItemStack) reader.readObject();

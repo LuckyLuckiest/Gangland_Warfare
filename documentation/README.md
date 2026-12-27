@@ -10,7 +10,7 @@
 
 | Version                                 | Status  | Changelog                                                      |
 |-----------------------------------------|---------|----------------------------------------------------------------|
-| [v0.26.0](./v0.26.0/CHANGELOG.md)       | Current | Text prompts from Keystone, AnvilGUI removed: Keystone 2.1.0 required, gangland-api 5.0, stale module jars refused |
+| [v0.26.0](./v0.26.0/CHANGELOG.md)       | Current | Text prompts from Keystone, AnvilGUI removed: Keystone 2.2.0 required, gangland-api 5.0, stale module jars refused |
 | [v0.25.0](./v0.25.0/CHANGELOG.md)       | Previous | Item tags without NBTAPI: Keystone 2.0.0 required, gangland-api 4.0, stale module jars refused |
 | [v0.24.1](./v0.24.1/CHANGELOG.md)       | Previous | Damaged cars at sell signs: `[SELL]` signs refuse a car with a flat or damaged tyre or missing durability, as car-sell signs do (needs Keystone 1.18.0, gangland-api 3.3; replace the core and every module jar together) |
 | [v0.24.0](./v0.24.0/CHANGELOG.md)       | Previous | Models: drawn models from `models.yml` (police helicopters, cars with shootable tyres) and `/glw reload models`, bullets stop on car zones and helicopter hitboxes with Bartizan 0.6.3 (needs Keystone 1.18.0, gangland-api 3.2; replace Keystone, the core and every module jar together) |
@@ -90,7 +90,7 @@ In-depth technical documentation for developers working on the codebase.
 | 12 | [Configuration Reference](./developer/configuration.md)     | All YAML files, settings, formulas, defaults                 |
 
 Bartizan integration (what the core gets from the weapons plugin, and what degrades without it) is documented in
-Upgrading to 0.26.0 (Keystone 2.1.0 and gangland-api 5.0; replace Keystone, the core jar and every module jar together) is in [`v0.26.0/CHANGELOG.md`](./v0.26.0/CHANGELOG.md).
+Upgrading to 0.26.0 (Keystone 2.2.0 and gangland-api 5.0; replace Keystone, the core jar and every module jar together) is in [`v0.26.0/CHANGELOG.md`](./v0.26.0/CHANGELOG.md).
 Upgrading to 0.25.0 (NBTAPI no longer needed, Keystone 2.0.0, gangland-api 4.0) is in [`migration-0.25.0.md`](./migration-0.25.0.md).
 Upgrading to 0.24.0 (drawn models, cars with shootable tyres, garages; Keystone 1.18.0, Bartizan 0.6.3 and gangland-api 3.2; replace Keystone, Bartizan, the core jar and every module jar together) is in [`migration-0.24.0.md`](./migration-0.24.0.md).
 

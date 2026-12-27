@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
  * build bakes into the jar must refuse every older Keystone at the existing {@link KeystoneFloor} check instead of
  * letting a {@code NoClassDefFoundError} through. Reads the real filtered resource, not a fixture.
  */
-@DisplayName("Keystone floor - 2.1.0 or newer (text prompt, native item tags, keystone-sign)")
+@DisplayName("Keystone floor - 2.2.0 or newer (saved item upgrade, text prompt, native item tags, keystone-sign)")
 class KeystoneSignFloorTest {
 
 	private static String bakedFloor() {
@@ -33,7 +33,7 @@ class KeystoneSignFloorTest {
 	}
 
 	@Test
-	@DisplayName("Keystone 1.x and 2.0.x are refused, 2.1.0 passes")
+	@DisplayName("Keystone 1.x, 2.0.x and 2.1.x are refused, 2.2.0 passes")
 	void olderKeystoneIsRefused() {
 		String floor = bakedFloor();
 
@@ -42,6 +42,7 @@ class KeystoneSignFloorTest {
 		assertFalse(KeystoneFloor.satisfied("1.17.0", floor), "1.17.0 still needs NBTAPI");
 		assertFalse(KeystoneFloor.satisfied("1.18.0", floor), "1.18.0 has the models but still needs NBTAPI");
 		assertFalse(KeystoneFloor.satisfied("2.0.1", floor), "2.0.1 has no text prompt");
-		assertTrue(KeystoneFloor.satisfied("2.1.0", floor), "2.1.0 has the text prompt");
+		assertFalse(KeystoneFloor.satisfied("2.1.1", floor), "2.1.1 has no SavedItemInput");
+		assertTrue(KeystoneFloor.satisfied("2.2.0", floor), "2.2.0 has SavedItemInput");
 	}
 }
