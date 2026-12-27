@@ -52,6 +52,13 @@ ask for the amount only.
 - The shop price prompt refuses an exponent beyond 100.
 - The line that refuses an old Keystone now names the version this build needs.
 
+## Seized items after a server update
+
+A player who was jailed on Minecraft 1.20.4 or older and released on 1.20.6 or newer got plain items back: a gun was a
+shovel, a phone did not open, every stack in a shulker box counted 1. The items are now upgraded when they are given
+back, so nobody has to be released before a server update. What is still lost, and what happens to an item that cannot
+be upgraded, is in [jail-detainment.md](../features/jail-detainment.md), section "Seized items across a server update".
+
 ## For module authors
 
 gangland-api 5.0 (major bump): all ten module jars declare `Host_Api: 5.0`, and a 4.x module jar is refused. Inject the

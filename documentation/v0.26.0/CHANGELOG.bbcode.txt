@@ -37,6 +37,13 @@ Checked with bots on Paper 1.21.11 with Bartizan 0.7.1 and all ten modules, in m
 [*]The line that refuses an old Keystone names the version this build needs.
 [/LIST]
 
+[SIZE=6][B]Seized items after a server update[/B][/SIZE]
+[LIST]
+[*]A player who was jailed on Minecraft 1.20.4 or older and released on 1.20.6 or newer got plain items back: a gun was a shovel, a phone did not open, every stack in a shulker box counted 1. The items are now upgraded when they are given back, so nobody has to be released before a server update.
+[*]Still lost: what a spawn egg carries for its mob on Spigot 1.21.11 and newer, and the colour of leather armour saved on 1.18.2 or older on Paper 1.21.11 and newer.
+[*]If an item cannot be upgraded, all seized items stay saved and the next join tries again.
+[/LIST]
+
 [SIZE=6][B]For module authors[/B][/SIZE]
 [LIST]
 [*]Inject the [B]TextPrompts[/B] bean. The host no longer provides the AnvilGUI classes, so a 4.x module jar is refused.
