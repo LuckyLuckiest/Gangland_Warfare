@@ -142,6 +142,19 @@ A released prisoner goes to his jail's exit, else the global exit, else the fall
 the spawn of the world he is in. A jail with no exit logs a console WARN naming the jail id. A dead player is not
 teleported. A player who dies while cuffed with no free cell is charged the hospital bill only.
 
+### Seized items across a server update
+
+A player may stay jailed while the server moves to a newer Minecraft version. The seized items are upgraded when they
+are given back, so there is no need to release anybody first. This matters for a move from 1.20.4 or older to 1.20.6 or
+newer: guns, phones and other items made before Gangland 0.25.0 keep their tags, a shulker box keeps its content, a
+head its owner and a spawner its mob. Checked with items saved on 1.16.5, 1.18.2 and 1.20.4 and given back on Spigot
+1.20.6, 1.21.1, 1.21.11 and 26.3 and on Paper 1.21.11 and 26.2.
+
+Two things are still lost: the custom name of a spawn egg on Spigot 1.21.11 and newer, and the colour of leather armour
+that was saved on 1.18.2 or older and is given back on Paper 1.21.11 or newer. A stack that cannot be upgraded stops the whole
+return: the items stay saved, the player is told so, and the next join tries again. Going back to an older Minecraft
+version, or from Paper 1.21.11 or newer to Spigot, is not possible: that server cannot read the items, and they stay saved too.
+
 ---
 
 ## Commands

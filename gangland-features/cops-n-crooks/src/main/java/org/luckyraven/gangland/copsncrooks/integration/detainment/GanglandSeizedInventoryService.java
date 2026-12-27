@@ -7,7 +7,6 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventory;
 import org.luckyraven.gangland.copsncrooks.detainment.inventory.SeizedInventoryService;
@@ -103,7 +102,7 @@ public final class GanglandSeizedInventoryService implements SeizedInventoryServ
 	private static Snapshot deserialize(String serialized) throws Exception {
 		byte[] bytes = Base64Coder.decodeLines(serialized);
 		try (ByteArrayInputStream in = new ByteArrayInputStream(bytes);
-		     BukkitObjectInputStream reader = new BukkitObjectInputStream(in)) {
+		     SavedStackInput reader = new SavedStackInput(in)) {
 			int         mainSize = reader.readInt();
 			ItemStack[] main     = new ItemStack[mainSize];
 			for (int i = 0; i < mainSize; i++) main[i] = (ItemStack) reader.readObject();
